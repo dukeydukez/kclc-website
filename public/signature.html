@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Email Signature | Kingsway Community Life Centre</title>
+<link rel="icon" href="/icon.png">
+<style>
+  :root { --navy:#131430; --burgundy:#692638; --gold:#F1C22A; --grey:#5B5D6B; --line:#E4E3E8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial, Helvetica, sans-serif; color:#222; background:#F6F5F2; }
+  header { background:var(--navy); color:#fff; padding:28px 24px; }
+  header .inner, main { max-width:880px; margin:0 auto; }
+  header h1 { margin:0; font-size:24px; }
+  header p { margin:6px 0 0; color:rgba(255,255,255,.75); font-size:14px; }
+  header .bar { width:48px; height:3px; background:var(--gold); margin-bottom:14px; }
+  main { padding:28px 24px 60px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:28px; }
+  @media (max-width:760px) { main { grid-template-columns:minmax(0,1fr); padding:16px 8px 40px; gap:14px; } section { padding:16px 10px; } }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:24px; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.08em; color:var(--navy); margin:0 0 16px; }
+  label { display:block; font-size:13px; font-weight:bold; color:var(--navy); margin:14px 0 6px; }
+  label span { font-weight:normal; color:var(--grey); }
+  input { width:100%; font:inherit; font-size:15px; padding:10px 12px; border:1px solid #C9C8CF; border-radius:4px; }
+  input:focus { outline:2px solid var(--gold); outline-offset:1px; border-color:var(--navy); }
+  .hint { font-size:12px; color:#9B2C2C; min-height:16px; margin-top:4px; }
+  .preview { padding:12px 0; overflow-x:auto; }
+  button { font:inherit; font-weight:bold; font-size:15px; background:var(--navy); color:#fff; border:0; border-radius:4px; padding:12px 20px; cursor:pointer; }
+  button:hover { background:var(--burgundy); }
+  button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .status { font-size:13px; color:var(--burgundy); margin-left:12px; }
+  .steps { grid-column:1 / -1; }
+  .steps ol { margin:0; padding-left:20px; font-size:14px; line-height:1.6; }
+  .steps li { margin-bottom:8px; }
+  .steps b { color:var(--navy); }
+  .rules { font-size:13px; color:var(--grey); margin:16px 0 0; line-height:1.6; }
+</style>
+</head>
+<body>
+<header><div class="inner"><div class="bar"></div><h1>Your Kingsway email signature</h1><p>Fill in your details, copy, paste. It takes two minutes.</p></div></header>
+<main>
+  <section>
+    <h2>Your details</h2>
+    <form id="form" autocomplete="on" novalidate>
+      <label for="name">Full name</label>
+      <input id="name" name="name" maxlength="60" placeholder="Jane Smith" autocomplete="name">
+      <label for="title">Title or ministry</label>
+      <input id="title" name="title" maxlength="60" placeholder="Worship Leader">
+      <label for="email">Kingsway email</label>
+      <input id="email" name="email" type="email" maxlength="80" placeholder="jsmith@kclcministries.org" autocomplete="email">
+      <div class="hint" id="emailHint" aria-live="polite"></div>
+      <label for="cell">Cell <span>(optional)</span></label>
+      <input id="cell" name="cell" type="tel" maxlength="20" placeholder="647.555.0123" autocomplete="tel">
+      <div class="hint" id="cellHint" aria-live="polite"></div>
+    </form>
+  </section>
+  <section>
+    <h2>Preview</h2>
+    <div class="preview" id="preview"></div>
+    <button type="button" id="copy">Copy signature</button><span class="status" id="status" role="status"></span>
+  </section>
+  <section class="steps">
+    <h2>Paste it in</h2>
+    <ol>
+      <li><b>Gmail:</b> gear icon, then See all settings, then Signature, then Create new. Paste. Tick “Insert this signature before quoted text in replies and remove the ‘--’ line”. Under Signature defaults, choose it for new emails and replies, then click Save Changes at the bottom.</li>
+      <li><b>Outlook on the web or the new Outlook:</b> Settings, then Accounts, then Signatures. <b>Classic Outlook:</b> File, then Options, then Mail, then Signatures. Paste, set it as the default for new messages and replies, and save.</li>
+      <li><b>iPhone Mail:</b> once it’s set up on your computer, email yourself. Open that email on your phone, copy the signature, then go to Settings, then Apps, then Mail, then Signature, and paste. If the formatting disappears, shake the phone and tap Undo to bring it back.</li>
+    </ol>
+    <p class="rules">Same layout for everyone, so Kingsway looks like one house in every inbox. The slogan is your sign-off, so there’s no need to type “Blessings” above it. Please don’t change the colours, fonts or logo, or add anything below the social links. Questions: Dwayne Holness, Head of Media.</p>
+  </section>
+</main>
+<script src="/email/signature-core.js"></script>
+<script>
+(function () {
+  "use strict";
+  var S = window.KCLCSignature;
+  var f = { name: "name", title: "title", email: "email", cell: "cell" };
+  var el = function (id) { return document.getElementById(id); };
+  var PLACEHOLDER = { name: "Your Name", title: "Your Title / Ministry", email: "you@kclcministries.org" };
+
+  function person() {
+    var v = function (k) { return el(f[k]).value.trim(); };
+    return {
+      name: v("name") || PLACEHOLDER.name,
+      title: v("title") || PLACEHOLDER.title,
+      email: v("email") || PLACEHOLDER.email,
+      cell: v("cell"),
+    };
+  }
+
+  function validate(p) {
+    var email = el("email").value.trim();
+    var cellDigits = el("cell").value.replace(/[^\d]/g, "");
+    el("emailHint").textContent = email && !S.EMAIL_RE.test(email) ? "That doesn’t look like an email address."
+      : email && !/@kclcministries\.org$/i.test(email) ? "Use your @kclcministries.org address." : "";
+    el("cellHint").textContent = el("cell").value.trim() && cellDigits.length < 10 ? "Enter all 10 digits, or leave it blank." : "";
+    return !el("emailHint").textContent && !el("cellHint").textContent && !!el("name").value.trim() && !!email;
+  }
+
+  function render() {
+    el("preview").innerHTML = S.build(person());
+    el("status").textContent = "";
+  }
+
+  function fallbackCopy() {
+    var range = document.createRange();
+    range.selectNodeContents(el("preview"));
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    var ok = document.execCommand("copy");
+    sel.removeAllRanges();
+    return ok;
+  }
+
+  el("copy").addEventListener("click", function () {
+    var p = person();
+    if (!validate(p)) { el("status").textContent = "Add your name and Kingsway email first."; return; }
+    var html = S.build(p);
+    var done = function () { el("status").textContent = "Copied. Now paste it into your email settings."; };
+    var fail = function () { el("status").textContent = fallbackCopy() ? "Copied. Now paste it into your email settings." : "Copy didn’t work. Select the preview and press Ctrl+C or ⌘C."; };
+    if (navigator.clipboard && window.ClipboardItem) {
+      navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([S.plain(p)], { type: "text/plain" }),
+      })]).then(done, fail);
+    } else { fail(); }
+  });
+
+  Object.keys(f).forEach(function (k) {
+    el(f[k]).addEventListener("input", function () { render(); validate(person()); });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
