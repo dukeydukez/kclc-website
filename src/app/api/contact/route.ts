@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created on first use so builds without RESEND_API_KEY (e.g. previews) don't fail.
+let resendClient: Resend | null = null;
+const getResend = () => (resendClient ??= new Resend(process.env.RESEND_API_KEY));
 const CONTACT_EMAIL = process.env.CONTACT_EMAIL ?? "kingswaycommunitylifecentre@gmail.com";
 // Service/application requests (e.g. wedding) always go to the church admin inbox.
 const SERVICE_REQUEST_EMAIL = process.env.SERVICE_REQUEST_EMAIL ?? "admin@kclcministries.org";
@@ -145,7 +147,7 @@ export async function POST(request: Request) {
         <p>${body.message}</p>
       `;
 
-    const { error } = await resend.emails.send({
+    const { error } = await getResend().emails.send({
       from: "KCLC Website <noreply@kclc.corexcreative.com>",
       to: [isServiceRequest ? SERVICE_REQUEST_EMAIL : CONTACT_EMAIL],
       replyTo: body.email,

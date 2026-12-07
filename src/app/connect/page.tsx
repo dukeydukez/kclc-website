@@ -6,6 +6,7 @@ import { useState, useRef, type FormEvent } from "react";
 import PageHero from "@/components/PageHero";
 import FadeIn from "@/components/FadeIn";
 import ServiceRequestForm from "@/components/ServiceRequestForm";
+import AnnouncementDeadlineLine from "@/components/announcements/AnnouncementDeadlineLine";
 
 const involvementCards = [
   {
@@ -191,6 +192,34 @@ export default function ConnectPage() {
                   <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">&rarr;</span>
                 </span>
               </div>
+            </Link>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* Submit an Announcement */}
+      <section className="bg-white pb-20 lg:pb-28">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <FadeIn>
+            <Link
+              href="/announcements"
+              className="group flex flex-col gap-4 rounded-2xl border border-gold/40 bg-gold/5 p-8 md:flex-row md:items-center md:justify-between md:p-10"
+            >
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest text-burgundy">
+                  For ministry leaders
+                </p>
+                <h3 className="mt-2 font-display text-2xl font-bold text-navy">
+                  Have an announcement for Sunday?
+                </h3>
+                <p className="mt-2 text-sm text-subtext">
+                  <AnnouncementDeadlineLine />
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-navy">
+                Submit an announcement
+                <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">&rarr;</span>
+              </span>
             </Link>
           </FadeIn>
         </div>

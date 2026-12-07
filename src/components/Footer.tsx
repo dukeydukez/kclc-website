@@ -9,6 +9,7 @@ const quickLinks = [
   { label: "Give", href: "/give" },
   { label: "Connect", href: "/connect" },
   { label: "Rent Our Space", href: "/rent" },
+  { label: "Submit an Announcement", href: "/announcements" },
 ];
 
 const socialLinks = [

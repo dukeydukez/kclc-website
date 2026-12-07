@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import ServiceCountdown from "./ServiceCountdown";
 
@@ -17,14 +18,20 @@ const navLinks = [
 export default function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const pathname = usePathname();
+  // Pages with a short header (no full-screen hero) need a solid bar almost at once,
+  // or content slides under the transparent logo.
+  const shortHeader = pathname === "/announcements";
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > window.innerHeight * 0.85);
+      const threshold = shortHeader ? 24 : window.innerHeight * 0.85;
+      setIsScrolled(window.scrollY > threshold);
     };
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [shortHeader]);
 
   useEffect(() => {
     if (isMobileOpen) {

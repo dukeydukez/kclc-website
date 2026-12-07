@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import ScrollToTop from "@/components/ScrollToTop";
+import MotionProvider from "@/components/MotionProvider";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
@@ -52,10 +53,12 @@ export default function RootLayout({
         <script src="https://js.churchcenter.com/modal/v1" defer />
       </head>
       <body className="antialiased">
-        <Navigation />
-        <main>{children}</main>
-        <Footer />
-        <ScrollToTop />
+        <MotionProvider>
+          <Navigation />
+          <main>{children}</main>
+          <Footer />
+          <ScrollToTop />
+        </MotionProvider>
         <Analytics />
       </body>
     </html>

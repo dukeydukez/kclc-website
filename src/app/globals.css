@@ -7,6 +7,7 @@
   --color-gold: #E8B820;
   --color-gold-dark: #C99E1A;
   --color-silver: #CCCCCC;
+  --color-line: #7C7D8F; /* form control borders, 4:1 on white */
   --color-offwhite: #F5F5F0;
   --color-darktext: #1A1A2E;
   --color-subtext: #555566;
@@ -39,4 +40,15 @@ a, button {
 
 .img-hover-zoom:hover img {
   transform: scale(1.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
