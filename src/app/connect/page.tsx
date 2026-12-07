@@ -196,6 +196,34 @@ export default function ConnectPage() {
         </div>
       </section>
 
+      {/* Submit an Announcement */}
+      <section className="bg-white pb-20 lg:pb-28">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <FadeIn>
+            <Link
+              href="/announcements"
+              className="group flex flex-col gap-4 rounded-2xl border border-gold/40 bg-gold/5 p-8 md:flex-row md:items-center md:justify-between md:p-10"
+            >
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest text-gold-dark">
+                  For ministry leaders
+                </p>
+                <h3 className="mt-2 font-display text-2xl font-bold text-navy">
+                  Have an announcement for Sunday?
+                </h3>
+                <p className="mt-2 text-sm text-subtext">
+                  Send it by Tuesday at 11:59 PM, with your design, script or recording.
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-navy">
+                Submit an announcement
+                <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">&rarr;</span>
+              </span>
+            </Link>
+          </FadeIn>
+        </div>
+      </section>
+
       {/* How Can We Serve You */}
       <section id="services" className="scroll-mt-24 bg-offwhite py-20 lg:py-28">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
