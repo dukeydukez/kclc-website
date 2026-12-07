@@ -2,6 +2,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES, UPLOAD_PREFIX } from "@/lib/announcements/schema";
 import { allowRequest, clientIp } from "@/lib/announcements/rate-limit";
+import { isValidUploadPass, uploadPassRequired, uploadPassSecret } from "@/lib/announcements/upload-pass";
 
 const TOKENS_PER_HOUR = 30;
 const TOKEN_LIFETIME_MS = 10 * 60 * 1000;
@@ -22,14 +23,23 @@ export async function POST(request: Request) {
     );
   }
 
+  // With Turnstile configured, every upload token needs a pass from /api/announcements/verify.
+  const ip = clientIp(request);
+  const needsPass = (payload: string | null | undefined) =>
+    uploadPassRequired() && !isValidUploadPass(payload, uploadPassSecret(), ip);
+  if (body.type === "blob.generate-client-token" && needsPass(body.payload?.clientPayload)) {
+    return NextResponse.json({ error: "Security check expired. Please try again." }, { status: 403 });
+  }
+
   try {
     const json = await handleUpload({
       body,
       request,
-      onBeforeGenerateToken: async (pathname) => {
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
         if (!pathname.startsWith(UPLOAD_PREFIX) || pathname.includes("..")) {
           throw new Error("Invalid upload path.");
         }
+        if (needsPass(clientPayload)) throw new Error("Missing or expired upload pass.");
         return {
           allowedContentTypes: [...ALLOWED_UPLOAD_TYPES],
           maximumSizeInBytes: MAX_UPLOAD_BYTES,

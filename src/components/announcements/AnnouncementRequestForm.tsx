@@ -27,6 +27,7 @@ import {
   type DesignChoice,
 } from "./options";
 import { ChoiceCards, Field, Section, inputClass } from "./ui";
+import { UploadPassProvider } from "./UploadPass";
 
 const EMPTY_UPLOAD: UploadState = { files: [], busy: false, failed: false };
 
@@ -212,136 +213,138 @@ export default function AnnouncementRequestForm() {
   }
 
   return (
-    <form id="form" onSubmit={handleSubmit} noValidate className="scroll-mt-32 space-y-6">
-      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={values.website} onChange={(e) => set("website", e.target.value)} className="hidden" />
+    <UploadPassProvider>
+      <form id="form" onSubmit={handleSubmit} noValidate className="scroll-mt-32 space-y-6">
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={values.website} onChange={(e) => set("website", e.target.value)} className="hidden" />
 
-      <Section step={1} title="About you">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field id="name" label="Your name" error={errors.name}>
-            <input id="name" required autoComplete="name" value={values.name} onChange={(e) => set("name", e.target.value)} className={inputClass} />
-          </Field>
-          <Field id="ministry" label="Ministry or department" error={errors.ministry}>
-            <input id="ministry" required list="ministries" value={values.ministry} onChange={(e) => set("ministry", e.target.value)} className={inputClass} />
-            <datalist id="ministries">{MINISTRY_SUGGESTIONS.map((m) => <option key={m} value={m} />)}</datalist>
-          </Field>
-          <Field id="email" label="Email" error={errors.email}>
-            <input id="email" type="email" required autoComplete="email" value={values.email} onChange={(e) => set("email", e.target.value)} className={inputClass} />
-          </Field>
-          <Field id="phone" label="Phone" optional error={errors.phone}>
-            <input id="phone" type="tel" autoComplete="tel" value={values.phone} onChange={(e) => set("phone", e.target.value)} className={inputClass} />
-          </Field>
-        </div>
-      </Section>
-
-      <Section step={2} title="The announcement">
-        <Field id="title" label="Title" error={errors.title}>
-          <input id="title" required placeholder="e.g. Youth Winter Retreat" value={values.title} onChange={(e) => set("title", e.target.value)} className={inputClass} />
-        </Field>
-        <Field id="description" label="What’s happening?" error={errors.description} help="Who it’s for and why it matters. A sentence or two is enough.">
-          <textarea id="description" rows={4} value={values.description} onChange={(e) => set("description", e.target.value)} className={`${inputClass} resize-y`} />
-        </Field>
-        <div className="grid gap-5 sm:grid-cols-3">
-          <Field id="eventDate" label="Event date" optional error={errors.eventDate}>
-            <input id="eventDate" type="date" value={values.eventDate} onChange={(e) => set("eventDate", e.target.value)} className={inputClass} />
-          </Field>
-          <Field id="eventTime" label="Time" optional error={errors.eventTime}>
-            <input id="eventTime" placeholder="e.g. 7:00 PM" value={values.eventTime} onChange={(e) => set("eventTime", e.target.value)} className={inputClass} />
-          </Field>
-          <Field id="location" label="Location" optional error={errors.location}>
-            <input id="location" placeholder="e.g. Main hall" value={values.location} onChange={(e) => set("location", e.target.value)} className={inputClass} />
-          </Field>
-        </div>
-        <Field id="nextStep" label="The one next step" error={errors.nextStep} help="What should people do? Keep it to one thing.">
-          <input id="nextStep" placeholder="e.g. Register at the link before January 10" value={values.nextStep} onChange={(e) => set("nextStep", e.target.value)} className={inputClass} />
-        </Field>
-        <Field id="link" label="Link" optional error={errors.link}>
-          <input id="link" type="url" inputMode="url" placeholder="https://" value={values.link} onChange={(e) => set("link", e.target.value)} className={inputClass} />
-        </Field>
-      </Section>
-
-      <Section step={3} title="When it runs" hint="Requests are due by Tuesday at 11:59 PM to make that Sunday. Only Sundays you can still make are listed.">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field id="startSunday" label="First Sunday" error={errors.startSunday}>
-            <select id="startSunday" value={values.startSunday} onChange={(e) => setStart(e.target.value)} className={inputClass} disabled={!sundays.length}>
-              {sundays.map((s) => <option key={s} value={s}>{formatSunday(s)}</option>)}
-            </select>
-          </Field>
-          <Field id="endSunday" label="Last Sunday" error={errors.endSunday} help={runCount > 0 ? `Runs ${runCount} Sunday${runCount > 1 ? "s" : ""}` : undefined}>
-            <select id="endSunday" value={values.endSunday} onChange={(e) => set("endSunday", e.target.value)} className={inputClass} disabled={!endOptions.length}>
-              {endOptions.map((s) => <option key={s} value={s}>{formatSunday(s)}</option>)}
-            </select>
-          </Field>
-        </div>
-        {eventOutsideRun && (
-          <p className="rounded-lg bg-gold/10 p-3 text-sm text-navy">
-            Your event date falls outside these Sundays. Double-check the dates before you send this.
-          </p>
-        )}
-      </Section>
-
-      <Section step={4} title="Where should it appear?" hint="Choose all that apply. The media team makes the final call on placement.">
-        <ChoiceCards name="placements" multiple options={PLACEMENT_OPTIONS} selected={placements} onChange={togglePlacement} error={errors.placements} />
-      </Section>
-
-      <Section step={5} title="Design">
-        <ChoiceCards name="designChoice" options={DESIGN_OPTIONS} value={designChoice} onChange={setDesignChoice} error={errors.designChoice} />
-        {designChoice === "have" && (
-          <FileUploadField id="designFiles" label="Your design" accept={DESIGN_ACCEPT} allowedTypes={DESIGN_TYPES} maxFiles={3} help="JPG, PNG, PDF, or MP4/MOV up to 60 seconds. Up to 3 files, 100 MB each." error={errors.designFiles} onChange={setDesignUpload} />
-        )}
-        {designChoice === "need" && (
-          <>
-            <Field id="designBrief" label="What do you have in mind?" error={errors.designBrief} help="Colours, mood, the words that must be on it, anything you’ve seen and liked.">
-              <textarea id="designBrief" rows={4} value={values.designBrief} onChange={(e) => set("designBrief", e.target.value)} className={`${inputClass} resize-y`} />
+        <Section step={1} title="About you">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field id="name" label="Your name" error={errors.name}>
+              <input id="name" required autoComplete="name" value={values.name} onChange={(e) => set("name", e.target.value)} className={inputClass} />
             </Field>
-            <FileUploadField id="referenceFiles" label="Reference images (optional)" accept={IMAGE_ACCEPT} allowedTypes={IMAGE_TYPES} maxFiles={3} help="Photos, logos or examples. Up to 3." error={errors.referenceFiles} onChange={setReferenceUpload} />
-          </>
-        )}
-      </Section>
-
-      <Section step={6} title="Voiceover" hint="Every announcement is 60 seconds or less.">
-        <ChoiceCards name="audioChoice" options={AUDIO_OPTIONS} value={audioChoice} onChange={setAudioChoice} error={errors.audioChoice} />
-        {audioChoice === "script" && <ScriptField value={values.script} onChange={(v) => set("script", v)} error={errors.script} />}
-        {audioChoice === "recorded" && (
-          <FileUploadField id="audioFile" label="Your recording" accept={AUDIO_ACCEPT} allowedTypes={AUDIO_TYPES} maxFiles={1} help="MP3, M4A, WAV or AAC. 60 seconds max." error={errors.audioFile} onChange={setAudioUpload} />
-        )}
-      </Section>
-
-      <Section step={7} title="Anything else?">
-        <Field id="notes" label="Notes for the media team" optional error={errors.notes}>
-          <textarea id="notes" rows={3} value={values.notes} onChange={(e) => set("notes", e.target.value)} className={`${inputClass} resize-y`} />
-        </Field>
-      </Section>
-
-      <div className="rounded-2xl bg-navy p-6 sm:p-8">
-        {Object.keys(errors).length > 0 && (
-          <div id="form-errors" tabIndex={-1} role="alert" className="mb-5 rounded-lg bg-white p-4 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
-            <p className="text-sm font-bold text-burgundy">
-              {Object.keys(errors).length === 1 ? "1 thing to fix" : `${Object.keys(errors).length} things to fix`}
-            </p>
-            <ul className="mt-2 space-y-1 text-sm">
-              {Object.entries(errors).map(([key, message]) => (
-                <li key={key}>
-                  <a href={`#${key}`} onClick={(e) => { e.preventDefault(); const el = document.getElementById(key); el?.scrollIntoView({ block: "center" }); el?.focus(); }} className="font-medium text-navy underline underline-offset-2">
-                    {message}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <Field id="ministry" label="Ministry or department" error={errors.ministry}>
+              <input id="ministry" required list="ministries" value={values.ministry} onChange={(e) => set("ministry", e.target.value)} className={inputClass} />
+              <datalist id="ministries">{MINISTRY_SUGGESTIONS.map((m) => <option key={m} value={m} />)}</datalist>
+            </Field>
+            <Field id="email" label="Email" error={errors.email}>
+              <input id="email" type="email" required autoComplete="email" value={values.email} onChange={(e) => set("email", e.target.value)} className={inputClass} />
+            </Field>
+            <Field id="phone" label="Phone" optional error={errors.phone}>
+              <input id="phone" type="tel" autoComplete="tel" value={values.phone} onChange={(e) => set("phone", e.target.value)} className={inputClass} />
+            </Field>
           </div>
-        )}
-        {formError && <p role="alert" className="mb-4 text-sm font-medium text-gold">{formError}</p>}
-        {uploadFailed && <p className="mb-4 text-sm text-white/80">One of your files didn’t upload. Retry it or remove it to continue.</p>}
-        <button
-          type="submit"
-          disabled={sending || uploading || uploadFailed || scriptTooLong || !sundays.length}
-          className="w-full rounded-lg bg-gold px-6 py-4 text-base font-bold text-navy transition-colors hover:bg-gold-dark disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {sending ? "Sending…" : uploading ? "Waiting for uploads…" : "Submit announcement"}
-        </button>
-        <p className="mt-3 text-center text-xs text-white/60">
-          Submitting is a request. The media team and the pastors decide what’s shared each Sunday.
-        </p>
-      </div>
-    </form>
+        </Section>
+
+        <Section step={2} title="The announcement">
+          <Field id="title" label="Title" error={errors.title}>
+            <input id="title" required placeholder="e.g. Youth Winter Retreat" value={values.title} onChange={(e) => set("title", e.target.value)} className={inputClass} />
+          </Field>
+          <Field id="description" label="What’s happening?" error={errors.description} help="Who it’s for and why it matters. A sentence or two is enough.">
+            <textarea id="description" rows={4} value={values.description} onChange={(e) => set("description", e.target.value)} className={`${inputClass} resize-y`} />
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-3">
+            <Field id="eventDate" label="Event date" optional error={errors.eventDate}>
+              <input id="eventDate" type="date" value={values.eventDate} onChange={(e) => set("eventDate", e.target.value)} className={inputClass} />
+            </Field>
+            <Field id="eventTime" label="Time" optional error={errors.eventTime}>
+              <input id="eventTime" placeholder="e.g. 7:00 PM" value={values.eventTime} onChange={(e) => set("eventTime", e.target.value)} className={inputClass} />
+            </Field>
+            <Field id="location" label="Location" optional error={errors.location}>
+              <input id="location" placeholder="e.g. Main hall" value={values.location} onChange={(e) => set("location", e.target.value)} className={inputClass} />
+            </Field>
+          </div>
+          <Field id="nextStep" label="The one next step" error={errors.nextStep} help="What should people do? Keep it to one thing.">
+            <input id="nextStep" placeholder="e.g. Register at the link before January 10" value={values.nextStep} onChange={(e) => set("nextStep", e.target.value)} className={inputClass} />
+          </Field>
+          <Field id="link" label="Link" optional error={errors.link}>
+            <input id="link" type="url" inputMode="url" placeholder="https://" value={values.link} onChange={(e) => set("link", e.target.value)} className={inputClass} />
+          </Field>
+        </Section>
+
+        <Section step={3} title="When it runs" hint="Requests are due by Tuesday at 11:59 PM to make that Sunday. Only Sundays you can still make are listed.">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field id="startSunday" label="First Sunday" error={errors.startSunday}>
+              <select id="startSunday" value={values.startSunday} onChange={(e) => setStart(e.target.value)} className={inputClass} disabled={!sundays.length}>
+                {sundays.map((s) => <option key={s} value={s}>{formatSunday(s)}</option>)}
+              </select>
+            </Field>
+            <Field id="endSunday" label="Last Sunday" error={errors.endSunday} help={runCount > 0 ? `Runs ${runCount} Sunday${runCount > 1 ? "s" : ""}` : undefined}>
+              <select id="endSunday" value={values.endSunday} onChange={(e) => set("endSunday", e.target.value)} className={inputClass} disabled={!endOptions.length}>
+                {endOptions.map((s) => <option key={s} value={s}>{formatSunday(s)}</option>)}
+              </select>
+            </Field>
+          </div>
+          {eventOutsideRun && (
+            <p className="rounded-lg bg-gold/10 p-3 text-sm text-navy">
+              Your event date falls outside these Sundays. Double-check the dates before you send this.
+            </p>
+          )}
+        </Section>
+
+        <Section step={4} title="Where should it appear?" hint="Choose all that apply. The media team makes the final call on placement.">
+          <ChoiceCards name="placements" multiple options={PLACEMENT_OPTIONS} selected={placements} onChange={togglePlacement} error={errors.placements} />
+        </Section>
+
+        <Section step={5} title="Design">
+          <ChoiceCards name="designChoice" options={DESIGN_OPTIONS} value={designChoice} onChange={setDesignChoice} error={errors.designChoice} />
+          {designChoice === "have" && (
+            <FileUploadField id="designFiles" label="Your design" accept={DESIGN_ACCEPT} allowedTypes={DESIGN_TYPES} maxFiles={3} help="JPG, PNG, PDF, or MP4/MOV up to 60 seconds. Up to 3 files, 100 MB each." error={errors.designFiles} onChange={setDesignUpload} />
+          )}
+          {designChoice === "need" && (
+            <>
+              <Field id="designBrief" label="What do you have in mind?" error={errors.designBrief} help="Colours, mood, the words that must be on it, anything you’ve seen and liked.">
+                <textarea id="designBrief" rows={4} value={values.designBrief} onChange={(e) => set("designBrief", e.target.value)} className={`${inputClass} resize-y`} />
+              </Field>
+              <FileUploadField id="referenceFiles" label="Reference images (optional)" accept={IMAGE_ACCEPT} allowedTypes={IMAGE_TYPES} maxFiles={3} help="Photos, logos or examples. Up to 3." error={errors.referenceFiles} onChange={setReferenceUpload} />
+            </>
+          )}
+        </Section>
+
+        <Section step={6} title="Voiceover" hint="Every announcement is 60 seconds or less.">
+          <ChoiceCards name="audioChoice" options={AUDIO_OPTIONS} value={audioChoice} onChange={setAudioChoice} error={errors.audioChoice} />
+          {audioChoice === "script" && <ScriptField value={values.script} onChange={(v) => set("script", v)} error={errors.script} />}
+          {audioChoice === "recorded" && (
+            <FileUploadField id="audioFile" label="Your recording" accept={AUDIO_ACCEPT} allowedTypes={AUDIO_TYPES} maxFiles={1} help="MP3, M4A, WAV or AAC. 60 seconds max." error={errors.audioFile} onChange={setAudioUpload} />
+          )}
+        </Section>
+
+        <Section step={7} title="Anything else?">
+          <Field id="notes" label="Notes for the media team" optional error={errors.notes}>
+            <textarea id="notes" rows={3} value={values.notes} onChange={(e) => set("notes", e.target.value)} className={`${inputClass} resize-y`} />
+          </Field>
+        </Section>
+
+        <div className="rounded-2xl bg-navy p-6 sm:p-8">
+          {Object.keys(errors).length > 0 && (
+            <div id="form-errors" tabIndex={-1} role="alert" className="mb-5 rounded-lg bg-white p-4 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+              <p className="text-sm font-bold text-burgundy">
+                {Object.keys(errors).length === 1 ? "1 thing to fix" : `${Object.keys(errors).length} things to fix`}
+              </p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {Object.entries(errors).map(([key, message]) => (
+                  <li key={key}>
+                    <a href={`#${key}`} onClick={(e) => { e.preventDefault(); const el = document.getElementById(key); el?.scrollIntoView({ block: "center" }); el?.focus(); }} className="font-medium text-navy underline underline-offset-2">
+                      {message}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {formError && <p role="alert" className="mb-4 text-sm font-medium text-gold">{formError}</p>}
+          {uploadFailed && <p className="mb-4 text-sm text-white/80">One of your files didn’t upload. Retry it or remove it to continue.</p>}
+          <button
+            type="submit"
+            disabled={sending || uploading || uploadFailed || scriptTooLong || !sundays.length}
+            className="w-full rounded-lg bg-gold px-6 py-4 text-base font-bold text-navy transition-colors hover:bg-gold-dark disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {sending ? "Sending…" : uploading ? "Waiting for uploads…" : "Submit announcement"}
+          </button>
+          <p className="mt-3 text-center text-xs text-white/60">
+            Submitting is a request. The media team and the pastors decide what’s shared each Sunday.
+          </p>
+        </div>
+      </form>
+    </UploadPassProvider>
   );
 }

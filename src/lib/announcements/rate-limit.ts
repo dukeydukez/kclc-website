@@ -16,6 +16,10 @@ export function allowRequest(key: string, limit: number, now: number = Date.now(
   return true;
 }
 
+/**
+ * The visitor's IP. Vercel overwrites x-forwarded-for, so it can't be spoofed there;
+ * behind any other proxy, re-check this before trusting it (rate limits and upload passes use it).
+ */
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   return forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";

@@ -10,6 +10,7 @@ import {
   type UploadedFile,
 } from "@/lib/announcements/schema";
 import { FieldError } from "./ui";
+import { UploadCheck, useUploadPass } from "./UploadPass";
 
 export interface UploadState {
   files: UploadedFile[];
@@ -121,6 +122,8 @@ export default function FileUploadField({
   const [pickError, setPickError] = useState<string>();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const { getPass, invalidate, owner, interactive } = useUploadPass();
+  const waitingForTick = interactive && owner === id;
 
   useEffect(() => {
     onChangeRef.current({
@@ -151,30 +154,52 @@ export default function FileUploadField({
       durationSec = seconds ?? undefined;
     }
 
-    patch(item.id, { status: "uploading" });
-    try {
-      const pathname = `${UPLOAD_PREFIX}${torontoDate(new Date())}/${safeName(item.file.name)}`;
-      const blob = await upload(pathname, item.file, {
-        access: "public",
-        handleUploadUrl: "/api/announcements/upload",
-        contentType: type,
-        multipart: item.file.size > 20 * 1024 * 1024,
-        onUploadProgress: ({ percentage }) => patch(item.id, { progress: percentage }),
-      });
-      patch(item.id, {
-        status: "done",
-        progress: 100,
-        result: {
-          url: blob.url,
-          pathname: blob.pathname,
-          name: displayName(item.file.name),
-          size: item.file.size,
+    // A pass is tied to the connection that earned it. If the phone's IP changed
+    // (Wi-Fi to cellular, iCloud Private Relay), the first try is refused: earn a
+    // fresh pass and try once more before showing an error.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      let pass: string | null;
+      try {
+        pass = await getPass(id);
+      } catch (error) {
+        patch(item.id, {
+          status: "error",
+          retryable: true,
+          error: error instanceof Error && error.message ? error.message : "Complete the security check and try again.",
+        });
+        return;
+      }
+
+      patch(item.id, { status: "uploading", progress: 0 });
+      try {
+        const pathname = `${UPLOAD_PREFIX}${torontoDate(new Date())}/${safeName(item.file.name)}`;
+        const blob = await upload(pathname, item.file, {
+          access: "public",
+          handleUploadUrl: "/api/announcements/upload",
           contentType: type,
-          durationSec,
-        },
-      });
-    } catch {
-      patch(item.id, { status: "error", retryable: true, error: "Upload didn’t finish. Check your connection and try again." });
+          multipart: item.file.size > 20 * 1024 * 1024,
+          clientPayload: pass ?? undefined,
+          onUploadProgress: ({ percentage }) => patch(item.id, { progress: percentage }),
+        });
+        patch(item.id, {
+          status: "done",
+          progress: 100,
+          result: {
+            url: blob.url,
+            pathname: blob.pathname,
+            name: displayName(item.file.name),
+            size: item.file.size,
+            contentType: type,
+            durationSec,
+          },
+        });
+        return;
+      } catch {
+        invalidate(); // a refused pass shouldn't be reused
+        if (pass !== null && attempt === 1) continue;
+        patch(item.id, { status: "error", retryable: true, error: "Upload didn’t finish. Check your connection and try again." });
+        return;
+      }
     }
   }
 
@@ -232,9 +257,9 @@ export default function FileUploadField({
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-navy">{item.file.name}</p>
-                  <p className="text-xs text-subtext">
+                  <p className="text-xs text-subtext" aria-live="polite">
                     {formatSize(item.file.size)}
-                    {item.status === "checking" && " · Checking…"}
+                    {item.status === "checking" && (waitingForTick ? " · Tick the box below to finish uploading" : " · Checking…")}
                     {item.status === "uploading" && ` · Uploading ${Math.round(item.progress)}%`}
                     {item.status === "done" && " · Uploaded"}
                   </p>
@@ -261,11 +286,16 @@ export default function FileUploadField({
                   <div className="h-full origin-left bg-gold transition-transform" style={{ transform: `scaleX(${item.progress / 100})` }} />
                 </div>
               )}
-              {item.error && <p className="mt-2 text-sm text-burgundy">{item.error}</p>}
+              {item.error && (
+                <p role="alert" className="mt-2 text-pretty text-sm text-burgundy">
+                  {item.error}
+                </p>
+              )}
             </li>
           ))}
         </ul>
       )}
+      <UploadCheck fieldId={id} />
       <FieldError id={`${id}-error`} message={pickError ?? error} />
     </div>
   );
