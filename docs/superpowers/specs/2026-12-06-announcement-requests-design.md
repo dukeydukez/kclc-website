@@ -48,7 +48,8 @@ Success looks like this: within a month, Dwayne no longer gets Saturday requests
 
 "Anything submitted less than five days before a Sunday goes in the following week."
 
-- The cutoff for Sunday **S** is **Tuesday 11:59:59 PM Toronto time**, five days before S. This matches Brady Shearer's Tuesday-midnight deadline in the playbook (A7).
+- **Amended 7 Dec 2026 (Dwayne): the cutoff moved to Wednesday 11:59:59 PM Toronto time, four days before S.** The original Tuesday rule is kept below for the record; the code and all copy use Wednesday.
+- (Original) The cutoff for Sunday **S** is **Tuesday 11:59:59 PM Toronto time**, five days before S. This matches Brady Shearer's Tuesday-midnight deadline in the playbook (A7).
 - **Earliest start Sunday** = the first Sunday whose Tuesday cutoff hasn't passed. Example: submitted Wed 9 Dec → earliest is Sun 20 Dec. Submitted Tue 8 Dec 10 PM → earliest is Sun 13 Dec.
 - The start-Sunday picker only offers eligible Sundays (the next 12). A banner states the rule and the earliest date in plain words.
 - The server recalculates on submit. If the chosen Sunday is no longer eligible (the page was left open past the cutoff), the submission is still accepted and **moved** to the earliest eligible Sunday. Both emails say it was moved.

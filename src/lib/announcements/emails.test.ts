@@ -70,6 +70,7 @@ describe("buildConfirmationEmail", () => {
   });
   it("explains a move", () => {
     const { html } = buildConfirmationEmail(input, { ...meta, moved: true, requestedStart: "2026-12-13" });
-    expect(html).toContain("Tuesday");
+    expect(html).toContain("Wednesday");
+    expect(html).not.toContain("Tuesday");
   });
 });
