@@ -6,6 +6,8 @@ import {
   formatSunday,
   isEligible,
   weeksBetween,
+  deadlineFor,
+  formatDeadlineDay,
 } from "./schedule";
 
 // Toronto is UTC-5 in winter (EST) and UTC-4 in summer (EDT).
@@ -71,5 +73,17 @@ describe("date helpers", () => {
   });
   it("formatSunday reads naturally", () => {
     expect(formatSunday("2026-12-20")).toBe("Sunday, December 20");
+  });
+});
+
+describe("deadlineFor", () => {
+  it("is the instant Wednesday starts in Toronto (EST)", () => {
+    expect(deadlineFor("2026-12-13").toISOString()).toBe("2026-12-09T05:00:00.000Z");
+  });
+  it("tracks daylight time (EDT)", () => {
+    expect(deadlineFor("2027-03-21").toISOString()).toBe("2027-03-17T04:00:00.000Z");
+  });
+  it("names the Tuesday", () => {
+    expect(formatDeadlineDay("2026-12-13")).toBe("Tuesday, December 8");
   });
 });

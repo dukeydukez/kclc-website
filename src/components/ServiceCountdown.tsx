@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import DeadlineCountdown from "./announcements/DeadlineCountdown";
 
 interface TimeLeft {
   days: number;
@@ -120,6 +121,8 @@ export default function ServiceCountdown() {
       </div>
     );
   }
+
+  if (pathname === "/announcements") return <DeadlineCountdown />;
 
   const pad = (n: number) => String(n).padStart(2, "0");
 

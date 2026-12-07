@@ -26,7 +26,32 @@ import {
   type AudioChoice,
   type DesignChoice,
 } from "./options";
-import { ChoiceCards, Field, FieldError, Section, inputClass } from "./ui";
+import { ChoiceCards, Field, Section, inputClass } from "./ui";
+
+const FIELD_LABELS: Record<string, string> = {
+  name: "Your name",
+  ministry: "Ministry or department",
+  email: "Email",
+  phone: "Phone",
+  title: "Title",
+  description: "What’s happening",
+  eventDate: "Event date",
+  eventTime: "Time",
+  location: "Location",
+  nextStep: "The one next step",
+  link: "Link",
+  startSunday: "First Sunday",
+  endSunday: "Last Sunday",
+  placements: "Where it should appear",
+  designChoice: "Design",
+  designFiles: "Your design files",
+  designBrief: "Design brief",
+  referenceFiles: "Reference images",
+  audioChoice: "Voiceover",
+  script: "Your script",
+  audioFile: "Your recording",
+  notes: "Notes",
+};
 
 const EMPTY_UPLOAD: UploadState = { files: [], busy: false, failed: false };
 
@@ -70,6 +95,7 @@ export default function AnnouncementRequestForm() {
   const [formError, setFormError] = useState<string>();
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [focusFirstError, setFocusFirstError] = useState(0);
   const loadedAt = useRef(0);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -80,6 +106,11 @@ export default function AnnouncementRequestForm() {
     setSundays(list);
     setValues((v) => ({ ...v, startSunday: list[0], endSunday: list[0] }));
   }, []);
+
+  // After a failed submit, move focus to the error summary so screen readers announce it.
+  useEffect(() => {
+    if (focusFirstError) document.getElementById("form-errors")?.focus();
+  }, [focusFirstError]);
 
   useEffect(() => {
     if (result) topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -130,7 +161,8 @@ export default function AnnouncementRequestForm() {
     const local = clientErrors();
     if (Object.keys(local).length) {
       setErrors(local);
-      setFormError("A few things still need an answer. They're marked below.");
+      setFormError(undefined);
+      setFocusFirstError((n) => n + 1);
       return;
     }
 
@@ -153,8 +185,10 @@ export default function AnnouncementRequestForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrors(data.fieldErrors ?? {});
-        setFormError(data.error ?? "Something went wrong. Please try again.");
+        const fieldErrors = data.fieldErrors ?? {};
+        setErrors(fieldErrors);
+        setFormError(Object.keys(fieldErrors).length ? undefined : data.error ?? "Something went wrong. Please try again.");
+        setFocusFirstError((n) => n + 1);
         return;
       }
       setErrors({});
@@ -162,7 +196,7 @@ export default function AnnouncementRequestForm() {
       const end = typeof data.endSunday === "string" ? data.endSunday : values.endSunday;
       setResult({ startSunday: start, endSunday: end, moved: Boolean(data.moved) });
     } catch {
-      setFormError("We couldn't reach the server. Check your connection and try again.");
+      setFormError("We couldn’t reach the server. Check your connection and try again.");
     } finally {
       setSending(false);
     }
@@ -182,9 +216,9 @@ export default function AnnouncementRequestForm() {
     return (
       <div ref={topRef} className="scroll-mt-28 rounded-2xl border border-gold/40 bg-gold/5 p-8 text-center sm:p-12">
         <p className="text-xs font-semibold uppercase tracking-widest text-burgundy">Received</p>
-        <h2 className="mt-3 font-display text-3xl font-bold text-navy">Your announcement is in.</h2>
+        <h2 className="mt-3 text-balance font-display text-2xl font-bold text-navy sm:text-3xl">Your announcement is in.</h2>
         <p className="mx-auto mt-4 max-w-md text-subtext">
-          It&apos;s set to start <strong className="text-navy">{formatSunday(result.startSunday)}</strong>
+          It’s set to start <strong className="text-navy">{formatSunday(result.startSunday)}</strong>
           {result.endSunday !== result.startSunday && (
             <> and run until <strong className="text-navy">{formatSunday(result.endSunday)}</strong></>
           )}
@@ -203,7 +237,7 @@ export default function AnnouncementRequestForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+    <form id="form" onSubmit={handleSubmit} noValidate className="scroll-mt-32 space-y-6">
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={values.website} onChange={(e) => set("website", e.target.value)} className="hidden" />
 
       <Section step={1} title="About you">
@@ -228,7 +262,7 @@ export default function AnnouncementRequestForm() {
         <Field id="title" label="Title" error={errors.title}>
           <input id="title" required placeholder="e.g. Youth Winter Retreat" value={values.title} onChange={(e) => set("title", e.target.value)} className={inputClass} />
         </Field>
-        <Field id="description" label="What's happening?" error={errors.description} help="Who it's for and why it matters. A sentence or two is enough.">
+        <Field id="description" label="What’s happening?" error={errors.description} help="Who it’s for and why it matters. A sentence or two is enough.">
           <textarea id="description" rows={4} value={values.description} onChange={(e) => set("description", e.target.value)} className={`${inputClass} resize-y`} />
         </Field>
         <div className="grid gap-5 sm:grid-cols-3">
@@ -271,32 +305,29 @@ export default function AnnouncementRequestForm() {
       </Section>
 
       <Section step={4} title="Where should it appear?" hint="Choose all that apply. The media team makes the final call on placement.">
-        <ChoiceCards name="placements" multiple options={PLACEMENT_OPTIONS} selected={placements} onChange={togglePlacement} />
-        <FieldError message={errors.placements} />
+        <ChoiceCards name="placements" multiple options={PLACEMENT_OPTIONS} selected={placements} onChange={togglePlacement} error={errors.placements} />
       </Section>
 
       <Section step={5} title="Design">
-        <ChoiceCards name="designChoice" options={DESIGN_OPTIONS} value={designChoice} onChange={setDesignChoice} />
-        <FieldError message={errors.designChoice} />
+        <ChoiceCards name="designChoice" options={DESIGN_OPTIONS} value={designChoice} onChange={setDesignChoice} error={errors.designChoice} />
         {designChoice === "have" && (
-          <FileUploadField label="Your design" accept={DESIGN_ACCEPT} allowedTypes={DESIGN_TYPES} maxFiles={3} help="JPG, PNG, PDF, or MP4/MOV up to 60 seconds. Up to 3 files, 100 MB each." error={errors.designFiles} onChange={setDesignUpload} />
+          <FileUploadField id="designFiles" label="Your design" accept={DESIGN_ACCEPT} allowedTypes={DESIGN_TYPES} maxFiles={3} help="JPG, PNG, PDF, or MP4/MOV up to 60 seconds. Up to 3 files, 100 MB each." error={errors.designFiles} onChange={setDesignUpload} />
         )}
         {designChoice === "need" && (
           <>
-            <Field id="designBrief" label="What do you have in mind?" error={errors.designBrief} help="Colours, mood, the words that must be on it, anything you've seen and liked.">
+            <Field id="designBrief" label="What do you have in mind?" error={errors.designBrief} help="Colours, mood, the words that must be on it, anything you’ve seen and liked.">
               <textarea id="designBrief" rows={4} value={values.designBrief} onChange={(e) => set("designBrief", e.target.value)} className={`${inputClass} resize-y`} />
             </Field>
-            <FileUploadField label="Reference images (optional)" accept={IMAGE_ACCEPT} allowedTypes={IMAGE_TYPES} maxFiles={3} help="Photos, logos or examples. Up to 3." error={errors.referenceFiles} onChange={setReferenceUpload} />
+            <FileUploadField id="referenceFiles" label="Reference images (optional)" accept={IMAGE_ACCEPT} allowedTypes={IMAGE_TYPES} maxFiles={3} help="Photos, logos or examples. Up to 3." error={errors.referenceFiles} onChange={setReferenceUpload} />
           </>
         )}
       </Section>
 
-      <Section step={6} title="Voiceover" hint="Announcements are 60 seconds max. 45 seconds is ideal.">
-        <ChoiceCards name="audioChoice" options={AUDIO_OPTIONS} value={audioChoice} onChange={setAudioChoice} />
-        <FieldError message={errors.audioChoice} />
+      <Section step={6} title="Voiceover" hint="Every announcement is 60 seconds or less.">
+        <ChoiceCards name="audioChoice" options={AUDIO_OPTIONS} value={audioChoice} onChange={setAudioChoice} error={errors.audioChoice} />
         {audioChoice === "script" && <ScriptField value={values.script} onChange={(v) => set("script", v)} error={errors.script} />}
         {audioChoice === "recorded" && (
-          <FileUploadField label="Your recording" accept={AUDIO_ACCEPT} allowedTypes={AUDIO_TYPES} maxFiles={1} help="MP3, M4A, WAV or AAC. 60 seconds max." error={errors.audioFile} onChange={setAudioUpload} />
+          <FileUploadField id="audioFile" label="Your recording" accept={AUDIO_ACCEPT} allowedTypes={AUDIO_TYPES} maxFiles={1} help="MP3, M4A, WAV or AAC. 60 seconds max." error={errors.audioFile} onChange={setAudioUpload} />
         )}
       </Section>
 
@@ -307,8 +338,25 @@ export default function AnnouncementRequestForm() {
       </Section>
 
       <div className="rounded-2xl bg-navy p-6 sm:p-8">
+        {Object.keys(errors).length > 0 && (
+          <div id="form-errors" tabIndex={-1} role="alert" className="mb-5 rounded-lg bg-white p-4 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+            <p className="text-sm font-bold text-burgundy">
+              {Object.keys(errors).length === 1 ? "1 thing to fix" : `${Object.keys(errors).length} things to fix`}
+            </p>
+            <ul className="mt-2 space-y-1 text-sm">
+              {Object.entries(errors).map(([key, message]) => (
+                <li key={key}>
+                  <a href={`#${key}`} onClick={(e) => { e.preventDefault(); const el = document.getElementById(key); el?.scrollIntoView({ block: "center" }); el?.focus(); }} className="font-medium text-navy underline underline-offset-2">
+                    {FIELD_LABELS[key] ?? key}
+                  </a>
+                  <span className="text-subtext">: {message}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {formError && <p role="alert" className="mb-4 text-sm font-medium text-gold">{formError}</p>}
-        {uploadFailed && <p className="mb-4 text-sm text-white/80">One of your files didn&apos;t upload. Retry it or remove it to continue.</p>}
+        {uploadFailed && <p className="mb-4 text-sm text-white/80">One of your files didn’t upload. Retry it or remove it to continue.</p>}
         <button
           type="submit"
           disabled={sending || uploading || uploadFailed || scriptTooLong || !sundays.length}
@@ -317,7 +365,7 @@ export default function AnnouncementRequestForm() {
           {sending ? "Sending…" : uploading ? "Waiting for uploads…" : "Submit announcement"}
         </button>
         <p className="mt-3 text-center text-xs text-white/60">
-          Submitting is a request. The media team and the pastors decide what&apos;s shared each Sunday.
+          Submitting is a request. The media team and the pastors decide what’s shared each Sunday.
         </p>
       </div>
     </form>

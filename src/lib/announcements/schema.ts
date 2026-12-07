@@ -97,7 +97,7 @@ export const uploadedFileSchema = z.object({
     .nonnegative()
     .max(MAX_MEDIA_SECONDS_SERVER, `Audio and video must be ${MAX_MEDIA_SECONDS} seconds or less.`)
     .optional(),
-}).refine((f) => urlMatchesPathname(f.url, f.pathname), "File link doesn't match the uploaded file.");
+}).refine((f) => urlMatchesPathname(f.url, f.pathname), "File link doesn’t match the uploaded file.");
 export type UploadedFile = z.infer<typeof uploadedFileSchema>;
 
 const sunday = z.string().refine(isValidSunday, "Choose a Sunday.");
@@ -109,7 +109,7 @@ export const announcementSchema = z
     phone: optionalText(40),
     ministry: z.string().trim().min(1, "Your ministry or department is required.").max(120),
     title: z.string().trim().min(1, "Give the announcement a title.").max(120),
-    description: z.string().trim().min(1, "Tell us what's happening.").max(2000),
+    description: z.string().trim().min(1, "Tell us what’s happening.").max(2000),
     eventDate: optionalText(10),
     eventTime: optionalText(40),
     location: optionalText(200),
@@ -141,7 +141,7 @@ export const announcementSchema = z
     const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
 
     if (v.endSunday < v.startSunday) {
-      issue("endSunday", "The last Sunday can't be before the first.");
+      issue("endSunday", "The last Sunday can’t be before the first.");
     } else if (weeksBetween(v.startSunday, v.endSunday) > MAX_RUN_SUNDAYS - 1) {
       issue("endSunday", `Announcements can run for up to ${MAX_RUN_SUNDAYS} Sundays.`);
     }

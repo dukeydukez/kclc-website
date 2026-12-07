@@ -112,3 +112,30 @@ export function formatSundayShort(date: IsoDate): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("weekday").replace(".", "")} ${get("day")} ${get("month").replace(".", "")}`;
 }
+
+const offsetFormat = new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, timeZoneName: "longOffset" });
+
+/** Toronto's UTC offset in minutes at an instant, e.g. -300 for EST. */
+function torontoOffsetMinutes(at: Date): number {
+  const name = offsetFormat.formatToParts(at).find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const match = name.match(/GMT([+-])(\d{2}):(\d{2})/);
+  if (!match) return 0;
+  const minutes = Number(match[2]) * 60 + Number(match[3]);
+  return match[1] === "-" ? -minutes : minutes;
+}
+
+/** The UTC instant of midnight at the start of a Toronto calendar date. */
+function torontoMidnight(date: IsoDate): Date {
+  const guess = new Date(`${date}T05:00:00Z`);
+  return new Date(guess.getTime() - 5 * 60 * 60 * 1000 - torontoOffsetMinutes(guess) * 60 * 1000);
+}
+
+/** Requests for `sunday` close when the Wednesday before it begins (Tuesday 11:59:59 PM). */
+export function deadlineFor(sunday: IsoDate): Date {
+  return torontoMidnight(addDays(sunday, -4));
+}
+
+/** "Tuesday, December 8": the last day to submit for `sunday`. */
+export function formatDeadlineDay(sunday: IsoDate): string {
+  return longFormat.format(toUtcNoon(addDays(sunday, -5)));
+}

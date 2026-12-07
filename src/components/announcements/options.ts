@@ -6,7 +6,7 @@ export type AudioChoice = "script" | "recorded" | "none";
 
 export const PLACEMENT_OPTIONS: ChoiceOption<Placement>[] = [
   { value: "screens", label: PLACEMENTS.screens, description: "Shown on the screens before and after service" },
-  { value: "spoken", label: PLACEMENTS.spoken, description: "Read or played during the announcements" },
+  { value: "spoken", label: PLACEMENTS.spoken, description: "Read from the Kingsway stage during announcements" },
   { value: "social", label: PLACEMENTS.social, description: "Instagram, Facebook and YouTube" },
   { value: "web", label: PLACEMENTS.web, description: "The KCLC website or email newsletter" },
 ];
@@ -18,16 +18,16 @@ export const DESIGN_OPTIONS: ChoiceOption<DesignChoice>[] = [
 ];
 
 export const AUDIO_OPTIONS: ChoiceOption<AudioChoice>[] = [
-  { value: "script", label: "I'll write a script", description: "The media team will voice it" },
+  { value: "script", label: "I’ll write a script", description: "The media team will voice it" },
   { value: "recorded", label: "I recorded audio", description: "Upload your voice note or recording" },
   { value: "none", label: "No voiceover", description: "The host will mention it" },
 ];
 
 export const MINISTRY_SUGGESTIONS = [
-  "Children's Ministry",
+  "Children’s Ministry",
   "Youth Ministry",
-  "Men's Ministry",
-  "Women's Ministry",
+  "Men’s Ministry",
+  "Women’s Ministry",
   "Prison Ministry",
   "Worship Team",
   "Outreach",

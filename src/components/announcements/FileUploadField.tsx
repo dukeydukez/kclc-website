@@ -97,6 +97,7 @@ function formatSize(bytes: number): string {
 }
 
 export default function FileUploadField({
+  id,
   label,
   accept,
   allowedTypes,
@@ -105,6 +106,7 @@ export default function FileUploadField({
   error,
   onChange,
 }: {
+  id: string;
   label: string;
   accept: string;
   allowedTypes: readonly string[];
@@ -172,7 +174,7 @@ export default function FileUploadField({
         },
       });
     } catch {
-      patch(item.id, { status: "error", retryable: true, error: "Upload didn't finish. Check your connection and try again." });
+      patch(item.id, { status: "error", retryable: true, error: "Upload didn’t finish. Check your connection and try again." });
     }
   }
 
@@ -187,7 +189,7 @@ export default function FileUploadField({
     for (const file of picked) {
       const type = resolveType(file, allowedTypes);
       if (!allowedTypes.includes(type)) {
-        setPickError(`${file.name} isn't a supported file type.`);
+        setPickError(`${file.name} isn’t a supported file type.`);
         continue;
       }
       if (file.size > MAX_UPLOAD_BYTES) {
@@ -202,12 +204,12 @@ export default function FileUploadField({
   }
 
   return (
-    <div>
+    <div id={id} tabIndex={-1} className="scroll-mt-32 outline-none">
       <p className="block text-sm font-medium text-navy">{label}</p>
       {items.length < maxFiles && (
         <label
           htmlFor={inputId}
-          className="mt-1.5 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-silver/70 bg-offwhite px-4 py-6 text-center transition-colors hover:border-gold"
+          className="mt-1.5 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-line bg-offwhite has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy px-4 py-6 text-center transition-colors hover:border-navy"
         >
           <span className="text-sm font-semibold text-navy">Tap to choose {maxFiles > 1 ? "files" : "a file"}</span>
           <span className="mt-1 text-xs text-subtext">{help}</span>
@@ -264,7 +266,7 @@ export default function FileUploadField({
           ))}
         </ul>
       )}
-      <FieldError message={pickError ?? error} />
+      <FieldError id={`${id}-error`} message={pickError ?? error} />
     </div>
   );
 }

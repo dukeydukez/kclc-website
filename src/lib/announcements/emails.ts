@@ -110,7 +110,7 @@ export function buildMediaEmail(input: AnnouncementInput, meta: EmailMeta): Buil
 
   const flags = [
     meta.moved
-      ? notice(`<strong>Moved a week.</strong> They asked for ${formatSunday(meta.requestedStart)}, but it came in after that Tuesday's cutoff.`)
+      ? notice(`<strong>Moved a week.</strong> They asked for ${formatSunday(meta.requestedStart)}, but it came in after that Tuesday’s cutoff.`)
       : "",
     meta.eventOutsideRun
       ? notice("<strong>Check dates:</strong> the event date falls outside the Sundays this announcement runs.")
@@ -126,7 +126,7 @@ export function buildMediaEmail(input: AnnouncementInput, meta: EmailMeta): Buil
     row("From", `${escapeHtml(input.name)}, ${escapeHtml(input.ministry)}`),
     row("Contact", contact),
     row("Title", `<strong>${escapeHtml(input.title)}</strong>`),
-    row("What's happening", text(input.description)),
+    row("What’s happening", text(input.description)),
     row("Event date", eventSummary(input)),
     row("Location", text(input.location)),
     row("Next step", text(input.nextStep)),
@@ -162,6 +162,6 @@ export function buildConfirmationEmail(input: AnnouncementInput, meta: EmailMeta
     row("Voiceover", input.audioChoice === "script" ? "You sent a script" : input.audioChoice === "recorded" ? "You sent a recording" : "No voiceover"),
   ].join("");
 
-  const intro = `Hi ${firstName}, thanks for sending this in early. The media team has it. We'll reach out if we need anything else. Placement on Sunday is decided by the media team and the pastors, so where it appears can change.<br><br>Need to change something? Reply to this email.`;
+  const intro = `Hi ${firstName}, thanks for sending this in early. The media team has it. We’ll reach out if we need anything else. Placement on Sunday is decided by the media team and the pastors, so where it appears can change.<br><br>Need to change something? Reply to this email.`;
   return { subject, html: layout("Your announcement is in", intro, rows) };
 }

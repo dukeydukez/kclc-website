@@ -1,40 +1,35 @@
 import type { Metadata } from "next";
-import PageHero from "@/components/PageHero";
+import AnnouncementsHeader from "@/components/announcements/AnnouncementsHeader";
 import AnnouncementRequestForm from "@/components/announcements/AnnouncementRequestForm";
 
 export const metadata: Metadata = {
   title: "Submit an Announcement | Kingsway Community Life Centre",
   description:
-    "Send your ministry's Sunday announcement to the Kingsway media team. Requests are due by Tuesday at 11:59 PM for that Sunday.",
+    "Send your ministry’s Sunday announcement to the Kingsway media team. Requests are due by Tuesday at 11:59 PM for that Sunday.",
 };
 
-const steps = [
-  { label: "Send it by Tuesday", body: "Requests in by Tuesday at 11:59 PM can start that Sunday. Later ones start the Sunday after." },
-  { label: "Keep it to a minute", body: "Every announcement is 60 seconds or less. 45 seconds is the sweet spot." },
-  { label: "One next step", body: "Tell people the one thing to do. Register, sign up or see someone after service." },
+const tips = [
+  { label: "Lead with why", body: "One real story beats a list of details. Tell us why it matters to people." },
+  { label: "Give one next step", body: "Register, sign up, or see someone after service. Just one." },
+  { label: "Aim for 45 seconds", body: "About 110 words read aloud. Short lands better than long." },
 ] as const;
 
 export default function AnnouncementsPage() {
   return (
     <>
-      <PageHero
-        title="Submit an Announcement"
-        subtitle="Everything the media team needs, in one place, before Sunday."
-        image="/community.jpg"
-        imageAlt="Kingsway members gathered together"
-      />
+      <AnnouncementsHeader />
 
-      <section className="bg-offwhite py-16 lg:py-24">
+      <section className="bg-offwhite py-14 lg:py-20">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <ol className="grid gap-4 sm:grid-cols-3">
-            {steps.map((step, i) => (
-              <li key={step.label} className="rounded-xl bg-white p-5">
-                <span className="font-display text-sm font-bold text-burgundy">{i + 1}</span>
-                <p className="mt-1 font-semibold text-navy">{step.label}</p>
-                <p className="mt-1 text-sm leading-relaxed text-subtext">{step.body}</p>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-burgundy">What makes an announcement land</h2>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+            {tips.map((tip) => (
+              <li key={tip.label} className="border-l-2 border-gold pl-4">
+                <p className="font-semibold text-navy">{tip.label}</p>
+                <p className="mt-1 text-sm leading-relaxed text-subtext">{tip.body}</p>
               </li>
             ))}
-          </ol>
+          </ul>
 
           <div className="mt-10">
             <AnnouncementRequestForm />
