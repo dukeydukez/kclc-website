@@ -101,7 +101,7 @@ After submit: an on-page confirmation ("Received. Your announcement is set to st
 4. **Max run of 8 Sundays.**
 5. **Not in the main nav.** Footer plus `/connect` link.
 6. **Event date before the start Sunday** (or after the last Sunday): the form warns before submit, the request is accepted, and both emails carry a flag.
-7. **Upload route protection:** content-type whitelist, 100 MB cap, fixed `announcements/` prefix, 10-minute token validity, and a best-effort per-IP limit (30 tokens/hour). Cloudflare Turnstile is a follow-up once keys exist.
+7. **Upload route protection:** content-type whitelist, 100 MB cap, fixed `announcements/` prefix, 10-minute token validity, and a best-effort per-IP limit (30 tokens/hour). Cloudflare Turnstile on token issue plus a shared (Upstash) limiter is the follow-up once keys exist; until then the token route is an open-ish file host, limited per IP per instance. Submitted file URLs are pinned to our own store host (derived from `BLOB_READ_WRITE_TOKEN`) and must match their pathname.
 8. **Required files:** "I have a design" needs at least one file. "I recorded audio" needs one file. "I'll write a script" needs the script. Placement isn't cross-checked against design or audio choices; the media team decides.
 9. **Confirmation reply-to** is dholness@kclcministries.org.
 10. **Max run** is 8 Sundays counted from the start Sunday. When a request is moved, the last Sunday shifts by the same number of weeks so the run length holds.

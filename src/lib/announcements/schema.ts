@@ -59,6 +59,31 @@ export function isAllowedBlobUrl(url: string): boolean {
   }
 }
 
+/**
+ * Public host of our own Blob store, derived from the read-write token
+ * (format vercel_blob_rw_<storeId>_<secret>). Server-side only.
+ */
+export function blobStoreHost(token: string | undefined): string | null {
+  const match = token?.match(/^vercel_blob_rw_([A-Za-z0-9]+)_/);
+  return match ? `${match[1].toLowerCase()}${BLOB_HOST_SUFFIX}` : null;
+}
+
+function urlMatchesPathname(url: string, pathname: string): boolean {
+  try {
+    return new URL(url).pathname === `/${pathname}`;
+  } catch {
+    return false;
+  }
+}
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 const optionalText = (max: number) => z.string().trim().max(max).optional().or(z.literal(""));
 
 export const uploadedFileSchema = z.object({
@@ -72,7 +97,7 @@ export const uploadedFileSchema = z.object({
     .nonnegative()
     .max(MAX_MEDIA_SECONDS_SERVER, `Audio and video must be ${MAX_MEDIA_SECONDS} seconds or less.`)
     .optional(),
-});
+}).refine((f) => urlMatchesPathname(f.url, f.pathname), "File link doesn't match the uploaded file.");
 export type UploadedFile = z.infer<typeof uploadedFileSchema>;
 
 const sunday = z.string().refine(isValidSunday, "Choose a Sunday.");
@@ -89,7 +114,13 @@ export const announcementSchema = z
     eventTime: optionalText(40),
     location: optionalText(200),
     nextStep: z.string().trim().min(1, "Tell us the one thing people should do.").max(300),
-    link: z.string().trim().url("Enter a full link starting with https://").max(500).optional().or(z.literal("")),
+    link: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(isHttpsUrl, "Enter a full link starting with https://")
+      .optional()
+      .or(z.literal("")),
     startSunday: sunday,
     endSunday: sunday,
     placements: z
@@ -104,7 +135,7 @@ export const announcementSchema = z
     audioFile: uploadedFileSchema.optional(),
     notes: optionalText(1500),
     website: z.string().optional(), // honeypot
-    ts: z.number().optional(),
+    elapsedMs: z.number().optional(), // time spent on the form, measured in the browser
   })
   .superRefine((v, ctx) => {
     const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });

@@ -10,7 +10,7 @@ import {
   isIsoDate,
   weeksBetween,
 } from "@/lib/announcements/schedule";
-import { announcementSchema, type AnnouncementInput } from "@/lib/announcements/schema";
+import { announcementSchema, blobStoreHost, type AnnouncementInput } from "@/lib/announcements/schema";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const RECIPIENT = process.env.ANNOUNCEMENTS_EMAIL ?? "dholness@kclcministries.org";
@@ -40,17 +40,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  // Spam: honeypot filled, or submitted impossibly fast. Pretend success.
-  const probe = raw as { website?: unknown; ts?: unknown };
-  if (probe?.website || (typeof probe?.ts === "number" && probe.ts > 0 && Date.now() - probe.ts < MIN_SUBMIT_TIME_MS)) {
-    return NextResponse.json({ success: true });
-  }
-
-  if (!allowRequest(`submit:${clientIp(request)}`, SUBMISSIONS_PER_HOUR)) {
-    return NextResponse.json({ error: "Too many submissions. Please try again later." }, { status: 429 });
-  }
-
   const parsed = announcementSchema.safeParse(raw);
+  // Spam: honeypot filled, or submitted impossibly fast. elapsedMs is measured
+  // in the browser, so a skewed device clock can't make a person look like a bot.
+  const probe = raw as { website?: unknown; elapsedMs?: unknown };
+  const tooFast = typeof probe?.elapsedMs === "number" && probe.elapsedMs >= 0 && probe.elapsedMs < MIN_SUBMIT_TIME_MS;
+  if (probe?.website || tooFast) {
+    const start = earliestEligibleSunday(new Date());
+    return NextResponse.json({ success: true, startSunday: start, endSunday: start, moved: false });
+  }
+
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const issue of parsed.error.issues) {
@@ -61,6 +60,20 @@ export async function POST(request: Request) {
       { error: "Please check the highlighted fields.", fieldErrors },
       { status: 400 },
     );
+  }
+
+  const ownHost = blobStoreHost(process.env.BLOB_READ_WRITE_TOKEN);
+  if (ownHost) {
+    const { designFiles, referenceFiles, audioFile } = parsed.data;
+    const all = [...designFiles, ...referenceFiles, ...(audioFile ? [audioFile] : [])];
+    if (all.some((f) => new URL(f.url).hostname !== ownHost)) {
+      return NextResponse.json({ error: "One of the files didn't come from this form. Please upload it again." }, { status: 400 });
+    }
+  }
+
+  // Counted only for valid requests, per person, so a church Wi-Fi isn't one bucket.
+  if (!allowRequest(`submit:${clientIp(request)}:${parsed.data.email.toLowerCase()}`, SUBMISSIONS_PER_HOUR)) {
+    return NextResponse.json({ error: "Too many submissions. Please try again later." }, { status: 429 });
   }
 
   const input = parsed.data;

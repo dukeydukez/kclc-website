@@ -75,7 +75,7 @@ export default function AnnouncementRequestForm() {
 
   // Dates depend on "now", so compute them in the browser after mount.
   useEffect(() => {
-    loadedAt.current = Date.now();
+    loadedAt.current = performance.now();
     const list = eligibleSundays(new Date());
     setSundays(list);
     setValues((v) => ({ ...v, startSunday: list[0], endSunday: list[0] }));
@@ -141,7 +141,7 @@ export default function AnnouncementRequestForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
-          ts: loadedAt.current,
+          elapsedMs: Math.round(performance.now() - loadedAt.current),
           placements,
           designChoice,
           audioChoice,
@@ -158,7 +158,9 @@ export default function AnnouncementRequestForm() {
         return;
       }
       setErrors({});
-      setResult({ startSunday: data.startSunday, endSunday: data.endSunday, moved: data.moved });
+      const start = typeof data.startSunday === "string" ? data.startSunday : values.startSunday;
+      const end = typeof data.endSunday === "string" ? data.endSunday : values.endSunday;
+      setResult({ startSunday: start, endSunday: end, moved: Boolean(data.moved) });
     } catch {
       setFormError("We couldn't reach the server. Check your connection and try again.");
     } finally {
@@ -173,7 +175,7 @@ export default function AnnouncementRequestForm() {
     setAudioChoice(null);
     setErrors({});
     setResult(null);
-    loadedAt.current = Date.now();
+    loadedAt.current = performance.now();
   }
 
   if (result) {

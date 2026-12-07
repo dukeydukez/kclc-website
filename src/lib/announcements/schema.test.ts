@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementSchema, isAllowedBlobUrl, wordCount } from "./schema";
+import { announcementSchema, blobStoreHost, isAllowedBlobUrl, wordCount } from "./schema";
 
 const file = (over: Record<string, unknown> = {}) => ({
   url: "https://abc123.public.blob.vercel-storage.com/announcements/2026-12-09/flyer-x1.png",
@@ -66,6 +66,14 @@ describe("announcementSchema", () => {
   it("dates must be Sundays", () => {
     expect(parse({ startSunday: "2026-12-21", endSunday: "2026-12-21" }).success).toBe(false);
   });
+  it("only accepts https links", () => {
+    expect(parse({ link: "javascript:alert(1)" }).success).toBe(false);
+    expect(parse({ link: "http://example.com" }).success).toBe(false);
+    expect(parse({ link: "https://example.com/register" }).success).toBe(true);
+  });
+  it("file url must match its pathname", () => {
+    expect(parse({ designFiles: [file({ pathname: "announcements/2026-12-09/other.png" })] }).success).toBe(false);
+  });
   it("rejects files from other hosts", () => {
     expect(parse({ designFiles: [file({ url: "https://evil.example.com/x.png" })] }).success).toBe(false);
   });
@@ -81,5 +89,13 @@ describe("helpers", () => {
     expect(isAllowedBlobUrl("http://abc.public.blob.vercel-storage.com/a.png")).toBe(false);
     expect(isAllowedBlobUrl("https://public.blob.vercel-storage.com.evil.com/a.png")).toBe(false);
     expect(isAllowedBlobUrl("not a url")).toBe(false);
+  });
+});
+
+describe("blobStoreHost", () => {
+  it("derives the public host from the read-write token", () => {
+    expect(blobStoreHost("vercel_blob_rw_AbC123_secretpart")).toBe("abc123.public.blob.vercel-storage.com");
+    expect(blobStoreHost(undefined)).toBeNull();
+    expect(blobStoreHost("garbage")).toBeNull();
   });
 });

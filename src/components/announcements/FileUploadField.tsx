@@ -25,6 +25,7 @@ interface Item {
   status: Status;
   progress: number;
   error?: string;
+  retryable?: boolean;
   result?: UploadedFile;
 }
 
@@ -43,10 +44,28 @@ const EXTENSION_TYPES: Record<string, string> = {
   aac: "audio/aac",
 };
 
-function resolveType(file: File): string {
-  if (file.type) return file.type;
+const TYPE_ALIASES: Record<string, string> = {
+  "audio/wave": "audio/wav",
+  "audio/vnd.wave": "audio/wav",
+  "audio/mp3": "audio/mpeg",
+  "audio/m4a": "audio/x-m4a",
+  "image/jpg": "image/jpeg",
+};
+
+/** Normalizes the browser's MIME type, falling back to the file extension. */
+function resolveType(file: File, allowed: readonly string[]): string {
+  const reported = TYPE_ALIASES[file.type] ?? file.type;
+  if (reported && allowed.includes(reported)) return reported;
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  return EXTENSION_TYPES[ext] ?? "";
+  return EXTENSION_TYPES[ext] ?? reported;
+}
+
+/** Keeps display names within the 200-character limit the API enforces. */
+function displayName(name: string): string {
+  if (name.length <= 200) return name;
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot) : "";
+  return `${name.slice(0, 200 - ext.length - 1)}…${ext}`;
 }
 
 function safeName(name: string): string {
@@ -113,8 +132,8 @@ export default function FileUploadField({
     setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...changes } : i)));
 
   async function start(item: Item) {
-    const type = resolveType(item.file);
-    patch(item.id, { status: "checking", progress: 0, error: undefined });
+    const type = resolveType(item.file, allowedTypes);
+    patch(item.id, { status: "checking", progress: 0, error: undefined, retryable: false });
 
     let durationSec: number | undefined;
     if (isTimed(type)) {
@@ -122,6 +141,7 @@ export default function FileUploadField({
       if (seconds !== null && seconds > MAX_MEDIA_SECONDS + 0.5) {
         patch(item.id, {
           status: "error",
+          retryable: false,
           error: `This is ${Math.round(seconds)} seconds long. Announcements are ${MAX_MEDIA_SECONDS} seconds max (45 is ideal). Please trim it and try again.`,
         });
         return;
@@ -145,14 +165,14 @@ export default function FileUploadField({
         result: {
           url: blob.url,
           pathname: blob.pathname,
-          name: item.file.name,
+          name: displayName(item.file.name),
           size: item.file.size,
           contentType: type,
           durationSec,
         },
       });
     } catch {
-      patch(item.id, { status: "error", error: "Upload didn't finish. Check your connection and try again." });
+      patch(item.id, { status: "error", retryable: true, error: "Upload didn't finish. Check your connection and try again." });
     }
   }
 
@@ -165,7 +185,7 @@ export default function FileUploadField({
 
     const accepted: Item[] = [];
     for (const file of picked) {
-      const type = resolveType(file);
+      const type = resolveType(file, allowedTypes);
       if (!allowedTypes.includes(type)) {
         setPickError(`${file.name} isn't a supported file type.`);
         continue;
@@ -218,7 +238,7 @@ export default function FileUploadField({
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  {item.status === "error" && !item.error?.includes("seconds") && (
+                  {item.status === "error" && item.retryable && (
                     <button type="button" onClick={() => void start(item)} className="rounded-md bg-navy px-3 py-1.5 text-xs font-semibold text-white">
                       Retry
                     </button>

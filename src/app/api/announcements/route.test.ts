@@ -31,7 +31,7 @@ const valid = {
   designFiles: [file],
   referenceFiles: [],
   audioChoice: "none",
-  ts: 0,
+  elapsedMs: 60_000,
 };
 
 let ipCounter = 0;
@@ -58,6 +58,36 @@ describe("POST /api/announcements", () => {
     const res = await post({ ...valid, website: "spam" });
     expect(res.status).toBe(200);
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("treats a too-fast bot as success but still returns dates", async () => {
+    const res = await post({ ...valid, elapsedMs: 500 });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ success: true, startSunday: "2026-12-20" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("never treats a skewed client clock as a bot", async () => {
+    expect((await post({ ...valid, elapsedMs: -300_000 })).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not spend the rate limit on invalid submissions", async () => {
+    const req = (body: unknown) =>
+      POST(new Request("http://localhost/api/announcements", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.9" },
+        body: JSON.stringify(body),
+      }));
+    for (let i = 0; i < 12; i++) await req({ ...valid, placements: [] });
+    expect((await req(valid)).status).toBe(200);
+  });
+
+  it("rejects files from a different Blob store", async () => {
+    process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_OurStore123_secret";
+    const res = await post(valid); // valid uses abc.public.blob...
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    expect(res.status).toBe(400);
   });
 
   it("rejects malformed JSON and invalid bodies", async () => {
