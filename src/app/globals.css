@@ -51,4 +51,9 @@ a, button {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* Scroll fade-ins (FadeIn) render in place, with no fade or slide. */
+  [data-fade] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

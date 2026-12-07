@@ -28,7 +28,9 @@ export default function FadeIn({
   const offset = directionMap[direction];
 
   return (
+    // data-fade: globals.css shows it in place when the visitor prefers reduced motion (works before hydration too).
     <motion.div
+      data-fade=""
       initial={{ opacity: 0, x: offset.x, y: offset.y }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}

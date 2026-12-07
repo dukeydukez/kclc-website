@@ -50,6 +50,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <head>
+        {/* Without JavaScript the scroll fade-ins never run; show their content in place. */}
+        <noscript>
+          <style>{"[data-fade]{opacity:1!important;transform:none!important}"}</style>
+        </noscript>
         <script src="https://js.churchcenter.com/modal/v1" defer />
       </head>
       <body className="antialiased">

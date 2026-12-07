@@ -4,8 +4,8 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from "next/navigation";
 
-// Long forms where a floating button would cover fields.
-const HIDDEN_ON = new Set(["/announcements"]);
+// Long forms where a floating button would cover fields, and pages whose closing CTA it would cover.
+const HIDDEN_ON = new Set(["/announcements", "/fast"]);
 
 export default function ScrollToTop() {
   const [visible, setVisible] = useState(false);

@@ -67,6 +67,9 @@ function getTimeLeft(): TimeLeft {
   };
 }
 
+// Pages that carry their own dates; the countdown would compete with them. The live banner still shows.
+const COUNTDOWN_HIDDEN_ON = new Set(["/fast"]);
+
 export default function ServiceCountdown() {
   const [timeLeft, setTimeLeft] = useState<TimeLeft>({
     days: 0,
@@ -123,6 +126,7 @@ export default function ServiceCountdown() {
   }
 
   if (pathname === "/announcements") return <DeadlineCountdown />;
+  if (COUNTDOWN_HIDDEN_ON.has(pathname)) return null;
 
   const pad = (n: number) => String(n).padStart(2, "0");
 
