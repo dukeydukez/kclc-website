@@ -10,6 +10,7 @@ import {
   type UploadedFile,
 } from "@/lib/announcements/schema";
 import { FieldError } from "./ui";
+import { UploadCheck, useUploadPass } from "./UploadPass";
 
 export interface UploadState {
   files: UploadedFile[];
@@ -121,6 +122,7 @@ export default function FileUploadField({
   const [pickError, setPickError] = useState<string>();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const { getPass, invalidate } = useUploadPass();
 
   useEffect(() => {
     onChangeRef.current({
@@ -151,6 +153,18 @@ export default function FileUploadField({
       durationSec = seconds ?? undefined;
     }
 
+    let pass: string | null;
+    try {
+      pass = await getPass(id);
+    } catch (error) {
+      patch(item.id, {
+        status: "error",
+        retryable: true,
+        error: error instanceof Error && error.message ? error.message : "Complete the security check and try again.",
+      });
+      return;
+    }
+
     patch(item.id, { status: "uploading" });
     try {
       const pathname = `${UPLOAD_PREFIX}${torontoDate(new Date())}/${safeName(item.file.name)}`;
@@ -159,6 +173,7 @@ export default function FileUploadField({
         handleUploadUrl: "/api/announcements/upload",
         contentType: type,
         multipart: item.file.size > 20 * 1024 * 1024,
+        clientPayload: pass ?? undefined,
         onUploadProgress: ({ percentage }) => patch(item.id, { progress: percentage }),
       });
       patch(item.id, {
@@ -174,6 +189,7 @@ export default function FileUploadField({
         },
       });
     } catch {
+      invalidate(); // a refused pass shouldn't be reused on Retry
       patch(item.id, { status: "error", retryable: true, error: "Upload didn’t finish. Check your connection and try again." });
     }
   }
@@ -266,6 +282,7 @@ export default function FileUploadField({
           ))}
         </ul>
       )}
+      <UploadCheck fieldId={id} />
       <FieldError id={`${id}-error`} message={pickError ?? error} />
     </div>
   );
