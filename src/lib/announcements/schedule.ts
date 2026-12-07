@@ -1,8 +1,8 @@
 /**
  * Announcement scheduling rules, shared by the form and the API.
  *
- * Rule: a request must arrive by Tuesday 11:59 PM (Toronto time) to start
- * on the following Sunday, five days later. Anything later rolls to the
+ * Rule: a request must arrive by Wednesday 11:59 PM (Toronto time) to start
+ * on the following Sunday, four days later. Anything later rolls to the
  * next week. Dates are Toronto calendar dates in YYYY-MM-DD form.
  */
 
@@ -61,14 +61,14 @@ function isSunday(date: IsoDate): boolean {
 }
 
 /**
- * Earliest Sunday a request made at `now` can start on. The Tuesday cutoff
- * is end of day, so a Toronto date of Tuesday or earlier still makes the
- * Sunday five or more days away.
+ * Earliest Sunday a request made at `now` can start on. The Wednesday cutoff
+ * is end of day, so a Toronto date of Wednesday or earlier still makes the
+ * Sunday four or more days away.
  */
 export function earliestEligibleSunday(now: Date): IsoDate {
   const today = torontoDate(now);
-  // First Sunday at least five days after today.
-  const minDate = addDays(today, 5);
+  // First Sunday at least four days after today.
+  const minDate = addDays(today, 4);
   const offset = (7 - toUtcNoon(minDate).getUTCDay()) % 7;
   return addDays(minDate, offset);
 }
@@ -130,12 +130,12 @@ function torontoMidnight(date: IsoDate): Date {
   return new Date(guess.getTime() - 5 * 60 * 60 * 1000 - torontoOffsetMinutes(guess) * 60 * 1000);
 }
 
-/** Requests for `sunday` close when the Wednesday before it begins (Tuesday 11:59:59 PM). */
+/** Requests for `sunday` close when the Thursday before it begins (Wednesday 11:59:59 PM). */
 export function deadlineFor(sunday: IsoDate): Date {
-  return torontoMidnight(addDays(sunday, -4));
+  return torontoMidnight(addDays(sunday, -3));
 }
 
-/** "Tuesday, December 8": the last day to submit for `sunday`. */
+/** "Wednesday, December 9": the last day to submit for `sunday`. */
 export function formatDeadlineDay(sunday: IsoDate): string {
-  return longFormat.format(toUtcNoon(addDays(sunday, -5)));
+  return longFormat.format(toUtcNoon(addDays(sunday, -4)));
 }

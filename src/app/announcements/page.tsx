@@ -5,7 +5,7 @@ import AnnouncementRequestForm from "@/components/announcements/AnnouncementRequ
 export const metadata: Metadata = {
   title: "Submit an Announcement | Kingsway Community Life Centre",
   description:
-    "Send your ministry’s Sunday announcement to the Kingsway media team. Requests are due by Tuesday at 11:59 PM for that Sunday.",
+    "Send your ministry’s Sunday announcement to the Kingsway media team. Requests are due by Wednesday at 11:59 PM for that Sunday.",
 };
 
 const tips = [

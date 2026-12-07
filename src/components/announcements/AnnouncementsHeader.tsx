@@ -20,7 +20,7 @@ export default function AnnouncementsHeader() {
               run <strong className="text-gold">{formatSunday(next.sunday)}</strong> at the 10 AM service.
             </>
           ) : (
-            <>Send it by Tuesday at 11:59 PM and it can run that Sunday at the 10 AM service.</>
+            <>Send it by Wednesday at 11:59 PM and it can run that Sunday at the 10 AM service.</>
           )}
         </p>
         <a

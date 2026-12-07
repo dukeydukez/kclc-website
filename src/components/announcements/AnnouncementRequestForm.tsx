@@ -202,7 +202,7 @@ export default function AnnouncementRequestForm() {
         </p>
         {result.moved && (
           <p className="mx-auto mt-4 max-w-md text-sm text-burgundy">
-            The Tuesday cutoff passed while you were filling this in, so it starts a week later than you picked.
+            The Wednesday cutoff passed while you were filling this in, so it starts a week later than you picked.
           </p>
         )}
         <button type="button" onClick={reset} className="mt-8 rounded-lg bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-navy-light">
@@ -261,7 +261,7 @@ export default function AnnouncementRequestForm() {
           </Field>
         </Section>
 
-        <Section step={3} title="When it runs" hint="Requests are due by Tuesday at 11:59 PM to make that Sunday. Only Sundays you can still make are listed.">
+        <Section step={3} title="When it runs" hint="Requests are due by Wednesday at 11:59 PM to make that Sunday. Only Sundays you can still make are listed.">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field id="startSunday" label="First Sunday" error={errors.startSunday}>
               <select id="startSunday" value={values.startSunday} onChange={(e) => setStart(e.target.value)} className={inputClass} disabled={!sundays.length}>

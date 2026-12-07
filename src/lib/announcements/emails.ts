@@ -110,7 +110,7 @@ export function buildMediaEmail(input: AnnouncementInput, meta: EmailMeta): Buil
 
   const flags = [
     meta.moved
-      ? notice(`<strong>Moved a week.</strong> They asked for ${formatSunday(meta.requestedStart)}, but it came in after that Tuesday’s cutoff.`)
+      ? notice(`<strong>Moved a week.</strong> They asked for ${formatSunday(meta.requestedStart)}, but it came in after that Wednesday’s cutoff.`)
       : "",
     meta.eventOutsideRun
       ? notice("<strong>Check dates:</strong> the event date falls outside the Sundays this announcement runs.")
@@ -147,7 +147,7 @@ export function buildConfirmationEmail(input: AnnouncementInput, meta: EmailMeta
 
   const movedNote = meta.moved
     ? notice(
-        `You picked ${formatSunday(meta.requestedStart)}, but requests for that Sunday closed Tuesday at 11:59 PM, so yours starts a week later. Want it sooner next time? Send it by the Tuesday before.`,
+        `You picked ${formatSunday(meta.requestedStart)}, but requests for that Sunday closed Wednesday at 11:59 PM, so yours starts a week later. Want it sooner next time? Send it by the Wednesday before.`,
       )
     : "";
 

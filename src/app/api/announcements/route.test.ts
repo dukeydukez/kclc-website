@@ -46,8 +46,8 @@ const post = (body: unknown) =>
 
 beforeEach(() => {
   vi.useFakeTimers();
-  // Wednesday 9 Dec 2026, noon Toronto: earliest eligible Sunday is 20 Dec.
-  vi.setSystemTime(new Date("2026-12-09T12:00:00-05:00"));
+  // Thursday 10 Dec 2026, noon Toronto: past Wednesday's cutoff, so earliest is 20 Dec.
+  vi.setSystemTime(new Date("2026-12-10T12:00:00-05:00"));
   send.mockReset();
   send.mockResolvedValue({ data: { id: "x" }, error: null });
 });
