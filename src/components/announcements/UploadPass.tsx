@@ -22,6 +22,9 @@ interface UploadPassContext {
   owner: string | null;
   status: Status;
   round: number;
+  /** Cloudflare is showing its checkbox and waiting for a tick. */
+  interactive: boolean;
+  setInteractive: (value: boolean) => void;
   onToken: (token: string) => void;
   onWidgetError: () => void;
 }
@@ -32,6 +35,8 @@ const noCheck: UploadPassContext = {
   owner: null,
   status: "idle",
   round: 0,
+  interactive: false,
+  setInteractive: () => {},
   onToken: () => {},
   onWidgetError: () => {},
 };
@@ -51,11 +56,13 @@ export function UploadPassProvider({ children }: { children: ReactNode }) {
   const [owner, setOwner] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [round, setRound] = useState(0);
+  const [interactive, setInteractive] = useState(false);
 
   const settle = useCallback((outcome: { pass: string | null } | { error: string }) => {
     const pending = waiters.current;
     waiters.current = [];
     checking.current = false;
+    setInteractive(false);
     setStatus("error" in outcome ? "failed" : "idle");
     pending.forEach((w) => ("error" in outcome ? w.reject(new Error(outcome.error)) : w.resolve(outcome.pass)));
   }, []);
@@ -108,10 +115,12 @@ export function UploadPassProvider({ children }: { children: ReactNode }) {
       owner,
       status,
       round,
+      interactive,
+      setInteractive,
       onToken: (token) => void onToken(token),
       onWidgetError: () => settle({ error: LOAD_FAILED }),
     }),
-    [getPass, onToken, owner, round, settle, status],
+    [getPass, interactive, onToken, owner, round, settle, status],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
@@ -122,7 +131,7 @@ export function UploadPassProvider({ children }: { children: ReactNode }) {
  * shows a checkbox here, under the field the person is using, only when unsure.
  */
 export function UploadCheck({ fieldId }: { fieldId: string }) {
-  const { owner, status, round, onToken, onWidgetError } = useUploadPass();
+  const { owner, status, round, setInteractive, onToken, onWidgetError } = useUploadPass();
   if (!SITE_KEY || owner !== fieldId || status !== "checking") return null;
   return (
     <div className="mt-3">
@@ -133,6 +142,8 @@ export function UploadCheck({ fieldId }: { fieldId: string }) {
         onSuccess={onToken}
         onError={onWidgetError}
         onExpire={onWidgetError}
+        onBeforeInteractive={() => setInteractive(true)}
+        onAfterInteractive={() => setInteractive(false)}
       />
     </div>
   );

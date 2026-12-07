@@ -122,7 +122,8 @@ export default function FileUploadField({
   const [pickError, setPickError] = useState<string>();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
-  const { getPass, invalidate } = useUploadPass();
+  const { getPass, invalidate, owner, interactive } = useUploadPass();
+  const waitingForTick = interactive && owner === id;
 
   useEffect(() => {
     onChangeRef.current({
@@ -248,9 +249,9 @@ export default function FileUploadField({
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-navy">{item.file.name}</p>
-                  <p className="text-xs text-subtext">
+                  <p className="text-xs text-subtext" aria-live="polite">
                     {formatSize(item.file.size)}
-                    {item.status === "checking" && " · Checking…"}
+                    {item.status === "checking" && (waitingForTick ? " · Tick the box below to finish uploading" : " · Checking…")}
                     {item.status === "uploading" && ` · Uploading ${Math.round(item.progress)}%`}
                     {item.status === "done" && " · Uploaded"}
                   </p>
@@ -277,7 +278,11 @@ export default function FileUploadField({
                   <div className="h-full origin-left bg-gold transition-transform" style={{ transform: `scaleX(${item.progress / 100})` }} />
                 </div>
               )}
-              {item.error && <p className="mt-2 text-sm text-burgundy">{item.error}</p>}
+              {item.error && (
+                <p role="alert" className="mt-2 text-pretty text-sm text-burgundy">
+                  {item.error}
+                </p>
+              )}
             </li>
           ))}
         </ul>
