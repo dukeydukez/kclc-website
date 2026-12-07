@@ -34,11 +34,15 @@ export default function ScriptField({ value, onChange, error }: { value: string;
         className={`${inputClass} resize-y`}
       />
       <div className="mt-3" aria-hidden="true">
-        <div className="relative h-2 overflow-hidden rounded-full bg-silver/40">
-          <div
-            className={`h-full origin-left transition-transform ${over ? "bg-burgundy" : long ? "bg-gold-dark" : "bg-navy"}`}
-            style={{ transform: `scaleX(${fill})` }}
-          />
+        <div className="relative h-2 overflow-hidden rounded-full bg-silver/50">
+          {/* Navy up to the 45 s mark, burgundy for anything past it. */}
+          <div className="absolute inset-y-0 left-0 bg-navy" style={{ width: `${Math.min(fill * 100, TARGET_PCT)}%` }} />
+          {long && (
+            <div
+              className="absolute inset-y-0 bg-burgundy"
+              style={{ left: `${TARGET_PCT}%`, width: `${Math.max(fill * 100 - TARGET_PCT, 0)}%` }}
+            />
+          )}
           <span className="absolute inset-y-0 w-0.5 bg-white" style={{ left: `${TARGET_PCT}%` }} />
         </div>
         <div className="relative mt-1 h-4 text-[11px] text-subtext">

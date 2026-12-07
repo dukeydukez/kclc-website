@@ -6,6 +6,7 @@ import { useState, useRef, type FormEvent } from "react";
 import PageHero from "@/components/PageHero";
 import FadeIn from "@/components/FadeIn";
 import ServiceRequestForm from "@/components/ServiceRequestForm";
+import AnnouncementDeadlineLine from "@/components/announcements/AnnouncementDeadlineLine";
 
 const involvementCards = [
   {
@@ -212,7 +213,7 @@ export default function ConnectPage() {
                   Have an announcement for Sunday?
                 </h3>
                 <p className="mt-2 text-sm text-subtext">
-                  Send it by Tuesday at 11:59 PM, with your design, script or recording.
+                  <AnnouncementDeadlineLine />
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-navy">

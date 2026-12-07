@@ -26,7 +26,7 @@ export default function AnnouncementsPage() {
             {tips.map((tip) => (
               <li key={tip.label} className="border-l-2 border-gold pl-4">
                 <p className="font-semibold text-navy">{tip.label}</p>
-                <p className="mt-1 text-sm leading-relaxed text-subtext">{tip.body}</p>
+                <p className="mt-1 text-pretty text-sm leading-relaxed text-subtext">{tip.body}</p>
               </li>
             ))}
           </ul>

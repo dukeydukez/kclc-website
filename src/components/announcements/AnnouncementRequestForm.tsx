@@ -28,31 +28,6 @@ import {
 } from "./options";
 import { ChoiceCards, Field, Section, inputClass } from "./ui";
 
-const FIELD_LABELS: Record<string, string> = {
-  name: "Your name",
-  ministry: "Ministry or department",
-  email: "Email",
-  phone: "Phone",
-  title: "Title",
-  description: "What’s happening",
-  eventDate: "Event date",
-  eventTime: "Time",
-  location: "Location",
-  nextStep: "The one next step",
-  link: "Link",
-  startSunday: "First Sunday",
-  endSunday: "Last Sunday",
-  placements: "Where it should appear",
-  designChoice: "Design",
-  designFiles: "Your design files",
-  designBrief: "Design brief",
-  referenceFiles: "Reference images",
-  audioChoice: "Voiceover",
-  script: "Your script",
-  audioFile: "Your recording",
-  notes: "Notes",
-};
-
 const EMPTY_UPLOAD: UploadState = { files: [], busy: false, failed: false };
 
 const INITIAL = {
@@ -347,9 +322,8 @@ export default function AnnouncementRequestForm() {
               {Object.entries(errors).map(([key, message]) => (
                 <li key={key}>
                   <a href={`#${key}`} onClick={(e) => { e.preventDefault(); const el = document.getElementById(key); el?.scrollIntoView({ block: "center" }); el?.focus(); }} className="font-medium text-navy underline underline-offset-2">
-                    {FIELD_LABELS[key] ?? key}
+                    {message}
                   </a>
-                  <span className="text-subtext">: {message}</span>
                 </li>
               ))}
             </ul>
