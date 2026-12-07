@@ -181,7 +181,7 @@ export default function AnnouncementRequestForm() {
   if (result) {
     return (
       <div ref={topRef} className="scroll-mt-28 rounded-2xl border border-gold/40 bg-gold/5 p-8 text-center sm:p-12">
-        <p className="text-xs font-semibold uppercase tracking-widest text-gold-dark">Received</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-burgundy">Received</p>
         <h2 className="mt-3 font-display text-3xl font-bold text-navy">Your announcement is in.</h2>
         <p className="mx-auto mt-4 max-w-md text-subtext">
           It&apos;s set to start <strong className="text-navy">{formatSunday(result.startSunday)}</strong>

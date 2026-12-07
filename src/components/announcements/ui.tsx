@@ -8,7 +8,7 @@ export function Section({ step, title, hint, children }: { step: number; title: 
     <fieldset className="rounded-2xl border border-silver/40 bg-white p-6 sm:p-8">
       <legend className="sr-only">{title}</legend>
       <div className="flex items-baseline gap-3">
-        <span className="font-display text-sm font-bold text-gold">{String(step).padStart(2, "0")}</span>
+        <span className="font-display text-sm font-bold text-burgundy">{String(step).padStart(2, "0")}</span>
         <h2 className="font-display text-xl font-bold text-navy sm:text-2xl">{title}</h2>
       </div>
       {hint && <p className="mt-2 text-sm text-subtext">{hint}</p>}

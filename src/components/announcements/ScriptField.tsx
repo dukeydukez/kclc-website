@@ -10,7 +10,7 @@ export default function ScriptField({ value, onChange, error }: { value: string;
   const words = wordCount(value);
   const seconds = secondsForWords(words);
   const tone =
-    words > SCRIPT_MAX_WORDS ? "text-burgundy" : words > SCRIPT_TARGET_WORDS ? "text-gold-dark" : "text-navy";
+    words > SCRIPT_MAX_WORDS ? "text-burgundy" : words > SCRIPT_TARGET_WORDS ? "text-navy font-semibold" : "text-navy";
   const status =
     words === 0
       ? `Aim for about ${SCRIPT_TARGET_WORDS} words (45 seconds). ${SCRIPT_MAX_WORDS} words (60 seconds) is the limit.`

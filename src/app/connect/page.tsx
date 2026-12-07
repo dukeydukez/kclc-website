@@ -205,7 +205,7 @@ export default function ConnectPage() {
               className="group flex flex-col gap-4 rounded-2xl border border-gold/40 bg-gold/5 p-8 md:flex-row md:items-center md:justify-between md:p-10"
             >
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-gold-dark">
+                <p className="text-xs font-semibold uppercase tracking-widest text-burgundy">
                   For ministry leaders
                 </p>
                 <h3 className="mt-2 font-display text-2xl font-bold text-navy">

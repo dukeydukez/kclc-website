@@ -29,7 +29,7 @@ export default function AnnouncementsPage() {
           <ol className="grid gap-4 sm:grid-cols-3">
             {steps.map((step, i) => (
               <li key={step.label} className="rounded-xl bg-white p-5">
-                <span className="font-display text-sm font-bold text-gold-dark">{i + 1}</span>
+                <span className="font-display text-sm font-bold text-burgundy">{i + 1}</span>
                 <p className="mt-1 font-semibold text-navy">{step.label}</p>
                 <p className="mt-1 text-sm leading-relaxed text-subtext">{step.body}</p>
               </li>
