@@ -12,7 +12,9 @@ import {
 } from "@/lib/announcements/schedule";
 import { announcementSchema, blobStoreHost, type AnnouncementInput } from "@/lib/announcements/schema";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created on first use so builds without RESEND_API_KEY (e.g. previews) don't fail.
+let resendClient: Resend | null = null;
+const getResend = () => (resendClient ??= new Resend(process.env.RESEND_API_KEY));
 const RECIPIENT = process.env.ANNOUNCEMENTS_EMAIL ?? "dholness@kclcministries.org";
 const FROM = "KCLC Announcements <noreply@kclc.corexcreative.com>";
 const MIN_SUBMIT_TIME_MS = 2000;
@@ -81,7 +83,7 @@ export async function POST(request: Request) {
 
   try {
     const media = buildMediaEmail(input, meta);
-    const { error } = await resend.emails.send({
+    const { error } = await getResend().emails.send({
       from: FROM,
       to: [RECIPIENT],
       replyTo: input.email,
@@ -97,7 +99,7 @@ export async function POST(request: Request) {
     }
 
     const confirmation = buildConfirmationEmail(input, meta);
-    const { error: confirmError } = await resend.emails.send({
+    const { error: confirmError } = await getResend().emails.send({
       from: FROM,
       to: [input.email],
       replyTo: RECIPIENT,
