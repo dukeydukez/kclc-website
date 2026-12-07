@@ -135,10 +135,18 @@ export function UploadPassProvider({ children }: { children: ReactNode }) {
 
   // Once Cloudflare shows its checkbox, a person is deciding: stop our clock and
   // let Cloudflare's own timeout end the round if they walk away.
-  const markInteractive = useCallback((value: boolean) => {
-    if (value) clearTimeout(timer.current);
-    setInteractive(value);
-  }, []);
+  const markInteractive = useCallback(
+    (value: boolean) => {
+      clearTimeout(timer.current);
+      const forRound = activeRound.current;
+      // Ticked: restart our clock for Cloudflare's finish and the /verify call.
+      if (!value && forRound !== null) {
+        timer.current = setTimeout(() => settle(forRound, { error: LOAD_FAILED }), CHECK_TIMEOUT_MS);
+      }
+      setInteractive(value);
+    },
+    [settle],
+  );
 
   useEffect(() => () => clearTimeout(timer.current), []);
 

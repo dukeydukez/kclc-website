@@ -154,44 +154,52 @@ export default function FileUploadField({
       durationSec = seconds ?? undefined;
     }
 
-    let pass: string | null;
-    try {
-      pass = await getPass(id);
-    } catch (error) {
-      patch(item.id, {
-        status: "error",
-        retryable: true,
-        error: error instanceof Error && error.message ? error.message : "Complete the security check and try again.",
-      });
-      return;
-    }
+    // A pass is tied to the connection that earned it. If the phone's IP changed
+    // (Wi-Fi to cellular, iCloud Private Relay), the first try is refused: earn a
+    // fresh pass and try once more before showing an error.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      let pass: string | null;
+      try {
+        pass = await getPass(id);
+      } catch (error) {
+        patch(item.id, {
+          status: "error",
+          retryable: true,
+          error: error instanceof Error && error.message ? error.message : "Complete the security check and try again.",
+        });
+        return;
+      }
 
-    patch(item.id, { status: "uploading" });
-    try {
-      const pathname = `${UPLOAD_PREFIX}${torontoDate(new Date())}/${safeName(item.file.name)}`;
-      const blob = await upload(pathname, item.file, {
-        access: "public",
-        handleUploadUrl: "/api/announcements/upload",
-        contentType: type,
-        multipart: item.file.size > 20 * 1024 * 1024,
-        clientPayload: pass ?? undefined,
-        onUploadProgress: ({ percentage }) => patch(item.id, { progress: percentage }),
-      });
-      patch(item.id, {
-        status: "done",
-        progress: 100,
-        result: {
-          url: blob.url,
-          pathname: blob.pathname,
-          name: displayName(item.file.name),
-          size: item.file.size,
+      patch(item.id, { status: "uploading", progress: 0 });
+      try {
+        const pathname = `${UPLOAD_PREFIX}${torontoDate(new Date())}/${safeName(item.file.name)}`;
+        const blob = await upload(pathname, item.file, {
+          access: "public",
+          handleUploadUrl: "/api/announcements/upload",
           contentType: type,
-          durationSec,
-        },
-      });
-    } catch {
-      invalidate(); // a refused pass shouldn't be reused on Retry
-      patch(item.id, { status: "error", retryable: true, error: "Upload didn’t finish. Check your connection and try again." });
+          multipart: item.file.size > 20 * 1024 * 1024,
+          clientPayload: pass ?? undefined,
+          onUploadProgress: ({ percentage }) => patch(item.id, { progress: percentage }),
+        });
+        patch(item.id, {
+          status: "done",
+          progress: 100,
+          result: {
+            url: blob.url,
+            pathname: blob.pathname,
+            name: displayName(item.file.name),
+            size: item.file.size,
+            contentType: type,
+            durationSec,
+          },
+        });
+        return;
+      } catch {
+        invalidate(); // a refused pass shouldn't be reused
+        if (pass !== null && attempt === 1) continue;
+        patch(item.id, { status: "error", retryable: true, error: "Upload didn’t finish. Check your connection and try again." });
+        return;
+      }
     }
   }
 

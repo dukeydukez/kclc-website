@@ -144,6 +144,18 @@ describe("UploadPassProvider", () => {
     expect(waiting).toEqual({ value: PASS, done: true });
   });
 
+  it("restarts the clock once the box is ticked, so a stalled finish still ends", async () => {
+    vi.useFakeTimers();
+    let waiting!: ReturnType<typeof track>;
+    await act(async () => {
+      waiting = track(getPass("designFiles"));
+    });
+    await act(async () => latest().onBeforeInteractive());
+    await act(async () => latest().onAfterInteractive());
+    await act(async () => vi.advanceTimersByTime(CHECK_TIMEOUT_MS + 1));
+    expect(waiting).toEqual({ error: LOAD_FAILED, done: true });
+  });
+
   it("ends the check if its field disappears, so other uploads can retry", async () => {
     let design!: ReturnType<typeof track>;
     let audio!: ReturnType<typeof track>;
