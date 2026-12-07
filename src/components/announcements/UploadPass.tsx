@@ -1,18 +1,24 @@
 "use client";
 
 import { Turnstile } from "@marsidev/react-turnstile";
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { TURNSTILE_ACTION, passExpiry } from "@/lib/announcements/upload-pass-shared";
 
 /** Public site key, set in Vercel. Without it there's no check and uploads need no pass. */
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 /** Refresh a pass with less than this left, so a long upload doesn't start on a dying pass. */
 const REFRESH_MARGIN_MS = 2 * 60 * 1000;
-const LOAD_FAILED = "The security check couldn’t load. Check your connection and try again.";
-const CHECK_FAILED = "The security check didn’t pass. Please try again.";
+/** A check that hasn't finished by now (blocked script, stalled network) fails with a way out. */
+export const CHECK_TIMEOUT_MS = 30 * 1000;
+
+export const LOAD_FAILED =
+  "The security check couldn’t load. If you use an ad blocker, pause it for this page, then tap Retry.";
+export const CHECK_FAILED = "The security check didn’t pass. Please try again.";
+export const CHECK_INTERRUPTED = "The security check was interrupted. Tap Retry.";
 
 type Status = "idle" | "checking" | "failed";
 type Waiter = { resolve: (pass: string | null) => void; reject: (error: Error) => void };
+type Outcome = { pass: string | null } | { error: string };
 
 interface UploadPassContext {
   /** Resolves with a pass to send as `clientPayload`, or null when no pass is needed. */
@@ -26,7 +32,8 @@ interface UploadPassContext {
   interactive: boolean;
   setInteractive: (value: boolean) => void;
   onToken: (token: string) => void;
-  onWidgetError: () => void;
+  /** Ends the current round with an error; a no-op once the round is over. */
+  fail: (message: string) => void;
 }
 
 const noCheck: UploadPassContext = {
@@ -38,7 +45,7 @@ const noCheck: UploadPassContext = {
   interactive: false,
   setInteractive: () => {},
   onToken: () => {},
-  onWidgetError: () => {},
+  fail: () => {},
 };
 
 const Context = createContext<UploadPassContext>(noCheck);
@@ -47,43 +54,56 @@ export const useUploadPass = () => useContext(Context);
 /**
  * Runs Cloudflare Turnstile once, the first time a file is picked, and swaps the
  * token for an upload pass that covers every file on the form for 30 minutes.
+ * Every round ends: with a pass, an error, a timeout, or its widget unmounting.
  */
 export function UploadPassProvider({ children }: { children: ReactNode }) {
   const pass = useRef<string | null>(null);
   const noPassNeeded = useRef(!SITE_KEY);
   const waiters = useRef<Waiter[]>([]);
-  const checking = useRef(false);
+  const activeRound = useRef<number | null>(null);
+  const roundCounter = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [owner, setOwner] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [round, setRound] = useState(0);
   const [interactive, setInteractive] = useState(false);
 
-  const settle = useCallback((outcome: { pass: string | null } | { error: string }) => {
+  /** Settles every waiter of `forRound`. Outcomes from an earlier round are ignored. */
+  const settle = useCallback((forRound: number, outcome: Outcome) => {
+    if (activeRound.current !== forRound) return;
+    activeRound.current = null;
+    clearTimeout(timer.current);
     const pending = waiters.current;
     waiters.current = [];
-    checking.current = false;
     setInteractive(false);
     setStatus("error" in outcome ? "failed" : "idle");
     pending.forEach((w) => ("error" in outcome ? w.reject(new Error(outcome.error)) : w.resolve(outcome.pass)));
   }, []);
 
-  const getPass = useCallback((fieldId: string) => {
-    if (noPassNeeded.current) return Promise.resolve(null);
-    if (pass.current && passExpiry(pass.current) - Date.now() > REFRESH_MARGIN_MS) {
-      return Promise.resolve(pass.current);
-    }
-    return new Promise<string | null>((resolve, reject) => {
-      waiters.current = [...waiters.current, { resolve, reject }];
-      if (checking.current) return;
-      checking.current = true;
-      setOwner(fieldId);
-      setStatus("checking");
-      setRound((r) => r + 1);
-    });
-  }, []);
+  const getPass = useCallback(
+    (fieldId: string) => {
+      if (noPassNeeded.current) return Promise.resolve(null);
+      if (pass.current && passExpiry(pass.current) - Date.now() > REFRESH_MARGIN_MS) {
+        return Promise.resolve(pass.current);
+      }
+      return new Promise<string | null>((resolve, reject) => {
+        waiters.current = [...waiters.current, { resolve, reject }];
+        if (activeRound.current !== null) return;
+        const next = ++roundCounter.current;
+        activeRound.current = next;
+        timer.current = setTimeout(() => settle(next, { error: LOAD_FAILED }), CHECK_TIMEOUT_MS);
+        setOwner(fieldId);
+        setStatus("checking");
+        setRound(next);
+      });
+    },
+    [settle],
+  );
 
   const onToken = useCallback(
     async (token: string) => {
+      const forRound = activeRound.current;
+      if (forRound === null) return;
       try {
         const res = await fetch("/api/announcements/verify", {
           method: "POST",
@@ -91,20 +111,36 @@ export function UploadPassProvider({ children }: { children: ReactNode }) {
           body: JSON.stringify({ token }),
         });
         const json = (await res.json().catch(() => ({}))) as { required?: boolean; pass?: string; error?: string };
-        if (!res.ok) return settle({ error: json.error ?? CHECK_FAILED });
+        if (!res.ok) return settle(forRound, { error: json.error ?? CHECK_FAILED });
         if (json.required === false) {
           noPassNeeded.current = true;
-          return settle({ pass: null });
+          return settle(forRound, { pass: null });
         }
-        if (!json.pass) return settle({ error: CHECK_FAILED });
+        if (!json.pass) return settle(forRound, { error: CHECK_FAILED });
         pass.current = json.pass;
-        settle({ pass: json.pass });
+        settle(forRound, { pass: json.pass });
       } catch {
-        settle({ error: LOAD_FAILED });
+        settle(forRound, { error: LOAD_FAILED });
       }
     },
     [settle],
   );
+
+  const fail = useCallback(
+    (message: string) => {
+      if (activeRound.current !== null) settle(activeRound.current, { error: message });
+    },
+    [settle],
+  );
+
+  // Once Cloudflare shows its checkbox, a person is deciding: stop our clock and
+  // let Cloudflare's own timeout end the round if they walk away.
+  const markInteractive = useCallback((value: boolean) => {
+    if (value) clearTimeout(timer.current);
+    setInteractive(value);
+  }, []);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const value = useMemo<UploadPassContext>(
     () => ({
@@ -116,11 +152,11 @@ export function UploadPassProvider({ children }: { children: ReactNode }) {
       status,
       round,
       interactive,
-      setInteractive,
+      setInteractive: markInteractive,
       onToken: (token) => void onToken(token),
-      onWidgetError: () => settle({ error: LOAD_FAILED }),
+      fail,
     }),
-    [getPass, interactive, onToken, owner, round, settle, status],
+    [fail, getPass, interactive, markInteractive, onToken, owner, round, status],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
@@ -131,17 +167,31 @@ export function UploadPassProvider({ children }: { children: ReactNode }) {
  * shows a checkbox here, under the field the person is using, only when unsure.
  */
 export function UploadCheck({ fieldId }: { fieldId: string }) {
-  const { owner, status, round, setInteractive, onToken, onWidgetError } = useUploadPass();
-  if (!SITE_KEY || owner !== fieldId || status !== "checking") return null;
+  const { owner, status, round, setInteractive, onToken, fail } = useUploadPass();
+  const active = Boolean(SITE_KEY) && owner === fieldId && status === "checking";
+
+  // If this field disappears mid-check (the member changed their design or voiceover
+  // choice), the widget goes with it, so end the round and let waiting uploads retry.
+  const failRef = useRef(fail);
+  failRef.current = fail;
+  useEffect(() => {
+    if (!active) return;
+    return () => failRef.current(CHECK_INTERRUPTED);
+  }, [active]);
+
+  if (!active) return null;
   return (
     <div className="mt-3">
       <Turnstile
         key={round}
         siteKey={SITE_KEY}
         options={{ action: TURNSTILE_ACTION, appearance: "interaction-only", size: "flexible", theme: "light" }}
+        scriptOptions={{ onError: () => fail(LOAD_FAILED) }}
         onSuccess={onToken}
-        onError={onWidgetError}
-        onExpire={onWidgetError}
+        onError={() => fail(LOAD_FAILED)}
+        onExpire={() => fail(CHECK_INTERRUPTED)}
+        onTimeout={() => fail(CHECK_INTERRUPTED)}
+        onUnsupported={() => fail(LOAD_FAILED)}
         onBeforeInteractive={() => setInteractive(true)}
         onAfterInteractive={() => setInteractive(false)}
       />

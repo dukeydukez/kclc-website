@@ -26,8 +26,8 @@ One form can upload up to 7 files (3 design, 3 reference, 1 audio), often picked
 
 ## Approach
 
-1. The widget runs invisibly when the form loads (`action: "announcement"`).
-2. On success the browser POSTs the token to a new route, `/api/announcements/verify`. The server runs siteverify and returns an **upload pass**: `<expiry>.<HMAC-SHA256(expiry)>`, valid 30 minutes, signed with `TURNSTILE_SECRET_KEY`.
+1. The widget runs invisibly the first time a file is picked (`action: "announcement"`), under that field, so any visible checkbox appears where the member is working.
+2. On success the browser POSTs the token to a new route, `/api/announcements/verify`. The server runs siteverify and returns an **upload pass**: `<expiry>.<HMAC-SHA256(expiry:ip)>`, valid 30 minutes, bound to the member's IP and signed with `UPLOAD_PASS_SECRET` (falls back to `TURNSTILE_SECRET_KEY`).
 3. Every `upload()` sends the pass as `clientPayload`. `onBeforeGenerateToken` checks the signature (timing-safe) and expiry, or refuses.
 4. Uploads picked before the pass arrives wait for it; an expired pass re-runs the widget.
 5. Fallbacks, matching the Corex site:
@@ -35,6 +35,7 @@ One form can upload up to 7 files (3 design, 3 reference, 1 audio), often picked
    - Cloudflare unreachable: a pass is issued anyway and the event is logged, so a member is never blocked by Cloudflare being down;
    - Turnstile says bot: no pass, uploads show "Complete the security check and try again."
 6. The IP rate limit stays.
+7. Every check ends: a pass, an error, a 30 s timeout (paused while Cloudflare shows its checkbox), a script-load failure, or the field unmounting mid-check. Each ends with Retry, never a stuck "Checking…". (Added after code review, 6 Dec.)
 
 ## Keys needed (Dwayne)
 

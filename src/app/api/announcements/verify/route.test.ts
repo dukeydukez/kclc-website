@@ -6,6 +6,7 @@ vi.mock("@/lib/announcements/turnstile", () => ({ verifyTurnstile: (...a: unknow
 const { POST } = await import("./route");
 
 let ip = 0;
+const lastIp = () => `10.1.0.${ip}`;
 const post = (body: unknown) =>
   POST(
     new Request("http://localhost/api/announcements/verify", {
@@ -32,7 +33,7 @@ describe("POST /api/announcements/verify", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.required).toBe(true);
-    expect(isValidUploadPass(json.pass, "secret")).toBe(true);
+    expect(isValidUploadPass(json.pass, "secret", lastIp())).toBe(true);
     expect(verify).toHaveBeenCalledWith("tok", expect.any(String), "announcement");
   });
 
@@ -46,7 +47,7 @@ describe("POST /api/announcements/verify", () => {
   it("still issues a pass when Cloudflare is down, so members aren't blocked", async () => {
     verify.mockResolvedValue("unavailable");
     const json = await (await post({ token: "tok" })).json();
-    expect(isValidUploadPass(json.pass, "secret")).toBe(true);
+    expect(isValidUploadPass(json.pass, "secret", lastIp())).toBe(true);
   });
 
   it("says no pass is needed when Turnstile isn't configured", async () => {
@@ -54,6 +55,14 @@ describe("POST /api/announcements/verify", () => {
     verify.mockResolvedValue("skipped");
     const json = await (await post({ token: "tok" })).json();
     expect(json).toEqual({ required: false });
+  });
+
+  it("signs with UPLOAD_PASS_SECRET when it's set", async () => {
+    vi.stubEnv("UPLOAD_PASS_SECRET", "pass-secret");
+    verify.mockResolvedValue("pass");
+    const json = await (await post({ token: "tok" })).json();
+    expect(isValidUploadPass(json.pass, "pass-secret", lastIp())).toBe(true);
+    expect(isValidUploadPass(json.pass, "secret", lastIp())).toBe(false);
   });
 
   it("rejects a body that isn't JSON", async () => {
