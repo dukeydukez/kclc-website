@@ -147,6 +147,32 @@ export default function FastPage() {
         </div>
       </section>
 
+      {/* The fast in one minute: the explainer film (subtitles are burned in) */}
+      <section className="bg-offwhite py-20 lg:py-28">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <FadeIn>
+            <SectionHeading eyebrow="Watch" lead="The fast in" accent="one minute" />
+          </FadeIn>
+          <FadeIn delay={0.1}>
+            <div className="mt-10 overflow-hidden rounded-2xl shadow-xl">
+              <video
+                className="aspect-video w-full bg-navy"
+                controls
+                playsInline
+                preload="metadata"
+                poster="/fast/make-it-plain-poster.jpg"
+                aria-label="Make It Plain: a one-minute film explaining the 2027 Consecration Fast"
+              >
+                <source src="/fast/make-it-plain.mp4" type="video/mp4" />
+                Your browser can&rsquo;t play this video.{" "}
+                <a href="/fast/make-it-plain.mp4">Download it instead.</a>
+              </video>
+            </div>
+            <p className="mt-3 text-xs text-subtext">Subtitles are on the video. Narration: synthetic voice.</p>
+          </FadeIn>
+        </div>
+      </section>
+
       {/* What we can have, then what we're laying down */}
       <section className="bg-white py-20 lg:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
