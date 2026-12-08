@@ -28,7 +28,7 @@ export interface FastDay {
 }
 
 export const WEEK: readonly FastDay[] = [
-  { weekday: "Mon", date: 4, juice: "Orange-Pineapple Sunrise Juice", soup: "Jamaican Pumpkin Soup", img: 1 },
+  { weekday: "Mon", date: 4, juice: "Orange-Pineapple Sunrise Juice", soup: "Hearty Pumpkin Soup", img: 1 },
   { weekday: "Tue", date: 5, juice: "Beet, Orange and Lime Juice", soup: "Red Pea Soup", img: 2 },
   { weekday: "Wed", date: 6, juice: "Pineapple and Ginger Cooler", soup: "Mediterranean Lentil Soup", img: 3 },
   { weekday: "Thu", date: 7, juice: "Tropical Mango, Orange and Pineapple Juice", soup: "Ital Vegetable Soup", img: 4 },
