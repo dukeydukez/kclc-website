@@ -6,9 +6,7 @@ export const GUIDE_PDF_SIZE = "3 MB";
 export const GUIDE_PAGES = 23;
 export const PRINT_NOTE = "To save ink, print pages 2 to 22.";
 
-export const WEEK_STRIP = [
-  ["Mon", 4], ["Tue", 5], ["Wed", 6], ["Thu", 7], ["Fri", 8], ["Sat", 9], ["Sun", 10],
-] as const;
+export const DATES = "Monday, January 4 to Sunday, January 10, 2027";
 
 export const SCRIPTURE = {
   text: "Write the vision, and make it plain upon tables, that he may run that readeth it.",
@@ -18,7 +16,7 @@ export const SCRIPTURE = {
 export const DAY_FACTS = [
   { time: "6 am to 6 pm", label: "Complete fast", body: "No food or drink." },
   { time: "After 6 pm", label: "Liquid fast", body: "You can continue with juices, soups, herbal teas and water." },
-  { time: "6 am · noon · 6 pm", label: "Prayer calls", body: "Every day of the fast. Call details from Kingsway before 4 January." },
+  { time: "6 am · noon · 6 pm", label: "Prayer calls", body: "Every day of the fast: morning, midday and evening. Kingsway will share how to join." },
 ] as const;
 
 export interface FastDay {
@@ -38,6 +36,15 @@ export const WEEK: readonly FastDay[] = [
   { weekday: "Sat", date: 9, juice: "Cucumber, Pineapple and Lime Green Juice", soup: "Lentil and Carrot Soup", img: 6 },
   { weekday: "Sun", date: 10, juice: "Sorrel Hibiscus Juice", soup: "Sweet Potato, Corn and Coconut Soup", img: 7 },
 ];
+
+// Allowed after 6 pm. Same list as "Liquids to include" in the guide.
+export const LIQUIDS_IN = [
+  "Water",
+  "Herbal teas",
+  "Freshly squeezed fruit juices (orange, pineapple, beet, carrot)",
+  "Vegan / vegetarian soups",
+  "Vegan / vegetarian stews",
+] as const;
 
 export const LAYING_DOWN = [
   { title: "Meat & fish", body: "Beef, lamb, pork, poultry and fish." },

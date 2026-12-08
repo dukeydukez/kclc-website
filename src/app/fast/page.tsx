@@ -3,16 +3,17 @@ import Image from "next/image";
 import { Instrument_Serif } from "next/font/google";
 import FadeIn from "@/components/FadeIn";
 import {
+  DATES,
   DAY_FACTS,
   GUIDE_PAGES,
   GUIDE_PDF,
   GUIDE_PDF_SIZE,
   HEALTH_NOTE,
   LAYING_DOWN,
+  LIQUIDS_IN,
   PRINT_NOTE,
   SCRIPTURE,
   WEEK,
-  WEEK_STRIP,
 } from "./fast-content";
 
 // The campaign's accent face (social set and printed guide): italic accent words and date numerals only.
@@ -21,7 +22,7 @@ const accentSerif = Instrument_Serif({ weight: "400", style: "italic", subsets: 
 export const metadata: Metadata = {
   title: "2027 Consecration Fast | Kingsway Community Life Centre",
   description:
-    "Seven days of fasting and prayer, Monday 4 to Sunday 10 January 2027. Get the guide with 14 juice and soup recipes, the meal plan and a shopping list.",
+    "Seven days of fasting and prayer, Monday, January 4 to Sunday, January 10, 2027. What we can have, what we’re laying down, and the full guide with recipes and a meal plan.",
 };
 
 function Accent({ children, tone = "burgundy" }: { children: string; tone?: "burgundy" | "gold" }) {
@@ -44,7 +45,7 @@ function SectionHeading({ eyebrow, lead, accent }: { eyebrow: string; lead: stri
   );
 }
 
-function GuideLink() {
+function GuideLink({ label = "Open the fast guide" }: { label?: string }) {
   return (
     <a
       href={GUIDE_PDF}
@@ -52,7 +53,7 @@ function GuideLink() {
       rel="noopener"
       className="inline-block w-full rounded-lg bg-gold px-8 py-3.5 text-center text-sm font-semibold text-navy transition-colors hover:bg-gold-dark sm:w-auto"
     >
-      Get the guide (PDF, {GUIDE_PDF_SIZE})
+      {label} (PDF, {GUIDE_PDF_SIZE})
     </a>
   );
 }
@@ -100,19 +101,6 @@ function DayBar() {
   );
 }
 
-function WeekStrip() {
-  return (
-    <ol className="mt-8 grid grid-cols-7 gap-1.5" aria-label="Monday 4 to Sunday 10 January 2027">
-      {WEEK_STRIP.map(([weekday, date]) => (
-        <li key={date} className="border-t-2 border-gold/40 pt-2 text-center">
-          <span className="block text-[10px] font-semibold uppercase tracking-widest text-white/70">{weekday}</span>
-          <span className={`${accentSerif.className} block text-3xl text-gold md:text-4xl`}>{date}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 export default function FastPage() {
   return (
     <>
@@ -122,23 +110,31 @@ export default function FastPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-navy/60 via-navy/80 to-navy" />
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-widest text-gold">
-            2027 Consecration Fast · Habakkuk 2:2
+            2027 Consecration Fast
           </p>
           <h1 className="mt-3 font-display text-5xl font-bold tracking-tight text-white md:text-7xl">
             Make it <Accent tone="gold">plain</Accent>.
           </h1>
-          <p className="mt-5 max-w-2xl text-lg text-white/80">
-            Seven days of fasting and prayer, as a whole church. Monday&nbsp;4 to Sunday&nbsp;10&nbsp;January&nbsp;2027.
-          </p>
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-            <GuideLink />
-            <p className="text-sm text-white/70">
-              {GUIDE_PAGES} pages: 7 juices, 7 soups, the meal plan and a shopping list.
+          <blockquote className="mt-5 max-w-2xl">
+            <p className={`${accentSerif.className} text-2xl leading-snug text-white/90 md:text-3xl`}>
+              &ldquo;{SCRIPTURE.text}&rdquo;
             </p>
+            <footer className="mt-2 text-xs font-semibold uppercase tracking-widest text-gold">{SCRIPTURE.ref}</footer>
+          </blockquote>
+          <p className="mt-6 max-w-2xl text-lg text-white/80">
+            Seven days of fasting and prayer, as a whole church. {DATES}.
+          </p>
+          <div className="mt-8 max-w-2xl rounded-xl border border-gold/40 bg-white/5 p-5">
+            <p className="text-sm text-white/85">
+              <span className="font-semibold text-gold">Fasting with us for the first time? </span>
+              Start with the guide. It has the scripture, what fasting is, the foods, the meal plan and every recipe.
+            </p>
+            <div className="mt-4">
+              <GuideLink />
+            </div>
           </div>
 
           <DayBar />
-          <WeekStrip />
           <dl className="mt-10 grid gap-6 md:grid-cols-3">
             {DAY_FACTS.map((f) => (
               <div key={f.label} className="border-l-2 border-gold pl-4">
@@ -151,14 +147,48 @@ export default function FastPage() {
         </div>
       </section>
 
-      {/* Meal plan */}
+      {/* What we can have, then what we're laying down */}
       <section className="bg-white py-20 lg:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <FadeIn>
-            <SectionHeading eyebrow="Plan your week" lead="Daily consecration" accent="meal guide" />
+            <SectionHeading eyebrow="After 6 pm" lead="What we" accent="can have" />
+          </FadeIn>
+          <ul className="mt-10 grid gap-x-10 gap-y-3 md:grid-cols-2">
+            {LIQUIDS_IN.map((item) => (
+              <li key={item} className="flex items-start gap-3 border-b border-navy/10 pb-3 text-darktext">
+                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-burgundy" aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <FadeIn className="mt-20">
+            <SectionHeading eyebrow="Foods to avoid" lead="What we’re" accent="laying down" />
+          </FadeIn>
+          <div className="mt-12 grid gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-4">
+            {LAYING_DOWN.map((item, i) => (
+              <FadeIn key={item.title} delay={i * 0.04}>
+                <h3 className="font-display text-xl font-bold text-navy">{item.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-subtext">{item.body}</p>
+              </FadeIn>
+            ))}
+          </div>
+          <FadeIn delay={0.1}>
+            <p className="mt-14 border-l-4 border-burgundy bg-offwhite p-6 text-sm text-darktext">
+              <span className="font-semibold text-burgundy">Please note: </span>
+              {HEALTH_NOTE}
+            </p>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* Meal plan */}
+      <section className="bg-offwhite py-20 lg:py-28">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <FadeIn>
+            <SectionHeading eyebrow="Suggested meal plan" lead="Daily consecration" accent="meal guide" />
             <p className="mt-6 max-w-2xl text-lg text-subtext">
-              One juice and one soup for each day of the fast. Every recipe is in the guide, with ingredients and
-              step-by-step method.
+              A suggested juice and soup for each evening of the fast. The ingredients, method and shopping list are
+              in the guide.
             </p>
           </FadeIn>
           <ol className="mt-12 divide-y divide-navy/10 border-y border-navy/10">
@@ -182,7 +212,7 @@ export default function FastPage() {
                       className="h-14 w-14 shrink-0 rounded-lg object-cover md:h-16 md:w-16"
                     />
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-widest text-subtext">Morning juice</p>
+                      <p className="text-xs font-semibold uppercase tracking-widest text-subtext">Juice</p>
                       <p className="font-semibold text-navy">{d.juice}</p>
                     </div>
                   </div>
@@ -195,7 +225,7 @@ export default function FastPage() {
                       className="h-14 w-14 shrink-0 rounded-lg object-cover md:h-16 md:w-16"
                     />
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-widest text-subtext">Evening soup</p>
+                      <p className="text-xs font-semibold uppercase tracking-widest text-subtext">Soup</p>
                       <p className="font-semibold text-navy">{d.soup}</p>
                     </div>
                   </div>
@@ -203,28 +233,9 @@ export default function FastPage() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      {/* Laying down */}
-      <section className="bg-offwhite py-20 lg:py-28">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <FadeIn>
-            <SectionHeading eyebrow="Foods to avoid" lead="What we’re" accent="laying down" />
-          </FadeIn>
-          <div className="mt-12 grid gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-4">
-            {LAYING_DOWN.map((item, i) => (
-              <FadeIn key={item.title} delay={i * 0.04}>
-                <h3 className="font-display text-xl font-bold text-navy">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-subtext">{item.body}</p>
-              </FadeIn>
-            ))}
-          </div>
-          <FadeIn delay={0.1}>
-            <p className="mt-14 border-l-4 border-burgundy bg-white p-6 text-sm text-darktext">
-              <span className="font-semibold text-burgundy">Please note: </span>
-              {HEALTH_NOTE}
-            </p>
+          <FadeIn className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+            <GuideLink label="Get the recipes and meal plan" />
+            <p className="text-sm text-subtext">{GUIDE_PAGES} pages, with a shopping list.</p>
           </FadeIn>
         </div>
       </section>
@@ -233,10 +244,9 @@ export default function FastPage() {
       <section className="bg-navy py-20 lg:py-28">
         <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
           <FadeIn>
-            <blockquote className={`${accentSerif.className} text-3xl leading-snug text-white md:text-4xl`}>
-              &ldquo;{SCRIPTURE.text}&rdquo;
-            </blockquote>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-gold">{SCRIPTURE.ref}</p>
+            <h2 className="font-display text-4xl font-bold tracking-tight text-white md:text-5xl">
+              Everything is in <Accent tone="gold">the guide</Accent>.
+            </h2>
             <div className="mt-10">
               <GuideLink />
             </div>
