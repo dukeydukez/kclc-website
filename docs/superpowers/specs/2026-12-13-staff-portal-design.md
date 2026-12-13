@@ -134,7 +134,7 @@ Success on January 1, 2027: an approved leader can sign in, see what's happening
   - Any approved person can propose an event for a ministry they belong to.
   - Ministry Leads can edit their own ministry's events.
   - Leadership and Admin approve, and one approval is enough.
-  - **Changing the date, time or room of a Confirmed event puts it back to Proposed.** This is Planning Center's rule, so approvals stay honest.
+  - **Changing the date, time or location of a Confirmed event puts it back to Proposed.** This is Planning Center's rule, so approvals stay honest.
 - **Booking clashes:** if the main church area is already taken at overlapping times, the person sees a warning naming the other event. They can still submit, and the approver decides. Confirmed events win.
 - **Blackout dates:** admins mark church-wide dates where no other events can be proposed, such as Easter Sunday, Watch Night and the quarterly all-staff meetings. Planning Center calls these blockouts.
 - **Views:** a month grid, an agenda list, and a "Waiting for approval" queue for Leadership. Filters for ministry, location, support team and status.
