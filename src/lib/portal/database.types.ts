@@ -191,6 +191,150 @@ export type Database = {
           },
         ];
       };
+      posts: {
+        Row: {
+          id: string;
+          ministry_id: string | null;
+          author_id: string | null;
+          title: string;
+          body: string;
+          priority: Database["public"]["Enums"]["manifest_priority"] | null;
+          pinned: boolean;
+          created_at: string;
+          edited_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          ministry_id?: string | null;
+          author_id?: string | null;
+          title: string;
+          body?: string;
+          priority?: Database["public"]["Enums"]["manifest_priority"] | null;
+          pinned?: boolean;
+          created_at?: string;
+          edited_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          ministry_id?: string | null;
+          author_id?: string | null;
+          title?: string;
+          body?: string;
+          priority?: Database["public"]["Enums"]["manifest_priority"] | null;
+          pinned?: boolean;
+          created_at?: string;
+          edited_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "posts_ministry_id_fkey";
+            columns: ["ministry_id"];
+            isOneToOne: false;
+            referencedRelation: "ministries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "posts_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      folders: {
+        Row: {
+          id: string;
+          name: string;
+          ministry_id: string | null;
+          visibility: Database["public"]["Enums"]["folder_visibility"];
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          ministry_id?: string | null;
+          visibility?: Database["public"]["Enums"]["folder_visibility"];
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          ministry_id?: string | null;
+          visibility?: Database["public"]["Enums"]["folder_visibility"];
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "folders_ministry_id_fkey";
+            columns: ["ministry_id"];
+            isOneToOne: false;
+            referencedRelation: "ministries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      files: {
+        Row: {
+          id: string;
+          folder_id: string;
+          storage_path: string;
+          name: string;
+          size_bytes: number;
+          mime: string;
+          uploaded_by: string | null;
+          post_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          folder_id: string;
+          storage_path: string;
+          name: string;
+          size_bytes: number;
+          mime: string;
+          uploaded_by?: string | null;
+          post_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          folder_id?: string;
+          storage_path?: string;
+          name?: string;
+          size_bytes?: number;
+          mime?: string;
+          uploaded_by?: string | null;
+          post_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "files_folder_id_fkey";
+            columns: ["folder_id"];
+            isOneToOne: false;
+            referencedRelation: "folders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "files_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "files_post_id_fkey";
+            columns: ["post_id"];
+            isOneToOne: false;
+            referencedRelation: "posts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -198,6 +342,8 @@ export type Database = {
       account_status: "pending" | "approved" | "declined" | "suspended";
       church_role: "admin" | "leadership" | "staff" | "member";
       ministry_role: "lead" | "team";
+      manifest_priority: "growth" | "provision" | "impact";
+      folder_visibility: "all" | "leadership" | "ministry";
     };
     CompositeTypes: Record<string, never>;
   };
@@ -238,3 +384,5 @@ export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"]
 export type AccountStatus = Enums<"account_status">;
 export type ChurchRole = Enums<"church_role">;
 export type MinistryRole = Enums<"ministry_role">;
+export type ManifestPriority = Enums<"manifest_priority">;
+export type FolderVisibility = Enums<"folder_visibility">;
