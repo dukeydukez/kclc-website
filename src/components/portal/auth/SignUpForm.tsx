@@ -10,8 +10,10 @@ import { usePortalAction } from "./usePortalAction";
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 export function SignUpForm() {
-  const [{ result, values }, formAction] = usePortalAction(signUp);
-  const [token, setToken] = useState("");
+  const [{ result, values, attempt }, formAction] = usePortalAction(signUp);
+  // Tagged with its attempt, so a spent token from the last try is never resent.
+  const [token, setToken] = useState({ attempt: 0, value: "" });
+  const setCurrent = (value: string) => setToken({ attempt, value });
   const err = (name: string) => fieldError(result, name);
 
   if (result?.ok) return <FormMessage result={result} />;
@@ -25,17 +27,17 @@ export function SignUpForm() {
       <TextField name="roleTitle" label="Role or title" hint="For example, Youth Pastor or Media Volunteer." maxLength={80} defaultValue={values.roleTitle} error={err("roleTitle")} />
       <TextField name="ministries" label="Ministries you serve in" hint="Separate them with commas." maxLength={300} defaultValue={values.ministries} error={err("ministries")} />
       <TextField name="password" label="Password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} hint="At least 10 characters." error={err("password")} />
-      <input type="hidden" name="turnstileToken" value={token} />
+      <input type="hidden" name="turnstileToken" value={token.attempt === attempt ? token.value : ""} />
       {SITE_KEY ? (
         <div className="mb-4">
           <Turnstile
             // A token works once, so every attempt gets a fresh widget.
-            key={JSON.stringify(result)}
+            key={attempt}
             siteKey={SITE_KEY}
             options={{ action: "portal-signup", size: "flexible", theme: "light" }}
-            onSuccess={setToken}
-            onExpire={() => setToken("")}
-            onError={() => setToken("")}
+            onSuccess={setCurrent}
+            onExpire={() => setCurrent("")}
+            onError={() => setCurrent("")}
           />
         </div>
       ) : null}
