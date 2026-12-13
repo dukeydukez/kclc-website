@@ -1,0 +1,409 @@
+import { describe, expect, it } from "vitest";
+import {
+  type AccessInput,
+  IDLE_LIMIT_MS,
+  PORTAL_MODE_COOKIE,
+  PORTAL_SEEN_COOKIE,
+  PUBLIC_PORTAL_PATHS,
+  apiDenial,
+  decidePortalAccess,
+  isCalendarFeedPath,
+  parseLastActivity,
+  parseSessionMode,
+  safePortalNext,
+  torontoDate,
+} from "./access";
+
+const NOW = Date.parse("2027-03-01T15:00:00Z");
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+const signedOut = (path: string, extra: Partial<AccessInput> = {}): AccessInput => ({
+  path,
+  signedIn: false,
+  today: "2027-03-01",
+  nowMs: NOW,
+  ...extra,
+});
+
+const staff = (path: string, extra: Partial<AccessInput> = {}): AccessInput => ({
+  path,
+  signedIn: true,
+  status: "approved",
+  churchRole: "staff",
+  mfaRequiredFrom: null,
+  today: "2027-03-01",
+  aal: { current: "aal1", next: "aal1" },
+  sessionMode: "shared",
+  lastActivityMs: NOW - HOUR,
+  nowMs: NOW,
+  ...extra,
+});
+
+const leader = (extra: Partial<AccessInput> = {}): AccessInput =>
+  staff("/portal/calendar", {
+    churchRole: "leadership",
+    mfaRequiredFrom: "2027-01-15",
+    ...extra,
+  });
+
+describe("constants", () => {
+  it("exposes the public portal paths and cookie names", () => {
+    expect(PUBLIC_PORTAL_PATHS).toEqual([
+      "/portal/sign-in",
+      "/portal/sign-up",
+      "/portal/forgot",
+      "/portal/reset",
+      "/portal/auth",
+    ]);
+    expect(PORTAL_MODE_COOKIE).toBe("portal_mode");
+    expect(PORTAL_SEEN_COOKIE).toBe("portal_seen");
+    expect(IDLE_LIMIT_MS).toEqual({ shared: 12 * HOUR, trusted: 30 * DAY });
+  });
+});
+
+describe("decidePortalAccess: brief table", () => {
+  const cases: Array<[string, AccessInput, ReturnType<typeof decidePortalAccess>["kind"], string?]> = [
+    [
+      "signed out on /portal/calendar goes to sign-in with next",
+      signedOut("/portal/calendar"),
+      "redirect",
+      "/portal/sign-in?next=%2Fportal%2Fcalendar",
+    ],
+    ["signed out on /portal/sign-up is allowed", signedOut("/portal/sign-up"), "allow"],
+    ["pending goes to /portal/pending", staff("/portal", { status: "pending" }), "redirect", "/portal/pending"],
+    [
+      "declined signs out as blocked",
+      staff("/portal", { status: "declined" }),
+      "signout",
+      "/portal/sign-in?blocked=1",
+    ],
+    [
+      "suspended signs out as blocked",
+      staff("/portal", { status: "suspended" }),
+      "signout",
+      "/portal/sign-in?blocked=1",
+    ],
+    [
+      "leadership with MFA due and no factor goes to setup",
+      leader({ aal: { current: "aal1", next: "aal1" } }),
+      "redirect",
+      "/portal/security/setup",
+    ],
+    [
+      "leadership at aal1 with a factor goes to verify",
+      leader({ aal: { current: "aal1", next: "aal2" } }),
+      "redirect",
+      "/portal/security/verify",
+    ],
+    [
+      "leadership whose MFA date is in the future is allowed",
+      leader({ mfaRequiredFrom: "2027-03-02", aal: { current: "aal1", next: "aal1" } }),
+      "allow",
+    ],
+    [
+      "shared mode idle 12h + 1s signs out",
+      staff("/portal", { sessionMode: "shared", lastActivityMs: NOW - 12 * HOUR - 1000 }),
+      "signout",
+      "/portal/sign-in?idle=1",
+    ],
+    [
+      "trusted mode at 29 days is allowed",
+      staff("/portal", { sessionMode: "trusted", lastActivityMs: NOW - 29 * DAY }),
+      "allow",
+    ],
+    [
+      "trusted mode at 30 days + 1s signs out",
+      staff("/portal", { sessionMode: "trusted", lastActivityMs: NOW - 30 * DAY - 1000 }),
+      "signout",
+      "/portal/sign-in?idle=1",
+    ],
+    ["an approved staff member is allowed", staff("/portal/calendar"), "allow"],
+  ];
+
+  it.each(cases)("%s", (_name, input, kind, to) => {
+    const decision = decidePortalAccess(input);
+    expect(decision.kind).toBe(kind);
+    if (to !== undefined) expect(decision).toMatchObject({ to });
+  });
+});
+
+describe("decidePortalAccess: MFA", () => {
+  it("leadership at aal2 is allowed", () => {
+    expect(decidePortalAccess(leader({ aal: { current: "aal2", next: "aal2" } })).kind).toBe("allow");
+  });
+
+  it("admin is held to the same MFA rule", () => {
+    expect(
+      decidePortalAccess(leader({ churchRole: "admin", aal: { current: "aal1", next: "aal2" } })),
+    ).toMatchObject({ kind: "redirect", to: "/portal/security/verify" });
+  });
+
+  it("MFA applies on the required date itself (Toronto today)", () => {
+    expect(
+      decidePortalAccess(leader({ mfaRequiredFrom: "2027-03-01", aal: { current: "aal1", next: "aal1" } })),
+    ).toMatchObject({ kind: "redirect", to: "/portal/security/setup" });
+  });
+
+  it("leadership with no MFA date is allowed at aal1", () => {
+    expect(decidePortalAccess(leader({ mfaRequiredFrom: null })).kind).toBe("allow");
+  });
+
+  it("staff are never forced into MFA, whatever the date", () => {
+    expect(decidePortalAccess(staff("/portal", { mfaRequiredFrom: "2026-01-01" })).kind).toBe("allow");
+  });
+
+  it("missing AAL data fails closed to setup", () => {
+    expect(decidePortalAccess(leader({ aal: undefined }))).toMatchObject({
+      kind: "redirect",
+      to: "/portal/security/setup",
+    });
+  });
+});
+
+describe("decidePortalAccess: no redirect loops", () => {
+  it("pending users can reach /portal/pending", () => {
+    expect(decidePortalAccess(staff("/portal/pending", { status: "pending" })).kind).toBe("allow");
+  });
+
+  it("a signed-in user with no profile row is treated as pending", () => {
+    expect(decidePortalAccess(staff("/portal/files", { status: undefined }))).toMatchObject({
+      kind: "redirect",
+      to: "/portal/pending",
+    });
+    expect(decidePortalAccess(staff("/portal/pending", { status: undefined })).kind).toBe("allow");
+  });
+
+  it("approved users are moved off /portal/pending", () => {
+    expect(decidePortalAccess(staff("/portal/pending"))).toMatchObject({ kind: "redirect", to: "/portal" });
+  });
+
+  it("users who need setup can reach the setup page", () => {
+    expect(decidePortalAccess(leader({ path: "/portal/security/setup" })).kind).toBe("allow");
+  });
+
+  it("users who need to verify can reach the verify page", () => {
+    expect(
+      decidePortalAccess(leader({ path: "/portal/security/verify", aal: { current: "aal1", next: "aal2" } })).kind,
+    ).toBe("allow");
+  });
+
+  it("approved staff can reach the security pages to opt in to two-factor", () => {
+    expect(decidePortalAccess(staff("/portal/security/setup")).kind).toBe("allow");
+  });
+
+  it("pending users can't reach the security pages", () => {
+    expect(decidePortalAccess(staff("/portal/security/setup", { status: "pending" }))).toMatchObject({
+      kind: "redirect",
+      to: "/portal/pending",
+    });
+  });
+
+  it.each(PUBLIC_PORTAL_PATHS)("signed out on %s is allowed", (path) => {
+    expect(decidePortalAccess(signedOut(path)).kind).toBe("allow");
+  });
+
+  it("signed out on a nested public path is allowed", () => {
+    expect(decidePortalAccess(signedOut("/portal/auth/callback")).kind).toBe("allow");
+  });
+
+  it("a lookalike of a public path is not public", () => {
+    expect(decidePortalAccess(signedOut("/portal/sign-inx")).kind).toBe("redirect");
+  });
+
+  it("signed out on /portal/pending goes to sign-in", () => {
+    expect(decidePortalAccess(signedOut("/portal/pending"))).toMatchObject({
+      kind: "redirect",
+      to: "/portal/sign-in?next=%2Fportal%2Fpending",
+    });
+  });
+
+  it("a signed-in approved user on sign-in or sign-up is sent to /portal", () => {
+    expect(decidePortalAccess(staff("/portal/sign-in"))).toMatchObject({ kind: "redirect", to: "/portal" });
+    expect(decidePortalAccess(staff("/portal/sign-up"))).toMatchObject({ kind: "redirect", to: "/portal" });
+  });
+
+  it("a signed-in user can still use the auth callback and password reset pages", () => {
+    expect(decidePortalAccess(staff("/portal/auth/callback")).kind).toBe("allow");
+    expect(decidePortalAccess(staff("/portal/reset")).kind).toBe("allow");
+    expect(decidePortalAccess(staff("/portal/reset", { status: "pending" })).kind).toBe("allow");
+  });
+
+  it("a blocked user on sign-in is still signed out (once signed out, sign-in is allowed)", () => {
+    expect(decidePortalAccess(staff("/portal/sign-in", { status: "suspended" }))).toMatchObject({
+      kind: "signout",
+      to: "/portal/sign-in?blocked=1",
+    });
+    expect(decidePortalAccess(signedOut("/portal/sign-in")).kind).toBe("allow");
+  });
+});
+
+describe("decidePortalAccess: access lookup errors fail closed", () => {
+  it("redirects to sign-in?error=1 without signing out", () => {
+    expect(decidePortalAccess(staff("/portal/files", { accessError: true }))).toEqual({
+      kind: "redirect",
+      to: "/portal/sign-in?error=1",
+      reason: "access_error",
+    });
+  });
+
+  it("never allows a protected page on error, even with an approved status in hand", () => {
+    expect(decidePortalAccess(staff("/portal", { accessError: true })).kind).not.toBe("allow");
+  });
+
+  it("lets the sign-in page render so the error doesn't loop", () => {
+    expect(decidePortalAccess(staff("/portal/sign-in", { accessError: true })).kind).toBe("allow");
+  });
+});
+
+describe("decidePortalAccess: idle edges", () => {
+  it("exactly 12h in shared mode is still allowed", () => {
+    expect(decidePortalAccess(staff("/portal", { lastActivityMs: NOW - 12 * HOUR })).kind).toBe("allow");
+  });
+
+  it("absent mode is treated as shared", () => {
+    expect(
+      decidePortalAccess(staff("/portal", { sessionMode: undefined, lastActivityMs: NOW - 13 * HOUR })).kind,
+    ).toBe("signout");
+  });
+
+  it("absent last activity is treated as now", () => {
+    expect(decidePortalAccess(staff("/portal", { lastActivityMs: undefined })).kind).toBe("allow");
+  });
+
+  it("idle sign-out wins over everything else, even on public pages", () => {
+    expect(
+      decidePortalAccess(staff("/portal/reset", { lastActivityMs: NOW - 13 * HOUR, accessError: true })),
+    ).toMatchObject({ kind: "signout", to: "/portal/sign-in?idle=1" });
+  });
+});
+
+describe("decidePortalAccess: next parameter", () => {
+  it("keeps the query string", () => {
+    expect(decidePortalAccess(signedOut("/portal/files", { search: "?folder=abc" }))).toMatchObject({
+      to: "/portal/sign-in?next=%2Fportal%2Ffiles%3Ffolder%3Dabc",
+    });
+  });
+
+  it("can't be turned into an off-site redirect by a protocol-relative path", () => {
+    const d = decidePortalAccess(signedOut("//evil.com/portal"));
+    expect(d).toMatchObject({ kind: "redirect", to: "/portal/sign-in?next=%2Fportal" });
+  });
+
+  it("can't be turned into an off-site redirect by an encoded absolute URL", () => {
+    const d = decidePortalAccess(signedOut("/https%3A%2F%2Fevil.com"));
+    expect(d).toMatchObject({ kind: "redirect", to: "/portal/sign-in?next=%2Fportal" });
+  });
+
+  it("every redirect target is same-origin under /portal", () => {
+    const inputs = [
+      signedOut("//evil.com"),
+      signedOut("/portal/x", { search: "?next=https://evil.com" }),
+      staff("/portal", { status: "pending" }),
+      staff("/portal", { status: "declined" }),
+      leader(),
+    ];
+    for (const input of inputs) {
+      const d = decidePortalAccess(input);
+      if (d.kind === "allow") continue;
+      const url = new URL(d.to, "https://kclc.example");
+      expect(url.origin).toBe("https://kclc.example");
+      expect(url.pathname.startsWith("/portal")).toBe(true);
+    }
+  });
+});
+
+describe("safePortalNext", () => {
+  it.each([
+    ["/portal", "/portal"],
+    ["/portal/files?x=1", "/portal/files?x=1"],
+    ["/portal#top", "/portal#top"],
+  ])("keeps %s", (input, expected) => {
+    expect(safePortalNext(input)).toBe(expected);
+  });
+
+  it.each([
+    "//evil.com",
+    "https://evil.com/portal",
+    "/portalx",
+    "/portal\\..\\evil",
+    "/portal//evil.com",
+    "/\\evil.com",
+    "",
+    undefined,
+    null,
+    "/api/portal/thing",
+  ])("rejects %s", (input) => {
+    expect(safePortalNext(input)).toBe("/portal");
+  });
+});
+
+describe("API paths", () => {
+  it("recognizes calendar feed routes", () => {
+    expect(isCalendarFeedPath("/api/portal/calendar/abc123.ics")).toBe(true);
+    expect(isCalendarFeedPath("/api/portal/calendarx")).toBe(false);
+    expect(isCalendarFeedPath("/api/portal/files")).toBe(false);
+  });
+
+  it("calendar feed routes are allowed signed out (token auth handles them)", () => {
+    expect(decidePortalAccess(signedOut("/api/portal/calendar/abc.ics")).kind).toBe("allow");
+  });
+
+  it("other portal API routes get the same decision", () => {
+    expect(decidePortalAccess(signedOut("/api/portal/files")).kind).toBe("redirect");
+    expect(decidePortalAccess(staff("/api/portal/files", { status: "pending" })).kind).toBe("redirect");
+    expect(decidePortalAccess(staff("/api/portal/files")).kind).toBe("allow");
+  });
+
+  it("maps decisions to JSON status codes", () => {
+    expect(apiDenial(decidePortalAccess(signedOut("/api/portal/files")))).toEqual({
+      status: 401,
+      body: { error: "unauthenticated", reason: "signed_out" },
+    });
+    expect(apiDenial(decidePortalAccess(staff("/api/portal/files", { status: "suspended" })))).toEqual({
+      status: 401,
+      body: { error: "unauthenticated", reason: "blocked" },
+    });
+    expect(apiDenial(decidePortalAccess(staff("/api/portal/files", { status: "pending" })))).toEqual({
+      status: 403,
+      body: { error: "forbidden", reason: "pending" },
+    });
+    expect(apiDenial(decidePortalAccess(leader({ path: "/api/portal/files" })))).toEqual({
+      status: 403,
+      body: { error: "forbidden", reason: "mfa_setup" },
+    });
+    expect(apiDenial(decidePortalAccess(staff("/api/portal/files", { accessError: true })))).toEqual({
+      status: 503,
+      body: { error: "unavailable", reason: "access_error" },
+    });
+  });
+});
+
+describe("cookie parsing", () => {
+  it("mode defaults to shared", () => {
+    expect(parseSessionMode(undefined)).toBe("shared");
+    expect(parseSessionMode("weird")).toBe("shared");
+    expect(parseSessionMode("trusted")).toBe("trusted");
+    expect(parseSessionMode("shared")).toBe("shared");
+  });
+
+  it("last activity must be a positive integer epoch", () => {
+    expect(parseLastActivity(undefined)).toBeUndefined();
+    expect(parseLastActivity("abc")).toBeUndefined();
+    expect(parseLastActivity("-5")).toBeUndefined();
+    expect(parseLastActivity("1.5")).toBeUndefined();
+    expect(parseLastActivity("1798815600000")).toBe(1798815600000);
+  });
+});
+
+describe("torontoDate", () => {
+  it("uses the America/Toronto calendar day, not UTC", () => {
+    // 11:30 PM January 31, 2027 in Toronto is 04:30 UTC on February 1.
+    expect(torontoDate(Date.parse("2027-02-01T04:30:00Z"))).toBe("2027-01-31");
+    expect(torontoDate(Date.parse("2027-02-01T05:30:00Z"))).toBe("2027-02-01");
+  });
+
+  it("handles the spring-forward day", () => {
+    expect(torontoDate(Date.parse("2027-03-14T23:00:00Z"))).toBe("2027-03-14");
+  });
+});

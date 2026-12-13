@@ -1,0 +1,188 @@
+// Pure access rules for the staff portal. No I/O: src/proxy.ts gathers the
+// facts (session, portal.my_access(), AAL, cookies) and applies the decision.
+import type { AccountStatus, ChurchRole } from "./database.types";
+
+export const PUBLIC_PORTAL_PATHS = [
+  "/portal/sign-in",
+  "/portal/sign-up",
+  "/portal/forgot",
+  "/portal/reset",
+  "/portal/auth",
+] as const;
+
+/** "shared" (default) or "trusted" ("Keep me signed in on this device"). */
+export const PORTAL_MODE_COOKIE = "portal_mode";
+/** Last activity, epoch milliseconds. */
+export const PORTAL_SEEN_COOKIE = "portal_seen";
+
+export type SessionMode = "shared" | "trusted";
+
+const HOUR_MS = 60 * 60 * 1000;
+export const IDLE_LIMIT_MS: Readonly<Record<SessionMode, number>> = {
+  shared: 12 * HOUR_MS,
+  trusted: 30 * 24 * HOUR_MS,
+};
+
+const PORTAL_HOME = "/portal";
+const SIGN_IN = "/portal/sign-in";
+const PENDING = "/portal/pending";
+const SECURITY = "/portal/security";
+const MFA_SETUP = "/portal/security/setup";
+const MFA_VERIFY = "/portal/security/verify";
+const CALENDAR_FEED_PREFIX = "/api/portal/calendar/";
+const MFA_ROLES: readonly ChurchRole[] = ["admin", "leadership"];
+
+// Supabase types the level as an open string; only "aal2" is ever trusted.
+type AalLevel = "aal1" | "aal2" | (string & {}) | null;
+
+export type AccessInput = {
+  path: string;
+  /** The request's own query string, including "?", used only to build `next`. */
+  search?: string;
+  signedIn: boolean;
+  /** Undefined when signed in but portal.my_access() returned no row. */
+  status?: AccountStatus;
+  churchRole?: ChurchRole;
+  mfaRequiredFrom?: string | null;
+  /** Toronto calendar day, YYYY-MM-DD. */
+  today: string;
+  aal?: { current: AalLevel; next: AalLevel };
+  sessionMode?: SessionMode;
+  lastActivityMs?: number;
+  nowMs: number;
+  /** portal.my_access() (or the AAL lookup) failed. Never allow on error. */
+  accessError?: boolean;
+};
+
+export type DenyReason =
+  | "signed_out"
+  | "idle"
+  | "blocked"
+  | "access_error"
+  | "already_signed_in"
+  | "pending"
+  | "approved"
+  | "mfa_setup"
+  | "mfa_verify";
+
+export type AccessDecision =
+  | { kind: "allow" }
+  | { kind: "redirect"; to: string; reason: DenyReason }
+  | { kind: "signout"; to: string; reason: DenyReason };
+
+const ALLOW: AccessDecision = { kind: "allow" };
+const redirect = (to: string, reason: DenyReason): AccessDecision => ({ kind: "redirect", to, reason });
+const signout = (to: string, reason: DenyReason): AccessDecision => ({ kind: "signout", to, reason });
+
+function under(path: string, prefix: string): boolean {
+  return path === prefix || path.startsWith(`${prefix}/`);
+}
+
+export function isPublicPortalPath(path: string): boolean {
+  return PUBLIC_PORTAL_PATHS.some((p) => under(path, p));
+}
+
+export function isPortalApiPath(path: string): boolean {
+  return under(path, "/api/portal");
+}
+
+/** Calendar feeds use token auth (Task 11), so the session proxy skips them. */
+export function isCalendarFeedPath(path: string): boolean {
+  return path.startsWith(CALENDAR_FEED_PREFIX);
+}
+
+/**
+ * A same-origin path under /portal, or "/portal". Use for every `next` value,
+ * both when building it here and when the sign-in page reads it back.
+ */
+export function safePortalNext(value: string | null | undefined): string {
+  if (typeof value !== "string" || value.includes("\\")) return PORTAL_HOME;
+  const pathPart = value.split(/[?#]/, 1)[0];
+  const rest = value.slice(PORTAL_HOME.length);
+  const boundaryOk = rest === "" || rest.startsWith("/") || rest.startsWith("?") || rest.startsWith("#");
+  if (!value.startsWith(PORTAL_HOME) || !boundaryOk || pathPart.includes("//")) return PORTAL_HOME;
+  return value;
+}
+
+export function parseSessionMode(value: string | undefined): SessionMode {
+  return value === "trusted" ? "trusted" : "shared";
+}
+
+export function parseLastActivity(value: string | undefined): number | undefined {
+  if (!value || !/^\d+$/.test(value)) return undefined;
+  const ms = Number(value);
+  return Number.isSafeInteger(ms) && ms > 0 ? ms : undefined;
+}
+
+const torontoFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Toronto",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** YYYY-MM-DD in America/Toronto, matching the database's MFA date rule. */
+export function torontoDate(ms: number): string {
+  return torontoFormatter.format(new Date(ms));
+}
+
+function isIdle(i: AccessInput): boolean {
+  if (i.lastActivityMs === undefined) return false;
+  const limit = IDLE_LIMIT_MS[i.sessionMode ?? "shared"];
+  return i.nowMs - i.lastActivityMs > limit;
+}
+
+function mfaDue(i: AccessInput): boolean {
+  if (!i.churchRole || !MFA_ROLES.includes(i.churchRole) || !i.mfaRequiredFrom) return false;
+  return i.mfaRequiredFrom.slice(0, 10) <= i.today;
+}
+
+function signedOutDecision(i: AccessInput): AccessDecision {
+  if (isPublicPortalPath(i.path)) return ALLOW;
+  const next = safePortalNext(`${i.path}${i.search ?? ""}`);
+  return redirect(`${SIGN_IN}?next=${encodeURIComponent(next)}`, "signed_out");
+}
+
+function approvedDecision(i: AccessInput): AccessDecision {
+  if (i.path === PENDING) return redirect(PORTAL_HOME, "approved");
+  if (under(i.path, SECURITY)) return ALLOW;
+  if (mfaDue(i) && i.aal?.current !== "aal2") {
+    return i.aal?.next === "aal2" ? redirect(MFA_VERIFY, "mfa_verify") : redirect(MFA_SETUP, "mfa_setup");
+  }
+  return ALLOW;
+}
+
+export function decidePortalAccess(i: AccessInput): AccessDecision {
+  if (isCalendarFeedPath(i.path)) return ALLOW;
+  if (!i.signedIn) return signedOutDecision(i);
+
+  if (isIdle(i)) return signout(`${SIGN_IN}?idle=1`, "idle");
+  if (i.accessError) {
+    return isPublicPortalPath(i.path) ? ALLOW : redirect(`${SIGN_IN}?error=1`, "access_error");
+  }
+  if (i.status === "declined" || i.status === "suspended") {
+    return signout(`${SIGN_IN}?blocked=1`, "blocked");
+  }
+  if (isPublicPortalPath(i.path)) {
+    const entry = under(i.path, SIGN_IN) || under(i.path, "/portal/sign-up");
+    return entry ? redirect(PORTAL_HOME, "already_signed_in") : ALLOW;
+  }
+  if (i.status !== "approved") {
+    // "pending", or no profile row yet: fail closed to the pending page.
+    return i.path === PENDING ? ALLOW : redirect(PENDING, "pending");
+  }
+  return approvedDecision(i);
+}
+
+export type ApiDenial = { status: 401 | 403 | 503; body: { error: string; reason: DenyReason } };
+
+/** JSON equivalent of a non-allow decision, for /api/portal/* routes. */
+export function apiDenial(decision: AccessDecision): ApiDenial | null {
+  if (decision.kind === "allow") return null;
+  const { reason } = decision;
+  if (reason === "access_error") return { status: 503, body: { error: "unavailable", reason } };
+  if (decision.kind === "signout" || reason === "signed_out") {
+    return { status: 401, body: { error: "unauthenticated", reason } };
+  }
+  return { status: 403, body: { error: "forbidden", reason } };
+}
