@@ -345,3 +345,140 @@ describe("portal identity schema", () => {
     expect(await count(svc, "public.profiles")).toBe(1);
   });
 });
+
+describe("directory privacy and access lookups", () => {
+  type Contact = { email: string | null; phone: string | null };
+
+  async function contactPerson(
+    email: string,
+    flags: { show_email?: boolean; show_phone?: boolean } = {},
+  ): Promise<string> {
+    const id = await createUser(email, { full_name: email.split("@")[0], phone: "416-555-0123" });
+    await setProfile(id, { status: "approved" });
+    await db.query(
+      "update public.profiles set directory_show_email = $2, directory_show_phone = $3 where id = $1",
+      [id, flags.show_email ?? false, flags.show_phone ?? false],
+    );
+    return id;
+  }
+
+  it("staff cannot read another person's hidden phone (direct select and via function)", async () => {
+    const viewer = await contactPerson("viewer@example.com");
+    const hidden = await contactPerson("hidden@example.com");
+    const q = await asUser(db, viewer);
+
+    await expect(q("select phone from public.profiles where id = $1", [hidden])).rejects.toThrow(
+      /permission denied/,
+    );
+    await expect(q("select email from public.profiles where id = $1", [hidden])).rejects.toThrow(
+      /permission denied/,
+    );
+    await expect(q("select * from public.profiles")).rejects.toThrow(/permission denied/);
+    // No probing through a filter either.
+    await expect(
+      q("select id from public.profiles where phone like '416%'"),
+    ).rejects.toThrow(/permission denied/);
+
+    const rows = await q<Contact>("select * from portal.profile_contact($1)", [hidden]);
+    expect(rows).toEqual([{ email: null, phone: null }]);
+
+    // Pending people and unknown ids are invisible, not just blanked.
+    const pending = await createUser("pending@example.com", { phone: "416-555-0000" });
+    expect(await q("select * from portal.profile_contact($1)", [pending])).toEqual([]);
+  });
+
+  it("opted-in email is visible via function", async () => {
+    const viewer = await contactPerson("viewer@example.com");
+    const open = await contactPerson("open@example.com", { show_email: true });
+    const q = await asUser(db, viewer);
+
+    const rows = await q<Contact>("select * from portal.profile_contact($1)", [open]);
+    expect(rows).toEqual([{ email: "open@example.com", phone: null }]);
+  });
+
+  it("contact lookups return nothing to unapproved callers or gated leadership", async () => {
+    const open = await contactPerson("open@example.com", { show_email: true, show_phone: true });
+
+    const pending = await createUser("pending@example.com");
+    const pq = await asUser(db, pending);
+    expect(await pq("select * from portal.profile_contact($1)", [open])).toEqual([]);
+
+    const leader = await contactPerson("leader@example.com");
+    await setProfile(leader, { church_role: "leadership", mfa_required_from: "2026-01-01" });
+    const lq = await asUser(db, leader, { aal: "aal1" });
+    expect(await lq("select * from portal.profile_contact($1)", [open])).toEqual([]);
+  });
+
+  it("person reads own email/phone", async () => {
+    const me = await contactPerson("me@example.com");
+    const q = await asUser(db, me);
+    const rows = await q<Contact>("select * from portal.profile_contact($1)", [me]);
+    expect(rows).toEqual([{ email: "me@example.com", phone: "416-555-0123" }]);
+  });
+
+  it("admin reads all contact fields", async () => {
+    const admin = await contactPerson("admin@example.com");
+    await setProfile(admin, { church_role: "admin" });
+    const hidden = await contactPerson("hidden@example.com");
+    const pending = await createUser("pending@example.com", { phone: "416-555-0000" });
+    const q = await asUser(db, admin);
+
+    expect(await q<Contact>("select * from portal.profile_contact($1)", [hidden])).toEqual([
+      { email: "hidden@example.com", phone: "416-555-0123" },
+    ]);
+    expect(await q<Contact>("select * from portal.profile_contact($1)", [pending])).toEqual([
+      { email: "pending@example.com", phone: "416-555-0000" },
+    ]);
+  });
+
+  it("leadership at aal1 past MFA date can call my_access() but still reads no profiles", async () => {
+    const leader = await person("pastor@example.com", "approved", "leadership");
+    await setProfile(leader, { mfa_required_from: "2026-01-01" });
+    const q = await asUser(db, leader, { aal: "aal1" });
+
+    const access = await q<{ status: string; church_role: string; mfa_required_from: string }>(
+      "select status, church_role, to_char(mfa_required_from, 'YYYY-MM-DD') as mfa_required_from from portal.my_access()",
+    );
+    expect(access).toEqual([
+      { status: "approved", church_role: "leadership", mfa_required_from: "2026-01-01" },
+    ]);
+    expect(await count(q, "public.profiles")).toBe(0);
+
+    // Suspended people learn their status too, so the app can sign them out.
+    const suspended = await person("s@example.com", "suspended");
+    const sq = await asUser(db, suspended);
+    expect((await sq<{ status: string }>("select status from portal.my_access()"))[0].status).toBe(
+      "suspended",
+    );
+
+    // A session with no profile gets no row.
+    const ghost = await asUser(db, "00000000-0000-0000-0000-000000000000");
+    expect(await ghost("select * from portal.my_access()")).toEqual([]);
+  });
+
+  it("two-factor date is judged in America/Toronto, not the session timezone", async () => {
+    const torontoDate = (zone: string) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date());
+    const today = torontoDate("America/Toronto");
+    // Pick a session timezone whose calendar date differs from Toronto's right now.
+    const zone = ["Pacific/Kiritimati", "Pacific/Pago_Pago"].find((z) => torontoDate(z) !== today);
+    expect(zone).toBeDefined();
+    const ahead = torontoDate(zone!) > today;
+
+    const leader = await person("pastor@example.com", "approved", "leadership");
+    // Ahead zone: date = Toronto tomorrow, so only a session-date check would gate.
+    // Behind zone: date = Toronto today, so only a Toronto check gates.
+    await setProfile(leader, { mfa_required_from: ahead ? torontoDate(zone!) : today });
+
+    const satisfied = await db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({ sub: leader, role: "authenticated", aal: "aal1" }),
+      ]);
+      await tx.query(`set local timezone = '${zone}'`);
+      await tx.query("set local role authenticated");
+      const { rows } = await tx.query<{ ok: boolean }>("select portal.mfa_satisfied() as ok");
+      return rows[0].ok;
+    });
+    expect(satisfied).toBe(ahead);
+  });
+});

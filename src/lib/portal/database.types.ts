@@ -1,7 +1,13 @@
 // Hand-written in the shape of `supabase gen types typescript`.
 // Mirrors supabase/migrations. Regenerate against the live project in Task 0
-// and fix any drift. Helpers in the `portal` schema are used only inside RLS
-// policies and aren't exposed through the Data API, so they aren't typed here.
+// and fix any drift. Of the `portal` schema functions, only the two the app
+// calls are typed; the is_* and mfa_satisfied helpers are for RLS policies.
+// Calling them needs `portal` in the project's exposed schemas:
+// supabase.schema("portal").rpc("my_access").
+//
+// profiles.email and profiles.phone exist in Row, but `authenticated` has no
+// column SELECT on them: select explicit columns, never "*", and read contact
+// details through portal.profile_contact.
 export type Json =
   | string
   | number
@@ -193,6 +199,29 @@ export type Database = {
       church_role: "admin" | "leadership" | "staff" | "member";
       ministry_role: "lead" | "team";
     };
+    CompositeTypes: Record<string, never>;
+  };
+  portal: {
+    Tables: Record<string, never>;
+    Views: Record<string, never>;
+    Functions: {
+      my_access: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          status: Database["public"]["Enums"]["account_status"];
+          church_role: Database["public"]["Enums"]["church_role"];
+          mfa_required_from: string | null;
+        }[];
+      };
+      profile_contact: {
+        Args: { p_profile: string };
+        Returns: {
+          email: string | null;
+          phone: string | null;
+        }[];
+      };
+    };
+    Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
 };

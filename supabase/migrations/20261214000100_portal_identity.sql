@@ -158,8 +158,49 @@ as $$
         and p.status = 'approved'
         and p.church_role in ('admin', 'leadership')
         and p.mfa_required_from is not null
-        and p.mfa_required_from <= current_date
+        and p.mfa_required_from <= (now() at time zone 'America/Toronto')::date
     )
+$$;
+
+-- The caller's own access facts, for the session proxy. Deliberately NOT gated
+-- by mfa_satisfied(): leadership at aal1 past their date must still learn they
+-- need to verify, and suspended people must learn they're suspended.
+create function portal.my_access()
+returns table (
+  status public.account_status,
+  church_role public.church_role,
+  mfa_required_from date
+)
+language sql stable security definer
+set search_path = ''
+as $$
+  select p.status, p.church_role, p.mfa_required_from
+  from public.profiles p
+  where p.id = (select auth.uid())
+$$;
+
+-- Contact details respect the directory flags. Direct SELECT on profiles.email
+-- and profiles.phone is revoked from `authenticated`; this is the only way in.
+-- Each field is null unless that person opted in, the caller is that person, or
+-- the caller is an admin. Returns no row unless the caller is approved and past
+-- the two-factor gate, and the target is a profile the caller may see.
+create function portal.profile_contact(p_profile uuid)
+returns table (email text, phone text)
+language sql stable security definer
+set search_path = ''
+as $$
+  with caller as (
+    select (select auth.uid()) as id,
+           portal.is_admin() as admin
+  )
+  select
+    case when p.directory_show_email or p.id = c.id or c.admin then p.email end,
+    case when p.directory_show_phone or p.id = c.id or c.admin then p.phone end
+  from public.profiles p, caller c
+  where p.id = p_profile
+    and portal.is_approved()
+    and portal.mfa_satisfied()
+    and (p.status = 'approved' or p.id = c.id or c.admin)
 $$;
 
 -- Triggers -------------------------------------------------------------------
@@ -303,7 +344,9 @@ grant execute on function
   portal.is_leadership(),
   portal.is_member(uuid),
   portal.is_lead(uuid),
-  portal.mfa_satisfied()
+  portal.mfa_satisfied(),
+  portal.my_access(),
+  portal.profile_contact(uuid)
 to authenticated, service_role;
 
 -- Table privileges -----------------------------------------------------------
@@ -311,7 +354,14 @@ to authenticated, service_role;
 -- RLS then narrows these to rows.
 revoke all on public.profiles, public.ministries, public.ministry_members, public.audit_log
   from anon, authenticated;
-grant select, update on public.profiles to authenticated;
+-- profiles: no column SELECT on email or phone (see portal.profile_contact).
+grant select (
+  id, full_name, role_title, requested_ministries, status, church_role,
+  email_confirmed, mfa_required_from, keep_signed_in_default,
+  directory_show_email, directory_show_phone, email_announcements,
+  approved_by, approved_at, created_at
+) on public.profiles to authenticated;
+grant update on public.profiles to authenticated;
 grant select, insert, update, delete on public.ministries, public.ministry_members to authenticated;
 grant select on public.audit_log to authenticated;
 grant all on public.profiles, public.ministries, public.ministry_members, public.audit_log
