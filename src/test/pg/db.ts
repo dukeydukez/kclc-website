@@ -1,6 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 const STUBS = path.resolve(__dirname, "stubs.sql");
 const MIGRATIONS_DIR = path.resolve(__dirname, "../../../supabase/migrations");
@@ -14,7 +15,8 @@ export type Aal = "aal1" | "aal2";
 
 /** Fresh in-memory Postgres with the Supabase stubs and every migration, in filename order. */
 export async function createTestDb(): Promise<PGlite> {
-  const db = await PGlite.create();
+  // pgcrypto ships with hosted Supabase (schema `extensions`); PGlite loads it as contrib.
+  const db = await PGlite.create({ extensions: { pgcrypto } });
   await db.exec(await readFile(STUBS, "utf8"));
 
   const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();

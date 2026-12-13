@@ -13,6 +13,10 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 
+-- extensions schema: where hosted Supabase installs pgcrypto and friends.
+create schema extensions;
+grant usage on schema extensions to anon, authenticated, service_role;
+
 -- auth schema ---------------------------------------------------------------
 create schema auth;
 grant usage on schema auth to anon, authenticated, service_role;

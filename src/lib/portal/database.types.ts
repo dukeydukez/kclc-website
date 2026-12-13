@@ -1,6 +1,6 @@
 // Hand-written in the shape of `supabase gen types typescript`.
 // Mirrors supabase/migrations. Regenerate against the live project in Task 0
-// and fix any drift. Of the `portal` schema functions, only the two the app
+// and fix any drift. Of the `portal` schema functions, only the ones the app
 // calls are typed; the is_* and mfa_satisfied helpers are for RLS policies.
 // Calling them needs `portal` in the project's exposed schemas:
 // supabase.schema("portal").rpc("my_access").
@@ -335,6 +335,179 @@ export type Database = {
           },
         ];
       };
+      locations: {
+        Row: {
+          id: string;
+          name: string;
+          bookable: boolean;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          bookable?: boolean;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          bookable?: boolean;
+        };
+        Relationships: [];
+      };
+      key_dates: {
+        Row: {
+          id: string;
+          date: string;
+          label: string;
+          is_blackout: boolean;
+        };
+        Insert: {
+          id?: string;
+          date: string;
+          label: string;
+          is_blackout?: boolean;
+        };
+        Update: {
+          id?: string;
+          date?: string;
+          label?: string;
+          is_blackout?: boolean;
+        };
+        Relationships: [];
+      };
+      events: {
+        Row: {
+          id: string;
+          title: string;
+          notes: string | null;
+          starts_at: string;
+          ends_at: string;
+          all_day: boolean;
+          recurrence: Database["public"]["Enums"]["event_recurrence"];
+          recurrence_until: string | null;
+          location_id: string | null;
+          ministry_id: string | null;
+          owner_id: string | null;
+          created_by: string | null;
+          priority: Database["public"]["Enums"]["manifest_priority"] | null;
+          support_teams: Database["public"]["Enums"]["support_team"][];
+          status: Database["public"]["Enums"]["event_status"];
+          visibility: Database["public"]["Enums"]["event_visibility"];
+          approved_by: string | null;
+          approved_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          notes?: string | null;
+          starts_at: string;
+          ends_at: string;
+          all_day?: boolean;
+          recurrence?: Database["public"]["Enums"]["event_recurrence"];
+          recurrence_until?: string | null;
+          location_id?: string | null;
+          ministry_id?: string | null;
+          owner_id?: string | null;
+          created_by?: string | null;
+          priority?: Database["public"]["Enums"]["manifest_priority"] | null;
+          support_teams?: Database["public"]["Enums"]["support_team"][];
+          status?: Database["public"]["Enums"]["event_status"];
+          visibility?: Database["public"]["Enums"]["event_visibility"];
+          approved_by?: string | null;
+          approved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          notes?: string | null;
+          starts_at?: string;
+          ends_at?: string;
+          all_day?: boolean;
+          recurrence?: Database["public"]["Enums"]["event_recurrence"];
+          recurrence_until?: string | null;
+          location_id?: string | null;
+          ministry_id?: string | null;
+          owner_id?: string | null;
+          created_by?: string | null;
+          priority?: Database["public"]["Enums"]["manifest_priority"] | null;
+          support_teams?: Database["public"]["Enums"]["support_team"][];
+          status?: Database["public"]["Enums"]["event_status"];
+          visibility?: Database["public"]["Enums"]["event_visibility"];
+          approved_by?: string | null;
+          approved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "events_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_ministry_id_fkey";
+            columns: ["ministry_id"];
+            isOneToOne: false;
+            referencedRelation: "ministries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_feeds: {
+        Row: {
+          profile_id: string;
+          token: string;
+          ministry_ids: string[] | null;
+          created_at: string;
+        };
+        Insert: {
+          profile_id: string;
+          token?: string;
+          ministry_ids?: string[] | null;
+          created_at?: string;
+        };
+        Update: {
+          profile_id?: string;
+          token?: string;
+          ministry_ids?: string[] | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_feeds_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -344,6 +517,10 @@ export type Database = {
       ministry_role: "lead" | "team";
       manifest_priority: "growth" | "provision" | "impact";
       folder_visibility: "all" | "leadership" | "ministry";
+      event_status: "proposed" | "confirmed" | "declined";
+      event_visibility: "staff" | "leadership" | "public";
+      event_recurrence: "none" | "weekly" | "monthly";
+      support_team: "operations" | "events" | "media" | "administration";
     };
     CompositeTypes: Record<string, never>;
   };
@@ -358,6 +535,14 @@ export type Database = {
           church_role: Database["public"]["Enums"]["church_role"];
           mfa_required_from: string | null;
         }[];
+      };
+      new_feed_token: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      revoke_calendar_feed: {
+        Args: { p_profile: string };
+        Returns: boolean;
       };
       profile_contact: {
         Args: { p_profile: string };
@@ -386,3 +571,7 @@ export type ChurchRole = Enums<"church_role">;
 export type MinistryRole = Enums<"ministry_role">;
 export type ManifestPriority = Enums<"manifest_priority">;
 export type FolderVisibility = Enums<"folder_visibility">;
+export type EventStatus = Enums<"event_status">;
+export type EventVisibility = Enums<"event_visibility">;
+export type EventRecurrence = Enums<"event_recurrence">;
+export type SupportTeam = Enums<"support_team">;
