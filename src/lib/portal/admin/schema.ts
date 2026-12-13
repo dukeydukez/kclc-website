@@ -1,0 +1,113 @@
+import { z } from "zod";
+import { torontoDate } from "../access";
+
+/** Planning Center's notice period before two-factor becomes required. */
+export const MFA_NOTICE_DAYS = 7;
+export const MFA_ROLES = ["admin", "leadership"] as const;
+
+const uuid = z.uuid("Choose a valid record.");
+
+export const churchRoleSchema = z.enum(["admin", "leadership", "staff", "member"], {
+  error: "Choose a church role.",
+});
+export const ministryRoleSchema = z.enum(["lead", "team"], { error: "Choose lead or team." });
+export const profileIdSchema = uuid;
+
+/** A real calendar day as YYYY-MM-DD (rejects February 30). */
+export const isoDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2027-01-31.")
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  }, "Use a real date.");
+
+export const mfaDateSchema = isoDay.nullable();
+
+const membershipSchema = z.object({ ministryId: uuid, role: ministryRoleSchema });
+
+/** One membership per ministry; if a ministry is chosen twice, lead wins. */
+function dedupeMemberships(list: { ministryId: string; role: "lead" | "team" }[]) {
+  const byMinistry = new Map<string, "lead" | "team">();
+  for (const m of list) {
+    const prev = byMinistry.get(m.ministryId);
+    byMinistry.set(m.ministryId, prev === "lead" || m.role === "lead" ? "lead" : "team");
+  }
+  return [...byMinistry].map(([ministryId, role]) => ({ ministryId, role }));
+}
+
+export const approveSchema = z
+  .object({
+    profileId: uuid,
+    churchRole: churchRoleSchema,
+    memberships: z.array(membershipSchema).max(50, "Choose 50 ministries or fewer.").transform(dedupeMemberships),
+  })
+  .refine((v) => v.churchRole !== "staff" || v.memberships.length > 0, {
+    message: "Staff need at least one ministry.",
+    path: ["memberships"],
+  });
+export type ApproveInput = z.input<typeof approveSchema>;
+
+/**
+ * Last-admin guard. `adminCount` counts approved admins, the target included.
+ * Removing someone else is fine (the caller stays an admin) as long as an admin
+ * exists; removing yourself needs another approved admin to remain.
+ */
+export function canRemoveAdmin(adminCount: number, targetIsSelf: boolean): boolean {
+  if (adminCount < 1) return false;
+  return targetIsSelf ? adminCount > 1 : true;
+}
+
+/** Toronto today plus the notice period, as YYYY-MM-DD. */
+export function defaultMfaRequiredFrom(nowMs: number): string {
+  const today = new Date(`${torontoDate(nowMs)}T00:00:00Z`);
+  today.setUTCDate(today.getUTCDate() + MFA_NOTICE_DAYS);
+  return today.toISOString().slice(0, 10);
+}
+
+export const ministrySchema = z.object({
+  name: z.string().trim().min(1, "Enter a name.").max(120, "Use 120 characters or fewer."),
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens, like youth-ministry.")
+    .max(60, "Use 60 characters or fewer."),
+  description: z
+    .string()
+    .trim()
+    .max(2000, "Use 2,000 characters or fewer.")
+    .optional()
+    .transform((v) => (v ? v : null)),
+  sortOrder: z.coerce.number().int().min(0).max(9999).optional().default(0),
+});
+export const ministryUpdateSchema = ministrySchema.extend({ id: uuid });
+
+export const memberSchema = z.object({ ministryId: uuid, profileId: uuid, role: ministryRoleSchema });
+
+export const folderSchema = z
+  .object({
+    name: z.string().trim().min(1, "Enter a name.").max(120, "Use 120 characters or fewer."),
+    visibility: z.enum(["all", "leadership", "ministry"], { error: "Choose who can see it." }),
+    ministryId: uuid.nullable(),
+    sortOrder: z.coerce.number().int().min(0).max(9999).optional().default(0),
+  })
+  .refine((v) => v.visibility !== "ministry" || v.ministryId !== null, {
+    message: "A ministry folder needs a ministry.",
+    path: ["ministryId"],
+  })
+  .refine((v) => v.visibility !== "leadership" || v.ministryId === null, {
+    message: "Leadership folders are church-wide. Leave the ministry blank.",
+    path: ["ministryId"],
+  });
+export const folderUpdateSchema = z.object({
+  id: uuid,
+  name: z.string().trim().min(1, "Enter a name.").max(120, "Use 120 characters or fewer."),
+  sortOrder: z.coerce.number().int().min(0).max(9999).optional().default(0),
+});
+
+export const keyDateSchema = z.object({
+  date: isoDay,
+  label: z.string().trim().min(1, "Enter a label.").max(200, "Use 200 characters or fewer."),
+  isBlackout: z.boolean().optional().default(false),
+});
+export const keyDateUpdateSchema = keyDateSchema.extend({ id: uuid });

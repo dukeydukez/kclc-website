@@ -41,7 +41,7 @@ function row(label: string, value: string): string {
 }
 
 export function pendingSignupEmail(profile: PendingProfile, siteUrl: string): PortalEmail {
-  const reviewUrl = `${origin(siteUrl)}/portal`;
+  const reviewUrl = `${origin(siteUrl)}/portal/admin`;
   const ministries = profile.ministries.length ? profile.ministries.join(", ") : "None listed";
   const fields: [string, string][] = [
     ["Name", profile.fullName],

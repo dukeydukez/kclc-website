@@ -277,6 +277,36 @@ describe("portal identity schema", () => {
     await expect(q("update public.audit_log set action = 'edited'")).rejects.toThrow();
   });
 
+  it("admin approves → person reads ministries", async () => {
+    const admin = await person("admin2@example.com", "approved", "admin");
+    const youth = await ministry("youth", "Youth");
+    const worship = await ministry("worship", "Worship");
+    const pending = await createUser("joiner@example.com", { full_name: "Joiner" });
+    await db.query("update auth.users set email_confirmed_at = now() where id = $1", [pending]);
+
+    const before = await asUser(db, pending);
+    expect(await count(before, "public.ministries")).toBe(0);
+
+    // Same order as approvePerson: memberships first, then the status change, as the admin.
+    const q = await asUser(db, admin);
+    await q("insert into public.ministry_members (ministry_id, profile_id, role) values ($1, $2, 'team')", [youth, pending]);
+    const approved = await q(
+      "update public.profiles set status = 'approved', church_role = 'staff' where id = $1 and status = 'pending' returning id",
+      [pending],
+    );
+    expect(approved).toHaveLength(1);
+
+    const after = await asUser(db, pending);
+    const names = await after<{ name: string }>("select name from public.ministries order by name");
+    expect(names.map((r) => r.name)).toEqual(["Worship", "Youth"]);
+    const mine = await after<{ ministry_id: string }>(
+      "select ministry_id from public.ministry_members where profile_id = $1",
+      [pending],
+    );
+    expect(mine.map((r) => r.ministry_id)).toEqual([youth]);
+    expect(worship).toBeTruthy();
+  });
+
   it("leadership with mfa_required_from in the past reads nothing at aal1 and reads normally at aal2", async () => {
     const youth = await ministry("youth", "Youth");
     const leader = await person("pastor@example.com", "approved", "leadership");

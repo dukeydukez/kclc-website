@@ -550,6 +550,14 @@ export type Database = {
         Args: { p_profile: string };
         Returns: boolean;
       };
+      can_administer: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      log_admin_action: {
+        Args: { p_action: string; p_target: string; p_detail: Json };
+        Returns: number;
+      };
       profile_contact: {
         Args: { p_profile: string };
         Returns: {

@@ -1,0 +1,132 @@
+-- KCLC staff portal: admin tools support.
+--
+--   * portal.can_administer(): the server-side gate for every admin action. True
+--     only for an approved admin who is past the two-factor gate. Actions that
+--     then use the service-role client (ban, factor reset) rely on it, because
+--     that client bypasses RLS.
+--   * portal.log_admin_action(): audit rows for admin work the triggers can't
+--     see (Supabase Auth bans, two-factor resets, approval and decline emails).
+--     `authenticated` still has no INSERT on audit_log; this definer function is
+--     the only way in, and it records auth.uid() as the actor.
+--   * Audit triggers for ministry membership changes and for
+--     profiles.mfa_required_from (Task 2 deferred items).
+
+create function portal.can_administer()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select portal.is_admin() and portal.mfa_satisfied()
+$$;
+
+create function portal.log_admin_action(p_action text, p_target uuid, p_detail jsonb)
+returns bigint
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  new_id bigint;
+begin
+  if not (portal.is_admin() and portal.mfa_satisfied()) then
+    raise exception 'only an admin can write admin audit entries' using errcode = '42501';
+  end if;
+  if p_action is null or p_action not in (
+    'auth.ban', 'auth.unban', 'auth.mfa_reset', 'email.approved', 'email.declined'
+  ) then
+    raise exception 'unknown admin action' using errcode = '22023';
+  end if;
+  if p_target is null then
+    raise exception 'admin action needs a target' using errcode = '22023';
+  end if;
+  if p_detail is not null and (jsonb_typeof(p_detail) <> 'object' or pg_column_size(p_detail) > 4096) then
+    raise exception 'admin action detail must be a small object' using errcode = '22023';
+  end if;
+
+  insert into public.audit_log (actor_id, action, target_type, target_id, detail)
+  values ((select auth.uid()), p_action, 'profile', p_target, coalesce(p_detail, '{}'::jsonb))
+  returning id into new_id;
+  return new_id;
+end
+$$;
+
+-- Membership changes, whoever makes them.
+create function portal.audit_ministry_member_change()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  actor uuid := (select auth.uid());
+begin
+  if tg_op = 'INSERT' then
+    insert into public.audit_log (actor_id, action, target_type, target_id, detail)
+    values (actor, 'ministry_member.added', 'profile', new.profile_id,
+            jsonb_build_object('ministry_id', new.ministry_id, 'role', new.role));
+    return new;
+  elsif tg_op = 'DELETE' then
+    insert into public.audit_log (actor_id, action, target_type, target_id, detail)
+    values (actor, 'ministry_member.removed', 'profile', old.profile_id,
+            jsonb_build_object('ministry_id', old.ministry_id, 'role', old.role));
+    return old;
+  end if;
+
+  if new.role is distinct from old.role then
+    insert into public.audit_log (actor_id, action, target_type, target_id, detail)
+    values (actor, 'ministry_member.role', 'profile', new.profile_id,
+            jsonb_build_object('ministry_id', new.ministry_id, 'from', old.role, 'to', new.role));
+  end if;
+  return new;
+end
+$$;
+
+create trigger audit_ministry_member_change
+  after insert or update or delete on public.ministry_members
+  for each row execute function portal.audit_ministry_member_change();
+
+-- Profile audit now covers the two-factor date as well as status and role.
+create or replace function portal.audit_profile_change()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  actor uuid := (select auth.uid());
+begin
+  if new.status is distinct from old.status then
+    insert into public.audit_log (actor_id, action, target_type, target_id, detail)
+    values (actor, 'profile.status', 'profile', new.id,
+            jsonb_build_object('from', old.status, 'to', new.status));
+  end if;
+
+  if new.church_role is distinct from old.church_role then
+    insert into public.audit_log (actor_id, action, target_type, target_id, detail)
+    values (actor, 'profile.church_role', 'profile', new.id,
+            jsonb_build_object('from', old.church_role, 'to', new.church_role));
+  end if;
+
+  if new.mfa_required_from is distinct from old.mfa_required_from then
+    insert into public.audit_log (actor_id, action, target_type, target_id, detail)
+    values (actor, 'profile.mfa_required_from', 'profile', new.id,
+            jsonb_build_object('from', old.mfa_required_from, 'to', new.mfa_required_from));
+  end if;
+
+  return new;
+end
+$$;
+
+drop trigger audit_profile_change on public.profiles;
+create trigger audit_profile_change
+  after update of status, church_role, mfa_required_from on public.profiles
+  for each row execute function portal.audit_profile_change();
+
+-- Privileges: revoke first, then grant only what the app calls.
+revoke all on function
+  portal.can_administer(),
+  portal.log_admin_action(text, uuid, jsonb),
+  portal.audit_ministry_member_change(),
+  portal.audit_profile_change()
+from public, anon, authenticated, service_role;
+grant execute on function
+  portal.can_administer(),
+  portal.log_admin_action(text, uuid, jsonb)
+to authenticated, service_role;

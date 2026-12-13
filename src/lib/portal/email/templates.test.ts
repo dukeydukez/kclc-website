@@ -41,6 +41,17 @@ describe("approvedEmail", () => {
   });
 });
 
+describe("pendingSignupEmail review link", () => {
+  it("points admins at the approval queue", () => {
+    const email = pendingSignupEmail(
+      { fullName: "A B", email: "a@b.c", phone: null, roleTitle: null, ministries: [] },
+      `${SITE}/`,
+    );
+    expect(email.html).toContain(`href="${SITE}/portal/admin"`);
+    expect(email.text).toContain(`Review in the portal: ${SITE}/portal/admin`);
+  });
+});
+
 describe("copy rules", () => {
   it("uses no em dashes", () => {
     const all = [
