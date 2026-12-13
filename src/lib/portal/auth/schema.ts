@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export type ActionResult =
   | { ok: true; message?: string }
-  | { ok: false; error: string; fieldErrors?: Record<string, string> };
+  | { ok: false; error: string; fieldErrors?: Record<string, string>; link?: { href: string; label: string } };
 
 const PHONE = /^[0-9+()\-. ]+$/;
 

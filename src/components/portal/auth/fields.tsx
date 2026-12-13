@@ -57,11 +57,17 @@ export function TextField({ name, id: idProp, label, type = "text", hint, error,
   );
 }
 
-export function Checkbox({ name, label }: { name: string; label: string }) {
+export function Checkbox({ name, label, defaultChecked }: { name: string; label: string; defaultChecked?: boolean }) {
   const id = `field-${name}`;
   return (
     <div className="mb-4 flex items-center gap-2">
-      <input id={id} name={name} type="checkbox" className={`h-4 w-4 accent-navy ${FOCUS}`} />
+      <input
+        id={id}
+        name={name}
+        type="checkbox"
+        defaultChecked={defaultChecked}
+        className={`h-4 w-4 accent-navy ${FOCUS}`}
+      />
       <label htmlFor={id} className="text-sm text-darktext">
         {label}
       </label>
@@ -100,6 +106,12 @@ export function FormMessage({ result }: { result: ActionResult | null }) {
   return (
     <p role="alert" className="mb-4 rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
       {result.error}
+      {result.link ? (
+        <>
+          {" "}
+          <TextLink href={result.link.href}>{result.link.label}</TextLink>
+        </>
+      ) : null}
     </p>
   );
 }

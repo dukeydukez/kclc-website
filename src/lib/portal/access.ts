@@ -29,6 +29,7 @@ const PENDING = "/portal/pending";
 const SECURITY = "/portal/security";
 const MFA_SETUP = "/portal/security/setup";
 const MFA_VERIFY = "/portal/security/verify";
+const AUTH_LINKS = "/portal/auth";
 const CALENDAR_FEED_PREFIX = "/api/portal/calendar/";
 const MFA_ROLES: readonly ChurchRole[] = ["admin", "leadership"];
 
@@ -127,7 +128,9 @@ export function torontoDate(ms: number): string {
 }
 
 function isIdle(i: AccessInput): boolean {
-  if (i.lastActivityMs === undefined) return false;
+  // Email links (/portal/auth/*) must reach their token check even from a stale
+  // session; the confirm route then starts a fresh one. Every other rule applies.
+  if (i.lastActivityMs === undefined || under(i.path, AUTH_LINKS)) return false;
   const limit = IDLE_LIMIT_MS[i.sessionMode ?? "shared"];
   return i.nowMs - i.lastActivityMs > limit;
 }

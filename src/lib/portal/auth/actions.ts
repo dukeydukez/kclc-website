@@ -30,6 +30,11 @@ const MAGIC_LINK_SENT = "Check your email. If there's a staff portal account for
 const RESET_SENT =
   "Check your email. If there's a staff portal account for that address, we've sent a link to reset your password.";
 
+const VERIFY_FIRST = "For your security, verify your two-step code first, then reset your password.";
+const VERIFY_LINK = { href: "/portal/security/verify?next=/portal/reset", label: "Verify my code" };
+// A session at aal1 with a verified factor can't change its password.
+const STEP_UP = new Set(["insufficient_aal", "reauthentication_needed"]);
+
 const SIGN_UPS_PER_IP_HOUR = 5;
 const SIGN_INS_PER_IP_EMAIL_HOUR = 10;
 const LINKS_PER_IP_EMAIL_HOUR = 5;
@@ -175,6 +180,7 @@ export async function updatePassword(formData: FormData): Promise<ActionResult> 
     if (error) {
       if (error.code === "same_password") return fail(FIX_FIELDS, { password: "Choose a password you haven't used here before." });
       if (error.code === "weak_password") return fail(FIX_FIELDS, { password: "Choose a stronger password." });
+      if (STEP_UP.has(error.code ?? "")) return { ok: false, error: VERIFY_FIRST, link: VERIFY_LINK };
       console.error("[portal reset] update failed", error.code ?? error.name);
       return fail(GENERIC);
     }

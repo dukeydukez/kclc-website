@@ -1,0 +1,99 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { rotateCalendarFeedToken, setFeedMinistries } from "@/lib/portal/account/actions";
+import type { ActionResult } from "@/lib/portal/auth/schema";
+import { FormMessage } from "../auth/fields";
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+const PRIMARY = `rounded bg-gold px-4 py-2.5 font-semibold text-navy hover:bg-gold-dark disabled:opacity-60 ${FOCUS}`;
+const SECONDARY = `rounded border border-navy bg-white px-4 py-2.5 font-semibold text-navy hover:bg-offwhite disabled:opacity-60 ${FOCUS}`;
+
+type Ministry = { id: string; name: string };
+type Props = { hasFeed: boolean; ministries: Ministry[]; selected: string[] };
+
+/** Private calendar link: create, replace and filter by ministry. The link is shown once and never stored here. */
+export function CalendarFeedSection({ hasFeed, ministries, selected }: Props) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [result, setResult] = useState<ActionResult | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const feedExists = hasFeed || url !== null;
+
+  function issueLink() {
+    if (feedExists && !window.confirm("Get a new link? Your current link will stop working right away.")) return;
+    startTransition(async () => {
+      const outcome = await rotateCalendarFeedToken();
+      setCopied(false);
+      if (outcome.ok) {
+        setUrl(outcome.url);
+        setResult(null);
+      } else {
+        setResult({ ok: false, error: outcome.error });
+      }
+    });
+  }
+
+  function saveFilter(formData: FormData) {
+    const ids = formData.getAll("ministry").filter((v): v is string => typeof v === "string");
+    startTransition(async () => setResult(await setFeedMinistries(ids)));
+  }
+
+  async function copyLink(link: string) {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div>
+      <p className="mb-4 text-sm text-darktext">
+        Add portal events to Google Calendar, Outlook or Apple Calendar with a private link. Anyone with the link can see
+        the events, so keep it to yourself.
+      </p>
+      <FormMessage result={result} />
+      {url ? (
+        <div className="mb-4 rounded border border-gold bg-gold/10 p-3">
+          <label htmlFor="feed-url" className="mb-1 block text-sm font-semibold text-navy">
+            Your calendar link
+          </label>
+          <input id="feed-url" readOnly value={url} onFocus={(e) => e.currentTarget.select()} className={`mb-2 w-full rounded border border-line bg-white px-3 py-2 font-mono text-xs text-darktext ${FOCUS}`} />
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => copyLink(url)} className={SECONDARY}>
+              {copied ? "Copied" : "Copy link"}
+            </button>
+            <p className="text-xs text-subtext">Copy it now. We only show it once.</p>
+          </div>
+        </div>
+      ) : null}
+      <div className="mb-6">
+        <button type="button" onClick={issueLink} disabled={pending} className={feedExists ? SECONDARY : PRIMARY}>
+          {feedExists ? "Get a new link" : "Create my calendar link"}
+        </button>
+        {feedExists ? <p className="mt-2 text-xs text-subtext">A new link replaces the old one. The old link stops working.</p> : null}
+      </div>
+      {feedExists && ministries.length > 0 ? (
+        <form action={saveFilter}>
+          <fieldset className="mb-4">
+            <legend className="mb-1 text-sm font-semibold text-navy">Ministries in my calendar</legend>
+            <p className="mb-2 text-xs text-subtext">Leave them all unticked to include every ministry.</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {ministries.map((m) => (
+                <label key={m.id} className="flex items-center gap-2 text-sm text-darktext">
+                  <input type="checkbox" name="ministry" value={m.id} defaultChecked={selected.includes(m.id)} className={`h-4 w-4 accent-navy ${FOCUS}`} />
+                  {m.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <button type="submit" disabled={pending} className={SECONDARY}>
+            Save calendar filter
+          </button>
+        </form>
+      ) : null}
+    </div>
+  );
+}

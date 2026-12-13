@@ -278,6 +278,36 @@ describe("decidePortalAccess: idle edges", () => {
   });
 });
 
+describe("decidePortalAccess: email links bypass the idle rule", () => {
+  const stale = { lastActivityMs: NOW - 13 * HOUR };
+  const cases: Array<[string, AccessInput, ReturnType<typeof decidePortalAccess>["kind"]]> = [
+    ["a stale session can use the auth confirm link", staff("/portal/auth/confirm", stale), "allow"],
+    ["the bypass covers /portal/auth itself", staff("/portal/auth", stale), "allow"],
+    ["a lookalike of /portal/auth still idles out", staff("/portal/authority", stale), "signout"],
+    ["other public pages still idle out", staff("/portal/reset", stale), "signout"],
+    ["protected pages still idle out", staff("/portal/calendar", stale), "signout"],
+    [
+      "a blocked user on the auth link is still signed out",
+      staff("/portal/auth/confirm", { ...stale, status: "suspended" }),
+      "signout",
+    ],
+    [
+      "an access error on the auth link still fails closed to the page itself",
+      staff("/portal/auth/confirm", { ...stale, accessError: true }),
+      "allow",
+    ],
+  ];
+  it.each(cases)("%s", (_label, input, kind) => {
+    expect(decidePortalAccess(input).kind).toBe(kind);
+  });
+
+  it("a blocked user is signed out as blocked, not idle", () => {
+    expect(
+      decidePortalAccess(staff("/portal/auth/confirm", { ...stale, status: "declined" })),
+    ).toMatchObject({ to: "/portal/sign-in?blocked=1" });
+  });
+});
+
 describe("decidePortalAccess: next parameter", () => {
   it("keeps the query string", () => {
     expect(decidePortalAccess(signedOut("/portal/files", { search: "?folder=abc" }))).toMatchObject({

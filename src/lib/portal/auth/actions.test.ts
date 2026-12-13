@@ -6,6 +6,7 @@ const auth = {
   signInWithOtp: vi.fn(),
   resetPasswordForEmail: vi.fn(),
   updateUser: vi.fn(),
+  getUser: vi.fn(),
   signOut: vi.fn(),
 };
 const cookieSet = vi.fn();
@@ -25,7 +26,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { signUp, signIn, sendMagicLink, requestReset } = await import("./actions");
+const { signUp, signIn, sendMagicLink, requestReset, updatePassword } = await import("./actions");
 
 function form(values: Record<string, string>): FormData {
   const fd = new FormData();
@@ -177,5 +178,24 @@ describe("portal auth actions", () => {
         redirectTo: "https://kclcministries.org/portal/auth/confirm",
       });
     });
+  });
+  describe("updatePassword", () => {
+    const fields = { password: "a-long-pass", confirmPassword: "a-long-pass" };
+
+    it.each(["insufficient_aal", "reauthentication_needed"])(
+      "sends %s to the two-step check, then back to reset",
+      async (code) => {
+        auth.getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+        auth.updateUser.mockResolvedValue({ data: { user: null }, error: { code, message: "raw supabase text" } });
+        const result = await updatePassword(form(fields));
+        expect(result).toEqual({
+          ok: false,
+          error: "For your security, verify your two-step code first, then reset your password.",
+          link: { href: "/portal/security/verify?next=/portal/reset", label: "Verify my code" },
+        });
+        expect(JSON.stringify(result)).not.toContain("raw supabase text");
+        expect(cookieSet).not.toHaveBeenCalled();
+      },
+    );
   });
 });
