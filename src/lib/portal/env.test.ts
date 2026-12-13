@@ -1,0 +1,41 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { portalEnv } from "./env";
+
+const KEYS = [
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_SECRET_KEY",
+  "PORTAL_EMAIL_FROM",
+  "PORTAL_RESEND_API_KEY",
+  "PORTAL_SITE_URL",
+];
+
+describe("portalEnv", () => {
+  beforeEach(() => {
+    for (const k of KEYS) vi.stubEnv(k, "");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("throws listing every missing key", () => {
+    expect(() => portalEnv()).toThrow(/NEXT_PUBLIC_SUPABASE_URL/);
+    expect(() => portalEnv()).toThrow(/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+    expect(() => portalEnv()).toThrow(/PORTAL_EMAIL_FROM/);
+    expect(() => portalEnv()).toThrow(/PORTAL_SITE_URL/);
+  });
+
+  it("returns values when present", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "pub");
+    vi.stubEnv("PORTAL_EMAIL_FROM", "portal@kclcministries.org");
+    vi.stubEnv("PORTAL_SITE_URL", "https://kclcministries.org");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "sec");
+    expect(portalEnv()).toEqual({
+      supabaseUrl: "https://x.supabase.co",
+      publishableKey: "pub",
+      secretKey: "sec",
+      emailFrom: "portal@kclcministries.org",
+      resendKey: undefined,
+      siteUrl: "https://kclcministries.org",
+    });
+  });
+});
