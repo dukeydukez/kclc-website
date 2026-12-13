@@ -419,9 +419,17 @@ describe("portal calendar schema", () => {
     ).toHaveLength(1);
   });
 
-  it("generates a 43-character URL-safe feed token and rejects weak ones", async () => {
+  it("generates a 43-character URL-safe feed token the client can never choose", async () => {
     const staff = await person("staff@kclc.test", "approved");
     const asStaff = await asUser(db, staff);
+
+    // A client-supplied token is refused on insert.
+    await expect(
+      asStaff("insert into public.calendar_feeds (profile_id, token) values ($1, $2)", [
+        staff,
+        "a".repeat(43),
+      ]),
+    ).rejects.toThrow(/permission denied for table calendar_feeds/);
 
     const [feed] = await asStaff<{ token: string }>(
       "insert into public.calendar_feeds (profile_id) values ($1) returning token",
@@ -429,25 +437,61 @@ describe("portal calendar schema", () => {
     );
     expect(feed.token).toMatch(URL_SAFE_43);
 
-    const tooShort = "a".repeat(42);
-    await expect(
-      asStaff("update public.calendar_feeds set token = $2 where profile_id = $1", [staff, tooShort]),
-    ).rejects.toThrow(/calendar_feeds_token_check/);
-    const notUrlSafe = "+/".repeat(22);
+    // ...and on update, even with a well-formed value.
     await expect(
       asStaff("update public.calendar_feeds set token = $2 where profile_id = $1", [
         staff,
-        notUrlSafe,
+        "a".repeat(43),
       ]),
-    ).rejects.toThrow(/calendar_feeds_token_check/);
+    ).rejects.toThrow(/permission denied for table calendar_feeds/);
 
-    // Rotation through the same generator gives a fresh token.
+    // The owner can still change which ministries the feed carries.
+    expect(
+      await asStaff(
+        "update public.calendar_feeds set ministry_ids = '{}' where profile_id = $1 returning profile_id",
+        [staff],
+      ),
+    ).toHaveLength(1);
+
+    // Rotation happens in the database and returns a fresh token.
     const [rotated] = await asStaff<{ token: string }>(
-      "update public.calendar_feeds set token = portal.new_feed_token() where profile_id = $1 returning token",
-      [staff],
+      "select portal.rotate_calendar_feed() as token",
     );
     expect(rotated.token).toMatch(URL_SAFE_43);
     expect(rotated.token).not.toBe(feed.token);
+    const [stored] = await asStaff<{ token: string }>("select token from public.calendar_feeds");
+    expect(stored.token).toBe(rotated.token);
+
+    // Rotating without a feed is refused, not silently created.
+    const other = await person("other@kclc.test", "approved");
+    await expect(
+      (await asUser(db, other))("select portal.rotate_calendar_feed()"),
+    ).rejects.toThrow(/no calendar feed to rotate/);
+
+    // The table check still guards trusted writers.
+    const service = await asService(db);
+    await expect(
+      service("update public.calendar_feeds set token = $2 where profile_id = $1", [
+        staff,
+        "a".repeat(42),
+      ]),
+    ).rejects.toThrow(/calendar_feeds_token_check/);
+    await expect(
+      service("update public.calendar_feeds set token = $2 where profile_id = $1", [
+        staff,
+        "+/".repeat(22),
+      ]),
+    ).rejects.toThrow(/calendar_feeds_token_check/);
+  });
+
+  it("leadership past their two-factor date can't rotate a feed at aal1", async () => {
+    const leader = await person("leader@kclc.test", "approved", "leadership", "2026-01-01");
+    await (await asService(db))("insert into public.calendar_feeds (profile_id) values ($1)", [
+      leader,
+    ]);
+    await expect(
+      (await asUser(db, leader))("select portal.rotate_calendar_feed()"),
+    ).rejects.toThrow(/no calendar feed to rotate/);
   });
 
   it("user cannot read another user's calendar_feeds token", async () => {
@@ -505,17 +549,19 @@ describe("portal calendar schema", () => {
     expect(audit).toEqual([{ actor_id: admin, target_id: bob }]);
   });
 
-  it("only leadership manages key dates and only admins manage locations", async () => {
+  it("only admins manage key dates and locations", async () => {
     const staff = await person("staff@kclc.test", "approved");
     const leader = await person("leader@kclc.test", "approved", "leadership");
     const admin = await person("admin@kclc.test", "approved", "admin");
 
     const addDate = (q: Query) =>
       q("insert into public.key_dates (date, label, is_blackout) values ('2027-06-01', 'Retreat', true)");
-    await expect(addDate(await asUser(db, staff))).rejects.toThrow(
-      /new row violates row-level security policy for table "key_dates"/,
-    );
-    await addDate(await asUser(db, leader));
+    for (const who of [staff, leader]) {
+      await expect(addDate(await asUser(db, who))).rejects.toThrow(
+        /new row violates row-level security policy for table "key_dates"/,
+      );
+    }
+    await addDate(await asUser(db, admin));
 
     const addLocation = (q: Query) =>
       q("insert into public.locations (name, bookable) values ('Fellowship hall', true)");
@@ -527,5 +573,112 @@ describe("portal calendar schema", () => {
     const asStaff = await asUser(db, staff);
     expect(await asStaff("select id from public.locations")).toHaveLength(4);
     expect(await asStaff("select id from public.key_dates")).toHaveLength(5);
+  });
+  it("a lead adding a weekly repeat or flipping all-day on a confirmed event resets it", async () => {
+    const youth = await ministry("youth", "Youth");
+    const lead = await person("lead@kclc.test", "approved");
+    const leader = await person("leader@kclc.test", "approved", "leadership");
+    await join(youth, lead, "lead");
+    const asLead = await asUser(db, lead);
+    const asLeader = await asUser(db, leader);
+    const [row] = await propose(asLead, { ministryId: youth });
+    const confirm = () =>
+      asLeader("update public.events set status = 'confirmed' where id = $1", [row.id]);
+
+    await confirm();
+    await asLead(
+      "update public.events set recurrence = 'weekly', recurrence_until = '2027-12-31' where id = $1",
+      [row.id],
+    );
+    expect(await eventAs(row.id)).toMatchObject({ status: "proposed", approved_by: null });
+
+    await confirm();
+    await asLead("update public.events set recurrence_until = '2028-06-30' where id = $1", [row.id]);
+    expect((await eventAs(row.id)).status).toBe("proposed");
+
+    await confirm();
+    await asLead("update public.events set recurrence = 'monthly' where id = $1", [row.id]);
+    expect((await eventAs(row.id)).status).toBe("proposed");
+
+    await confirm();
+    await asLead("update public.events set all_day = true where id = $1", [row.id]);
+    expect(await eventAs(row.id)).toMatchObject({ status: "proposed", approved_by: null });
+  });
+
+  it("a lead moving a confirmed event to another of their ministries resets it", async () => {
+    const youth = await ministry("youth", "Youth");
+    const worship = await ministry("worship", "Worship");
+    const lead = await person("lead@kclc.test", "approved");
+    const leader = await person("leader@kclc.test", "approved", "leadership");
+    await join(youth, lead, "lead");
+    await join(worship, lead, "lead");
+    const asLead = await asUser(db, lead);
+
+    const [row] = await propose(asLead, { ministryId: youth });
+    await (await asUser(db, leader))("update public.events set status = 'confirmed' where id = $1", [
+      row.id,
+    ]);
+    await asLead("update public.events set ministry_id = $2 where id = $1", [row.id, worship]);
+    expect(await eventAs(row.id)).toMatchObject({ status: "proposed", approved_by: null });
+  });
+
+  it("only leadership can make an event public", async () => {
+    const youth = await ministry("youth", "Youth");
+    const lead = await person("lead@kclc.test", "approved");
+    const leader = await person("leader@kclc.test", "approved", "leadership");
+    await join(youth, lead, "lead");
+    const asLead = await asUser(db, lead);
+
+    await expect(propose(asLead, { ministryId: youth, visibility: "public" })).rejects.toThrow(
+      /only leadership can make an event public/,
+    );
+    const [row] = await propose(asLead, { ministryId: youth });
+    await expect(
+      asLead("update public.events set visibility = 'public' where id = $1", [row.id]),
+    ).rejects.toThrow(/only leadership can make an event public/);
+
+    const asLeader = await asUser(db, leader);
+    await asLeader("update public.events set visibility = 'public' where id = $1", [row.id]);
+    const [created] = await propose(asLeader, { ministryId: youth, visibility: "public" });
+    const { rows } = await db.query<{ visibility: string }>(
+      "select visibility::text from public.events where id in ($1, $2)",
+      [row.id, created.id],
+    );
+    expect(rows).toEqual([{ visibility: "public" }, { visibility: "public" }]);
+
+    // A lead may still edit a public event without changing its visibility.
+    await asLead("update public.events set title = 'Open house' where id = $1", [row.id]);
+  });
+
+  it("a lead's unfiltered statements can't reach leadership-only events", async () => {
+    const youth = await ministry("youth", "Youth");
+    const lead = await person("lead@kclc.test", "approved");
+    const leader = await person("leader@kclc.test", "approved", "leadership");
+    await join(youth, lead, "lead");
+
+    const [hidden] = await propose(await asUser(db, leader), {
+      ministryId: youth,
+      title: "Lead review",
+      visibility: "leadership",
+    });
+    const [open] = await propose(await asUser(db, lead), { ministryId: youth });
+
+    // Bare statements: no WHERE or RETURNING, so only the update/delete
+    // policies (not the select policy) decide which rows are touched.
+    const asLead = await asUser(db, lead);
+    await asLead("update public.events set visibility = 'staff'");
+    const visibility = async (id: string) =>
+      (
+        await db.query<{ visibility: string }>(
+          "select visibility::text from public.events where id = $1",
+          [id],
+        )
+      ).rows.map((r) => r.visibility);
+    expect(await visibility(hidden.id)).toEqual(["leadership"]);
+    expect(await visibility(open.id)).toEqual(["staff"]);
+
+    await asLead("delete from public.events");
+    expect(await visibility(hidden.id)).toEqual(["leadership"]);
+    expect(await visibility(open.id)).toEqual([]);
   });
 });

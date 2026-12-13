@@ -486,15 +486,17 @@ export type Database = {
           ministry_ids: string[] | null;
           created_at: string;
         };
+        // token is generated in the database: no column INSERT/UPDATE grant.
+        // Rotate with portal.rotate_calendar_feed().
         Insert: {
           profile_id: string;
-          token?: string;
+          token?: never;
           ministry_ids?: string[] | null;
           created_at?: string;
         };
         Update: {
           profile_id?: string;
-          token?: string;
+          token?: never;
           ministry_ids?: string[] | null;
           created_at?: string;
         };
@@ -537,6 +539,10 @@ export type Database = {
         }[];
       };
       new_feed_token: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      rotate_calendar_feed: {
         Args: Record<PropertyKey, never>;
         Returns: string;
       };

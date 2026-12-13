@@ -3,13 +3,15 @@
 -- Access model
 --   * Every approved person reads events, except `leadership` visibility, which
 --     leadership and admins read. Locations and key dates are read by everyone
---     approved; admins manage locations, leadership and admins manage key dates.
+--     approved; admins manage both (admins mark church-wide dates).
 --   * Ministry members propose events for their own ministries. Leadership and
 --     admins create events anywhere, including church-wide (ministry_id null).
 --   * Approval: below leadership an event is always `proposed`. Only leadership
 --     or above confirms or declines, which stamps approved_by/approved_at. When
---     someone below leadership moves a confirmed event (time or place) it goes
---     back to `proposed`.
+--     someone below leadership changes a confirmed event's when (times, all-day,
+--     recurrence), where (location) or ministry, it goes back to `proposed`.
+--   * Only leadership or above sets visibility `public`. Lead-level update and
+--     delete never reach `leadership` visibility events.
 --   * Blackouts: an event below leadership may not cover a key date marked
 --     is_blackout, judged on America/Toronto calendar days. Only the first
 --     occurrence of a recurring series is checked here; later occurrences are
@@ -17,7 +19,10 @@
 --   * created_by is always the caller; nobody edits created_by, created_at or
 --     the approval stamps directly through the API.
 --   * calendar_feeds rows belong to one profile: only that person reads, creates
---     and changes theirs. Admins revoke feeds with portal.revoke_calendar_feed().
+--     and changes theirs. The client never chooses a token: column grants allow
+--     insert of (profile_id, ministry_ids) and update of ministry_ids only, and
+--     portal.rotate_calendar_feed() issues a new one. Admins revoke feeds with
+--     portal.revoke_calendar_feed().
 --     The token is 32 random bytes from pgcrypto, base64url without padding
 --     (43 characters). The .ics route (Task 11) reads it with the service role
 --     and must still check the owner is approved.
@@ -130,6 +135,7 @@ declare
   privileged boolean := not api or portal.is_leadership();
   actor uuid := (select auth.uid());
   times_moved boolean;
+  schedule_changed boolean;
   label text;
 begin
   if tg_op = 'INSERT' then
@@ -141,6 +147,10 @@ begin
     end if;
     new.owner_id := coalesce(new.owner_id, new.created_by);
     new.updated_at := now();
+
+    if not privileged and new.visibility = 'public' then
+      raise exception 'only leadership can make an event public' using errcode = '42501';
+    end if;
 
     if not privileged then
       new.status := 'proposed';
@@ -164,8 +174,22 @@ begin
       raise exception 'you are not a member of that ministry' using errcode = '42501';
     end if;
 
+    if not privileged
+       and new.visibility = 'public'
+       and new.visibility is distinct from old.visibility then
+      raise exception 'only leadership can make an event public' using errcode = '42501';
+    end if;
+
+    -- Blackouts key on the first occurrence's times; re-approval keys on the
+    -- whole schedule (times, all-day, recurrence), the place and the ministry.
     times_moved := new.starts_at is distinct from old.starts_at
                    or new.ends_at is distinct from old.ends_at;
+    schedule_changed := times_moved
+                        or new.all_day is distinct from old.all_day
+                        or new.recurrence is distinct from old.recurrence
+                        or new.recurrence_until is distinct from old.recurrence_until
+                        or new.location_id is distinct from old.location_id
+                        or new.ministry_id is distinct from old.ministry_id;
 
     if new.status is distinct from old.status then
       if new.status in ('confirmed', 'declined') then
@@ -178,8 +202,7 @@ begin
         new.approved_by := null;
         new.approved_at := null;
       end if;
-    elsif new.status = 'confirmed' and not privileged
-          and (times_moved or new.location_id is distinct from old.location_id) then
+    elsif new.status = 'confirmed' and not privileged and schedule_changed then
       new.status := 'proposed';
       new.approved_by := null;
       new.approved_at := null;
@@ -227,25 +250,56 @@ begin
 end
 $$;
 
+-- The caller's own feed gets a fresh token; returns it. The only way a token
+-- changes through the API (no column UPDATE on token for authenticated).
+create function portal.rotate_calendar_feed()
+returns text
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  fresh text;
+begin
+  update public.calendar_feeds f
+     set token = portal.new_feed_token()
+   where f.profile_id = (select auth.uid())
+     and portal.is_approved()
+     and portal.mfa_satisfied()
+  returning f.token into fresh;
+
+  if fresh is null then
+    raise exception 'no calendar feed to rotate' using errcode = 'P0002';
+  end if;
+  return fresh;
+end
+$$;
+
 -- Function privileges --------------------------------------------------------
 revoke all on function
   portal.new_feed_token(),
   portal.blackout_label(timestamptz, timestamptz),
   portal.guard_event(),
-  portal.revoke_calendar_feed(uuid)
+  portal.revoke_calendar_feed(uuid),
+  portal.rotate_calendar_feed()
 from public, anon, authenticated;
+-- new_feed_token stays executable: the token column default runs as the caller.
 grant execute on function
   portal.new_feed_token(),
   portal.blackout_label(timestamptz, timestamptz),
-  portal.revoke_calendar_feed(uuid)
+  portal.revoke_calendar_feed(uuid),
+  portal.rotate_calendar_feed()
 to authenticated, service_role;
 
 -- Table privileges -----------------------------------------------------------
 revoke all on public.locations, public.key_dates, public.events, public.calendar_feeds
   from public, anon, authenticated;
 grant select, insert, update, delete
-  on public.locations, public.key_dates, public.events, public.calendar_feeds
+  on public.locations, public.key_dates, public.events
   to authenticated;
+-- calendar_feeds: the token is always generated in the database.
+grant select, delete on public.calendar_feeds to authenticated;
+grant insert (profile_id, ministry_ids) on public.calendar_feeds to authenticated;
+grant update (ministry_ids) on public.calendar_feeds to authenticated;
 grant all on public.locations, public.key_dates, public.events, public.calendar_feeds
   to service_role;
 
@@ -278,15 +332,15 @@ create policy locations_admin_write on public.locations
   using ((select portal.is_admin()))
   with check ((select portal.is_admin()));
 
--- key_dates: read by approved people; managed by leadership and admins.
+-- key_dates: read by approved people; managed by admins.
 create policy key_dates_select on public.key_dates
   for select to authenticated
   using ((select portal.is_approved()));
 
-create policy key_dates_leadership_write on public.key_dates
+create policy key_dates_admin_write on public.key_dates
   for all to authenticated
-  using ((select portal.is_leadership()))
-  with check ((select portal.is_leadership()));
+  using ((select portal.is_admin()))
+  with check ((select portal.is_admin()));
 
 -- events
 create policy events_select on public.events
@@ -303,9 +357,12 @@ create policy events_insert on public.events
 create policy events_update on public.events
   for update to authenticated
   using (
-    portal.is_lead(ministry_id)
-    or (created_by = (select auth.uid()) and (select portal.is_approved()))
-    or (select portal.is_leadership())
+    (
+      portal.is_lead(ministry_id)
+      or (created_by = (select auth.uid()) and (select portal.is_approved()))
+      or (select portal.is_leadership())
+    )
+    and (visibility <> 'leadership' or (select portal.is_leadership()))
   )
   with check (
     portal.is_lead(ministry_id)
@@ -315,7 +372,10 @@ create policy events_update on public.events
 
 create policy events_delete on public.events
   for delete to authenticated
-  using (portal.is_lead(ministry_id) or (select portal.is_admin()));
+  using (
+    (portal.is_lead(ministry_id) or (select portal.is_admin()))
+    and (visibility <> 'leadership' or (select portal.is_leadership()))
+  );
 
 -- calendar_feeds: the owner only. Admin revocation goes through
 -- portal.revoke_calendar_feed(), so no one else ever reads a token.
