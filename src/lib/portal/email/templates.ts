@@ -1,0 +1,92 @@
+import { escapeHtml } from "@/lib/announcements/emails";
+
+export type PortalEmail = { subject: string; html: string; text: string };
+
+export type PendingProfile = {
+  fullName: string;
+  email: string;
+  phone: string | null;
+  roleTitle: string | null;
+  ministries: readonly string[];
+};
+
+const NAVY = "#131537";
+const GOLD = "#E8B820";
+const BURGUNDY = "#6B2640";
+const OFFWHITE = "#F5F5F0";
+const FONT = "Arial, Helvetica, sans-serif";
+
+/** Subjects are headers: no line breaks, kept short. */
+const subjectSafe = (value: string) => value.replace(/[\r\n]+/g, " ").trim().slice(0, 120);
+
+const origin = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
+
+function layout(heading: string, body: string): string {
+  return `<!DOCTYPE html><html><body style="margin:0;background:${OFFWHITE};font-family:${FONT};color:${NAVY};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${OFFWHITE};padding:24px 0;"><tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-top:4px solid ${GOLD};">
+<tr><td style="background:${NAVY};color:#ffffff;padding:20px 28px;font-size:14px;letter-spacing:1px;">KCLC STAFF PORTAL</td></tr>
+<tr><td style="padding:28px;font-size:16px;line-height:1.5;">
+<h1 style="margin:0 0 16px;font-size:22px;color:${NAVY};">${heading}</h1>
+${body}
+</td></tr></table></td></tr></table></body></html>`;
+}
+
+function button(href: string, label: string): string {
+  return `<p style="margin:24px 0;"><a href="${escapeHtml(href)}" style="background:${GOLD};color:${NAVY};padding:12px 20px;text-decoration:none;font-weight:bold;display:inline-block;">${escapeHtml(label)}</a></p>`;
+}
+
+function row(label: string, value: string): string {
+  return `<tr><td style="padding:6px 12px 6px 0;color:${BURGUNDY};font-weight:bold;vertical-align:top;">${label}</td><td style="padding:6px 0;">${value}</td></tr>`;
+}
+
+export function pendingSignupEmail(profile: PendingProfile, siteUrl: string): PortalEmail {
+  const reviewUrl = `${origin(siteUrl)}/portal`;
+  const ministries = profile.ministries.length ? profile.ministries.join(", ") : "None listed";
+  const fields: [string, string][] = [
+    ["Name", profile.fullName],
+    ["Email", profile.email],
+    ["Phone", profile.phone ?? "Not given"],
+    ["Role", profile.roleTitle ?? "Not given"],
+    ["Ministries", ministries],
+  ];
+  const html = layout(
+    "New staff portal request",
+    `<p>Someone has confirmed their email and is waiting for approval.</p>
+<table role="presentation" cellpadding="0" cellspacing="0">${fields.map(([l, v]) => row(l, escapeHtml(v))).join("")}</table>
+${button(reviewUrl, "Review in the portal")}
+<p style="font-size:14px;color:#555566;">Reply to this email to reach them directly.</p>`,
+  );
+  const text = [
+    "New staff portal request",
+    "",
+    "Someone has confirmed their email and is waiting for approval.",
+    "",
+    ...fields.map(([l, v]) => `${l}: ${v}`),
+    "",
+    `Review in the portal: ${reviewUrl}`,
+  ].join("\n");
+  return { subject: subjectSafe(`Staff portal request from ${profile.fullName}`), html, text };
+}
+
+export function approvedEmail(name: string, siteUrl: string): PortalEmail {
+  const signInUrl = `${origin(siteUrl)}/portal/sign-in`;
+  const html = layout(
+    "You're approved",
+    `<p>Hi ${escapeHtml(name)},</p>
+<p>Your KCLC staff portal account is ready. You can sign in now.</p>
+${button(signInUrl, "Sign in")}`,
+  );
+  const text = `Hi ${name},\n\nYour KCLC staff portal account is ready. You can sign in now.\n\nSign in: ${signInUrl}`;
+  return { subject: "Your KCLC staff portal account is ready", html, text };
+}
+
+export function declinedEmail(name: string): PortalEmail {
+  const html = layout(
+    "About your staff portal request",
+    `<p>Hi ${escapeHtml(name)},</p>
+<p>We weren't able to approve your KCLC staff portal request. If you think this is a mistake, please speak with the church office.</p>`,
+  );
+  const text = `Hi ${name},\n\nWe weren't able to approve your KCLC staff portal request. If you think this is a mistake, please speak with the church office.`;
+  return { subject: "About your KCLC staff portal request", html, text };
+}

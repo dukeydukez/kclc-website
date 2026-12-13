@@ -1,0 +1,201 @@
+"use server";
+
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { allowRequest, clientIp } from "@/lib/announcements/rate-limit";
+import { verifyTurnstile } from "@/lib/announcements/turnstile";
+import { PORTAL_MODE_COOKIE, PORTAL_SEEN_COOKIE, safePortalNext, type SessionMode } from "../access";
+import { portalEnv } from "../env";
+import { portalCookieOptions } from "../session-cookies";
+import { createPortalServerClient } from "../supabase/server";
+import {
+  type ActionResult,
+  emailOnlySchema,
+  fieldErrorsOf,
+  formValues,
+  newPasswordSchema,
+  parseMinistries,
+  signInSchema,
+  signUpSchema,
+} from "./schema";
+
+// Copy shown to people. Neutral wording: no message reveals whether an account exists.
+const TOO_MANY = "Too many attempts. Try again in an hour.";
+const BAD_SIGN_IN = "That email and password don't match.";
+const FIX_FIELDS = "Check the highlighted fields.";
+const GENERIC = "Something went wrong. Please try again.";
+const SIGN_UP_SENT =
+  "Check your email. If this address can be used for a new account, we've sent a link to confirm it. Already have an account? Sign in instead.";
+const MAGIC_LINK_SENT = "Check your email. If there's a staff portal account for that address, we've sent a sign-in link.";
+const RESET_SENT =
+  "Check your email. If there's a staff portal account for that address, we've sent a link to reset your password.";
+
+const SIGN_UPS_PER_IP_HOUR = 5;
+const SIGN_INS_PER_IP_EMAIL_HOUR = 10;
+const LINKS_PER_IP_EMAIL_HOUR = 5;
+const TURNSTILE_ACTION = "portal-signup";
+const CONFIRM_PATH = "/portal/auth/confirm";
+
+const fail = (error: string, fieldErrors?: Record<string, string>): ActionResult =>
+  fieldErrors ? { ok: false, error, fieldErrors } : { ok: false, error };
+
+async function requestIp(): Promise<string> {
+  return clientIp(new Request("http://portal.local", { headers: await headers() }));
+}
+
+function confirmUrl(next?: string): string {
+  const base = `${portalEnv().siteUrl.replace(/\/+$/, "")}${CONFIRM_PATH}`;
+  return next === undefined ? base : `${base}?next=${encodeURIComponent(safePortalNext(next))}`;
+}
+
+async function startPortalSession(mode: SessionMode): Promise<void> {
+  const store = await cookies();
+  store.set(PORTAL_MODE_COOKIE, mode, portalCookieOptions());
+  store.set(PORTAL_SEEN_COOKIE, String(Date.now()), portalCookieOptions());
+}
+
+const ALREADY_EXISTS = new Set(["user_already_exists", "email_exists"]);
+
+export async function signUp(formData: FormData): Promise<ActionResult> {
+  const parsed = signUpSchema.safeParse(formValues(formData));
+  if (!parsed.success) return fail(FIX_FIELDS, fieldErrorsOf(parsed.error));
+  const input = parsed.data;
+
+  const ip = await requestIp();
+  if (!allowRequest(`portal-signup:${ip}`, SIGN_UPS_PER_IP_HOUR)) return fail(TOO_MANY);
+
+  const check = await verifyTurnstile(input.turnstileToken, ip, TURNSTILE_ACTION);
+  if (check === "fail") return fail("The security check didn't pass. Please try again.");
+  if (check === "unavailable") console.error("[portal signup] Turnstile unavailable, sign-up allowed without a check");
+
+  try {
+    const supabase = await createPortalServerClient();
+    const { error } = await supabase.auth.signUp({
+      email: input.email,
+      password: input.password,
+      options: {
+        emailRedirectTo: confirmUrl(),
+        // Keys read by portal.handle_new_user() in the identity migration.
+        data: {
+          full_name: input.fullName,
+          phone: input.phone ?? null,
+          role_title: input.roleTitle ?? null,
+          requested_ministries: parseMinistries(input.ministries),
+        },
+      },
+    });
+    if (error && !ALREADY_EXISTS.has(error.code ?? "")) {
+      console.error("[portal signup] sign-up failed", error.code ?? error.name);
+      return fail(GENERIC);
+    }
+    return { ok: true, message: SIGN_UP_SENT };
+  } catch (err) {
+    console.error("[portal signup] sign-up threw", err instanceof Error ? err.name : "unknown");
+    return fail(GENERIC);
+  }
+}
+
+export async function signIn(formData: FormData): Promise<ActionResult> {
+  const parsed = signInSchema.safeParse(formValues(formData));
+  if (!parsed.success) {
+    const errors = fieldErrorsOf(parsed.error);
+    return errors.email || errors.password ? fail(BAD_SIGN_IN) : fail(GENERIC);
+  }
+  const { email, password, keepSignedIn, next } = parsed.data;
+
+  const ip = await requestIp();
+  if (!allowRequest(`portal-signin:${ip}:${email}`, SIGN_INS_PER_IP_EMAIL_HOUR)) return fail(TOO_MANY);
+
+  let signedIn = false;
+  try {
+    const supabase = await createPortalServerClient();
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    signedIn = !error && Boolean(data?.user);
+  } catch (err) {
+    console.error("[portal signin] sign-in threw", err instanceof Error ? err.name : "unknown");
+    return fail(GENERIC);
+  }
+  // Unconfirmed, wrong password and unknown email all read the same.
+  // Declined and suspended accounts are signed out by the proxy on the next request.
+  if (!signedIn) return fail(BAD_SIGN_IN);
+
+  await startPortalSession(keepSignedIn ? "trusted" : "shared");
+  redirect(safePortalNext(next));
+}
+
+export async function sendMagicLink(formData: FormData): Promise<ActionResult> {
+  const parsed = emailOnlySchema.safeParse(formValues(formData));
+  if (!parsed.success) return fail(FIX_FIELDS, fieldErrorsOf(parsed.error));
+  const { email, next } = parsed.data;
+
+  const ip = await requestIp();
+  if (!allowRequest(`portal-magic:${ip}:${email}`, LINKS_PER_IP_EMAIL_HOUR)) return fail(TOO_MANY);
+
+  try {
+    const supabase = await createPortalServerClient();
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false, emailRedirectTo: confirmUrl(next ?? "/portal") },
+    });
+    // otp_disabled is how Supabase answers an unknown address here: expected, not logged.
+    if (error && error.code !== "otp_disabled") console.error("[portal magic link] failed", error.code ?? error.name);
+  } catch (err) {
+    console.error("[portal magic link] threw", err instanceof Error ? err.name : "unknown");
+  }
+  return { ok: true, message: MAGIC_LINK_SENT };
+}
+
+export async function requestReset(formData: FormData): Promise<ActionResult> {
+  const parsed = emailOnlySchema.safeParse(formValues(formData));
+  if (!parsed.success) return fail(FIX_FIELDS, fieldErrorsOf(parsed.error));
+  const { email } = parsed.data;
+
+  const ip = await requestIp();
+  if (!allowRequest(`portal-reset:${ip}:${email}`, LINKS_PER_IP_EMAIL_HOUR)) return fail(TOO_MANY);
+
+  try {
+    const supabase = await createPortalServerClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: confirmUrl() });
+    if (error && error.code !== "user_not_found") console.error("[portal reset] failed", error.code ?? error.name);
+  } catch (err) {
+    console.error("[portal reset] threw", err instanceof Error ? err.name : "unknown");
+  }
+  return { ok: true, message: RESET_SENT };
+}
+
+export async function updatePassword(formData: FormData): Promise<ActionResult> {
+  const parsed = newPasswordSchema.safeParse(formValues(formData));
+  if (!parsed.success) return fail(FIX_FIELDS, fieldErrorsOf(parsed.error));
+
+  try {
+    const supabase = await createPortalServerClient();
+    const { data } = await supabase.auth.getUser();
+    if (!data?.user) return fail("Your reset link has expired. Request a new one.");
+    const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+    if (error) {
+      if (error.code === "same_password") return fail(FIX_FIELDS, { password: "Choose a password you haven't used here before." });
+      if (error.code === "weak_password") return fail(FIX_FIELDS, { password: "Choose a stronger password." });
+      console.error("[portal reset] update failed", error.code ?? error.name);
+      return fail(GENERIC);
+    }
+  } catch (err) {
+    console.error("[portal reset] update threw", err instanceof Error ? err.name : "unknown");
+    return fail(GENERIC);
+  }
+  await startPortalSession("shared");
+  redirect("/portal");
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    const supabase = await createPortalServerClient();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) console.error("[portal signout] failed", error.code ?? error.name);
+  } catch (err) {
+    console.error("[portal signout] threw", err instanceof Error ? err.name : "unknown");
+  }
+  const store = await cookies();
+  store.set(PORTAL_MODE_COOKIE, "", { ...portalCookieOptions(), maxAge: 0 });
+  store.set(PORTAL_SEEN_COOKIE, "", { ...portalCookieOptions(), maxAge: 0 });
+  redirect("/portal/sign-in");
+}

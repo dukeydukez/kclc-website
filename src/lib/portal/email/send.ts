@@ -1,0 +1,48 @@
+import { Resend } from "resend";
+import { portalEnv } from "../env";
+
+export type PortalEmailMessage = {
+  to: string | readonly string[];
+  subject: string;
+  html: string;
+  text: string;
+  replyTo?: string;
+};
+
+/**
+ * Sends portal email through Resend from PORTAL_EMAIL_FROM. Never throws:
+ * returns false and logs when the key is missing or the send fails, so an
+ * email problem can't break the flow that triggered it.
+ */
+export async function sendPortalEmail(message: PortalEmailMessage): Promise<boolean> {
+  let env: ReturnType<typeof portalEnv>;
+  try {
+    env = portalEnv();
+  } catch {
+    console.error("[portal email] skipped: portal environment is incomplete");
+    return false;
+  }
+  if (!env.resendKey) {
+    console.warn("[portal email] skipped: PORTAL_RESEND_API_KEY is not set", { subject: message.subject });
+    return false;
+  }
+
+  try {
+    const { error } = await new Resend(env.resendKey).emails.send({
+      from: env.emailFrom,
+      to: typeof message.to === "string" ? [message.to] : [...message.to],
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+    });
+    if (error) {
+      console.error("[portal email] Resend rejected the message", error.name);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[portal email] Resend unreachable", err instanceof Error ? err.name : "unknown");
+    return false;
+  }
+}

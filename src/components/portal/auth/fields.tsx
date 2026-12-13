@@ -1,0 +1,125 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { useFormStatus } from "react-dom";
+import type { ActionResult } from "@/lib/portal/auth/schema";
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+
+type TextFieldProps = {
+  name: string;
+  /** Needed when two forms on one page share a field name. */
+  id?: string;
+  label: string;
+  type?: "text" | "email" | "password" | "tel";
+  autoComplete?: string;
+  required?: boolean;
+  maxLength?: number;
+  minLength?: number;
+  hint?: string;
+  error?: string;
+  defaultValue?: string;
+};
+
+export function TextField({ name, id: idProp, label, type = "text", hint, error, required, ...rest }: TextFieldProps) {
+  const id = idProp ?? `field-${name}`;
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className="mb-4">
+      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-navy">
+        {label}
+        {required ? null : <span className="font-normal text-subtext"> (optional)</span>}
+      </label>
+      {hint ? (
+        <p id={hintId} className="mb-1 text-xs text-subtext">
+          {hint}
+        </p>
+      ) : null}
+      <input
+        id={id}
+        name={name}
+        type={type}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className={`w-full rounded border bg-white px-3 py-2 text-darktext ${error ? "border-burgundy" : "border-line"} ${FOCUS}`}
+        {...rest}
+      />
+      {error ? (
+        <p id={errorId} className="mt-1 text-sm text-burgundy">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function Checkbox({ name, label }: { name: string; label: string }) {
+  const id = `field-${name}`;
+  return (
+    <div className="mb-4 flex items-center gap-2">
+      <input id={id} name={name} type="checkbox" className={`h-4 w-4 accent-navy ${FOCUS}`} />
+      <label htmlFor={id} className="text-sm text-darktext">
+        {label}
+      </label>
+    </div>
+  );
+}
+
+export function SubmitButton({ children, variant = "primary" }: { children: ReactNode; variant?: "primary" | "secondary" }) {
+  const { pending } = useFormStatus();
+  const look =
+    variant === "primary"
+      ? "bg-gold text-navy hover:bg-gold-dark"
+      : "border border-navy bg-white text-navy hover:bg-offwhite";
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-disabled={pending}
+      className={`w-full rounded px-4 py-2.5 font-semibold disabled:opacity-60 ${look} ${FOCUS}`}
+    >
+      {pending ? "Please wait…" : children}
+    </button>
+  );
+}
+
+/** Form-level outcome. Errors are announced assertively, confirmations politely. */
+export function FormMessage({ result }: { result: ActionResult | null }) {
+  if (!result) return null;
+  if (result.ok) {
+    return result.message ? (
+      <p role="status" className="mb-4 rounded border border-navy/20 bg-offwhite px-3 py-2 text-sm text-navy">
+        {result.message}
+      </p>
+    ) : null;
+  }
+  return (
+    <p role="alert" className="mb-4 rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
+      {result.error}
+    </p>
+  );
+}
+
+export function Notice({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="mb-4 rounded border border-gold bg-gold/10 px-3 py-2 text-sm text-navy">
+      {children}
+    </p>
+  );
+}
+
+export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className={`font-semibold text-burgundy underline underline-offset-2 ${FOCUS}`}>
+      {children}
+    </Link>
+  );
+}
+
+/** The error message for a field, or undefined. */
+export const fieldError = (result: ActionResult | null, name: string) =>
+  result && !result.ok ? result.fieldErrors?.[name] : undefined;

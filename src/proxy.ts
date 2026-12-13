@@ -14,20 +14,7 @@ import {
 } from "@/lib/portal/access";
 import type { Database } from "@/lib/portal/database.types";
 import { portalPublicEnv } from "@/lib/portal/env";
-
-// Longer than the 30-day trusted limit, so the browser never drops portal_seen
-// (which would read as "fresh activity") before the idle rule can fire.
-const SEEN_MAX_AGE_S = 400 * 24 * 60 * 60;
-
-function portalCookieOptions() {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge: SEEN_MAX_AGE_S,
-  };
-}
+import { portalCookieOptions } from "@/lib/portal/session-cookies";
 
 type Session = { response: NextResponse; cacheHeaders: Record<string, string> };
 
