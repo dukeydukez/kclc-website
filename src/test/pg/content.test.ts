@@ -65,10 +65,14 @@ async function seededFolder(name: string): Promise<string> {
   return rows[0].id;
 }
 
-async function ministryFolder(ministryId: string, name: string): Promise<string> {
+async function ministryFolder(
+  ministryId: string,
+  name: string,
+  visibility: "ministry" | "all" = "ministry",
+): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    "insert into public.folders (name, ministry_id, visibility) values ($1, $2, 'ministry') returning id",
-    [name, ministryId],
+    "insert into public.folders (name, ministry_id, visibility) values ($1, $2, $3) returning id",
+    [name, ministryId, visibility],
   );
   return rows[0].id;
 }
@@ -321,6 +325,17 @@ describe("portal content schema", () => {
     ).rejects.toThrow(/permission denied/);
 
     const leadQ = await asUser(db, lead);
+    const deleteObject = () =>
+      leadQ("delete from storage.objects where bucket_id = $1 and name = $2 returning id", [
+        BUCKET,
+        path,
+      ]);
+    // The object can't go first: that would skip the audit and orphan the row.
+    expect(await deleteObject()).toHaveLength(0);
+    expect(await readableObjects(leadQ, path)).toBe(1);
+    const { rows: noAudit } = await db.query("select id from public.audit_log where action = 'file.delete'");
+    expect(noAudit).toHaveLength(0);
+
     expect(await leadQ("delete from public.files where id = $1 returning id", [fileId])).toHaveLength(1);
     expect(
       await leadQ("delete from storage.objects where bucket_id = $1 and name = $2 returning id", [
@@ -343,6 +358,47 @@ describe("portal content schema", () => {
       target_id: fileId,
       detail: { name: "doc.pdf", folder_id: folder, storage_path: path },
     });
+  });
+
+  it("an all-staff ministry folder is readable by everyone approved; uploads stay with the ministry", async () => {
+    const youth = await ministry("youth", "Youth");
+    const worship = await ministry("worship", "Worship");
+    const folder = await ministryFolder(youth, "Youth shared", "all");
+    const lead = await person("lead@example.com", "approved");
+    const outsider = await person("worship@example.com", "approved");
+    await join(youth, lead, "lead");
+    await join(worship, outsider, "team");
+
+    const path = `${folder}/7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f-poster.pdf`;
+    const leadQ = await asUser(db, lead);
+    await uploadObject(leadQ, path);
+    await leadQ(
+      `insert into public.files (folder_id, storage_path, name, size_bytes, mime, uploaded_by)
+       values ($1, $2, 'poster.pdf', 1024, 'application/pdf', $3)`,
+      [folder, path, lead],
+    );
+
+    const q = await asUser(db, outsider);
+    expect(await readableObjects(q, path)).toBe(1);
+    expect(await q("select id from public.files where folder_id = $1", [folder])).toHaveLength(1);
+
+    const other = `${folder}/8d9e0f1a-2b3c-4d4e-9f5a-6b7c8d9e0f1a-mine.pdf`;
+    await expect(uploadObject(q, other)).rejects.toThrow(RLS_OBJECTS);
+    await expect(
+      q(
+        `insert into public.files (folder_id, storage_path, name, size_bytes, mime, uploaded_by)
+         values ($1, $2, 'mine.pdf', 1024, 'application/pdf', $3)`,
+        [folder, other, outsider],
+      ),
+    ).rejects.toThrow(RLS_FILES);
+
+    // Leadership folders stay church-wide.
+    await expect(
+      db.query(
+        "insert into public.folders (name, ministry_id, visibility) values ('Leads only', $1, 'leadership')",
+        [youth],
+      ),
+    ).rejects.toThrow(/violates check constraint/);
   });
 
   it("pending user reads zero posts", async () => {

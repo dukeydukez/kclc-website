@@ -11,6 +11,8 @@
 --     Uploads into church-wide folders need leadership or above; uploads into a
 --     ministry folder need membership of that ministry or leadership.
 --     Deletes need a lead of the folder's ministry or an admin, and are audited.
+--     A storage object can only be deleted once its files row is gone, so the
+--     audited row delete is the only way to remove content.
 --   * Storage objects in `portal-files` follow the folder in the first path
 --     segment: `<folder_id>/<uuid>-<safe-name>`. A guessed path in a folder the
 --     caller can't see returns nothing.
@@ -44,8 +46,13 @@ create table public.folders (
   visibility public.folder_visibility not null default 'all',
   sort_order integer not null default 0,
   created_at timestamptz not null default now(),
-  -- A ministry folder belongs to a ministry; church-wide folders don't.
-  check ((visibility = 'ministry') = (ministry_id is not null)),
+  -- 'ministry' folders belong to a ministry; 'leadership' folders are church-wide;
+  -- 'all' folders may be church-wide or a ministry's all-staff folder.
+  check (
+    (visibility = 'ministry' and ministry_id is not null)
+    or (visibility = 'leadership' and ministry_id is null)
+    or visibility = 'all'
+  ),
   unique nulls not distinct (ministry_id, name)
 );
 
@@ -126,6 +133,17 @@ as $$
       and f.ministry_id is not null
       and portal.is_lead(f.ministry_id)
   )
+$$;
+
+-- True while a files row still points at this storage path. Object deletes
+-- wait for the row to go first, so every removal passes through the audited
+-- row delete.
+create function portal.file_row_exists(path text)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.files f where f.storage_path = path)
 $$;
 
 -- Posting: church-wide needs leadership or above; a ministry needs its lead
@@ -219,6 +237,7 @@ revoke all on function
   portal.can_see_folder(uuid),
   portal.can_upload_to(uuid),
   portal.can_manage_folder(uuid),
+  portal.file_row_exists(text),
   portal.can_post_to(uuid),
   portal.stamp_post(),
   portal.audit_file_delete()
@@ -228,6 +247,7 @@ grant execute on function
   portal.can_see_folder(uuid),
   portal.can_upload_to(uuid),
   portal.can_manage_folder(uuid),
+  portal.file_row_exists(text),
   portal.can_post_to(uuid)
 to authenticated, service_role;
 
@@ -371,6 +391,7 @@ create policy portal_files_delete on storage.objects
   using (
     bucket_id = 'portal-files'
     and portal.can_manage_folder(portal.path_folder(name))
+    and not portal.file_row_exists(name)
     and (select portal.mfa_satisfied())
   );
 
