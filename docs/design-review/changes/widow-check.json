@@ -1,0 +1,283 @@
+{
+  "flags": [
+    {
+      "screen": "changes-empty",
+      "width": 375,
+      "where": "last line",
+      "word": "live.",
+      "el": "div.mt-1",
+      "text": "Changes to the portal will be listed here as they go live."
+    }
+  ],
+  "notes": [
+    {
+      "headings": 375,
+      "heads": [
+        {
+          "tag": "H1",
+          "text": "What’s new in the portal",
+          "lines": 1
+        },
+        {
+          "tag": "H2",
+          "text": "December 14, 2026",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "React to forum posts",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Web addresses in forum posts are clickable",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Super admins can tidy forum posts",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Image thumbnails and a Photos card on Files",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Search the whole portal",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Beta badge",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Search the forum",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "New since your last visit",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Follow Kingsway links",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Profile pictures",
+          "lines": 1
+        }
+      ]
+    },
+    {
+      "moreSheetHasChangesLink": 1,
+      "sheetDotCount": 1
+    },
+    {
+      "headings": 768,
+      "heads": [
+        {
+          "tag": "H1",
+          "text": "What’s new in the portal",
+          "lines": 1
+        },
+        {
+          "tag": "H2",
+          "text": "December 14, 2026",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "React to forum posts",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Web addresses in forum posts are clickable",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Super admins can tidy forum posts",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Image thumbnails and a Photos card on Files",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Search the whole portal",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Beta badge",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Search the forum",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "New since your last visit",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Follow Kingsway links",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Profile pictures",
+          "lines": 1
+        }
+      ]
+    },
+    {
+      "headings": 1440,
+      "heads": [
+        {
+          "tag": "H1",
+          "text": "What’s new in the portal",
+          "lines": 1
+        },
+        {
+          "tag": "H2",
+          "text": "December 14, 2026",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "React to forum posts",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Web addresses in forum posts are clickable",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Super admins can tidy forum posts",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Image thumbnails and a Photos card on Files",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Search the whole portal",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Beta badge",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Search the forum",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "New since your last visit",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Follow Kingsway links",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "Profile pictures",
+          "lines": 1
+        }
+      ]
+    },
+    {
+      "iconCrop": "icon-changes-real-size.png",
+      "dsf": 1,
+      "order": [
+        "/portal/directory",
+        "/portal/admin",
+        "/portal/changes"
+      ],
+      "iconSizePx": [
+        {
+          "href": "/portal/directory",
+          "w": 20,
+          "h": 20
+        },
+        {
+          "href": "/portal/admin",
+          "w": 20,
+          "h": 20
+        },
+        {
+          "href": "/portal/changes",
+          "w": 20,
+          "h": 20
+        }
+      ]
+    },
+    {
+      "iconCrop": "icon-changes-4x.png",
+      "dsf": 4,
+      "order": [
+        "/portal/directory",
+        "/portal/admin",
+        "/portal/changes"
+      ],
+      "iconSizePx": [
+        {
+          "href": "/portal/directory",
+          "w": 20,
+          "h": 20
+        },
+        {
+          "href": "/portal/admin",
+          "w": 20,
+          "h": 20
+        },
+        {
+          "href": "/portal/changes",
+          "w": 20,
+          "h": 20
+        }
+      ]
+    }
+  ],
+  "shots": [
+    "changes-populated-375.png",
+    "changes-empty-375.png",
+    "home-whatsnew-portal-375.png",
+    "nav-dot-changes-only-375.png",
+    "nav-dot-more-sheet-white-375.png",
+    "changes-populated-768.png",
+    "changes-empty-768.png",
+    "home-whatsnew-portal-768.png",
+    "nav-dot-changes-only-768.png",
+    "changes-populated-1440.png",
+    "changes-empty-1440.png",
+    "home-whatsnew-portal-1440.png",
+    "nav-dot-changes-only-1440.png",
+    "nav-dot-sidebar-navy-1440-crop.png",
+    "icon-changes-real-size.png",
+    "icon-changes-4x.png"
+  ]
+}

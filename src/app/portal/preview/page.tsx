@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { HomeView } from "@/components/portal/home/HomeView";
 import { PortalShell } from "@/components/portal/PortalShell";
+import { NO_UNREAD } from "@/lib/portal/seen/sections";
 import { type WhatsNewState, previewHome } from "./fixtures";
 import { PREVIEW_VIEWER } from "./viewer";
 
@@ -8,7 +9,7 @@ import { PREVIEW_VIEWER } from "./viewer";
 // through only under `next dev`; production returns 404 here as well.
 export const dynamic = "force-dynamic";
 
-// ?state=empty, ?whatsnew=items | portal | caught-up (default shows "and 4 more"), ?unread=1 shows the nav dots.
+// ?state=empty, ?whatsnew=items | portal | caught-up (default shows "and 4 more"), ?unread=1 shows the nav dots, ?unread=changes shows only the What’s new dot.
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function PortalPreviewPage({ searchParams }: { searchParams: SearchParams }) {
@@ -17,7 +18,13 @@ export default async function PortalPreviewPage({ searchParams }: { searchParams
   const state = params.state === "empty" ? "empty" : "full";
   const whatsNew: WhatsNewState = params.whatsnew === "items" || params.whatsnew === "caught-up" || params.whatsnew === "portal" ? params.whatsnew : "overflow";
   // ?unread=1 puts the gold unread dots on Updates, Calendar and Forum.
-  const unread = params.unread === "1" ? { updates: true, calendar: true, forum: true, changes: true } : undefined;
+  // ?unread=changes puts the dot on What's new only.
+  const unread =
+    params.unread === "1"
+      ? { updates: true, calendar: true, forum: true, changes: true }
+      : params.unread === "changes"
+        ? { ...NO_UNREAD, changes: true }
+        : undefined;
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} unread={unread} currentPath="/portal">
       <HomeView data={previewHome(state, whatsNew)} />
