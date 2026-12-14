@@ -45,12 +45,17 @@ function ThreadRow({ thread, href, showCategory }: { thread: ThreadListEntry; hr
           {thread.title}
         </Link>
       </h3>
+      {/* Two short lines, so neither wraps at 390: who and where, then how lively. */}
       <MetaLine
         className="text-sm text-pretty text-subtext"
         parts={[
           ...(showCategory ? [{ key: "category", content: thread.categoryLabel, className: "font-semibold text-burgundy" }] : []),
           { key: "author", content: thread.author },
-          { key: "started", content: `Started ${thread.startedOn}` },
+        ]}
+      />
+      <MetaLine
+        className="text-sm text-pretty text-subtext"
+        parts={[
           { key: "replies", content: replies(thread.replyCount) },
           { key: "last", content: `Last activity ${thread.lastActivityOn}` },
         ]}

@@ -106,14 +106,22 @@ describe("ThreadForm", () => {
     expect(screen.getByRole("button", { name: "Post thread" })).toBeTruthy();
   });
 
-  it("list meta never ends a line on a dot or splits a count or a date", () => {
+  it("list meta is two short lines: category and author, then replies and last activity", () => {
     render(<ForumScreen basePath="/portal/forum" data={page()} />);
-    const meta = screen.getByRole("heading", { level: 3 }).nextElementSibling as HTMLElement;
-    const parts = [...meta.querySelectorAll(":scope > span")];
-    expect(parts.length).toBeGreaterThanOrEqual(4);
-    for (const p of parts) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
-    for (const p of parts.slice(1)) expect(p.textContent?.startsWith("· ")).toBe(true);
-    expect(parts.some((p) => /^· \d+ repl(y|ies)$/.test(p.textContent ?? ""))).toBe(true);
-    expect(parts.some((p) => /^· Started \w+ \d+, \d{4}$/.test(p.textContent ?? ""))).toBe(true);
+    const heading = screen.getByRole("heading", { level: 3 });
+    const first = heading.nextElementSibling as HTMLElement;
+    const second = first.nextElementSibling as HTMLElement;
+    const text = (el: HTMLElement) => [...el.querySelectorAll(":scope > span")].map((p) => p.textContent);
+    expect(text(first)).toEqual([expect.any(String), expect.stringMatching(/^· \S/)]);
+    expect(text(second)).toEqual([expect.stringMatching(/^\d+ repl(y|ies)$/), expect.stringMatching(/^· Last activity \w+ \d+, \d{4}$/)]);
+    for (const p of [...first.children, ...second.children]) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
+    expect(document.body.textContent).not.toMatch(/Started/);
+  });
+
+  it("inside one category, line 1 is just the author", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ category: "help" })} />);
+    const first = screen.getAllByRole("heading", { level: 3 })[0].nextElementSibling as HTMLElement;
+    expect([...first.querySelectorAll(":scope > span")].map((p) => p.textContent)).toHaveLength(1);
+    expect(first.textContent?.startsWith("·")).toBe(false);
   });
 });
