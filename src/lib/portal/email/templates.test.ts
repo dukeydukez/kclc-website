@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvedEmail, declinedEmail, eventApprovedEmail, eventDeclinedEmail, pendingSignupEmail } from "./templates";
+import { approvedEmail, contactEmail, declinedEmail, eventApprovedEmail, eventDeclinedEmail, pendingSignupEmail } from "./templates";
 
 const SITE = "https://kclcministries.org";
 
@@ -112,5 +112,22 @@ describe("eventDeclinedEmail", () => {
     const a = eventApprovedEmail(EVENT, SITE);
     const d = eventDeclinedEmail({ ...EVENT, reason: "x" }, SITE);
     expect(`${a.html}${a.text}${d.html}${d.text}`).not.toContain("—");
+  });
+});
+
+describe("contactEmail", () => {
+  it("shows the sender's church role next to their self-chosen name", () => {
+    const email = contactEmail({ senderName: "Pastor Admin", senderRole: "staff", message: "Hi" }, SITE);
+    expect(email.subject).toBe("Message from Pastor Admin (Staff) via the KCLC staff portal");
+    expect(email.html).toContain("<strong>Pastor Admin</strong> (Staff)");
+    expect(email.text).toContain("Pastor Admin (Staff) sent you this");
+  });
+
+  it.each([
+    ["admin", "Admin"],
+    ["leadership", "Leadership"],
+    ["member", "Member"],
+  ] as const)("labels %s as %s", (role, label) => {
+    expect(contactEmail({ senderName: "Ada", senderRole: role, message: "Hi" }, SITE).subject).toContain(`Ada (${label})`);
   });
 });

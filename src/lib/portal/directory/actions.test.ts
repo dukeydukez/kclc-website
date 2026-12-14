@@ -56,7 +56,7 @@ beforeEach(() => {
   reads.length = 0;
   people = {
     data: [
-      { id: SENDER, full_name: "Bo Chen", email: "bo@kclc.test" },
+      { id: SENDER, full_name: "Bo Chen", email: "bo@kclc.test", church_role: "leadership" },
       { id: RECIPIENT, full_name: "Ada Brown", email: "ada.private@kclc.test" },
     ],
     error: null,
@@ -102,12 +102,12 @@ describe("contactPerson", () => {
     const out = await contactPerson(input);
     expect(out).toEqual({ ok: true, message: "Message sent. Their reply will come to your email." });
     expect(rpc).toHaveBeenCalledWith("record_contact", { p_to: RECIPIENT });
-    expect(reads).toEqual([{ table: "profiles", columns: "id, full_name, email", ids: [SENDER, RECIPIENT] }]);
+    expect(reads).toEqual([{ table: "profiles", columns: "id, full_name, email, church_role", ids: [SENDER, RECIPIENT] }]);
     expect(sendPortalEmail).toHaveBeenCalledTimes(1);
     const sent = sendPortalEmail.mock.calls[0][0];
     expect(sent.to).toBe("ada.private@kclc.test");
     expect(sent.replyTo).toBe("bo@kclc.test");
-    expect(sent.subject).toContain("Bo Chen");
+    expect(sent.subject).toContain("Bo Chen (Leadership)");
     expect(sent.text).toContain(message);
   });
 
@@ -161,7 +161,7 @@ describe("contactPerson", () => {
   });
 
   it("doesn't send when either address can't be read", async () => {
-    people = { data: [{ id: SENDER, full_name: "Bo Chen", email: "bo@kclc.test" }], error: null };
+    people = { data: [{ id: SENDER, full_name: "Bo Chen", email: "bo@kclc.test", church_role: "leadership" }], error: null };
     expect((await contactPerson(input)).ok).toBe(false);
     people = { data: null, error: { code: "500" } };
     expect((await contactPerson(input)).ok).toBe(false);

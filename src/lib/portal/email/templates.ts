@@ -1,4 +1,5 @@
 import { escapeHtml } from "@/lib/announcements/emails";
+import type { ChurchRole } from "../database.types";
 
 export type PortalEmail = { subject: string; html: string; text: string };
 
@@ -179,7 +180,16 @@ ${button(postUrl, "Read it in the portal")}
   return { subject: subjectSafe(notice.title), html, text };
 }
 
-export type ContactNotice = { senderName: string; message: string };
+// The sender's church role is set by an admin; the name is self-chosen. The
+// role sits next to the name so a rename can't pass as someone senior.
+export type ContactNotice = { senderName: string; senderRole: ChurchRole; message: string };
+
+const CHURCH_ROLE_LABELS: Record<ChurchRole, string> = {
+  admin: "Admin",
+  leadership: "Leadership",
+  staff: "Staff",
+  member: "Member",
+};
 
 /**
  * A "Contact me" message relayed from the directory. Plain text in, escaped
@@ -188,21 +198,22 @@ export type ContactNotice = { senderName: string; message: string };
 export function contactEmail(notice: ContactNotice, siteUrl: string): PortalEmail {
   const directoryUrl = `${origin(siteUrl)}/portal/directory`;
   const sender = notice.senderName.replace(/[\r\n]+/g, " ").trim() || "A KCLC staff member";
+  const role = CHURCH_ROLE_LABELS[notice.senderRole] ?? "Staff";
   const bodyHtml = escapeHtml(notice.message).replace(/\r?\n/g, "<br>");
   const html = layout(
     "A message through the directory",
-    `<p><strong>${escapeHtml(sender)}</strong> sent you this through the staff portal directory.</p>
+    `<p><strong>${escapeHtml(sender)}</strong> (${role}) sent you this through the staff portal directory.</p>
 <div style="margin:16px 0;padding:16px;background:${OFFWHITE};border-left:4px solid ${GOLD};">${bodyHtml}</div>
 <p>Reply to this email to answer them directly.</p>
 <p style="font-size:13px;color:#555566;">Your own address isn’t shown to them until you reply. <a href="${escapeHtml(directoryUrl)}" style="color:${NAVY};">Open the directory</a></p>`,
   );
   const text = [
-    `${sender} sent you this through the staff portal directory.`,
+    `${sender} (${role}) sent you this through the staff portal directory.`,
     "",
     notice.message,
     "",
     "Reply to this email to answer them directly.",
     `Your own address isn’t shown to them until you reply. Directory: ${directoryUrl}`,
   ].join("\n");
-  return { subject: subjectSafe(`Message from ${sender} via the KCLC staff portal`), html, text };
+  return { subject: subjectSafe(`Message from ${sender} (${role}) via the KCLC staff portal`), html, text };
 }
