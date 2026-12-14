@@ -196,30 +196,36 @@ export function AvatarEditor(props: AvatarEditorProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-      {/* One width in every state (the note column), so the layout doesn't jump when a picture fails to load. */}
-      <div className="shrink-0 space-y-2 sm:w-48">
-        <div className="h-24 w-24 overflow-hidden rounded-full ring-2 ring-gold/60">
-          {shown ? (
-            // A signed or local link, so next/image's loader doesn't apply.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={shown} alt={imgAlt} width={96} height={96} className="h-full w-full object-cover" onError={() => setShown(null)} />
-          ) : initialsName !== undefined ? (
-            <InitialsCircle name={initialsName} className="h-full w-full text-3xl" />
-          ) : (
-            <Placeholder />
-          )}
-        </div>
-        {/* Always present and polite, so the note is announced when a picture fails after the page has loaded. */}
-        <p id={noteId} role="status" className="text-sm text-subtext empty:hidden">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-8">
+      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full ring-2 ring-gold/60 sm:w-24">
+        {shown ? (
+          // A signed or local link, so next/image's loader doesn't apply.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={shown} alt={imgAlt} width={96} height={96} className="h-full w-full object-cover" onError={() => setShown(null)} />
+        ) : initialsName !== undefined ? (
+          <InitialsCircle name={initialsName} className="h-full w-full text-3xl" />
+        ) : (
+          <Placeholder />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        {/*
+          Always rendered and never display:none, so it's in the accessibility tree before a
+          picture fails after load and the text change is announced. Its spacing sits on itself,
+          so an empty note takes no room.
+        */}
+        <p id={noteId} role="status" className="mb-3 max-w-[56ch] text-sm text-subtext empty:mb-0">
           {broken ? (admin ? AVATAR_COPY.brokenAdmin : AVATAR_COPY.brokenOwn) : null}
         </p>
-      </div>
-      <div className="min-w-0 flex-1 space-y-3">
-        <p className="max-w-[56ch] text-sm text-subtext">
+        {admin ? <p className="mb-1 max-w-[56ch] text-sm text-subtext">{AVATAR_COPY.consent(admin.name)}</p> : null}
+        <p className="mb-3 max-w-[56ch] text-sm text-subtext">
           {admin ? FORMATS : `${POLICY} ${FORMATS}`}
         </p>
-        {error ? <Alert>{error}</Alert> : null}
+        {error ? (
+          <div className="mb-3">
+            <Alert>{error}</Alert>
+          </div>
+        ) : null}
         <input
           ref={input}
           type="file"
@@ -230,7 +236,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
           onChange={(e) => void onPick(e)}
         />
         {confirming ? (
-          <div className="space-y-3 rounded border border-burgundy/30 bg-burgundy/5 p-3">
+          <div className="mb-3 space-y-3 rounded border border-burgundy/30 bg-burgundy/5 p-3">
             <p className="text-sm font-semibold text-navy">{admin ? `Remove ${admin.name}’s picture?` : "Remove your picture?"}</p>
             <div className="flex flex-wrap gap-3">
               <Button onClick={() => void remove()} disabled={busy}>
@@ -249,7 +255,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap gap-3">
+          <div className="mb-3 flex flex-wrap gap-3">
             <button
               ref={pickButton}
               type="button"

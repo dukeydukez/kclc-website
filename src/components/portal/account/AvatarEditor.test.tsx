@@ -330,6 +330,24 @@ describe("AvatarEditor initials", () => {
   });
 });
 
+describe("AvatarEditor consent line", () => {
+  const formats = "JPEG, PNG or WebP, up to 10 MB.";
+
+  it("asks for the person's OK by first name, above the formats line, in admin mode", () => {
+    render(<AvatarEditor mode="admin" profileId={OTHER} name="Pastor Jordan Clarke" current={null} />);
+    const consent = screen.getByText(AVATAR_COPY.consent("Pastor Jordan Clarke"));
+    expect(consent.textContent).toBe("Add a picture only with Jordan’s OK. It should be a clear photo of them: no children, no group shots, no logos.");
+    const formatLine = screen.getByText(formats);
+    expect(consent.compareDocumentPosition(formatLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("isn't shown on My account, which keeps its own policy line", () => {
+    render(<AvatarEditor mode="own" name="Jordan Clarke" current={null} />);
+    expect(screen.queryByText(/only with/)).toBeNull();
+    expect(screen.getByText(/A profile picture is a clear photo of you\./)).toBeTruthy();
+  });
+});
+
 describe("AvatarEditor broken picture", () => {
   it("says your picture is saved but couldn't load when it's stored but not signed", () => {
     render(<AvatarEditor mode="own" name="Bo Chen" current={null} hasPicture />);
@@ -368,14 +386,23 @@ describe("AvatarEditor broken picture", () => {
     expect(region.textContent).toBe(AVATAR_COPY.brokenOwn);
   });
 
-  it("keeps the picture column the same width whether or not the line shows", () => {
-    const column = (c: HTMLElement) => (c.querySelector("[id$='-picture-note']") as HTMLElement).parentElement!.className;
-    const ok = render(<AvatarEditor mode="own" name="Bo Chen" current="https://x.test/ok.webp" hasPicture />);
-    const fine = column(ok.container);
-    cleanup();
-    const bad = render(<AvatarEditor mode="own" name="Bo Chen" current={null} hasPicture />);
-    expect(column(bad.container)).toBe(fine);
-    expect(fine).toMatch(/\bsm:w-48\b/);
+  it("keeps the picture column at 96 px, with the note as the first line of the text column", () => {
+    const { container } = render(<AvatarEditor mode="own" name="Bo Chen" current={null} hasPicture />);
+    const note = container.querySelector("[id$='-picture-note']") as HTMLElement;
+    const textColumn = note.parentElement as HTMLElement;
+    expect(textColumn.firstElementChild).toBe(note);
+    const pictureColumn = textColumn.previousElementSibling as HTMLElement;
+    expect(pictureColumn.className).toMatch(/\bsm:w-24\b/);
+    expect(pictureColumn.textContent).not.toContain("couldn’t load");
+    expect(textColumn.parentElement?.className).toMatch(/\bsm:gap-8\b/);
+  });
+
+  it("keeps the note region in the accessibility tree while empty, with its spacing on the note", () => {
+    const { container } = render(<AvatarEditor mode="own" name="Bo Chen" current="https://x.test/ok.webp" hasPicture />);
+    const note = container.querySelector("[id$='-picture-note']") as HTMLElement;
+    expect(note.className).not.toMatch(/empty:hidden/);
+    expect(note.className).toMatch(/\bempty:mb-0\b/);
+    expect(note.parentElement?.className).not.toMatch(/space-y/);
   });
 
   it("drops the line once the broken picture is removed", async () => {
