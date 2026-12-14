@@ -200,6 +200,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      forum_file_refused: { Args: { file_mime: string; file_name: string }; Returns: boolean }
       forum_path_thread: { Args: { path: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -272,6 +273,9 @@ export type Database = {
         Returns: string
       }
       session_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
+      sweep_forum_orphans: { Args: Record<PropertyKey, never>; Returns: number }
+      under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
+      upload_hourly_cap: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
       [_ in never]: never

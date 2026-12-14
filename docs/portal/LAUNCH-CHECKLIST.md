@@ -110,6 +110,7 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
 ### Database housekeeping
 
 - [ ] `portal.prune_logs()` now also clears `portal.forum_log` (rows older than a day). The daily pg_cron job from section 1 covers it; no new schedule needed.
+- [ ] Schedule `portal.sweep_forum_orphans()` hourly with pg_cron, next to the `prune_logs` job (migration 0600). It deletes forum objects with no attachment row that are over 3 hours old. Before relying on it, confirm on staging that a SQL delete from `storage.objects` is allowed on this Supabase version and that the stored bytes go with the row; if either fails, move the sweep to a service-role job that calls the Storage API with the paths it finds.
 
 ### Verification
 

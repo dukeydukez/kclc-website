@@ -533,13 +533,23 @@ describe("forum attachments and storage (Review Focus 1 and 5)", () => {
     const other = await person("o@kclc.test");
     const q = await asUser(db, author);
     const thread = await threadAs(q, author);
+    // Each row describes a stored object (the 0600 guard checks it).
+    const stored = (path: string) =>
+      db.query("insert into storage.objects (bucket_id, name, owner, owner_id, metadata) values ($1, $2, $3::uuid, $3, $4::jsonb)", [
+        BUCKET,
+        path,
+        author,
+        JSON.stringify({ size: 10, mimetype: "application/pdf" }),
+      ]);
     for (let i = 1; i <= 5; i++) {
+      await stored(`forum/${thread}/f${i}.pdf`);
       await q(INSERT_ATTACHMENT, [thread, null, `forum/${thread}/f${i}.pdf`, `f${i}.pdf`, author]);
     }
     await expect(q(INSERT_ATTACHMENT, [thread, null, `forum/${thread}/f6.pdf`, "f6.pdf", author])).rejects.toThrow(/5/);
 
     // A reply has its own allowance of five.
     const reply = await replyAs(q, author, thread);
+    await stored(`forum/${thread}/r1.pdf`);
     await q(INSERT_ATTACHMENT, [thread, reply, `forum/${thread}/r1.pdf`, "r1.pdf", author]);
 
     const o = await asUser(db, other);
