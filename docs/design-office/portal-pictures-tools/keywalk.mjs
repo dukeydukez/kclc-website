@@ -82,7 +82,8 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   await page.keyboard.press("Enter"); await page.waitForTimeout(300);
   await page.getByRole("button", { name: "Yes, remove" }).focus(); await page.keyboard.press("Enter"); await page.waitForTimeout(500);
   r.afterYes = await focused(page);
-  r.status = await page.evaluate(() => document.querySelector("[role=status]")?.textContent?.trim() ?? null);
+  // Every status region, empty ones left out: the editor also keeps a (usually empty) picture-note region.
+  r.status = await page.evaluate(() => [...document.querySelectorAll("[role=status]")].map((s) => s.textContent.trim()).filter(Boolean).join(" | ") || null);
   results.confirm[w] = r; console.log("confirm", w, r);
   await page.close();
 }
