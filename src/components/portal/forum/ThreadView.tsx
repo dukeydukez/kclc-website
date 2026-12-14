@@ -59,7 +59,9 @@ function Meta({ author, postedOn, edited, prefix }: { author: string; postedOn: 
   );
 }
 
-type Shared = { basePath: string; listHref: string; inert: boolean; canModerate: boolean };
+// canReply is the thread's: storage only takes a reply's file while its author
+// may still reply there (portal_forum_insert), so a locked thread hides Attach.
+type Shared = { basePath: string; listHref: string; inert: boolean; canModerate: boolean; canReply: boolean };
 
 function ThreadPost({ thread, shared }: { thread: ThreadEntry; shared: Shared }) {
   const [editing, setEditing] = useState(false);
@@ -131,7 +133,7 @@ function ReplyPost({ reply, shared }: { reply: ReplyEntry; shared: Shared }) {
         <Body html={reply.html} />
       )}
       {reply.removed ? null : (
-        <ForumAttachments threadId={reply.threadId} replyId={reply.id} attachments={reply.attachments} canAttach={reply.canEdit} preview={shared.inert} />
+        <ForumAttachments threadId={reply.threadId} replyId={reply.id} attachments={reply.attachments} canAttach={reply.canEdit && shared.canReply} preview={shared.inert} />
       )}
       {editing ? null : (
         <ModerationBar
@@ -160,7 +162,7 @@ type Props = {
 export function ThreadView({ data, basePath, listHref, preview }: Props) {
   const { thread, replies } = data;
   const back = listHref ?? basePath;
-  const shared: Shared = { basePath, listHref: back, inert: Boolean(preview), canModerate: thread.canModerate };
+  const shared: Shared = { basePath, listHref: back, inert: Boolean(preview), canModerate: thread.canModerate, canReply: thread.canReply };
   const count = replies.length === 1 ? "1 reply" : `${replies.length} replies`;
   return (
     <div className={pageClass("4xl")}>

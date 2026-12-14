@@ -81,6 +81,16 @@ const threadActions = () => screen.getByRole("group", { name: "Thread actions" }
 afterEach(cleanup);
 
 describe("ThreadView", () => {
+  it("a reply author can't attach files once the thread is locked, matching the storage rule", () => {
+    view(thread({ locked: true, canReply: false }), [reply({ canEdit: true })]);
+    expect(screen.queryByText("Attach a file")).toBeNull();
+  });
+
+  it("a reply author attaches files while the thread is open", () => {
+    view(thread(), [reply({ canEdit: true })]);
+    expect(screen.getAllByText("Attach a file")).toHaveLength(1);
+  });
+
   it("locked thread hides the reply box for staff and shows \"This thread is locked.\"", () => {
     view(thread({ locked: true, canReply: false }));
     expect(screen.getByText("This thread is locked.")).toBeTruthy();
