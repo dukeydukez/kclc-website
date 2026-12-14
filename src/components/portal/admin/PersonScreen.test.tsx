@@ -58,6 +58,14 @@ describe("PersonScreen", () => {
     expect(screen.queryByText(/only with .* OK/)).toBeNull();
   });
 
+  it("shows the My account policy line on your own page, where the consent line is gone, and not on someone else's", () => {
+    render(<PersonScreen data={{ person: person("approved"), isSelf: true }} />);
+    expect(screen.getByText(/A profile picture is a clear photo of you\. No children, no group shots, no logos\./)).toBeTruthy();
+    cleanup();
+    render(<PersonScreen data={{ person: person("approved"), isSelf: false }} />);
+    expect(screen.queryByText(/A profile picture is a clear photo of you/)).toBeNull();
+  });
+
   it("says when the person can't be found", () => {
     render(<PersonScreen data={{ person: null, isSelf: false }} />);
     expect(screen.getByText("We couldn’t find that person.")).toBeTruthy();

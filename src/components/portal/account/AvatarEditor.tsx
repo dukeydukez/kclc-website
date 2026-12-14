@@ -26,7 +26,7 @@ import { previewPhoto } from "./preview-photo";
 
 export type AvatarTarget =
   | { mode: "own" }
-  /** `consent`: show the "only with their OK" line. Off when an admin edits their own picture. Defaults to true. */
+  /** `consent`: show the "only with their OK" line. Off when an admin edits their own picture, which shows the My account policy line instead. Defaults to true. */
   | { mode: "admin"; profileId: string; name: string; consent?: boolean };
 export type AvatarEditorProps = AvatarTarget & {
   /** Your name, for the initials shown when there's no picture (own mode; admin mode uses the target's name). */
@@ -222,7 +222,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
         </p>
         {admin && admin.consent !== false ? <p className="mb-1 max-w-[56ch] text-sm text-subtext">{AVATAR_COPY.consent(admin.name)}</p> : null}
         <p className="mb-3 max-w-[56ch] text-sm text-subtext">
-          {admin ? FORMATS : `${POLICY} ${FORMATS}`}
+          {admin && admin.consent !== false ? FORMATS : `${POLICY} ${FORMATS}`}
         </p>
         {error ? (
           <div className="mb-3">
