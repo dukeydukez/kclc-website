@@ -49,7 +49,7 @@ const post = (n: number, over: Partial<PostRow>): PostRow => ({
 const POSTS: PostRow[] = [
   post(601, {
     title: "Watch Night service: December 31 at 10 PM",
-    body: "Join us as we close 2026 in prayer and step into a year of **Consecration**.\n\n“Behold, I will do a new thing; now it shall spring forth.” Isaiah 43:19 (KJV)\n\n- Doors open at 9:30 PM\n- Ministry leads, please arrive by 9 PM for the walkthrough\n- Childcare runs until midnight",
+    body: "Join us as we close 2026 in prayer and step into a year of\u00a0**Consecration**.\n\n“Behold, I will do a new thing; now it shall spring forth.” Isaiah 43:19 (KJV)\n\n- Doors open at 9:30 PM\n- Ministry leads, please arrive by 9 PM for the walkthrough\n- Childcare runs until midnight",
     priority: "impact",
     pinned: true,
     created_at: "2026-12-12T14:00:00Z",
