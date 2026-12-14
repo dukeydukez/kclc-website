@@ -194,19 +194,33 @@ test.describe("404 without JavaScript", () => {
 });
 
 // WCAG 2.4.11: at 390 the fixed tab bar must never cover the focused control.
-const TAB_WALKS: [route: string, minStops: number][] = [
-  ["/portal/preview/directory", 10],
-  ["/portal/preview/forum", 10],
-  ["/portal/preview/forum/thread?state=attachments", 5],
-  ["/portal/preview/plans", 5],
+// Each walk runs from load until focus leaves the document, so every stop is
+// checked and a focus trap fails the test instead of passing quietly.
+const TAB_WALKS = [
+  "/portal/preview/directory",
+  "/portal/preview/forum",
+  "/portal/preview/forum/thread?state=attachments",
+  "/portal/preview/forum/thread?as=admin",
+  "/portal/preview/forum/new",
+  "/portal/preview/plans",
+  "/portal/preview/plans?as=lead",
+  "/portal/preview/admin/offboard?state=confirm",
+  "/portal/preview/admin/offboard?state=done",
+  "/portal/preview/admin/offboard?state=retry",
+  "/portal/preview/admin/offboard?state=unknown",
+  "/portal/preview/admin/offboard?state=clear",
+  "/portal/preview/admin/ministries",
+  "/portal/preview/account",
 ];
+const MAX_STOPS = 300;
 
-for (const [route, minStops] of TAB_WALKS) {
+for (const route of TAB_WALKS) {
   test(`tabbing through ${route} at 390 never hides focus under the tab bar`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route, { waitUntil: "networkidle" });
     let checked = 0;
-    for (let i = 0; i < 40; i++) {
+    let left = false;
+    for (let i = 0; i < MAX_STOPS; i++) {
       await page.keyboard.press("Tab");
       // Wait for any focus scroll (smooth scrolling) to settle.
       await page.waitForFunction(
@@ -225,15 +239,21 @@ for (const [route, minStops] of TAB_WALKS) {
       );
       const focus = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body) return { left: true } as const;
+        if (!el.closest("#portal-content")) return null;
         const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
-        if (!el || !el.closest("#portal-content")) return null;
-        return { name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim(), bottom: el.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top };
+        return { left: false, name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim(), bottom: el.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top } as const;
       });
+      if (focus?.left) {
+        left = i > 0;
+        break;
+      }
       if (!focus) continue;
       checked++;
       expect(focus.bottom, `"${focus.name}" must sit above the tab bar`).toBeLessThanOrEqual(focus.barTop);
     }
-    expect(checked).toBeGreaterThan(minStops);
+    expect(left, "focus must leave the document (no trap)").toBe(true);
+    expect(checked).toBeGreaterThan(0);
   });
 }
 
@@ -249,6 +269,18 @@ test("the More sheet opens at 390 with nothing clipped, and Escape closes it", a
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("button", { name: "More" })).toBeFocused();
+});
+
+// Tapping the dimmed scrim behind the More sheet closes it.
+test("tapping the More sheet scrim closes it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/portal/preview/forum?as=admin", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "More" }).click();
+  const sheet = page.getByRole("region", { name: "More sections" });
+  await expect(sheet).toBeVisible();
+  // Top of the screen: scrim only, well clear of the sheet and the tab bar.
+  await page.mouse.click(195, 60);
+  await expect(sheet).toHaveCount(0);
 });
 
 // Church Center's giving modal belongs to the public site; portal pages never fetch it.
