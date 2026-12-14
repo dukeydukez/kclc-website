@@ -5,7 +5,7 @@ import { z } from "zod";
 import { BAN_FOREVER, setBan } from "./auth-admin";
 import { GENERIC, NEEDS_AAL2, NOT_ADMIN, NOT_FOUND, logAdminAction, logFailure, requireAal2, requireAdmin } from "./guard";
 import { type OffboardSummary, parseOffboardSummary } from "./offboard-checklist";
-import { profileIdSchema } from "./schema";
+import { PENDING_NO_OFFBOARD, profileIdSchema } from "./schema";
 
 export type OffboardResult =
   | {
@@ -93,12 +93,15 @@ export async function offboardPerson(input: { profileId: string; successorId: st
   const state = await offboardState(session, profileId);
   if (!state) return fail(GENERIC);
   if (state.status === "suspended" && state.offboarded) return fail(ALREADY_OFFBOARDED);
+  if (state.status === "pending") return fail(PENDING_NO_OFFBOARD);
 
   const { data, error } = await session.supabase
     .schema("portal")
     .rpc("offboard_person", { p_profile: profileId, p_successor: successorId ?? undefined });
   if (error) {
-    const known = error.code ? DB_ERRORS[error.code] : undefined;
+    // The pending refusal shares 42501 with the admin check, so it's matched by message first.
+    const pending = error.code === "42501" && error.message === "pending applicants can't be offboarded";
+    const known = pending ? PENDING_NO_OFFBOARD : error.code ? DB_ERRORS[error.code] : undefined;
     if (!known) logFailure("offboard", error);
     return fail(known ?? GENERIC);
   }

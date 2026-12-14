@@ -5,6 +5,10 @@ import { torontoDate } from "../access";
 export const MFA_NOTICE_DAYS = 7;
 export const MFA_ROLES = ["admin", "leadership"] as const;
 
+/** Pending applicants are declined on Approvals, never reset or offboarded; the server refuses both. */
+export const PENDING_NO_RESET = "Someone waiting for approval has no two-step sign-in to reset. Approve or decline them first.";
+export const PENDING_NO_OFFBOARD = "Someone waiting for approval can’t be offboarded. Decline them on Approvals instead.";
+
 const uuid = z.uuid("Choose a valid record.");
 
 export const churchRoleSchema = z.enum(["admin", "leadership", "staff", "member"], {

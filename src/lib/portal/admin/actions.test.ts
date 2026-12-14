@@ -253,6 +253,17 @@ describe("resetTwoFactor", () => {
     expect(listFactors).not.toHaveBeenCalled();
   });
 
+  it("refuses a pending applicant: nothing to reset, and Auth is never touched", async () => {
+    queueProfiles(target({ status: "pending" }));
+    expect(await resetTwoFactor(OTHER)).toEqual({
+      ok: false,
+      error: "Someone waiting for approval has no two-step sign-in to reset. Approve or decline them first.",
+    });
+    expect(listFactors).not.toHaveBeenCalled();
+    expect(deleteFactor).not.toHaveBeenCalled();
+    expect(rpcCalls("log_admin_action")).toEqual([]);
+  });
+
   it("deletes every factor for someone else and audits the count", async () => {
     queueProfiles(target());
     listFactors.mockResolvedValue({ data: { factors: [{ id: "f1" }, { id: "f2" }] }, error: null });

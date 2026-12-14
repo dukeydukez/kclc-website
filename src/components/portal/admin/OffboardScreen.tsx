@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { OffboardPageData } from "@/lib/portal/admin/offboard-load";
+import { PENDING_NO_OFFBOARD } from "@/lib/portal/admin/schema";
 import { Empty, Panel } from "./AdminFrame";
 import { OffboardChecklist } from "./OffboardChecklist";
 import { OffboardForm } from "./OffboardForm";
@@ -18,6 +19,7 @@ export function OffboardScreen({ data, preview = false }: { data: OffboardPageDa
   );
   if (!person) return <><Empty>We couldn’t find that person.</Empty>{back}</>;
   if (data.isSelf) return <><Empty>You can’t offboard yourself. Ask another admin.</Empty>{back}</>;
+  if (person.status === "pending") return <><Empty>{PENDING_NO_OFFBOARD}</Empty>{back}</>;
 
   const suspendedSince = checklist !== null && person.status === "suspended";
   // A failed or unrecorded sign-in block offers the ban-only retry.

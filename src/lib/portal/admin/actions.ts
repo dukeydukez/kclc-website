@@ -25,6 +25,7 @@ import {
 import {
   type ApproveInput,
   MFA_ROLES,
+  PENDING_NO_RESET,
   approveSchema,
   canRemoveAdmin,
   churchRoleSchema,
@@ -256,6 +257,7 @@ export async function resetTwoFactor(profileId: string): Promise<ActionResult> {
     aal2: true,
   });
   if (isResult(ctx)) return ctx;
+  if (ctx.target.status === "pending") return fail(PENDING_NO_RESET);
 
   const outcome = await deleteAllFactors(ctx.target.id);
   if (!outcome) return fail(GENERIC);

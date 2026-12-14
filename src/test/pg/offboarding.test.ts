@@ -164,6 +164,20 @@ describe("who can offboard", () => {
   });
 });
 
+describe("pending applicants", () => {
+  it("offboarding a pending applicant raises 42501 and changes nothing: they're declined, not offboarded", async () => {
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const applicant = await person("p@kclc.test", { status: "pending" });
+    const youth = await ministry("youth");
+    await member(youth, applicant, "team");
+
+    expect(await sqlState(offboard(admin, applicant))).toBe("42501");
+    expect(await statusOf(applicant)).toBe("pending");
+    expect(await membershipCount(applicant)).toBe(1);
+    expect(await count("select count(*)::int as n from public.audit_log where action = 'profile.offboard'")).toBe(0);
+  });
+});
+
 describe("bad arguments", () => {
   it("a null or unknown p_profile raises 22023 for an admin at aal2, and a non-admin still gets 42501 first", async () => {
     const admin = await person("a@kclc.test", { role: "admin" });

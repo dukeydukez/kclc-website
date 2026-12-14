@@ -19,6 +19,13 @@ describe("OffboardScreen", () => {
     expect(screen.getByText(/^Offboarded /).textContent).toBe("Offboarded January 4, 2027, 10:00 AM.");
   });
 
+  it("offers no offboard form for a pending applicant, and says to decline them instead", () => {
+    const data = previewOffboard("confirm");
+    render(<OffboardScreen data={{ ...data, person: data.person && { ...data.person, status: "pending" } }} />);
+    expect(screen.getByText("Someone waiting for approval can’t be offboarded. Decline them on Approvals instead.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /offboard/i })).toBeNull();
+  });
+
   it("lists upcoming events with house-style times", () => {
     render(<OffboardScreen data={previewOffboard("confirm")} />);
     expect(screen.getByText(/March 25, 2027, 7:00 PM/)).toBeTruthy();

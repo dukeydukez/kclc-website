@@ -118,6 +118,23 @@ describe("offboardPerson refusals", () => {
   });
 });
 
+describe("offboardPerson and pending applicants", () => {
+  const PENDING = "Someone waiting for approval can’t be offboarded. Decline them on Approvals instead.";
+
+  it("refuses a pending applicant and never calls the RPC or bans", async () => {
+    tableRows = { profiles: { status: "pending" }, audit_log: null };
+    expect(await offboardPerson({ profileId: OTHER, successorId: null })).toEqual({ ok: false, error: PENDING });
+    expect(called("offboard_person")).toEqual([]);
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it("maps the database's own pending refusal (42501 with its message) to the same copy, ahead of the generic 42501", async () => {
+    offboardResult = { data: null, error: { code: "42501", message: "pending applicants can't be offboarded" } };
+    expect(await offboardPerson({ profileId: OTHER, successorId: null })).toEqual({ ok: false, error: PENDING });
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+});
+
 describe("offboardPerson second run", () => {
   it("refuses someone already suspended with an offboard row and never calls the RPC; the retry path stays retryOffboardBan", async () => {
     tableRows = { profiles: { status: "suspended" }, audit_log: { id: 7 } };
