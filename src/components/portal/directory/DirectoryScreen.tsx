@@ -82,8 +82,9 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
             .
           </p>
         ) : (
-          <Button variant="secondary" onClick={(e) => onContact(e.currentTarget)} aria-label={`Contact ${card.name}`}>
-            Contact me
+          <Button variant="secondary" onClick={(e) => onContact(e.currentTarget)}>
+            {/* The accessible name starts with the visible label (WCAG 2.5.3): "Contact me: Name". */}
+            Contact me<span className="sr-only">: {card.name}</span>
           </Button>
         )}
       </div>

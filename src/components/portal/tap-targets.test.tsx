@@ -47,4 +47,14 @@ describe("tap targets", () => {
     expect(links.length).toBeGreaterThan(0);
     for (const a of links) expect(a.className).toMatch(/\bmin-h-11\b/);
   });
+
+  it("Contact me buttons keep the visible label at the start of their name (WCAG 2.5.3)", () => {
+    render(<DirectoryScreen data={previewDirectory()} />);
+    // jsdom spaces the hidden span as a block ("Contact me : Name"); browsers read "Contact me: Name".
+    const buttons = screen.getAllByRole("button", { name: /^Contact me\b/ });
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /^Contact me ?: Samuel Osei$/ })).toBeTruthy();
+    for (const b of buttons) expect(b.getAttribute("aria-label")).toBeNull();
+  });
+;
 });
