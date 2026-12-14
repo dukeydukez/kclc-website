@@ -49,7 +49,7 @@ describe("tap targets", () => {
     for (const a of links) expect(a.className).toMatch(/\bmin-h-11\b/);
   });
 
-  it("admin sub-navigation links are at least 44 px tall", () => {
+  it("admin sub-navigation links are at least 44 px tall and wide", () => {
     render(
       <AdminFrame title="People" current="/portal/admin/people" load={{ kind: "ok" }}>
         <p>Body</p>
@@ -57,7 +57,10 @@ describe("tap targets", () => {
     );
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(6);
-    for (const a of links) expect(a.className).toMatch(/\bmin-h-11\b/);
+    for (const a of links) {
+      expect(a.className).toMatch(/\bmin-h-11\b/);
+      expect(a.className).toMatch(/\bmin-w-11\b/);
+    }
   });
 
   it("Contact me buttons keep the visible label at the start of their name (WCAG 2.5.3)", () => {

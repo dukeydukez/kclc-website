@@ -26,7 +26,7 @@ export function AdminFrame({ title, current, load, children }: { title: string; 
             href={l.href}
             aria-current={l.href === current ? "page" : undefined}
             // Each link is a 44px row, so the sub-navigation is a full tap target at 390.
-            className={`inline-flex min-h-11 items-center ${l.href === current ? "font-semibold text-burgundy underline underline-offset-4" : "text-navy hover:text-burgundy"}`}
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center ${l.href === current ? "font-semibold text-burgundy underline underline-offset-4" : "text-navy hover:text-burgundy"}`}
           >
             {l.label}
           </Link>
