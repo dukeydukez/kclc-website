@@ -50,6 +50,17 @@ function RoleControl({ person, preview }: { person: PersonEntry; preview: boolea
   );
 }
 
+/** "Required from December 28, 2026", the date held on one line so the year never wraps alone. */
+function requiredLine(from: string | null) {
+  return from ? (
+    <>
+      Required from <span className="whitespace-nowrap">{formatDay(from)}</span>
+    </>
+  ) : (
+    "Not required"
+  );
+}
+
 function MfaControl({ person, preview }: { person: PersonEntry; preview: boolean }) {
   const [date, setDate] = useState(person.mfaRequiredFrom ?? "");
   const { result, pending, run } = useAdminRun(preview);
@@ -58,7 +69,7 @@ function MfaControl({ person, preview }: { person: PersonEntry; preview: boolean
   const requiredRole = person.churchRole === "admin" || person.churchRole === "leadership";
   return (
     <div className="space-y-1">
-      <p className="text-xs text-subtext">{person.mfaRequiredFrom ? `Required from ${formatDay(person.mfaRequiredFrom)}` : "Not required"}</p>
+      <p className="text-xs text-subtext">{requiredLine(person.mfaRequiredFrom)}</p>
       <label htmlFor={id} className="sr-only">Two-step sign-in required from, for {person.fullName}</label>
       <div className="flex flex-wrap gap-2">
         {/* In the table (xl) the date takes the cell's full width and the buttons sit under it, at every width from 1280 up. */}
@@ -81,7 +92,7 @@ function MfaControl({ person, preview }: { person: PersonEntry; preview: boolean
 function MfaSummary({ person }: { person: PersonEntry }) {
   return (
     <p className="text-xs text-subtext">
-      {person.mfaRequiredFrom ? `Required from ${formatDay(person.mfaRequiredFrom)}` : "Not required"}. Another admin manages your date.
+      {requiredLine(person.mfaRequiredFrom)}. Another admin manages your date.
     </p>
   );
 }
