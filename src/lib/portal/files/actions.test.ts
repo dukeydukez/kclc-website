@@ -263,7 +263,7 @@ describe("finishUpload", () => {
     results["files.insert"] = [{ data: null, error: { code: "42501", message: "rls" } }];
     results["storage.remove"] = [{ data: [], error: null }];
     expect(await finishUpload(input)).toEqual({ ok: false, error: "You can’t upload to this folder." });
-    expect(console.warn).toHaveBeenCalledWith("[portal files] failed upload kept as an orphan", "policy");
+    expect(console.warn).toHaveBeenCalledWith("[portal] files: failed upload kept as an orphan (policy)");
   });
 
   it("never removes anything when the insert succeeds", async () => {
