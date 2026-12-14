@@ -84,7 +84,9 @@ type Clip = { text: string; reason: string };
  * clips its overflow. Screen-reader-only text is clipped on purpose and skipped,
  * as is text inside a box collapsed to zero height (hidden, not clipped),
  * as is decoration marked data-clip-ok (aria-hidden separators cut off at a line start).
- * Text above a box's top edge is always reported: scrolling can't reach it.
+ * Text above a box's top edge is reported unless the box has been scrolled down
+ * past it (scrollTop), and the same for the left edge and scrollLeft: what's
+ * scrolled past is a scroll back away; what sits above an unscrolled box isn't.
  * Text below the bottom edge is exempt only in a vertical scroller (overflow-y
  * auto or scroll) inside a dialog or the sidebar (dialog, aside), where the
  * fold is a scroll away by design; anywhere else it's reported.
@@ -116,10 +118,11 @@ async function clippedText(page: Page): Promise<Clip[]> {
           // A box that collapses to zero height by accident is still reported.
           if (box.height === 0 && cs.maxHeight === "0px") break;
           const foldOk = (cs.overflowY === "auto" || cs.overflowY === "scroll") && a.closest("dialog, aside") !== null;
+          // Content scrolled past the top or the left edge is a scroll back away, so it counts as inside.
           const outside =
-            r.left < box.left - SLACK ||
+            r.left < box.left - a.scrollLeft - SLACK ||
             r.right > box.right + SLACK ||
-            r.top < box.top - SLACK ||
+            r.top < box.top - a.scrollTop - SLACK ||
             (!foldOk && r.bottom > box.bottom + SLACK);
           if (outside) {
             out.push({ text: text.slice(0, 60), reason: `clipped by <${a.tagName.toLowerCase()} class="${a.className}">` });
@@ -144,7 +147,13 @@ test("the guard itself catches clipped and overflowing text", async ({ page }) =
     <aside><div style="height:20px;overflow-y:auto"><p style="margin:-30px 0 0">Above a sidebar scroll box, never reachable</p></div></aside>
     <div style="height:20px;overflow-y:auto"><p style="margin:40px 0 0">Below a fold outside a dialog or the sidebar</p></div>
     <div style="height:20px;overflow-x:auto"><p style="margin:-30px 0 0">Above a horizontal scroller</p></div>
+    <aside><div id="scrolled-down" style="height:20px;overflow-y:auto"><p style="margin:0;line-height:20px;white-space:nowrap">Scrolled past the top, so reachable</p><p style="margin:0;line-height:20px">In view</p></div></aside>
+    <div id="scrolled-left" style="width:80px;margin-left:100px;overflow-x:auto"><p style="width:120px;margin:0;font-size:10px;white-space:nowrap">Scrolled left, fine</p></div>
   </body>`);
+  await page.evaluate(() => {
+    (document.getElementById("scrolled-down") as HTMLElement).scrollTop = 20;
+    (document.getElementById("scrolled-left") as HTMLElement).scrollLeft = 40;
+  });
   const clips = await clippedText(page);
   expect(clips.map((c) => c.text)).toEqual([
     "A title far too long for its box",
