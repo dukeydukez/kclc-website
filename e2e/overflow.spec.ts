@@ -204,3 +204,18 @@ test("tabbing through the directory at 390 never hides focus under the tab bar",
   }
   expect(checked).toBeGreaterThan(10);
 });
+
+// Church Center's giving modal belongs to the public site; portal pages never fetch it.
+test("only public pages load the Church Center giving script", async ({ page }) => {
+  const fetched: string[] = [];
+  await page.route("https://js.churchcenter.com/**", (route) => {
+    fetched.push(new URL(page.url()).pathname);
+    return route.fulfill({ contentType: "text/javascript", body: "" });
+  });
+  for (const path of ["/portal/preview", "/portal/preview/directory", "/portal/sign-in"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+  }
+  expect(fetched, "portal pages fetched the Church Center script").toEqual([]);
+  await page.goto("/give", { waitUntil: "networkidle" });
+  expect(fetched).toEqual(["/give"]);
+});

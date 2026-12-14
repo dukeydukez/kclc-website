@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import SiteChrome, { SiteMain } from "@/components/SiteChrome";
 import ScrollToTop from "@/components/ScrollToTop";
 import MotionProvider from "@/components/MotionProvider";
+import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
@@ -63,7 +64,6 @@ export default function RootLayout({
         <noscript>
           <style>{"[data-fade]{opacity:1!important;transform:none!important}"}</style>
         </noscript>
-        <script src="https://js.churchcenter.com/modal/v1" defer />
       </head>
       <body className="antialiased">
         <MotionProvider>
@@ -76,6 +76,8 @@ export default function RootLayout({
           </SiteChrome>
           <SiteChrome>
             <ScrollToTop />
+            {/* Church Center's giving modal serves the public Give links; the portal never loads it. */}
+            <Script src="https://js.churchcenter.com/modal/v1" strategy="afterInteractive" />
           </SiteChrome>
         </MotionProvider>
         <Analytics />
