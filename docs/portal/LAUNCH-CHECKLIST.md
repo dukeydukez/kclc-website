@@ -103,6 +103,10 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
 - [ ] `PORTAL_DIGEST_ENABLED`: left unset until the digest switch above.
 - [ ] `PORTAL_PREVIEW_FIXTURES` stays out of Vercel. It's a development-only flag for the fixture previews.
 
+### Lint
+
+- [ ] Don't add a lint gate to CI until the 17 pre-existing lint errors are fixed or the React Compiler rules are tuned.
+
 ### Database housekeeping
 
 - [ ] `portal.prune_logs()` now also clears `portal.forum_log` (rows older than a day). The daily pg_cron job from section 1 covers it; no new schedule needed.

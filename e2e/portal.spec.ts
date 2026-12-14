@@ -66,15 +66,31 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 async function adminPage(browser: Browser): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-  if (page.url().includes("/portal/security/verify")) {
-    test.skip(!ADMIN_TOTP, "The staging admin needs two-step sign-in: set E2E_ADMIN_TOTP_SECRET.");
-    await page.getByLabel(/code/i).fill(totp(ADMIN_TOTP));
-    await page.getByRole("button", { name: "Verify" }).click();
-    await page.waitForURL((url) => !url.pathname.startsWith("/portal/security"));
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    if (page.url().includes("/portal/security/verify")) {
+      test.skip(!ADMIN_TOTP, "The staging admin needs two-step sign-in: set E2E_ADMIN_TOTP_SECRET.");
+      await page.getByLabel(/code/i).fill(totp(ADMIN_TOTP));
+      await page.getByRole("button", { name: "Verify" }).click();
+      await page.waitForURL((url) => !url.pathname.startsWith("/portal/security"));
+    }
+    return page;
+  } catch (err) {
+    await context.close();
+    throw err;
   }
-  return page;
+}
+
+/** Signs the admin in, runs `run`, and always closes the admin's context. */
+async function asAdmin(browser: Browser, run: (admin: Page) => Promise<void>): Promise<void> {
+  const admin = await adminPage(browser);
+  try {
+    await run(admin);
+  } finally {
+    await admin.context().close();
+  }
 }
 
 /** A Wednesday about four months out: past the lead time, never a blackout Sunday. */
@@ -110,21 +126,21 @@ test("a new person signs up and waits on the pending page", async ({ browser }) 
 });
 
 test("an admin approves them as staff in a ministry", async ({ browser }) => {
-  const admin = await adminPage(browser);
-  await admin.goto("/portal/admin/people");
-  const card = admin.locator("li, article, section").filter({ hasText: PERSON.name }).last();
-  await expect(card).toBeVisible();
-  await card.getByLabel("Church role").selectOption("staff");
-  await card.locator("select").nth(1).selectOption("team");
-  await card.getByRole("button", { name: `Approve ${PERSON.name}` }).click();
-  await expect(admin.getByText(/is approved/)).toBeVisible();
+  await asAdmin(browser, async (admin) => {
+    await admin.goto("/portal/admin/people");
+    const card = admin.locator("li, article, section").filter({ hasText: PERSON.name }).last();
+    await expect(card).toBeVisible();
+    await card.getByLabel("Church role").selectOption("staff");
+    await card.locator("select").nth(1).selectOption("team");
+    await card.getByRole("button", { name: `Approve ${PERSON.name}` }).click();
+    await expect(admin.getByText(/is approved/)).toBeVisible();
 
-  // Remember where Board & Finance lives, for the refusal check at the end.
-  await admin.goto("/portal/files");
-  await admin.getByRole("link", { name: /Board & Finance/ }).first().click();
-  await admin.waitForURL(/\/portal\/files\/[0-9a-f-]{36}/);
-  boardFolderUrl = new URL(admin.url()).pathname;
-  await admin.context().close();
+    // Remember where Board & Finance lives, for the refusal check at the end.
+    await admin.goto("/portal/files");
+    await admin.getByRole("link", { name: /Board & Finance/ }).first().click();
+    await admin.waitForURL(/\/portal\/files\/[0-9a-f-]{36}/);
+    boardFolderUrl = new URL(admin.url()).pathname;
+  });
 });
 
 test("they sign in and post an update in their ministry", async () => {
@@ -241,11 +257,11 @@ test("a staff member starts a Prayer & Needs thread and sees the guidance line",
 
 test("an admin locks the thread and the staff member's reply box disappears", async ({ browser }) => {
   expect(threadUrl, "the thread step didn't post a thread").not.toBe("");
-  const admin = await adminPage(browser);
-  await admin.goto(threadUrl);
-  await admin.getByRole("group", { name: "Thread actions" }).getByRole("button", { name: "Lock" }).click();
-  await expect(admin.getByText("This thread is locked.")).toBeVisible();
-  await admin.context().close();
+  await asAdmin(browser, async (admin) => {
+    await admin.goto(threadUrl);
+    await admin.getByRole("group", { name: "Thread actions" }).getByRole("button", { name: "Lock" }).click();
+    await expect(admin.getByText("This thread is locked.")).toBeVisible();
+  });
 
   await personPage.goto(threadUrl);
   await expect(personPage.getByText("This thread is locked.")).toBeVisible();
@@ -265,19 +281,19 @@ test("a ministry lead signs up and an admin approves them as lead", async ({ bro
   await leadPage.getByRole("button", { name: "Request access" }).click();
   await expect(leadPage.getByText(/Check your email/)).toBeVisible();
 
-  const admin = await adminPage(browser);
-  await admin.goto("/portal/admin/people");
-  const card = admin.locator("li, article, section").filter({ hasText: LEAD.name }).last();
-  await expect(card).toBeVisible();
-  await card.getByLabel("Church role").selectOption("staff");
-  const ministrySelect = card.locator('select[id^="min-"]').first();
-  const selectId = await ministrySelect.getAttribute("id");
-  leadMinistry = ((await card.locator(`label[for="${selectId}"]`).textContent()) ?? "").trim();
-  expect(leadMinistry, "no ministry offered on the approve form").not.toBe("");
-  await ministrySelect.selectOption("lead");
-  await card.getByRole("button", { name: `Approve ${LEAD.name}` }).click();
-  await expect(admin.getByText(/is approved/)).toBeVisible();
-  await admin.context().close();
+  await asAdmin(browser, async (admin) => {
+    await admin.goto("/portal/admin/people");
+    const card = admin.locator("li, article, section").filter({ hasText: LEAD.name }).last();
+    await expect(card).toBeVisible();
+    await card.getByLabel("Church role").selectOption("staff");
+    const ministrySelect = card.locator('select[id^="min-"]').first();
+    const selectId = await ministrySelect.getAttribute("id");
+    leadMinistry = ((await card.locator(`label[for="${selectId}"]`).textContent()) ?? "").trim();
+    expect(leadMinistry, "no ministry offered on the approve form").not.toBe("");
+    await ministrySelect.selectOption("lead");
+    await card.getByRole("button", { name: `Approve ${LEAD.name}` }).click();
+    await expect(admin.getByText(/is approved/)).toBeVisible();
+  });
 
   await signIn(leadPage, LEAD.email, LEAD.password);
   await expect(leadPage).toHaveURL(/\/portal\/?$/);
@@ -296,38 +312,41 @@ test("a lead sets their ministry plan to Initial and leadership sees it on the b
   await row.getByRole("button", { name: `Save ${leadMinistry} plan` }).click();
   await expect(row.getByRole("alert")).toHaveCount(0);
 
-  const admin = await adminPage(browser);
-  await admin.goto("/portal/plans");
-  await expect(planRow(admin, leadMinistry).getByLabel("Status")).toHaveValue("initial");
-  await admin.context().close();
+  await asAdmin(browser, async (admin) => {
+    await admin.goto("/portal/plans");
+    await expect(planRow(admin, leadMinistry).getByLabel("Status")).toHaveValue("initial");
+  });
 });
 
 test.fixme("leadership marks an event Public and, once confirmed, it appears on /events", async ({ browser }) => {
   // Pending Task 10: the public /events page is parked until Dwayne approves it.
-  const admin = await adminPage(browser);
-  const date = farWednesday();
   const title = `E2E public ${RUN}`;
-  await admin.goto("/portal/calendar/new");
-  await admin.getByLabel("Event name").fill(title);
-  await admin.getByLabel("Start date").fill(date);
-  await admin.getByLabel("Start time").fill("10:00");
-  await admin.getByLabel("End date").fill(date);
-  await admin.getByLabel("End time").fill("11:00");
-  await admin.getByLabel("Public (on kclcministries.org once confirmed)").check();
-  await admin.getByLabel("Summary for the website").fill("A test event from the end-to-end run.");
-  await admin.getByRole("button", { name: /Submit/ }).click();
-  const anyway = admin.getByRole("button", { name: "Submit anyway" });
-  if (await anyway.isVisible().catch(() => false)) await anyway.click();
-  await admin.waitForURL(/\/portal\/calendar\/[0-9a-f-]{36}/);
-  const approve = admin.getByRole("button", { name: `Approve ${title}` });
-  if (await approve.isVisible().catch(() => false)) await approve.click();
-  await admin.context().close();
+  await asAdmin(browser, async (admin) => {
+    const date = farWednesday();
+    await admin.goto("/portal/calendar/new");
+    await admin.getByLabel("Event name").fill(title);
+    await admin.getByLabel("Start date").fill(date);
+    await admin.getByLabel("Start time").fill("10:00");
+    await admin.getByLabel("End date").fill(date);
+    await admin.getByLabel("End time").fill("11:00");
+    await admin.getByLabel("Public (on kclcministries.org once confirmed)").check();
+    await admin.getByLabel("Summary for the website").fill("A test event from the end-to-end run.");
+    await admin.getByRole("button", { name: /Submit/ }).click();
+    const anyway = admin.getByRole("button", { name: "Submit anyway" });
+    if (await anyway.isVisible().catch(() => false)) await anyway.click();
+    await admin.waitForURL(/\/portal\/calendar\/[0-9a-f-]{36}/);
+    const approve = admin.getByRole("button", { name: `Approve ${title}` });
+    if (await approve.isVisible().catch(() => false)) await approve.click();
+  });
 
   const visitor = await (await browser.newContext()).newPage();
-  const res = await visitor.goto("/events");
-  expect(res?.status()).toBe(200);
-  await expect(visitor.getByText(title)).toBeVisible();
-  await visitor.context().close();
+  try {
+    const res = await visitor.goto("/events");
+    expect(res?.status()).toBe(200);
+    await expect(visitor.getByText(title)).toBeVisible();
+  } finally {
+    await visitor.context().close();
+  }
 });
 
 test.fixme("the digest route refuses a call without the cron secret", async ({ request }) => {
@@ -337,14 +356,14 @@ test.fixme("the digest route refuses a call without the cron secret", async ({ r
 });
 
 test("an admin offboards the lead, who is refused and sees no data", async ({ browser }) => {
-  const admin = await adminPage(browser);
-  await admin.goto("/portal/admin/people");
-  await peopleRow(admin, LEAD.name).getByRole("link", { name: `Offboard ${LEAD.name}` }).click();
-  await admin.waitForURL(/\/portal\/admin\/people\/[0-9a-f-]{36}\/offboard$/);
-  await admin.getByRole("button", { name: `Offboard ${LEAD.name}` }).click();
-  await admin.getByRole("group", { name: `Offboard ${LEAD.name}` }).getByRole("button", { name: "Confirm" }).click();
-  await expect(admin.getByText(`${LEAD.name} is offboarded.`)).toBeVisible();
-  await admin.context().close();
+  await asAdmin(browser, async (admin) => {
+    await admin.goto("/portal/admin/people");
+    await peopleRow(admin, LEAD.name).getByRole("link", { name: `Offboard ${LEAD.name}` }).click();
+    await admin.waitForURL(/\/portal\/admin\/people\/[0-9a-f-]{36}\/offboard$/);
+    await admin.getByRole("button", { name: `Offboard ${LEAD.name}` }).click();
+    await admin.getByRole("group", { name: `Offboard ${LEAD.name}` }).getByRole("button", { name: "Confirm" }).click();
+    await expect(admin.getByText(`${LEAD.name} is offboarded.`)).toBeVisible();
+  });
 
   // Their open session is signed out on the next request.
   await leadPage.goto("/portal");
@@ -364,14 +383,14 @@ test("an admin offboards the lead, who is refused and sees no data", async ({ br
 });
 
 test("reinstating the lead brings back sign-in but not their ministries", async ({ browser }) => {
-  const admin = await adminPage(browser);
-  await admin.goto("/portal/admin/people");
-  const row = peopleRow(admin, LEAD.name);
-  await row.getByRole("button", { name: "Reinstate" }).click();
-  await row.getByRole("group", { name: "Reinstate" }).getByRole("button", { name: "Confirm" }).click();
-  await admin.reload();
-  await expect(peopleRow(admin, LEAD.name).locator("td").nth(2)).toHaveText("None");
-  await admin.context().close();
+  await asAdmin(browser, async (admin) => {
+    await admin.goto("/portal/admin/people");
+    const row = peopleRow(admin, LEAD.name);
+    await row.getByRole("button", { name: "Reinstate" }).click();
+    await row.getByRole("group", { name: "Reinstate" }).getByRole("button", { name: "Confirm" }).click();
+    await admin.reload();
+    await expect(peopleRow(admin, LEAD.name).locator("td").nth(2)).toHaveText("None");
+  });
 
   await leadPage.context().clearCookies();
   await signIn(leadPage, LEAD.email, LEAD.password);

@@ -54,8 +54,10 @@ function TabMark({ active }: { active: boolean }) {
  * close it and return focus to the button. A route change closes it too.
  */
 function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
-  // Remembers the path the sheet was opened on, so navigating closes it.
+  // Remembers the path the sheet was opened on. Any navigation clears it during
+  // render, so coming Back to that path doesn't reopen the sheet.
   const [openOn, setOpenOn] = useState<string | null>(null);
+  if (openOn !== null && openOn !== path) setOpenOn(null);
   const open = openOn === path;
   const sheetId = useId();
   const button = useRef<HTMLButtonElement>(null);
