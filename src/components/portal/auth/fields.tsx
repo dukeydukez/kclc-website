@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { buttonClass } from "../ui";
@@ -75,35 +75,34 @@ export function Checkbox({ name, label, defaultChecked }: { name: string; label:
   );
 }
 
-/** The submitter's `intent`, read from the pending submission's form data. */
-export const INTENT_FIELD = "intent";
-
 /**
- * Submit button. With two submit buttons on one form, give the secondary one an
- * `intent`: each button then shows "Please wait…" only when it was the one pressed.
+ * Submit button. With two submit buttons on one form, each one shows
+ * "Please wait…" only when it was the one pressed. That is tracked with a click
+ * flag, not a `name`/`value` pair: React drops `name` from server HTML when a
+ * button has a function `formAction`, which made hydration warn.
  */
 export function SubmitButton({
   children,
   variant = "primary",
-  intent,
   formAction,
 }: {
   children: ReactNode;
   variant?: "primary" | "secondary" | "quiet";
-  intent?: string;
   /** Sends this button's submission to a different action than the form's. */
   formAction?: (formData: FormData) => void;
 }) {
-  const { pending, data } = useFormStatus();
-  const pressed = (data?.get(INTENT_FIELD) ?? "") === (intent ?? "");
-  const busy = pending && pressed;
+  const { pending } = useFormStatus();
+  const [clicked, setClicked] = useState(false);
+  useEffect(() => {
+    if (!pending) setClicked(false);
+  }, [pending]);
+  const busy = pending && clicked;
   const look = variant === "quiet" ? buttonClass("quiet", "w-full underline underline-offset-2") : buttonClass(variant, "w-full text-base");
   return (
     <button
       type="submit"
-      name={intent ? INTENT_FIELD : undefined}
-      value={intent}
       formAction={formAction}
+      onClick={() => setClicked(true)}
       disabled={pending}
       aria-disabled={pending}
       className={look}

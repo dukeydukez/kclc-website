@@ -33,7 +33,7 @@ export function SignInForm({ next }: { next: string }) {
       <Checkbox name="keepSignedIn" label="Keep me signed in on this device" />
       <SubmitButton>Sign in</SubmitButton>
       <div className="mt-2">
-        <SubmitButton variant="quiet" intent="magic" formAction={magicAction}>
+        <SubmitButton variant="quiet" formAction={magicAction}>
           Email me a sign-in link instead
         </SubmitButton>
       </div>
