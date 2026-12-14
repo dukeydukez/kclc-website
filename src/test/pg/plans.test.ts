@@ -219,6 +219,25 @@ describe("leads", () => {
   });
 });
 
+describe("suspended access", () => {
+  it("a suspended person at aal2 reads no threads, replies, attachments, plan rows or digest flags, and every write is refused", async () => {
+    await fresh();
+    const m1 = await ministry("worship");
+    const lead = await person("l@kclc.test", { status: "suspended" });
+    const leader = await person("x@kclc.test", { status: "suspended", role: "leadership" });
+    await member(m1, lead, "lead");
+    const f = await file(await folder(m1, "ministry"));
+
+    for (const id of [lead, leader]) {
+      const q = await asUser(db, id, { aal: "aal2" });
+      expect(await visible(q)).toBe(0);
+      expect(await q(SET_STATUS, [m1, "final"])).toEqual([]);
+      expect(await q(SET_FILE, [m1, f])).toEqual([]);
+    }
+    expect(await planRow(m1)).toMatchObject({ status: "not_started", file_id: null, updated_by: null });
+  });
+});
+
 describe("leadership", () => {
   it("leadership reads every row and sets any status", async () => {
     await fresh();

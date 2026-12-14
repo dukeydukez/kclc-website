@@ -85,6 +85,24 @@ describe("email_digest", () => {
   });
 });
 
+describe("suspended access", () => {
+  it("a suspended person at aal2 reads no threads, replies, attachments, plan rows or digest flags, and every write is refused", async () => {
+    db = await createTestDb();
+    const other = await person("o@kclc.test");
+    const suspended = await person("x@kclc.test");
+    await db.query("update public.profiles set status = 'suspended' where id = $1", [suspended]);
+    const q = await asUser(db, suspended, { aal: "aal2" });
+
+    await expect(q("select email_digest from public.profiles where id = $1", [other])).rejects.toThrow(/permission denied/);
+    expect(await q("update public.profiles set email_digest = false where id = $1 returning id", [suspended])).toEqual([]);
+    expect(await q("update public.profiles set email_digest = false where id = $1 returning id", [other])).toEqual([]);
+    expect(await digestOf(suspended)).toBe(true);
+    expect(await digestOf(other)).toBe(true);
+    await expect(q(CLAIM, [WEEK])).rejects.toThrow(/permission denied/);
+    await expect(q(FINISH, [WEEK, 0, 0, 0])).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe("digest run ledger", () => {
   it("claim_digest_week is true once, false for the same week, and true again for an unfinished claim older than 30 minutes", async () => {
     db = await createTestDb();

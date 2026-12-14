@@ -222,6 +222,10 @@ export type Database = {
         }[]
       }
       new_feed_token: { Args: Record<PropertyKey, never>; Returns: string }
+      offboard_person: {
+        Args: { p_profile: string; p_successor?: string }
+        Returns: Json
+      }
       path_folder: { Args: { path: string }; Returns: string }
       profile_contact: {
         Args: { p_profile: string }

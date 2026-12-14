@@ -131,6 +131,37 @@ describe("who reads the forum", () => {
     expect(await visibleCounts(await asUser(db, suspended))).toEqual({ t: 0, r: 0, a: 0 });
   });
 
+  it("a suspended person at aal2 reads no threads, replies, attachments, plan rows or digest flags, and every write is refused", async () => {
+    const staff = await person("s@kclc.test");
+    const suspended = await person("x@kclc.test", { status: "suspended", role: "leadership" });
+    const thread = await seedThread(staff);
+    const reply = await seedReply(staff, thread);
+    await seedAttachment(thread, staff);
+    const own = await seedThread(suspended);
+    const q = await asUser(db, suspended, { aal: "aal2" });
+
+    expect(await visibleCounts(q)).toEqual({ t: 0, r: 0, a: 0 });
+    expect(await sqlState(threadAs(q, suspended))).toBe("42501");
+    expect(await sqlState(replyAs(q, suspended, thread))).toBe("42501");
+    expect(
+      await sqlState(q(INSERT_ATTACHMENT, [own, null, `forum/${own}/b.pdf`, "b.pdf", suspended])),
+    ).toBe("42501");
+    // Refused means an error (42501) or no row touched.
+    const refused = async (sql: string, params: unknown[]) => {
+      try {
+        return (await q(sql, params)).length === 0;
+      } catch (error) {
+        return (error as { code?: string }).code === "42501";
+      }
+    };
+    expect(await refused("update public.forum_threads set body = 'x' where id = any($1) returning id", [[thread, own]])).toBe(true);
+    expect(await refused("update public.forum_replies set body = 'x' where id = $1 returning id", [reply])).toBe(true);
+    expect(await refused("delete from public.forum_threads where id = $1 returning id", [own])).toBe(true);
+    expect(await count("select count(*)::int as n from public.forum_threads")).toBe(2);
+    expect(await count("select count(*)::int as n from public.forum_threads where body = 'x'")).toBe(0);
+    expect(await count("select count(*)::int as n from public.forum_replies where body = 'x'")).toBe(0);
+  });
+
   it("leadership past their two-factor date at aal1 reads no threads; at aal2 reads them", async () => {
     const staff = await person("s@kclc.test");
     const leader = await person("l@kclc.test", { role: "leadership", mfaFrom: "2020-01-01" });
