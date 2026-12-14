@@ -100,7 +100,7 @@ export function DirectoryScreen({ data, preview }: Props) {
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Who leads what</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Directory</h1>
-        <p className="mt-2 max-w-2xl text-subtext">
+        <p className="mt-2 max-w-[65ch] text-subtext">
           Contact details show only when someone chooses to share them. Contact me sends your message by email without
           showing you their address.
         </p>

@@ -76,7 +76,7 @@ export function MinistryScreen({ data, error, updatesPath, filesPath }: Props) {
               <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy [overflow-wrap:anywhere] sm:text-4xl">
                 {data.ministry.name}
               </h1>
-              {data.ministry.description ? <p className="mt-2 max-w-2xl text-subtext">{data.ministry.description}</p> : null}
+              {data.ministry.description ? <p className="mt-2 max-w-[65ch] text-subtext">{data.ministry.description}</p> : null}
             </div>
             {data.canPost ? (
               <ButtonLink href={`${updatesPath}/new?ministry=${data.ministry.slug}`} variant="primary">

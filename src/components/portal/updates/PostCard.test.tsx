@@ -34,6 +34,12 @@ const entry = (over: Partial<PostEntry> = {}): PostEntry => ({
 afterEach(cleanup);
 
 describe("PostCard", () => {
+  it("caps the body at a 65-character measure", () => {
+    render(<PostCard post={entry()} />);
+    const body = screen.getByText("Friday").closest("div") as HTMLElement;
+    expect(body.className).toMatch(/max-w-\[65ch\]/);
+  });
+
   it("shows the attach control to the author, tied to the cleared folder", () => {
     render(<PostCard post={entry({ attach: { folderId: "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f", folderName: "Youth" } })} />);
     expect(screen.getByText("Attach a file")).toBeTruthy();
