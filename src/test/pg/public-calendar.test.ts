@@ -391,6 +391,25 @@ describe("audit_public_event: every website-facing change is audited", () => {
     expect(deleted[0].detail).toMatchObject({ old_title: "Carols by candlelight", old_public_summary: "Back on." });
   });
 
+  it("an event inserted as public writes one event.public_on row: the caller as actor, null for the service role", async () => {
+    const leaderId = await person("leader@example.com", "leadership");
+    const leader = await asUser(db, leaderId, { aal: "aal2" });
+    const insert = `insert into public.events (title, public_summary, status, visibility, starts_at, ends_at, location_id)
+                    values ($1, 'Join us.', 'confirmed', 'public', '2027-01-10T15:00:00Z', '2027-01-10T17:00:00Z', $2) returning id`;
+    const location = await locationId();
+
+    const [{ id }] = await leader<{ id: string }>(insert, ["Carol service", location]);
+    expect(await auditFor(id)).toEqual([
+      expect.objectContaining({ action: "event.public_on", actor_id: leaderId, target_type: "event", target_id: id }),
+    ]);
+    expect((await auditFor(id))[0].detail).toMatchObject({ title: "Carol service", public_summary: "Join us.", old_title: null });
+
+    const [{ id: serviceId }] = await (await asService(db))<{ id: string }>(insert, ["New year service", location]);
+    expect(await auditFor(serviceId)).toEqual([
+      expect.objectContaining({ action: "event.public_on", actor_id: null, target_id: serviceId }),
+    ]);
+  });
+
   it("a notes-only edit to a public event writes nothing", async () => {
     const leader = await asUser(db, await person("leader@example.com", "leadership"), { aal: "aal2" });
     const id = await event();
