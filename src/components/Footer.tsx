@@ -22,9 +22,9 @@ export default function Footer() {
         {/* Stay Connected */}
         <div className="mb-12 border-b border-white/10 pb-12">
           <div className="mx-auto max-w-md text-center">
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-gold">
+            <h2 className="text-sm font-semibold uppercase tracking-widest text-gold">
               Stay Connected
-            </h3>
+            </h2>
             <p className="mt-2 text-balance text-sm text-white/60">
               Get updates on events, services, and everything happening at Kingsway.
             </p>
@@ -52,9 +52,9 @@ export default function Footer() {
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* About */}
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-gold">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-gold">
               About KCLC
-            </h3>
+            </h2>
             <p className="text-sm leading-relaxed text-white/70">
               Kingsway Community Life Centre is a vibrant, Spirit-filled church
               in North York. Under the leadership of Pastor Richard J. Brown, we
@@ -65,15 +65,15 @@ export default function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-gold">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-gold">
               Quick Links
-            </h3>
+            </h2>
             <ul className="space-y-3">
               {quickLinks.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-white/70 transition-colors hover:text-gold"
+                    className="text-sm text-white/70 transition-colors hover:text-gold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
                     {link.label}
                   </Link>
@@ -84,9 +84,9 @@ export default function Footer() {
 
           {/* Service Times */}
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-gold">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-gold">
               Service Times
-            </h3>
+            </h2>
             <div className="space-y-3 text-sm text-white/70">
               <div>
                 <p className="font-semibold text-white">Sunday Worship</p>
@@ -103,14 +103,14 @@ export default function Footer() {
 
           {/* Connect */}
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-gold">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-gold">
               Connect
-            </h3>
+            </h2>
             <div className="space-y-3 text-sm text-white/70">
               <p>
                 <a
                   href="tel:+14165100700"
-                  className="transition-colors hover:text-gold"
+                  className="transition-colors hover:text-gold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
                   (416) 510-0700
                 </a>
@@ -118,7 +118,7 @@ export default function Footer() {
               <p>
                 <a
                   href="mailto:admin@kclcministries.org"
-                  className="transition-colors hover:text-gold"
+                  className="transition-colors hover:text-gold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
                   admin@kclcministries.org
                 </a>
@@ -132,7 +132,7 @@ export default function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.label}
-                    className="inline-flex h-11 w-11 items-center justify-center text-white/60 transition-colors hover:text-gold"
+                    className="inline-flex h-11 w-11 items-center justify-center text-white/60 transition-colors hover:text-gold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
                     <SocialIcon id={social.id} className="h-5 w-5" />
                   </a>
@@ -154,7 +154,7 @@ export default function Footer() {
               href="https://corexcreative.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-gold/80 transition-colors hover:text-gold"
+              className="text-gold/80 transition-colors hover:text-gold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               Corex Creative
             </a>
