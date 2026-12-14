@@ -82,3 +82,36 @@ Notes on these numbers:
 
 - [ ] The yearly access review every January.
 - [ ] Monthly orphan sweep: storage objects in the `portal-files` bucket older than a day with no row in `portal.files` (an upload that was signed and never recorded). List them in the SQL editor, check, then delete.
+
+## 7. Phase 2
+
+Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is built on `feat/staff-portal-phase-2`. Nothing in it touches a hosted Supabase project until the push gate below.
+
+### Rebase point
+
+- [ ] Rebase `feat/staff-portal-phase-2` onto `main` once Phase 1 merges. Status on December 14, 2026: **Phase 1 (`feat/staff-portal`) has not merged into `main`**, so no rebase yet. Phase 2 sits on top of `feat/staff-portal`. If Phase 1 merges before Task 14, rebase first and record the date and the new HEAD in the plan's Task 0.
+
+### Gates from Task 0 (each needs Dwayne)
+
+- [ ] **Push gate.** Only after Task 14, only once Phase 1 is live on kclcministries.org, and only with Dwayne's OK in writing: `npx supabase db push` to `kclc-portal`, confirm the five Phase 2 migrations (20261215000100 to 20261215000500) applied in order, `npm run gen:types`, diff against the hand-written types and fix any drift, then commit `chore(portal): regenerate types after Phase 2 push`. The migrations go live before the Phase 2 code deploys.
+- [ ] **Digest switch.** A separate OK from Dwayne: set `PORTAL_DIGEST_ENABLED=true` in Production only. On the first Monday after, check the Vercel cron log and the Resend dashboard.
+
+### Environment variables
+
+- [ ] `PORTAL_PLANNING_FORM_URL`: the 2027 planning form, once KCLC sends it. Must be https. Set in Vercel (Production and Preview), `.env.local` and the central env register.
+- [ ] `CRON_SECRET`: 32 or more random bytes, in Vercel (Production and Preview) and the central env register.
+- [ ] `PORTAL_DIGEST_ENABLED`: left unset until the digest switch above.
+- [ ] `PORTAL_PREVIEW_FIXTURES` stays out of Vercel. It's a development-only flag for the fixture previews.
+
+### Database housekeeping
+
+- [ ] `portal.prune_logs()` now also clears `portal.forum_log` (rows older than a day). The daily pg_cron job from section 1 covers it; no new schedule needed.
+
+### Verification
+
+- [ ] e2e Phase 2 flows in `portal.spec.ts` against staging. Status: **SKIPPED**. Last run December 14, 2026 (`npm run e2e`): 61 passed (the overflow project), 14 skipped. All 14 portal tests skipped with "Staging portal not configured: set E2E_BASE_URL, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD." That's 6 Phase 1 and 8 Phase 2 tests. None of them ran, so none of them passed.
+  - Two Phase 2 flows are `test.fixme` and won't run even with staging: the public event on `/events` (pending Task 10) and the digest 401 (pending Task 8).
+  - A Phase 2 staging run needs Dwayne's separate OK to push the Phase 2 migrations to *staging*. Production stays behind the push gate.
+  - Approving an event emails its owner, so any staging run uses a Resend test key or no key at all, never a live one.
+- [ ] Vercel preview: `curl -s -o /dev/null -w "%{http_code}" <preview>/api/portal/digest` with no `Authorization` header returns 401. **Pending Task 8** (the digest cron route is parked).
+- [ ] Vercel preview: `curl -s -o /dev/null -w "%{http_code}" <preview>/events` returns 200. **Pending Task 10** (the `/events` page is parked).

@@ -193,3 +193,190 @@ test("staff are refused the Board & Finance folder", async () => {
   const res = await personPage.goto(boardFolderUrl);
   expect(res?.status()).toBe(404);
 });
+
+// ---------------------------------------------------------------------------
+// Phase 2: forum, plan tracker, public events, digest and offboarding.
+//
+// Same staging rules as above, plus the five Phase 2 migrations
+// (20261215000100 to 20261215000500) pushed to the STAGING project. That push
+// needs Dwayne's separate OK; production stays behind the Task 0 push gate.
+// Approving an event emails its owner, so staging runs with a Resend test key
+// or no key at all, never a live one.
+//
+// The admin stands in for leadership: portal.is_leadership() is true for
+// admin and leadership alike.
+
+const LEAD = {
+  name: `E2E Lead ${RUN}`,
+  email: `e2e-lead+${RUN}@example.com`,
+  password: `Staging-${RUN}-lead!`,
+};
+
+let threadUrl = "";
+let leadPage: Page;
+let leadContext: BrowserContext | undefined;
+let leadMinistry = "";
+
+test.afterAll(async () => {
+  await leadContext?.close();
+});
+
+/** The admin People table row for one person. */
+function peopleRow(admin: Page, name: string) {
+  return admin.locator("tr").filter({ hasText: name });
+}
+
+test("a staff member starts a Prayer & Needs thread and sees the guidance line", async () => {
+  await personPage.goto("/portal/forum/new?category=prayer-and-needs");
+  await expect(personPage.getByText("Please don’t post anyone’s private details without their permission.")).toBeVisible();
+  await expect(personPage.getByLabel("Category")).toHaveValue("prayer");
+  await personPage.getByLabel("Title").fill(`E2E prayer ${RUN}`);
+  await personPage.getByLabel("Message").fill("Posted by the end-to-end run. Safe to delete.");
+  await personPage.getByRole("button", { name: "Post thread" }).click();
+  await personPage.waitForURL(/\/portal\/forum\/[0-9a-f-]{36}$/);
+  threadUrl = new URL(personPage.url()).pathname;
+  await expect(personPage.getByRole("heading", { name: `E2E prayer ${RUN}` })).toBeVisible();
+  await expect(personPage.getByLabel("Your reply")).toBeVisible();
+});
+
+test("an admin locks the thread and the staff member's reply box disappears", async ({ browser }) => {
+  expect(threadUrl, "the thread step didn't post a thread").not.toBe("");
+  const admin = await adminPage(browser);
+  await admin.goto(threadUrl);
+  await admin.getByRole("group", { name: "Thread actions" }).getByRole("button", { name: "Lock" }).click();
+  await expect(admin.getByText("This thread is locked.")).toBeVisible();
+  await admin.context().close();
+
+  await personPage.goto(threadUrl);
+  await expect(personPage.getByText("This thread is locked.")).toBeVisible();
+  await expect(personPage.getByLabel("Your reply")).toHaveCount(0);
+  await expect(personPage.getByRole("button", { name: "Post reply" })).toHaveCount(0);
+});
+
+test("a ministry lead signs up and an admin approves them as lead", async ({ browser }) => {
+  leadContext = await browser.newContext();
+  leadPage = await leadContext.newPage();
+  await leadPage.goto("/portal/sign-up");
+  await leadPage.getByLabel("Full name").fill(LEAD.name);
+  await leadPage.getByLabel("Email").fill(LEAD.email);
+  await leadPage.getByLabel("Role or title").fill("Ministry Lead");
+  await leadPage.getByLabel("Ministries you serve in").fill("Media");
+  await leadPage.getByLabel("Password").fill(LEAD.password);
+  await leadPage.getByRole("button", { name: "Request access" }).click();
+  await expect(leadPage.getByText(/Check your email/)).toBeVisible();
+
+  const admin = await adminPage(browser);
+  await admin.goto("/portal/admin/people");
+  const card = admin.locator("li, article, section").filter({ hasText: LEAD.name }).last();
+  await expect(card).toBeVisible();
+  await card.getByLabel("Church role").selectOption("staff");
+  const ministrySelect = card.locator('select[id^="min-"]').first();
+  const selectId = await ministrySelect.getAttribute("id");
+  leadMinistry = ((await card.locator(`label[for="${selectId}"]`).textContent()) ?? "").trim();
+  expect(leadMinistry, "no ministry offered on the approve form").not.toBe("");
+  await ministrySelect.selectOption("lead");
+  await card.getByRole("button", { name: `Approve ${LEAD.name}` }).click();
+  await expect(admin.getByText(/is approved/)).toBeVisible();
+  await admin.context().close();
+
+  await signIn(leadPage, LEAD.email, LEAD.password);
+  await expect(leadPage).toHaveURL(/\/portal\/?$/);
+});
+
+/** The plan board card for one ministry. */
+function planRow(page: Page, ministry: string) {
+  return page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: ministry, exact: true }) });
+}
+
+test("a lead sets their ministry plan to Initial and leadership sees it on the board", async ({ browser }) => {
+  expect(leadMinistry, "the approve step didn't pick a ministry").not.toBe("");
+  await leadPage.goto("/portal/plans");
+  const row = planRow(leadPage, leadMinistry);
+  await row.getByLabel("Status").selectOption("initial");
+  await row.getByRole("button", { name: `Save ${leadMinistry} plan` }).click();
+  await expect(row.getByRole("alert")).toHaveCount(0);
+
+  const admin = await adminPage(browser);
+  await admin.goto("/portal/plans");
+  await expect(planRow(admin, leadMinistry).getByLabel("Status")).toHaveValue("initial");
+  await admin.context().close();
+});
+
+test.fixme("leadership marks an event Public and, once confirmed, it appears on /events", async ({ browser }) => {
+  // Pending Task 10: the public /events page is parked until Dwayne approves it.
+  const admin = await adminPage(browser);
+  const date = farWednesday();
+  const title = `E2E public ${RUN}`;
+  await admin.goto("/portal/calendar/new");
+  await admin.getByLabel("Event name").fill(title);
+  await admin.getByLabel("Start date").fill(date);
+  await admin.getByLabel("Start time").fill("10:00");
+  await admin.getByLabel("End date").fill(date);
+  await admin.getByLabel("End time").fill("11:00");
+  await admin.getByLabel("Public (on kclcministries.org once confirmed)").check();
+  await admin.getByLabel("Summary for the website").fill("A test event from the end-to-end run.");
+  await admin.getByRole("button", { name: /Submit/ }).click();
+  const anyway = admin.getByRole("button", { name: "Submit anyway" });
+  if (await anyway.isVisible().catch(() => false)) await anyway.click();
+  await admin.waitForURL(/\/portal\/calendar\/[0-9a-f-]{36}/);
+  const approve = admin.getByRole("button", { name: `Approve ${title}` });
+  if (await approve.isVisible().catch(() => false)) await approve.click();
+  await admin.context().close();
+
+  const visitor = await (await browser.newContext()).newPage();
+  const res = await visitor.goto("/events");
+  expect(res?.status()).toBe(200);
+  await expect(visitor.getByText(title)).toBeVisible();
+  await visitor.context().close();
+});
+
+test.fixme("the digest route refuses a call without the cron secret", async ({ request }) => {
+  // Pending Task 8: the digest cron route is parked until Dwayne approves it.
+  const res = await request.get("/api/portal/digest");
+  expect(res.status()).toBe(401);
+});
+
+test("an admin offboards the lead, who is refused and sees no data", async ({ browser }) => {
+  const admin = await adminPage(browser);
+  await admin.goto("/portal/admin/people");
+  await peopleRow(admin, LEAD.name).getByRole("link", { name: `Offboard ${LEAD.name}` }).click();
+  await admin.waitForURL(/\/portal\/admin\/people\/[0-9a-f-]{36}\/offboard$/);
+  await admin.getByRole("button", { name: `Offboard ${LEAD.name}` }).click();
+  await admin.getByRole("group", { name: `Offboard ${LEAD.name}` }).getByRole("button", { name: "Confirm" }).click();
+  await expect(admin.getByText(`${LEAD.name} is offboarded.`)).toBeVisible();
+  await admin.context().close();
+
+  // Their open session is signed out on the next request.
+  await leadPage.goto("/portal");
+  await expect(leadPage).toHaveURL(/\/portal\/sign-in\?blocked=1/);
+  await expect(leadPage.getByText(/Your account isn’t active/)).toBeVisible();
+  await leadPage.goto("/portal/plans");
+  await expect(leadPage).toHaveURL(/\/portal\/sign-in/);
+  await expect(leadPage.getByRole("heading", { name: "Ministry plans" })).toHaveCount(0);
+
+  // And they can't sign back in.
+  await leadPage.goto("/portal/sign-in");
+  await leadPage.getByLabel("Email").fill(LEAD.email);
+  await leadPage.getByLabel("Password").fill(LEAD.password);
+  await leadPage.getByRole("button", { name: "Sign in", exact: true }).click();
+  await leadPage.waitForLoadState("networkidle");
+  await expect(leadPage).toHaveURL(/\/portal\/sign-in/);
+});
+
+test("reinstating the lead brings back sign-in but not their ministries", async ({ browser }) => {
+  const admin = await adminPage(browser);
+  await admin.goto("/portal/admin/people");
+  const row = peopleRow(admin, LEAD.name);
+  await row.getByRole("button", { name: "Reinstate" }).click();
+  await row.getByRole("group", { name: "Reinstate" }).getByRole("button", { name: "Confirm" }).click();
+  await admin.reload();
+  await expect(peopleRow(admin, LEAD.name).locator("td").nth(2)).toHaveText("None");
+  await admin.context().close();
+
+  await leadPage.context().clearCookies();
+  await signIn(leadPage, LEAD.email, LEAD.password);
+  await expect(leadPage).toHaveURL(/\/portal\/?$/);
+  // No ministries means no lead role, so the plan board is a 404 for them.
+  const res = await leadPage.goto("/portal/plans");
+  expect(res?.status()).toBe(404);
+});

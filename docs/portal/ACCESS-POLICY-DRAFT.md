@@ -25,6 +25,8 @@ Some information is too sensitive for a shared staff tool, however careful we ar
 - pastoral or counselling notes of any kind;
 - banking or payment details, including card numbers, account numbers and donation records.
 
+A prayer request about someone else needs their permission first. Share only what they've agreed to.
+
 If you're not sure whether something belongs, ask before you post it. If you see something that shouldn't be there, tell an admin and they'll take it down.
 
 ## When someone steps down or leaves
