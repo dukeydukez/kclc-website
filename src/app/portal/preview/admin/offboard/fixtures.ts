@@ -1,42 +1,46 @@
 // Fixture data for the dev-only offboard preview: before, after, and after a failed sign-in block.
+// The cast and roles match the directory preview: Jordan Clarke leads Media and
+// is on the Youth team; the successors are Marcus Reid (Executive Pastor) and
+// Samuel Osei (Worship Leader).
 import type { OffboardPageData } from "@/lib/portal/admin/offboard-load";
 
-const ODETTE = "33333333-3333-4333-8333-333333333333";
-const THEO = "44444444-4444-4444-8444-444444444444";
-const YOUTH = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const WORSHIP = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const JORDAN = "33333333-3333-4333-8333-333333333333";
+const MARCUS = "44444444-4444-4444-8444-444444444444";
+const SAMUEL = "55555555-5555-4555-8555-555555555555";
+const MEDIA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const YOUTH = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const EASTER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PICNIC = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
 export type OffboardPreviewState = "confirm" | "done" | "retry" | "unknown" | "clear";
 
 const before: OffboardPageData = {
-  person: { id: ODETTE, fullName: "Odette Fraser", status: "approved" },
+  person: { id: JORDAN, fullName: "Jordan Clarke", status: "approved" },
   isSelf: false,
   memberships: [
-    { ministryId: YOUTH, name: "Youth", role: "lead" },
-    { ministryId: WORSHIP, name: "Worship", role: "team" },
+    { ministryId: MEDIA, name: "Media", role: "lead" },
+    { ministryId: YOUTH, name: "Youth", role: "team" },
   ],
   events: [
     { id: EASTER, title: "Easter rehearsal", startsAt: "2027-03-25T23:00:00Z" },
     { id: PICNIC, title: "Church picnic", startsAt: "2027-06-19T16:00:00Z" },
   ],
   successors: [
-    { id: THEO, name: "Theo Lindqvist" },
-    { id: "55555555-5555-4555-8555-555555555555", name: "Pastor Amara Quist" },
+    { id: MARCUS, name: "Marcus Reid" },
+    { id: SAMUEL, name: "Samuel Osei" },
   ],
   checklist: null,
 };
 
 const names = {
-  ministries: { [YOUTH]: "Youth", [WORSHIP]: "Worship" },
+  ministries: { [MEDIA]: "Media", [YOUTH]: "Youth" },
   events: { [EASTER]: "Easter rehearsal", [PICNIC]: "Church picnic" },
-  successor: "Theo Lindqvist",
+  successor: "Marcus Reid",
 };
 
 export function previewOffboard(state: OffboardPreviewState): OffboardPageData {
   if (state === "confirm") return before;
-  const after = { ...before, person: { id: ODETTE, fullName: "Odette Fraser", status: "suspended" as const }, memberships: [], events: [] };
+  const after = { ...before, person: { id: JORDAN, fullName: "Jordan Clarke", status: "suspended" as const }, memberships: [], events: [] };
   if (state === "clear") {
     return {
       ...after,
@@ -55,12 +59,12 @@ export function previewOffboard(state: OffboardPreviewState): OffboardPageData {
       banned: state === "done" ? true : state === "unknown" ? null : false,
       names,
       summary: {
-        successorId: THEO,
+        successorId: MARCUS,
         membershipsRemoved: [
-          { ministryId: YOUTH, role: "lead" },
-          { ministryId: WORSHIP, role: "team" },
+          { ministryId: MEDIA, role: "lead" },
+          { ministryId: YOUTH, role: "team" },
         ],
-        ministriesWithoutLead: [YOUTH],
+        ministriesWithoutLead: [MEDIA],
         eventsReassigned: [PICNIC],
         eventsUnowned: [EASTER],
         alreadySuspended: false,

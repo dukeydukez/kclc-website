@@ -18,7 +18,7 @@ export default async function OffboardPreviewPage({ searchParams }: { searchPara
   const state = STATES.find((s) => s === raw) ?? "confirm";
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/admin">
-      <AdminFrame title="Offboard Odette Fraser" current="/portal/admin/people" load={{ kind: "ok" }}>
+      <AdminFrame title="Offboard Jordan Clarke" current="/portal/admin/people" load={{ kind: "ok" }}>
         <OffboardScreen data={previewOffboard(state)} />
       </AdminFrame>
     </PortalShell>
