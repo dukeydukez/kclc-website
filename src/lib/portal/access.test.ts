@@ -88,13 +88,13 @@ describe("decidePortalAccess: brief table", () => {
       "leadership with MFA due and no factor goes to setup",
       leader({ aal: { current: "aal1", next: "aal1" } }),
       "redirect",
-      "/portal/security/setup",
+      "/portal/security/setup?next=%2Fportal%2Fcalendar",
     ],
     [
       "leadership at aal1 with a factor goes to verify",
       leader({ aal: { current: "aal1", next: "aal2" } }),
       "redirect",
-      "/portal/security/verify",
+      "/portal/security/verify?next=%2Fportal%2Fcalendar",
     ],
     [
       "leadership whose MFA date is in the future is allowed",
@@ -136,13 +136,13 @@ describe("decidePortalAccess: MFA", () => {
   it("admin is held to the same MFA rule", () => {
     expect(
       decidePortalAccess(leader({ churchRole: "admin", aal: { current: "aal1", next: "aal2" } })),
-    ).toMatchObject({ kind: "redirect", to: "/portal/security/verify" });
+    ).toMatchObject({ kind: "redirect", to: "/portal/security/verify?next=%2Fportal%2Fcalendar" });
   });
 
   it("MFA applies on the required date itself (Toronto today)", () => {
     expect(
       decidePortalAccess(leader({ mfaRequiredFrom: "2027-03-01", aal: { current: "aal1", next: "aal1" } })),
-    ).toMatchObject({ kind: "redirect", to: "/portal/security/setup" });
+    ).toMatchObject({ kind: "redirect", to: "/portal/security/setup?next=%2Fportal%2Fcalendar" });
   });
 
   it("leadership with no MFA date is allowed at aal1", () => {
@@ -156,7 +156,24 @@ describe("decidePortalAccess: MFA", () => {
   it("missing AAL data fails closed to setup", () => {
     expect(decidePortalAccess(leader({ aal: undefined }))).toMatchObject({
       kind: "redirect",
-      to: "/portal/security/setup",
+      to: "/portal/security/setup?next=%2Fportal%2Fcalendar",
+    });
+  });
+
+  it("carries the page and its query through to after two-step", () => {
+    const verify = leader({ path: "/portal/files/abc", search: "?sort=new", aal: { current: "aal1", next: "aal2" } });
+    expect(decidePortalAccess(verify)).toMatchObject({
+      kind: "redirect",
+      to: `/portal/security/verify?next=${encodeURIComponent("/portal/files/abc?sort=new")}`,
+    });
+    expect(decidePortalAccess({ ...verify, aal: { current: "aal1", next: "aal1" } })).toMatchObject({
+      to: `/portal/security/setup?next=${encodeURIComponent("/portal/files/abc?sort=new")}`,
+    });
+  });
+
+  it("passes next through safePortalNext, so an odd path falls back to /portal", () => {
+    expect(decidePortalAccess(leader({ path: "/portal//evil.example" }))).toMatchObject({
+      to: "/portal/security/setup?next=%2Fportal",
     });
   });
 });

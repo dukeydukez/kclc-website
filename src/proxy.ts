@@ -18,6 +18,9 @@ import { portalCookieOptions } from "@/lib/portal/session-cookies";
 
 type Session = { response: NextResponse; cacheHeaders: Record<string, string> };
 
+/** Redirects, denials and anything carrying a cookie must never sit in a shared cache. */
+const NO_STORE = "private, no-store";
+
 /** Turns a decision into the outgoing response, carrying any refreshed session cookies. */
 function finish(
   request: NextRequest,
@@ -49,6 +52,10 @@ function finish(
   } else if (request.cookies.has(PORTAL_SEEN_COOKIE)) {
     // A stale value must not idle-out the next sign-in on this device.
     out.cookies.set(PORTAL_SEEN_COOKIE, "", { ...portalCookieOptions(), maxAge: 0 });
+  }
+
+  if (decision.kind !== "allow" || out.cookies.getAll().length > 0) {
+    out.headers.set("Cache-Control", NO_STORE);
   }
   return out;
 }

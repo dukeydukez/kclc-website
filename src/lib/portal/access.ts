@@ -153,17 +153,24 @@ function mfaDue(i: AccessInput): boolean {
   return i.mfaRequiredFrom.slice(0, 10) <= i.today;
 }
 
+/** `${base}?next=` the requested page, always through safePortalNext. */
+function withNext(base: string, i: AccessInput): string {
+  const next = safePortalNext(`${i.path}${i.search ?? ""}`);
+  return `${base}?next=${encodeURIComponent(next)}`;
+}
+
 function signedOutDecision(i: AccessInput): AccessDecision {
   if (isPublicPortalPath(i.path)) return ALLOW;
-  const next = safePortalNext(`${i.path}${i.search ?? ""}`);
-  return redirect(`${SIGN_IN}?next=${encodeURIComponent(next)}`, "signed_out");
+  return redirect(withNext(SIGN_IN, i), "signed_out");
 }
 
 function approvedDecision(i: AccessInput): AccessDecision {
   if (i.path === PENDING) return redirect(PORTAL_HOME, "approved");
   if (under(i.path, SECURITY)) return ALLOW;
   if (mfaDue(i) && i.aal?.current !== "aal2") {
-    return i.aal?.next === "aal2" ? redirect(MFA_VERIFY, "mfa_verify") : redirect(MFA_SETUP, "mfa_setup");
+    return i.aal?.next === "aal2"
+      ? redirect(withNext(MFA_VERIFY, i), "mfa_verify")
+      : redirect(withNext(MFA_SETUP, i), "mfa_setup");
   }
   return ALLOW;
 }

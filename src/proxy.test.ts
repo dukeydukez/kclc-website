@@ -1,0 +1,124 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Proxy-level checks for Task 15a: no shared cache may keep a redirect, a
+// denial or anything that sets a cookie, and two-step redirects carry `next`.
+
+type CookieSet = { name: string; value: string; options: Record<string, unknown> };
+
+let claims: { claims: { sub: string } } | null = null;
+let access: { status: string; church_role: string; mfa_required_from: string | null } | null = null;
+let aal = { currentLevel: "aal1", nextLevel: "aal1" };
+let refresh: { cookies: CookieSet[]; headers: Record<string, string> } | null = null;
+
+vi.mock("@supabase/ssr", () => ({
+  createServerClient: (
+    _url: string,
+    _key: string,
+    opts: { cookies: { setAll: (c: CookieSet[], h: Record<string, string>) => void } },
+  ) => ({
+    auth: {
+      getClaims: async () => {
+        if (refresh) opts.cookies.setAll(refresh.cookies, refresh.headers);
+        return claims ? { data: claims, error: null } : { data: null, error: { name: "AuthSessionMissingError" } };
+      },
+      mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: aal, error: null }) },
+      signOut: async () => ({ error: null }),
+    },
+    schema: () => ({ rpc: async () => ({ data: access ? [access] : [], error: null }) }),
+  }),
+}));
+
+const { proxy } = await import("./proxy");
+
+const NO_STORE = "private, no-store";
+const request = (path: string, cookies: Record<string, string> = {}) => {
+  const req = new NextRequest(new URL(path, "https://kclcministries.org"));
+  for (const [name, value] of Object.entries(cookies)) req.cookies.set(name, value);
+  return req;
+};
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "pub");
+  claims = null;
+  access = null;
+  aal = { currentLevel: "aal1", nextLevel: "aal1" };
+  refresh = null;
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+const signedIn = (role = "staff", mfaFrom: string | null = null) => {
+  claims = { claims: { sub: "u1" } };
+  access = { status: "approved", church_role: role, mfa_required_from: mfaFrom };
+};
+
+describe("proxy Cache-Control", () => {
+  it("marks the signed-out redirect to sign-in private, no-store", async () => {
+    const res = await proxy(request("/portal/files"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+
+  it("marks an API denial private, no-store", async () => {
+    const res = await proxy(request("/api/portal/files"));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+
+  it("marks a two-step redirect private, no-store", async () => {
+    signedIn("leadership", "2026-01-01");
+    const res = await proxy(request("/portal/calendar"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+
+  it("marks an allowed response private, no-store when it sets a cookie", async () => {
+    signedIn();
+    const res = await proxy(request("/portal/calendar"));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.cookies.get("portal_seen")).toBeDefined();
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+
+  it("marks an allowed response private, no-store when Supabase refreshed the session", async () => {
+    refresh = { cookies: [{ name: "sb-x-auth-token", value: "v", options: {} }], headers: { "Cache-Control": "no-cache" } };
+    signedIn();
+    const res = await proxy(request("/portal"));
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+
+  it("leaves a signed-out public page that sets no cookie alone", async () => {
+    const res = await proxy(request("/portal/sign-in"));
+    expect(res.cookies.getAll()).toEqual([]);
+    expect(res.headers.get("cache-control")).toBeNull();
+  });
+
+  it("marks a signed-out public page that clears a stale cookie private, no-store", async () => {
+    const res = await proxy(request("/portal/sign-in", { portal_seen: "123" }));
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+});
+
+describe("proxy two-step redirects carry next", () => {
+  it("sends a leader due for setup to setup with the page they asked for", async () => {
+    signedIn("leadership", "2026-01-01");
+    const res = await proxy(request("/portal/files/abc?sort=new"));
+    const to = new URL(res.headers.get("location") ?? "");
+    expect(to.pathname).toBe("/portal/security/setup");
+    expect(to.searchParams.get("next")).toBe("/portal/files/abc?sort=new");
+  });
+
+  it("sends a leader with a factor to verify with next", async () => {
+    signedIn("admin", "2026-01-01");
+    aal = { currentLevel: "aal1", nextLevel: "aal2" };
+    const res = await proxy(request("/portal/admin"));
+    const to = new URL(res.headers.get("location") ?? "");
+    expect(to.pathname).toBe("/portal/security/verify");
+    expect(to.searchParams.get("next")).toBe("/portal/admin");
+  });
+});

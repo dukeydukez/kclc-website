@@ -1,5 +1,10 @@
 "use server";
 
+// Sign-in, sign-up, magic-link and reset throttles use allowRequest: in memory,
+// per serverless instance, best effort. They slow casual abuse on one instance
+// and guarantee nothing across instances. Supabase Auth's own rate limits are
+// the backstop. Durable limits live in the database only where a send reaches
+// other people (portal.record_contact, portal.record_announcement).
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { allowRequest, clientIp } from "@/lib/announcements/rate-limit";
