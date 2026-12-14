@@ -367,10 +367,19 @@ describe("abandonUpload", () => {
 describe("downloadUrl", () => {
   const path = storagePathFor(FOLDER, "plan.pdf");
 
-  it("signs a 60-second download-only URL for a visible file", async () => {
-    results["files.select"] = [{ data: { id: FILE, folder_id: FOLDER, storage_path: path }, error: null }];
+  it("signs a 60-second download-only URL named after the file, without the uuid prefix", async () => {
+    results["files.select"] = [
+      { data: { id: FILE, folder_id: FOLDER, storage_path: path, name: "Board Mins (Dec).pdf" }, error: null },
+    ];
     results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
     expect(await downloadUrl(FILE)).toEqual({ ok: true, url: "https://signed" });
+    expect(ops("storage", "createSignedUrl")[0].args).toEqual([path, 60, { download: "Board Mins (Dec).pdf" }]);
+  });
+
+  it("falls back to a plain attachment when the stored name is blank", async () => {
+    results["files.select"] = [{ data: { id: FILE, folder_id: FOLDER, storage_path: path, name: "  " }, error: null }];
+    results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
+    await downloadUrl(FILE);
     expect(ops("storage", "createSignedUrl")[0].args).toEqual([path, 60, { download: true }]);
   });
 

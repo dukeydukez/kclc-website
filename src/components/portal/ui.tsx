@@ -1,7 +1,7 @@
 // Shared primitives for signed-in portal screens. Brand tokens only; motion is
 // limited to transform and opacity.
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { type ButtonHTMLAttributes, type ReactElement, type ReactNode, cloneElement, isValidElement } from "react";
 
 /**
  * primary: navy fill on light surfaces. primaryOnDark: gold fill, navy text, for
@@ -117,13 +117,27 @@ export function Field({
   hint?: string;
   children: ReactNode;
 }) {
+  const hintId = `${htmlFor}-hint`;
+  // The hint is read with the control: append its id to any describedby the control already has.
+  const control =
+    hint && isValidElement(children)
+      ? cloneElement(children as ReactElement<{ "aria-describedby"?: string }>, {
+          "aria-describedby": [(children.props as { "aria-describedby"?: string })["aria-describedby"], hintId]
+            .filter(Boolean)
+            .join(" "),
+        })
+      : children;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={htmlFor} className="text-xs font-semibold text-navy">
         {label}
       </label>
-      {children}
-      {hint ? <p className="text-xs text-subtext">{hint}</p> : null}
+      {control}
+      {hint ? (
+        <p id={hintId} className="text-xs text-subtext">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -181,14 +181,16 @@ export async function downloadUrl(fileId: string): Promise<DownloadResult> {
     if (!caller) return { ok: false, error: SIGNED_OUT };
     const { data: file, error } = await caller.supabase
       .from("files")
-      .select("id, folder_id, storage_path")
+      .select("id, folder_id, storage_path, name")
       .eq("id", fileId)
       .maybeSingle();
     if (error) throw error;
     if (!file || !(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
+    // Name the download after the file, not the stored `<uuid>-name` object; always an attachment.
+    const downloadName = file.name?.trim() ? file.name.trim() : true;
     const signed = await caller.supabase.storage
       .from(BUCKET)
-      .createSignedUrl(file.storage_path, DOWNLOAD_SECONDS, { download: true });
+      .createSignedUrl(file.storage_path, DOWNLOAD_SECONDS, { download: downloadName });
     if (signed.error || !signed.data) {
       logFilesFailure("sign download", signed.error);
       return { ok: false, error: GENERIC };

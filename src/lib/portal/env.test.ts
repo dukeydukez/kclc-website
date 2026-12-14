@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { portalEnv, portalSupabaseUrlOrUndefined } from "./env";
+import { portalEnv, portalSupabaseUrlOrUndefined, turnstileSiteKey } from "./env";
 
 const KEYS = [
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -48,5 +48,16 @@ describe("portalSupabaseUrlOrUndefined", () => {
     expect(portalSupabaseUrlOrUndefined()).toBe("https://x.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     expect(portalSupabaseUrlOrUndefined()).toBeUndefined();
+  });
+});
+
+describe("turnstileSiteKey", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("returns the public site key, or an empty string when it isn't set", () => {
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", " 0x4AAA ");
+    expect(turnstileSiteKey()).toBe("0x4AAA");
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "");
+    expect(turnstileSiteKey()).toBe("");
   });
 });

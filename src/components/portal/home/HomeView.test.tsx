@@ -72,11 +72,14 @@ describe("HomeView", () => {
     expect(within(week).getByRole("link", { name: "Propose an event" }).getAttribute("href")).toBe("/portal/calendar/new");
   });
 
-  it("marks blackout key dates as Blackout Sunday", () => {
-    render(<HomeView data={base} />);
+  it("marks blackout key dates Reserved with the real date, the calendar's word", () => {
+    const thursday = { id: "w", date: "December 31, 2026", label: "Watch Night", proposed: false, blackout: true };
+    render(<HomeView data={{ ...base, keyDates: [...base.keyDates, thursday] }} />);
     const items = within(screen.getByRole("region", { name: "Key dates" })).getAllByRole("listitem");
-    expect(within(items[0]).getByText("Blackout Sunday")).toBeTruthy();
-    expect(within(items[1]).queryByText("Blackout Sunday")).toBeNull();
+    expect(within(items[0]).getByText("Reserved on January 31, 2027: no other events")).toBeTruthy();
+    expect(within(items[1]).queryByText(/Reserved/)).toBeNull();
+    expect(within(items[2]).getByText("Reserved on December 31, 2026: no other events")).toBeTruthy();
+    expect(screen.queryByText(/Blackout Sunday/)).toBeNull();
   });
 
   it("names the church-wide card Announcements", () => {

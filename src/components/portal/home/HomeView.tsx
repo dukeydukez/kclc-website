@@ -70,7 +70,7 @@ function KeyDatesCard({ dates }: { dates: HomeData["keyDates"] }) {
                 <span>{d.label}</span>
                 {d.proposed ? <Badge tone="gold">Proposed</Badge> : null}
               </p>
-              {d.blackout ? <p className="mt-0.5 text-tab font-semibold text-burgundy">Blackout Sunday</p> : null}
+              {d.blackout ? <p className="mt-0.5 text-tab font-semibold text-burgundy">Reserved on {d.date}: no other events</p> : null}
             </li>
           ))}
         </ul>

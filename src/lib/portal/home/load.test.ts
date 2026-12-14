@@ -123,7 +123,9 @@ describe("loadHome", () => {
     expect(ev).toContainEqual({
       table: "events",
       op: "or",
-      args: ["recurrence.neq.none,ends_at.gt.2027-01-04T15:00:00.000Z"],
+      args: [
+        "and(recurrence.neq.none,or(recurrence_until.is.null,recurrence_until.gte.2026-12-04)),ends_at.gt.2027-01-04T15:00:00.000Z",
+      ],
     });
   });
 

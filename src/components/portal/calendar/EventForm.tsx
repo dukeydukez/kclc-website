@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { fieldErrorsOf } from "@/lib/portal/auth/schema";
 import { checkEvent, saveEvent, type EventCheck } from "@/lib/portal/calendar/actions";
-import { eventInputFromForm } from "@/lib/portal/calendar/schema";
+import { FIX_FIELDS } from "@/lib/portal/calendar/errors";
+import { eventInputFromForm, eventSchema } from "@/lib/portal/calendar/schema";
 import type { FormSetup } from "@/lib/portal/calendar/screen";
 import { Alert, buttonClass } from "../ui";
 import { ClashWarning } from "./ClashWarning";
@@ -32,17 +34,40 @@ export function EventForm({ setup, preview }: Props) {
   const [ackFor, setAckFor] = useState<string | null>(preview?.check ? "preview" : null);
   const [errors, setErrors] = useState<Record<string, string>>(preview?.errors ?? preview?.check?.blackout ?? {});
   const [error, setError] = useState<string | null>(preview?.error ?? null);
+  const [phase, setPhase] = useState<"checking" | "saving">("checking");
+  // Bumped when new field errors arrive, so focus moves to the first invalid field once it renders.
+  const [focusTick, setFocusTick] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
   const leadership = setup.allowLeadershipVisibility;
   const editing = setup.eventId !== null;
 
+  useEffect(() => {
+    if (focusTick === 0) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [focusTick]);
+
+  function showFieldErrors(fieldErrors: Record<string, string>, message: string) {
+    setErrors(fieldErrors);
+    setError(message);
+    setAckFor(null);
+    setFocusTick((t) => t + 1);
+  }
+
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (preview) return;
     const fields = eventInputFromForm(new FormData(e.currentTarget));
+    // Same rules as the server, before any round trip: styled errors, never the browser's bubbles.
+    const parsed = eventSchema.safeParse(fields);
+    if (!parsed.success) {
+      showFieldErrors(fieldErrorsOf(parsed.error), FIX_FIELDS);
+      return;
+    }
+    if (preview) return;
     const signature = JSON.stringify(fields);
     const input = setup.eventId ? { ...fields, eventId: setup.eventId } : fields;
     startTransition(async () => {
       setError(null);
+      setPhase("checking");
       if (ackFor !== signature) {
         const result = await checkEvent(input);
         setCheck(result);
@@ -59,21 +84,22 @@ export function EventForm({ setup, preview }: Props) {
           return;
         }
       }
+      setPhase("saving");
       const saved = await saveEvent(input);
       if (saved.ok) {
         router.push(`/portal/calendar/${saved.id}`);
         return;
       }
-      setErrors(saved.fieldErrors ?? {});
-      setError(saved.error);
-      setAckFor(null);
+      showFieldErrors(saved.fieldErrors ?? {}, saved.error);
     });
   }
 
   const showWarnings = check !== null && hasWarnings(check);
   const warned = showWarnings && ackFor !== null && !check?.blackout;
   const label = pending
-    ? "Checking…"
+    ? phase === "saving"
+      ? "Saving…"
+      : "Checking…"
     : warned
       ? "Submit anyway"
       : editing
@@ -83,7 +109,7 @@ export function EventForm({ setup, preview }: Props) {
           : "Submit for approval";
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-6" aria-describedby={showWarnings ? WARNINGS_ID : undefined}>
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6" aria-describedby={showWarnings ? WARNINGS_ID : undefined}>
       {setup.resetsApproval ? (
         <p className="rounded-md border border-line bg-offwhite px-4 py-3 text-sm text-darktext">
           This event is confirmed. Changing the date, time or place sends it back to Leadership for approval.

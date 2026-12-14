@@ -16,6 +16,7 @@ import {
 } from "./screen";
 import { type CalendarCaller, calendarCaller, logCalendarFailure } from "./session";
 import { CALENDAR_EVENT_COLUMNS, type CalendarEventRow, gridWindow, seriesWindow } from "./view";
+import { seriesReachingFilter } from "./series-filter";
 
 export type CalendarLoad<T> =
   | { kind: "ok"; data: T }
@@ -62,7 +63,7 @@ const seriesIn = (c: CalendarCaller, from: Date, to: Date) =>
     .from("events")
     .select(CALENDAR_EVENT_COLUMNS)
     .lt("starts_at", to.toISOString())
-    .or(`recurrence.neq.none,ends_at.gt.${from.toISOString()}`)
+    .or(seriesReachingFilter(from))
     .order("starts_at")
     .limit(SERIES_LIMIT);
 
@@ -104,7 +105,7 @@ export function loadQueue(now: Date): Promise<CalendarLoad<QueueEntry[]>> {
         .from("events")
         .select(CALENDAR_EVENT_COLUMNS)
         .neq("status", "declined")
-        .or(`recurrence.neq.none,ends_at.gt.${now.toISOString()}`)
+        .or(seriesReachingFilter(now))
         .order("starts_at")
         .limit(SERIES_LIMIT),
       ministriesOf(c),

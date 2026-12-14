@@ -27,6 +27,15 @@ describe("signUpSchema", () => {
 
     const good = signUpSchema.safeParse({ ...valid, phone: "+1 (416) 555-0100" });
     expect(good.success).toBe(true);
+    if (good.success) expect(good.data.phone).toBe("416-555-0100");
+  });
+
+  it("accepts dashes, spaces and brackets, stores one format, and never says digits only", () => {
+    const spaced = signUpSchema.safeParse({ ...valid, phone: "(416) 555 0100" });
+    expect(spaced.success && spaced.data.phone).toBe("416-555-0100");
+    const bad = signUpSchema.safeParse({ ...valid, phone: "555-0100" });
+    expect(bad.success).toBe(false);
+    if (!bad.success) expect(fieldErrorsOf(bad.error).phone).not.toMatch(/digits only/);
   });
 
   it("trims and caps fields", () => {

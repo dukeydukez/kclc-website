@@ -3,6 +3,7 @@ import type { ChurchRole } from "@/lib/portal/database.types";
 import { FEED_EVENT_COLUMNS, type FeedDeps, type FeedEventRow, feedResponse } from "@/lib/portal/calendar/feed";
 import { portalEnv } from "@/lib/portal/env";
 import { createPortalAdminClient } from "@/lib/portal/supabase/admin";
+import { seriesReachingFilter } from "@/lib/portal/calendar/series-filter";
 
 // Private .ics feed. The token is the credential, so this is the one calendar
 // path that reads with the service role; feedResponse re-applies every access
@@ -36,7 +37,7 @@ function adminDeps(): FeedDeps {
         .select(FEED_EVENT_COLUMNS)
         .neq("status", "declined")
         .lt("starts_at", window.to.toISOString())
-        .or(`recurrence.neq.none,ends_at.gt.${window.from.toISOString()}`)
+        .or(seriesReachingFilter(window.from))
         .order("starts_at")
         .limit(SERIES_LIMIT);
       if (error) throw error;

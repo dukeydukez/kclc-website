@@ -38,6 +38,7 @@ describe("profileSchema", () => {
   it("requires a name and checks the phone format", () => {
     expect(profileSchema.safeParse({ ...valid, fullName: " " }).success).toBe(false);
     expect(profileSchema.safeParse({ ...valid, phone: "call me" }).success).toBe(false);
+    expect(profileSchema.parse({ ...valid, phone: "(416) 555.0100" }).phone).toBe("416-555-0100");
     expect(profileSchema.safeParse({ ...valid, roleTitle: "x".repeat(81) }).success).toBe(false);
   });
 

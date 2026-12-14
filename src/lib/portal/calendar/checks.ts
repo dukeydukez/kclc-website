@@ -6,6 +6,7 @@ import type { EventValues } from "./schema";
 import type { CalendarCaller } from "./session";
 import type { EventSeries } from "./types";
 import { CALENDAR_EVENT_COLUMNS, type CalendarEventRow, seriesWindow, toSeries } from "./view";
+import { seriesReachingFilter } from "./series-filter";
 
 /** More rows than this means the read may be partial: the clash check is then incomplete. */
 const EXISTING_LIMIT = 1000;
@@ -54,7 +55,7 @@ export async function runEventChecks(caller: CalendarCaller, v: EventValues, eve
       .neq("status", "declined")
       .in("location_id", bookableIds)
       .lt("starts_at", window.to.toISOString())
-      .or(`recurrence.neq.none,ends_at.gt.${window.from.toISOString()}`)
+      .or(seriesReachingFilter(window.from))
       .limit(EXISTING_LIMIT);
     if (existing.error) throw existing.error;
     const rows = (existing.data ?? []) as CalendarEventRow[];

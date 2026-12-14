@@ -69,4 +69,37 @@ describe("EventForm", () => {
     expect(screen.getByLabelText("Ministry").getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByText("You can only propose events for ministries you belong to.")).toBeTruthy();
   });
+
+  it("reads Saving… while the save runs, not Checking…", async () => {
+    checkEvent.mockResolvedValue({ ...WARN_ONLY, groups: [], leadTime: false });
+    saveEvent.mockReturnValue(new Promise(() => {}));
+    render(<EventForm setup={previewFormSetup(true)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
+    await screen.findByRole("button", { name: "Saving…" });
+    expect(screen.queryByRole("button", { name: "Checking…" })).toBeNull();
+  });
+
+  it("reads Checking… while the checks run", async () => {
+    checkEvent.mockReturnValue(new Promise(() => {}));
+    render(<EventForm setup={previewFormSetup(true)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
+    await screen.findByRole("button", { name: "Checking…" });
+  });
+
+  it("shows styled errors on an empty submit, focuses the first invalid field and calls nothing", async () => {
+    render(<EventForm setup={previewFormSetup(false)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Check the highlighted fields.");
+    const title = screen.getByLabelText("Event name");
+    expect(title.getAttribute("aria-invalid")).toBe("true");
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    expect(checkEvent).not.toHaveBeenCalled();
+    expect(saveEvent).not.toHaveBeenCalled();
+  });
+
+  it("shows the same styled errors in the dev preview", async () => {
+    render(<EventForm setup={previewFormSetup(false)} preview={{}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Check the highlighted fields.");
+  });
 });

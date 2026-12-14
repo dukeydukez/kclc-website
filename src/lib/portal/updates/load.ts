@@ -11,6 +11,7 @@ import { ReadFailed, feedEntries, must } from "./entries";
 import { CHURCH_WIDE_VALUE } from "./schema";
 import { type UpdatesCaller, logUpdatesFailure, updatesCaller, viewerOf } from "./session";
 import { CHURCH_WIDE_LABEL, type MinistryRef, POST_COLUMNS, type PostEntry, type PostRow, type Viewer, canEditPost, canPostTo } from "./view";
+import { seriesReachingFilter } from "../calendar/series-filter";
 
 export type UpdatesLoad<T> = { kind: "ok"; data: T } | { kind: "signed_out" } | { kind: "not_found" } | { kind: "error" };
 
@@ -126,7 +127,7 @@ async function upcomingEvents(caller: UpdatesCaller, ministryId: string, ministr
       .eq("ministry_id", ministryId)
       .neq("status", "declined")
       .lt("starts_at", window.to.toISOString())
-      .or(`recurrence.neq.none,ends_at.gt.${window.from.toISOString()}`)
+      .or(seriesReachingFilter(window.from))
       .order("starts_at")
       .limit(EVENT_SERIES_LIMIT)
       .then(must<CalendarEventRow[]>),

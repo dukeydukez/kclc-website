@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { PHONE_MESSAGE, normalizePhone } from "../phone";
 
-const PHONE = /^[0-9+()\-. ]+$/;
 const FLAGS = ["directoryShowEmail", "directoryShowPhone", "emailAnnouncements"] as const;
 export const MAX_FEED_MINISTRIES = 50;
 
@@ -19,10 +19,14 @@ export const profileSchema = z.object({
   phone: z
     .string()
     .trim()
+    .max(40, PHONE_MESSAGE)
     .optional()
-    .transform((v) => (v ? v : null))
-    .refine((v) => v === null || (v.length >= 10 && v.length <= 20 && PHONE.test(v)), {
-      message: "Enter a phone number using digits only, like 416-555-0100.",
+    .transform((v, ctx) => {
+      if (!v) return null;
+      const phone = normalizePhone(v);
+      if (phone) return phone;
+      ctx.addIssue({ code: "custom", message: PHONE_MESSAGE });
+      return z.NEVER;
     }),
   roleTitle: nullableText(80, "Use 80 characters or fewer."),
   directoryShowEmail: z.boolean(),

@@ -35,3 +35,32 @@ describe("CalendarView month grid", () => {
     expect(screen.getAllByText("Youth Night").length).toBeGreaterThan(0);
   });
 });
+
+describe("CalendarView headings and announcements", () => {
+  it("puts the day panel heading at h2, straight under the page h1", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    const heading = screen.getAllByRole("heading").find((h) => /2027/.test(h.textContent ?? ""));
+    expect(heading?.tagName).toBe("H2");
+    expect(document.querySelector("h3")).toBeNull();
+  });
+
+  it("uses h2 for agenda days", () => {
+    render(<CalendarView screen={previewMonth()} view="agenda" />);
+    const days = screen.getAllByRole("heading", { level: 2 });
+    expect(days.length).toBeGreaterThan(0);
+    expect(document.querySelector("h3")).toBeNull();
+  });
+
+  it("announces a short summary of the chosen day, not the whole panel", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    const live = Array.from(document.querySelectorAll("[aria-live]"));
+    // Only small status regions are live; the day panel itself is not.
+    expect(live.every((el) => el.tagName === "P")).toBe(true);
+    const start = screen.getByRole("gridcell", { name: /Friday, March 19, 2027/ });
+    fireEvent.keyDown(start, { key: "Enter" });
+    expect(live.map((el) => el.textContent)).toContain("Friday, March 19, 2027: 2 events");
+    const reserved = screen.getByRole("gridcell", { name: /Sunday, March 28, 2027/ });
+    fireEvent.keyDown(reserved, { key: "Enter" });
+    expect(live.map((el) => el.textContent).some((t) => /^Sunday, March 28, 2027: .*Reserved/.test(t ?? ""))).toBe(true);
+  });
+});

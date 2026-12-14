@@ -23,10 +23,10 @@ function firstSelected(screen: MonthScreen): string {
 
 function DayPanel({ date, items, blackout }: { date: string; items: CalendarItem[]; blackout?: string }) {
   return (
-    <section aria-labelledby="day-heading" aria-live="polite" className="mt-6 border-t border-silver/70 pt-5">
-      <h3 id="day-heading" className="font-[family-name:var(--font-display)] text-xl text-navy">
+    <section aria-labelledby="day-heading" className="mt-6 border-t border-silver/70 pt-5">
+      <h2 id="day-heading" className="font-[family-name:var(--font-display)] text-xl text-navy">
         {dayLabel(date)}
-      </h3>
+      </h2>
       {blackout ? (
         <p className="mt-2 text-sm font-semibold text-burgundy">Reserved for {blackout}. No other events can be proposed.</p>
       ) : null}
@@ -35,6 +35,12 @@ function DayPanel({ date, items, blackout }: { date: string; items: CalendarItem
       </div>
     </section>
   );
+}
+
+/** What a screen reader hears when a day is chosen: the date, a count, and whether it's reserved. */
+function daySummary(date: string, count: number, blackout?: string): string {
+  const events = count === 0 ? "no events" : count === 1 ? "1 event" : `${count} events`;
+  return `${dayLabel(date)}: ${events}${blackout ? `. Reserved for ${blackout}` : ""}`;
 }
 
 function Agenda({ screen, items }: { screen: MonthScreen; items: CalendarItem[] }) {
@@ -48,10 +54,10 @@ function Agenda({ screen, items }: { screen: MonthScreen; items: CalendarItem[] 
     <div className="space-y-6">
       {days.map((day) => (
         <section key={day} aria-labelledby={`agenda-${day}`}>
-          <h3 id={`agenda-${day}`} className="mb-2 border-b border-silver/70 pb-1 text-xs font-semibold uppercase tracking-label text-burgundy">
+          <h2 id={`agenda-${day}`} className="mb-2 border-b border-silver/70 pb-1 text-xs font-semibold uppercase tracking-label text-burgundy">
             {dayLabel(day)}
             {screen.blackouts[day] ? <span className="ml-2 normal-case tracking-normal">· Reserved</span> : null}
-          </h3>
+          </h2>
           <EventRows items={grouped.get(day) ?? []} />
         </section>
       ))}
@@ -85,6 +91,9 @@ export function CalendarView({ screen, view }: { screen: MonthScreen; view: "mon
             selected={selected}
             onSelect={setSelected}
           />
+          <p className="sr-only" aria-live="polite">
+            {daySummary(selected, grouped.get(selected)?.length ?? 0, screen.blackouts[selected])}
+          </p>
           <DayPanel date={selected} items={grouped.get(selected) ?? []} blackout={screen.blackouts[selected]} />
         </div>
       ) : (

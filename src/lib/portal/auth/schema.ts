@@ -1,10 +1,10 @@
 import { z } from "zod";
+import { PHONE_MESSAGE, normalizePhone } from "../phone";
 
 export type ActionResult =
   | { ok: true; message?: string }
   | { ok: false; error: string; fieldErrors?: Record<string, string>; link?: { href: string; label: string } };
 
-const PHONE = /^[0-9+()\-. ]+$/;
 
 /** Trimmed text; blank becomes undefined so optional fields stay optional. */
 const optionalText = (max: number, message: string) =>
@@ -33,10 +33,14 @@ export const signUpSchema = z.object({
   phone: z
     .string()
     .trim()
+    .max(40, PHONE_MESSAGE)
     .optional()
-    .transform((v) => (v ? v : undefined))
-    .refine((v) => v === undefined || (v.length >= 10 && v.length <= 20 && PHONE.test(v)), {
-      message: "Enter a phone number using digits only, like 416-555-0100.",
+    .transform((v, ctx) => {
+      if (!v) return undefined;
+      const phone = normalizePhone(v);
+      if (phone) return phone;
+      ctx.addIssue({ code: "custom", message: PHONE_MESSAGE });
+      return z.NEVER;
     }),
   roleTitle: optionalText(80, "Use 80 characters or fewer."),
   ministries: optionalText(300, "Use 300 characters or fewer."),

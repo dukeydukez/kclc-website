@@ -14,6 +14,7 @@ import {
   buildHome,
   weekWindow,
 } from "./select";
+import { seriesReachingFilter } from "../calendar/series-filter";
 
 type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
 
@@ -60,7 +61,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
         .select(EVENT_COLUMNS)
         .neq("status", "declined")
         .lt("starts_at", to.toISOString())
-        .or(`recurrence.neq.none,ends_at.gt.${from.toISOString()}`)
+        .or(seriesReachingFilter(from))
         .order("starts_at")
         .limit(EVENT_SERIES_LIMIT),
       supabase

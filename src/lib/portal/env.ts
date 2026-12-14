@@ -45,6 +45,14 @@ export function portalSupabaseUrlOrUndefined(): string | undefined {
   return clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
 }
 
+/**
+ * The public Turnstile site key, or "" when unset (local and previews run the
+ * sign-up form without the check). Spelled out so Next inlines it in the browser.
+ */
+export function turnstileSiteKey(): string {
+  return clean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) ?? "";
+}
+
 /** Full server-side configuration. Throws PortalEnvError listing every missing required key. */
 export function portalEnv(): PortalEnv {
   const supabaseUrl = clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
