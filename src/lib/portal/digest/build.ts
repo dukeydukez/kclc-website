@@ -18,13 +18,14 @@ export const THREAD_LIMIT = 6;
 const CHURCH_WIDE = "Church-wide";
 const LEADERSHIP_ONLY = "Leadership only";
 
-/** The label after an event: its ministry and, like the calendar's badge, whether it's leadership only. */
-const eventLabel = (e: DigestEvent) =>
-  e.visibility === "leadership"
-    ? e.ministryName
-      ? `${e.ministryName} · ${LEADERSHIP_ONLY}`
-      : LEADERSHIP_ONLY
-    : (e.ministryName ?? CHURCH_WIDE);
+/**
+ * The labels under an event, as separate parts so a ministry name that holds a dot stays whole:
+ * its ministry, whether it's leadership only (like the calendar's badge), then its Manifest priority.
+ */
+const eventLabels = (e: DigestEvent): string[] => [
+  ...(e.visibility === "leadership" ? (e.ministryName ? [e.ministryName, LEADERSHIP_ONLY] : [LEADERSHIP_ONLY]) : [e.ministryName ?? CHURCH_WIDE]),
+  ...(e.priority ? [e.priority] : []),
+];
 
 /** `priority` is the Manifest priority label ("Manifest Growth"), when the event has one. */
 export type DigestEvent = Occurrence & { ministryName: string | null; priority?: string | null };
@@ -89,8 +90,7 @@ export function selectDigest(data: DigestData, recipient: DigestRecipient): Dige
       eventId: e.eventId,
       title: e.title,
       when: formatTorontoRange(e.startsAt, e.endsAt, e.allDay),
-      ministry: eventLabel(e),
-      priority: e.priority ?? null,
+      labels: eventLabels(e),
     })),
     moreEvents: Math.max(0, events.length - EVENT_LIMIT),
     keyDates,

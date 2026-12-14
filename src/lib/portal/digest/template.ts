@@ -12,7 +12,7 @@ export type DigestView = {
   weekStart: string;
   name: string;
   /** `priority` is the event's Manifest priority label, when it has one. */
-  events: { eventId: string; title: string; when: string; ministry: string; priority?: string | null }[];
+  events: { eventId: string; title: string; when: string; labels: string[] }[];
   /** Events past the list's limit. */
   moreEvents: number;
   keyDates: KeyDate[];
@@ -69,9 +69,9 @@ const MONTHS = "January|February|March|April|May|June|July|August|September|Octo
 /** Escaped text with a no-break space between a month and its day, so "March / 15" never splits. */
 const unbroken = (value: string) => escapeHtml(value).replace(new RegExp(`\\b(${MONTHS}) (\\d)`, "g"), "$1&nbsp;$2");
 const nowrap = (html: string) => `<span style="white-space:nowrap">${html}</span>`;
-/** "· Youth · Manifest Growth": each part unbreakable, the dot leading it, so a line never ends on "·". */
-const labelParts = (parts: string[]) => parts.map((p) => nowrap(`· ${escapeHtml(p)}`)).join(" ");
-const eventParts = (e: DigestView["events"][number]) => [...e.ministry.split(" · "), ...(e.priority ? [e.priority] : [])];
+/** "Youth · Manifest Growth": each part unbreakable, the dot glued to the part before it, so a line never starts on "·". */
+const labelParts = (parts: string[]) =>
+  parts.map((p, i) => nowrap(`${escapeHtml(p)}${i < parts.length - 1 ? "&nbsp;·" : ""}`)).join(" ");
 
 /** The month's theme, directly under the heading in the display serif; the verse only when KCLC has supplied one. */
 function themeHtml(theme: MonthTheme): string {
@@ -86,13 +86,13 @@ function sectionsHtml(v: DigestView, u: Urls): string {
   if (v.events.length > 0) {
     const items = v.events.map(
       (e) =>
-        `<li style="${LI}">${a(u.event(e.eventId), `<strong>${escapeHtml(e.title)}</strong>`)}<br><span style="${SMALL}">${unbroken(e.when)} ${labelParts(eventParts(e))}</span></li>`,
+        `<li style="${LI}">${a(u.event(e.eventId), `<strong>${escapeHtml(e.title)}</strong>`)}<br><span style="${SMALL}">${unbroken(e.when)}</span><br><span style="${SMALL}">${labelParts(e.labels)}</span></li>`,
     );
     const more = v.moreEvents > 0 ? `<p style="margin:0;${SMALL}">${a(u.calendar, MORE(v.moreEvents), BLOCK_LINK)}</p>` : "";
     out.push(`<h2 style="${H2}">The week ahead</h2><ul style="padding-left:20px;margin:0;">${items.join("")}</ul>${more}`);
   }
   if (v.keyDates.length > 0) {
-    const items = v.keyDates.map((k) => `<li style="${LI}">${unbroken(keyDateLine(k)).replace(" (blackout)", "&nbsp;(blackout)")}</li>`);
+    const items = v.keyDates.map((k) => `<li style="${LI}">${unbroken(formatTorontoDate(torontoMidnight(k.date)))}: ${nowrap(`${escapeHtml(k.label)}${k.isBlackout ? "&nbsp;(blackout)" : ""}`)}</li>`);
     out.push(`<h2 style="${H2}">Key dates</h2><ul style="padding-left:20px;margin:0;">${items.join("")}</ul>`);
   }
   if (v.updates.length > 0) {
@@ -119,7 +119,7 @@ function sectionsText(v: DigestView, u: Urls): string[] {
   const out: string[] = [];
   if (v.events.length > 0) {
     out.push("", "The week ahead");
-    for (const e of v.events) out.push(`- ${oneLine(e.title)}`, `  ${e.when} (${eventParts(e).map(oneLine).join(" · ")})`, `  ${u.event(e.eventId)}`);
+    for (const e of v.events) out.push(`- ${oneLine(e.title)}`, `  ${e.when} (${e.labels.map(oneLine).join(" · ")})`, `  ${u.event(e.eventId)}`);
     if (v.moreEvents > 0) out.push(`${MORE(v.moreEvents)}: ${u.calendar}`);
   }
   if (v.keyDates.length > 0) {

@@ -53,7 +53,7 @@ describe("renderDigest", () => {
   });
 
   it("makes the standalone summary links 44px tap targets", () => {
-    const email = renderDigest(view({ prayerCount: 2, pendingApprovals: 3, moreEvents: 4, events: [{ eventId: "e1", title: "Youth night", when: "Friday", ministry: "Youth" }] }), SITE);
+    const email = renderDigest(view({ prayerCount: 2, pendingApprovals: 3, moreEvents: 4, events: [{ eventId: "e1", title: "Youth night", when: "Friday", labels: ["Youth"] }] }), SITE);
     for (const label of ["2 new prayer requests in the forum", "3 events waiting for approval", "and 4 more on the calendar"]) {
       const link = email.html.match(new RegExp(`<a [^>]*style="([^"]*)"[^>]*>${label}</a>`));
       expect(link, label).not.toBeNull();
@@ -63,7 +63,7 @@ describe("renderDigest", () => {
   });
 
   it("sizes every standalone link to 44px whatever its paragraph's font size", () => {
-    const email = renderDigest(view({ prayerCount: 2, pendingApprovals: 3, moreEvents: 4, events: [{ eventId: "e1", title: "Youth night", when: "Friday", ministry: "Youth" }] }), SITE);
+    const email = renderDigest(view({ prayerCount: 2, pendingApprovals: 3, moreEvents: 4, events: [{ eventId: "e1", title: "Youth night", when: "Friday", labels: ["Youth"] }] }), SITE);
     for (const label of ["2 new prayer requests in the forum", "3 events waiting for approval", "and 4 more on the calendar"]) {
       const style = email.html.match(new RegExp(`<a [^>]*style="([^"]*)"[^>]*>${label}</a>`))![1];
       const lineHeight = Number(style.match(/line-height:(\d+)px/)?.[1] ?? Number.NaN);
@@ -78,7 +78,9 @@ describe("renderDigest", () => {
   });
 
   const THEME = { month: "March", theme: "Life Management" };
-  const EVENT = { eventId: "e1", title: "Youth worship night", when: "Friday, March 19, 2027, 6:30 PM – 9:30 PM", ministry: "Youth" };
+  const EVENT = { eventId: "e1", title: "Youth worship night", when: "Friday, March 19, 2027, 6:30 PM – 9:30 PM", labels: ["Youth"] };
+  const SMALL = '<span style="font-size:14px;color:#555566;">';
+  const NOWRAP = (t: string) => `<span style="white-space:nowrap">${t}</span>`;
 
   it("sets the month's theme directly under the heading, in Georgia 19px navy, before the greeting", () => {
     const email = renderDigest(view({ theme: THEME }), SITE);
@@ -91,25 +93,44 @@ describe("renderDigest", () => {
     expect(renderDigest(view({ theme: THEME }), SITE).html).not.toContain("KJV");
   });
 
-  it("keeps each event label part on one line, with the dot leading it", () => {
-    const email = renderDigest(view({ events: [{ ...EVENT, priority: "Manifest Growth" }] }), SITE);
-    expect(email.html).toContain('<span style="white-space:nowrap">· Youth</span> <span style="white-space:nowrap">· Manifest Growth</span>');
+  it("puts the date and time on one line and the labels on the next, with no leading dot", () => {
+    const email = renderDigest(view({ events: [{ ...EVENT, labels: ["Youth", "Manifest Growth"] }] }), SITE);
+    expect(email.html).toContain(
+      `<br>${SMALL}Friday, March&nbsp;19, 2027, 6:30 PM – 9:30 PM</span><br>${SMALL}${NOWRAP("Youth&nbsp;·")} ${NOWRAP("Manifest Growth")}</span>`,
+    );
+    expect(email.html).not.toContain("· Youth");
     expect(email.text).toContain("(Youth · Manifest Growth)");
   });
 
-  it("leaves the priority out when the event has none", () => {
+  it("shows a single label on its own line, with no dot at all", () => {
     const email = renderDigest(view({ events: [EVENT] }), SITE);
-    expect(email.html).toContain('<span style="white-space:nowrap">· Youth</span>');
+    expect(email.html).toContain(`<br>${SMALL}${NOWRAP("Youth")}</span>`);
     expect(email.html).not.toContain("Manifest");
+  });
+
+  it("takes label parts as given, never re-splitting a name that holds a dot", () => {
+    const email = renderDigest(view({ events: [{ ...EVENT, labels: ["Arts · Media", "Leadership only"] }] }), SITE);
+    expect(email.html).toContain(`${NOWRAP("Arts · Media&nbsp;·")} ${NOWRAP("Leadership only")}`);
+    expect(email.text).toContain("(Arts · Media · Leadership only)");
   });
 
   it("never splits a month from its day, or a key date from (blackout)", () => {
     const email = renderDigest(view({ events: [EVENT], keyDates: [{ date: "2027-03-21", label: "Palm Sunday", isBlackout: true }] }), SITE);
     expect(email.html).toContain("week of March&nbsp;15, 2027");
     expect(email.html).toContain("Friday, March&nbsp;19, 2027");
-    expect(email.html).toContain("Sunday, March&nbsp;21, 2027: Palm Sunday&nbsp;(blackout)");
+    expect(email.html).toContain(`Sunday, March&nbsp;21, 2027: ${NOWRAP("Palm Sunday&nbsp;(blackout)")}`);
     expect(email.html).not.toMatch(/(January|February|March|April|May|June|July|August|September|October|November|December) \d/);
     expect(email.text).toContain("Palm Sunday (blackout)");
+  });
+
+  it("keeps a two-word key date name whole, and adds (blackout) only on a blackout date", () => {
+    const email = renderDigest(
+      view({ keyDates: [{ date: "2027-03-21", label: "Palm Sunday", isBlackout: false }, { date: "2027-03-26", label: "Good Friday", isBlackout: true }] }),
+      SITE,
+    );
+    expect(email.html).toContain(`Sunday, March&nbsp;21, 2027: ${NOWRAP("Palm Sunday")}</li>`);
+    expect(email.html).toContain(`Friday, March&nbsp;26, 2027: ${NOWRAP("Good Friday&nbsp;(blackout)")}</li>`);
+    expect(email.text).toContain("Sunday, March 21, 2027: Palm Sunday\n");
   });
 
   it("sets every item title bold and underlined", () => {

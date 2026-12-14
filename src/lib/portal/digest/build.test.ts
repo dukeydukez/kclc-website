@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type DigestData, type DigestEvent, type DigestRecipient, buildDigest } from "./build";
+import { type DigestData, type DigestEvent, type DigestRecipient, buildDigest, selectDigest } from "./build";
 
 const SITE = "https://kclcministries.org/";
 const staff: DigestRecipient = { email: "staff@example.com", name: "Odette", leadership: false };
@@ -48,7 +48,12 @@ describe("buildDigest", () => {
     const d = data({ events: [event({ title: "Youth leaders retreat", visibility: "leadership", ministryName: "Youth" })] });
     const email = buildDigest(d, leader, SITE)!;
     expect(email.text).toContain("(Youth · Leadership only)");
-    expect(email.html).toContain('<span style="white-space:nowrap">· Youth</span> <span style="white-space:nowrap">· Leadership only</span>');
+    expect(email.html).toContain('<span style="white-space:nowrap">Youth&nbsp;·</span> <span style="white-space:nowrap">Leadership only</span>');
+  });
+
+  it("hands the template label parts, not a joined string", () => {
+    const d = data({ events: [event({ title: "Youth Night", visibility: "leadership", ministryName: "Arts · Media", priority: "Manifest Growth" })] });
+    expect(selectDigest(d, leader)!.events[0].labels).toEqual(["Arts · Media", "Leadership only", "Manifest Growth"]);
   });
 
   it("carries an event's Manifest priority after its ministry", () => {
