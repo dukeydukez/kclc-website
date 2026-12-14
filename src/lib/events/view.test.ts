@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   type PublicCalendarRow,
+  dateLine,
   groupByMonth,
   parsePublicCalendarRows,
   publicOccurrences,
   publicWindow,
+  splitWeekly,
   startOfTodayToronto,
 } from "./view";
 
@@ -190,5 +192,76 @@ describe("parsePublicCalendarRows", () => {
 
   it("rejects a row that isn't the function's shape", () => {
     expect(() => parsePublicCalendarRows([{ id: "x" }])).toThrow();
+  });
+});
+
+describe("splitWeekly", () => {
+  const now = new Date("2027-01-04T15:00:00Z"); // Monday, January 4, 2027
+  const sundays = row({
+    id: "w1",
+    title: "Sunday worship",
+    startsAt: new Date("2027-01-10T15:00:00Z"),
+    endsAt: new Date("2027-01-10T17:00:00Z"),
+    recurrence: "weekly",
+    ministryName: null,
+  });
+  const study = row({
+    id: "w2",
+    title: "Bible study",
+    startsAt: new Date("2027-01-06T00:00:00Z"), // Tuesday 7:00 PM Toronto
+    endsAt: new Date("2027-01-06T01:00:00Z"),
+    recurrence: "weekly",
+    locationName: "Online",
+    ministryName: null,
+  });
+  const once = row({ id: "o1", title: "Community food drive", startsAt: new Date("2027-01-23T05:00:00Z"), endsAt: new Date("2027-01-24T05:00:00Z"), allDay: true });
+
+  it("lists a weekly series once, with its weekday and Toronto start time, Sunday first", () => {
+    const { weekly } = splitWeekly(visibleAt([study, sundays, once], now));
+    expect(weekly.map((s) => `${s.when} · ${s.title}`)).toEqual(["Sundays, 10:00 AM · Sunday worship", "Tuesdays, 7:00 PM · Bible study"]);
+    expect(weekly[1].location).toBe("Online");
+  });
+
+  it("keeps only the one-off events in the dated list", () => {
+    const { dated } = splitWeekly(visibleAt([study, sundays, once], now));
+    expect(dated.map((o) => o.title)).toEqual(["Community food drive"]);
+  });
+
+  it("needs three or more matching occurrences in the window to call it a series", () => {
+    const twice = [
+      { ...visibleAt([once], now)[0], title: "Choir practice", allDay: false, startsAt: new Date("2027-01-07T23:00:00Z"), endsAt: new Date("2027-01-08T00:00:00Z") },
+      { ...visibleAt([once], now)[0], title: "Choir practice", allDay: false, startsAt: new Date("2027-01-14T23:00:00Z"), endsAt: new Date("2027-01-15T00:00:00Z") },
+    ];
+    expect(splitWeekly(twice).weekly).toEqual([]);
+    const third = { ...twice[0], startsAt: new Date("2027-01-21T23:00:00Z"), endsAt: new Date("2027-01-22T00:00:00Z") };
+    expect(splitWeekly([...twice, third]).weekly.map((s) => s.when)).toEqual(["Thursdays, 6:00 PM"]);
+  });
+
+  it("treats the same title on another weekday or at another time as a different event", () => {
+    const base = visibleAt([sundays], now);
+    const moved = { ...base[0], startsAt: new Date(base[0].startsAt.getTime() + 60 * 60 * 1000) };
+    const { weekly, dated } = splitWeekly([...base.slice(1), moved].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()));
+    expect(weekly).toHaveLength(1);
+    expect(dated).toEqual([moved]);
+  });
+
+  it("reads the weekday and time in Toronto, across daylight saving", () => {
+    const spring = row({ id: "w3", title: "Sunday worship", startsAt: new Date("2027-03-07T15:00:00Z"), endsAt: new Date("2027-03-07T17:00:00Z"), recurrence: "weekly" });
+    const { weekly, dated } = splitWeekly(visibleAt([spring], new Date("2027-03-01T15:00:00Z")));
+    expect(weekly.map((s) => s.when)).toEqual(["Sundays, 10:00 AM"]);
+    expect(dated).toEqual([]);
+  });
+
+  it("is empty both ways for no events", () => {
+    expect(splitWeekly([])).toEqual({ weekly: [], dated: [] });
+  });
+});
+
+describe("dateLine", () => {
+  it("drops the year, since the month heading carries it", () => {
+    const o = visibleAt([row()], new Date("2027-01-04T15:00:00Z"))[0];
+    expect(dateLine(o)).toBe("Sunday, January 10, 10:00 AM – 12:00 PM");
+    const day = { ...o, allDay: true, startsAt: new Date("2027-01-23T05:00:00Z"), endsAt: new Date("2027-01-25T05:00:00Z") };
+    expect(dateLine(day)).toBe("Saturday, January 23 – Sunday, January 24");
   });
 });
