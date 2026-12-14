@@ -24,7 +24,7 @@ describe("countPriorities", () => {
     expect(counts[0].count).toBe(1);
   });
 
-  it("counts a multi-day event that reaches into the month once", () => {
+  it("counts an all-day event that runs into the month once, on any day it shows on", () => {
     const counts = countPriorities([item("Manifest Impact", ["2027-02-27", "2027-02-28", "2027-03-01", "2027-03-02"])], "2027-03");
     expect(counts[2].count).toBe(1);
   });

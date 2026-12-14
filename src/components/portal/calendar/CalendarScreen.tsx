@@ -1,5 +1,6 @@
 import { countPriorities } from "@/lib/portal/calendar/priorities";
 import type { MonthScreen, QueueEntry } from "@/lib/portal/calendar/screen";
+import { themeForMonth } from "@/lib/portal/calendar/themes";
 import { monthLabel, shiftMonth } from "@/lib/portal/calendar/view";
 import { Alert, pageClass } from "../ui";
 import { CalendarHeader, type CalendarTab } from "./CalendarHeader";
@@ -39,7 +40,8 @@ export function CalendarScreen({ basePath, proposeHref, tab, month, leadership, 
         leadership={leadership}
         queueCount={queueCount}
         proposeHref={proposeHref}
-        priorityCounts={screen ? countPriorities(screen.items, month) : undefined}
+        // Counts only for a 2027 month that loaded: the chips are the 2027 priorities, and a failed load never shows "· 0".
+        priorityCounts={screen && themeForMonth(month) ? countPriorities(screen.items, month) : undefined}
       />
       {error ? <Alert>{error}</Alert> : null}
       {tab === "queue" && queue ? <QueueList entries={queue} /> : null}

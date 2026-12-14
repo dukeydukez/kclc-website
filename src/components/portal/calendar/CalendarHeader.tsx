@@ -22,7 +22,7 @@ type Props = {
   leadership: boolean;
   queueCount?: number;
   proposeHref: string;
-  /** This month's events per Manifest priority. Left out when the month didn't load. */
+  /** This month's events per Manifest priority. Left out outside 2027 and when the month didn't load. */
   priorityCounts?: readonly PriorityCount[];
 };
 
