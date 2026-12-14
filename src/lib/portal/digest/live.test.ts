@@ -119,6 +119,7 @@ describe("liveDigestDeps", () => {
             status: "confirmed",
             visibility: "staff",
             ministry_id: "m1",
+            priority: "growth",
           },
         ],
         error: null,
@@ -153,7 +154,8 @@ describe("liveDigestDeps", () => {
     expect(pending?.options).toMatchObject({ count: "exact", head: true });
 
     expect(data).toMatchObject({ weekStart: "2027-03-15", pendingApprovals: 4 });
-    expect(data.events).toEqual([expect.objectContaining({ eventId: "e1", title: "Youth Night", ministryName: "Youth", status: "confirmed" })]);
+    expect(data.events).toEqual([expect.objectContaining({ eventId: "e1", title: "Youth Night", ministryName: "Youth", status: "confirmed", priority: "Manifest Growth" })]);
+    expect(events?.columns).toContain("priority");
     expect(data.keyDates).toEqual([{ date: "2027-03-21", label: "Palm Sunday", isBlackout: false }]);
     expect(data.updates).toEqual([{ id: "p1", title: "Note", ministryName: null, createdAt: new Date("2027-03-14T12:00:00Z") }]);
     expect(data.threads).toEqual([{ id: "t1", title: "Topic", category: "general", createdAt: new Date("2027-03-14T12:00:00Z") }]);

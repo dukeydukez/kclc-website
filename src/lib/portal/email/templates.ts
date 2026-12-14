@@ -26,11 +26,20 @@ const subjectSafe = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/
 
 const origin = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
 
+/**
+ * Every portal email's frame. The band is the portal's lockup in text:
+ * "Kingsway" in the display serif over "STAFF PORTAL" in gold caps, under the
+ * gold rule. `heading` is already safe HTML; it is also the document title.
+ */
 export function layout(heading: string, body: string): string {
-  return `<!DOCTYPE html><html><body style="margin:0;background:${OFFWHITE};font-family:${FONT};color:${NAVY};">
+  const head = `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${heading}</title></head>`;
+  return `<!DOCTYPE html><html lang="en">${head}<body style="margin:0;background:${OFFWHITE};font-family:${FONT};color:${NAVY};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${OFFWHITE};padding:24px 0;"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-top:4px solid ${GOLD};">
-<tr><td style="background:${NAVY};color:#ffffff;padding:20px 28px;font-size:14px;letter-spacing:1px;">KCLC STAFF PORTAL</td></tr>
+<tr><td style="background:${NAVY};padding:18px 28px;">
+<div style="font-family:${DISPLAY_FONT};font-size:20px;line-height:24px;color:#ffffff;">Kingsway</div>
+<div style="font-family:${FONT};font-size:11px;line-height:16px;font-weight:bold;letter-spacing:2px;color:${GOLD};">STAFF PORTAL</div>
+</td></tr>
 <tr><td style="padding:28px;font-size:16px;line-height:1.5;">
 <h1 style="margin:0 0 16px;font-family:${DISPLAY_FONT};font-size:24px;font-weight:normal;color:${NAVY};">${heading}</h1>
 ${body}

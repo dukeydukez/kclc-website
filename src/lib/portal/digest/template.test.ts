@@ -76,4 +76,49 @@ describe("renderDigest", () => {
     const email = renderDigest(view({ prayerCount: 1 }), SITE);
     expect(email.html).toMatch(/<h2 style="[^"]*font-family:Georgia/);
   });
+
+  const THEME = { month: "March", theme: "Life Management" };
+  const EVENT = { eventId: "e1", title: "Youth worship night", when: "Friday, March 19, 2027, 6:30 PM – 9:30 PM", ministry: "Youth" };
+
+  it("sets the month's theme directly under the heading, in Georgia 19px navy, before the greeting", () => {
+    const email = renderDigest(view({ theme: THEME }), SITE);
+    const after = email.html.slice(email.html.indexOf("</h1>") + 5).trimStart();
+    expect(after).toMatch(/^<p style="[^"]*font-family:Georgia[^"]*font-size:19px[^"]*color:#131537[^"]*">March theme: Life Management<\/p>/);
+    expect(email.html.indexOf("March theme")).toBeLessThan(email.html.indexOf("Hi Odette"));
+  });
+
+  it("adds the verse with (KJV) only when there is one", () => {
+    expect(renderDigest(view({ theme: THEME }), SITE).html).not.toContain("KJV");
+  });
+
+  it("keeps each event label part on one line, with the dot leading it", () => {
+    const email = renderDigest(view({ events: [{ ...EVENT, priority: "Manifest Growth" }] }), SITE);
+    expect(email.html).toContain('<span style="white-space:nowrap">· Youth</span> <span style="white-space:nowrap">· Manifest Growth</span>');
+    expect(email.text).toContain("(Youth · Manifest Growth)");
+  });
+
+  it("leaves the priority out when the event has none", () => {
+    const email = renderDigest(view({ events: [EVENT] }), SITE);
+    expect(email.html).toContain('<span style="white-space:nowrap">· Youth</span>');
+    expect(email.html).not.toContain("Manifest");
+  });
+
+  it("never splits a month from its day, or a key date from (blackout)", () => {
+    const email = renderDigest(view({ events: [EVENT], keyDates: [{ date: "2027-03-21", label: "Palm Sunday", isBlackout: true }] }), SITE);
+    expect(email.html).toContain("week of March&nbsp;15, 2027");
+    expect(email.html).toContain("Friday, March&nbsp;19, 2027");
+    expect(email.html).toContain("Sunday, March&nbsp;21, 2027: Palm Sunday&nbsp;(blackout)");
+    expect(email.html).not.toMatch(/(January|February|March|April|May|June|July|August|September|October|November|December) \d/);
+    expect(email.text).toContain("Palm Sunday (blackout)");
+  });
+
+  it("sets every item title bold and underlined", () => {
+    const email = renderDigest(
+      view({ events: [EVENT], updates: [{ id: "u1", title: "Easter schedule", ministry: "Church-wide" }], threads: [{ id: "t1", title: "Photo wall ideas", category: "Ideas" }] }),
+      SITE,
+    );
+    for (const title of ["Youth worship night", "Easter schedule", "Photo wall ideas"]) {
+      expect(email.html).toMatch(new RegExp(`<a [^>]*style="[^"]*text-decoration:underline[^"]*"><strong>${title}</strong></a>`));
+    }
+  });
 });

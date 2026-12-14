@@ -1,6 +1,7 @@
 import "server-only";
 import { expandOccurrences } from "../calendar/occurrences";
 import { seriesReachingFilter } from "../calendar/series-filter";
+import { PRIORITY_LABELS } from "../calendar/view";
 import type { EventSeries } from "../calendar/types";
 import { DAY_MS, localDateString } from "../calendar/zone";
 import type { ChurchRole, Tables } from "../database.aliases";
@@ -24,11 +25,11 @@ const THREAD_READ_LIMIT = 200;
 const RECIPIENT_LIMIT = 5000;
 const LEADERSHIP: readonly ChurchRole[] = ["admin", "leadership"];
 
-const EVENT_COLUMNS = "id, title, starts_at, ends_at, all_day, recurrence, recurrence_until, status, visibility, ministry_id";
+const EVENT_COLUMNS = "id, title, starts_at, ends_at, all_day, recurrence, recurrence_until, status, visibility, ministry_id, priority";
 
 type RawEvent = Pick<
   Tables<"events">,
-  "id" | "title" | "starts_at" | "ends_at" | "all_day" | "recurrence" | "recurrence_until" | "status" | "visibility" | "ministry_id"
+  "id" | "title" | "starts_at" | "ends_at" | "all_day" | "recurrence" | "recurrence_until" | "status" | "visibility" | "ministry_id" | "priority"
 >;
 
 function toSeries(e: RawEvent): EventSeries {
@@ -103,10 +104,11 @@ async function loadData(week: DigestWeek): Promise<DigestData> {
   if (eventRows.length >= EVENT_SERIES_LIMIT) logPortalNotice(`digest events hit the ${EVENT_SERIES_LIMIT}-series cap; later series may be missing`);
   const names = new Map((ministries.data ?? []).map((m) => [m.id, m.name] as const));
   const ministryName = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+  const priorities = new Map(eventRows.map((e) => [e.id, e.priority ? PRIORITY_LABELS[e.priority] : null] as const));
 
   const occurrences: DigestEvent[] = eventRows
     .flatMap((e) => expandOccurrences(toSeries(e), week.from, week.to).occurrences)
-    .map((o) => ({ ...o, ministryName: ministryName(o.ministryId) }));
+    .map((o) => ({ ...o, ministryName: ministryName(o.ministryId), priority: priorities.get(o.eventId) ?? null }));
 
   return {
     ...week,

@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Occurrence } from "../calendar/types";
-import { type DigestData, type DigestRecipient, buildDigest } from "./build";
+import { type DigestData, type DigestEvent, type DigestRecipient, buildDigest } from "./build";
 
 const SITE = "https://kclcministries.org/";
 const staff: DigestRecipient = { email: "staff@example.com", name: "Odette", leadership: false };
 const leader: DigestRecipient = { email: "lead@example.com", name: "Pastor Okoro", leadership: true };
-
-type DigestEvent = Occurrence & { ministryName: string | null };
 
 function event(over: Partial<DigestEvent> = {}): DigestEvent {
   return {
@@ -51,7 +48,12 @@ describe("buildDigest", () => {
     const d = data({ events: [event({ title: "Youth leaders retreat", visibility: "leadership", ministryName: "Youth" })] });
     const email = buildDigest(d, leader, SITE)!;
     expect(email.text).toContain("(Youth · Leadership only)");
-    expect(email.html).toContain("Youth · Leadership only");
+    expect(email.html).toContain('<span style="white-space:nowrap">· Youth</span> <span style="white-space:nowrap">· Leadership only</span>');
+  });
+
+  it("carries an event's Manifest priority after its ministry", () => {
+    const d = data({ events: [event({ title: "Youth Night", ministryName: "Youth", priority: "Manifest Growth" })] });
+    expect(buildDigest(d, staff, SITE)!.text).toContain("(Youth · Manifest Growth)");
   });
 
   it("still labels a staff event with no ministry Church-wide", () => {

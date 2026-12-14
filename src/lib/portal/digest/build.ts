@@ -26,7 +26,8 @@ const eventLabel = (e: DigestEvent) =>
       : LEADERSHIP_ONLY
     : (e.ministryName ?? CHURCH_WIDE);
 
-export type DigestEvent = Occurrence & { ministryName: string | null };
+/** `priority` is the Manifest priority label ("Manifest Growth"), when the event has one. */
+export type DigestEvent = Occurrence & { ministryName: string | null; priority?: string | null };
 export type DigestUpdate = { id: string; title: string; ministryName: string | null; createdAt: Date };
 export type DigestThread = { id: string; title: string; category: ForumCategory; createdAt: Date };
 
@@ -89,6 +90,7 @@ export function selectDigest(data: DigestData, recipient: DigestRecipient): Dige
       title: e.title,
       when: formatTorontoRange(e.startsAt, e.endsAt, e.allDay),
       ministry: eventLabel(e),
+      priority: e.priority ?? null,
     })),
     moreEvents: Math.max(0, events.length - EVENT_LIMIT),
     keyDates,

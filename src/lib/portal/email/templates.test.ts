@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvedEmail, contactEmail, declinedEmail, eventApprovedEmail, eventDeclinedEmail, pendingSignupEmail } from "./templates";
+import { approvedEmail, contactEmail, declinedEmail, eventApprovedEmail, eventDeclinedEmail, layout, pendingSignupEmail } from "./templates";
 
 const SITE = "https://kclcministries.org";
 
@@ -139,5 +139,29 @@ describe("portal email type", () => {
   });
   it("sets the heading in Georgia, like the portal", () => {
     expect(html).toMatch(/<h1 style="[^"]*font-family:Georgia, 'Times New Roman', serif;/);
+  });
+});
+
+describe("layout", () => {
+  const html = layout("Your week at Kingsway", "<p>Body</p>");
+
+  it("is a full document: lang, charset, viewport, light colour scheme and a title", () => {
+    expect(html).toMatch(/^<!DOCTYPE html><html lang="en"><head>/);
+    expect(html).toContain('<meta charset="utf-8">');
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+    expect(html).toContain('<meta name="color-scheme" content="light">');
+    expect(html).toContain('<meta name="supported-color-schemes" content="light">');
+    expect(html).toContain("<title>Your week at Kingsway</title>");
+  });
+
+  it("opens on the portal lockup: Kingsway in Georgia 20px white over STAFF PORTAL in gold caps", () => {
+    expect(html).not.toContain("KCLC STAFF PORTAL");
+    expect(html).toMatch(/<div style="[^"]*font-family:Georgia[^"]*font-size:20px[^"]*color:#ffffff[^"]*">Kingsway<\/div>/);
+    expect(html).toMatch(/<div style="[^"]*font-size:11px[^"]*font-weight:bold[^"]*letter-spacing:2px[^"]*color:#E8B820[^"]*">STAFF PORTAL<\/div>/);
+    expect(html).toContain("border-top:4px solid #E8B820");
+  });
+
+  it("every portal email gets the lockup", () => {
+    expect(approvedEmail("Odette", "https://kclcministries.org").html).toContain(">Kingsway</div>");
   });
 });
