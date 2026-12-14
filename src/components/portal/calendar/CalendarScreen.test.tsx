@@ -44,3 +44,21 @@ describe("CalendarScreen priority counts", () => {
     expect(screen.getByRole("list", { name: "2027 priorities" }).textContent).not.toMatch(/·|events? this month/);
   });
 });
+
+describe("CalendarScreen new since your last visit", () => {
+  const fresh = {
+    items: [{ id: "e9", title: "Youth retreat", startsAt: new Date("2027-02-06T15:00:00Z"), allDay: true, createdAt: new Date(), href: "/portal/calendar/e9" }],
+    more: 0,
+  };
+
+  it("shows the panel on the month tab when events are new", () => {
+    render(<CalendarScreen {...base} month="2026-12" screen={previewMonth()} newEvents={fresh} />);
+    expect(screen.getByRole("region", { name: "New since your last visit" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Youth retreat" }).getAttribute("href")).toBe("/portal/calendar/e9");
+  });
+
+  it("hides the panel when nothing is new", () => {
+    render(<CalendarScreen {...base} month="2026-12" screen={previewMonth()} newEvents={{ items: [], more: 0 }} />);
+    expect(screen.queryByRole("region", { name: "New since your last visit" })).toBeNull();
+  });
+});

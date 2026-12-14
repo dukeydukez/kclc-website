@@ -9,6 +9,11 @@ export const NO_UNREAD: UnreadFlags = { updates: false, calendar: false, forum: 
 export const FIRST_VISIT_LOOKBACK_MS = 14 * DAY_MS;
 export const WHATS_NEW_LIMIT = 8;
 
+/** The calendar page's own "new since your last visit" panel. */
+export const NEW_EVENTS_LIMIT = 5;
+export type NewEvent = { id: string; title: string; startsAt: Date; allDay: boolean; createdAt: Date; href: string };
+export type NewEvents = { items: NewEvent[]; more: number };
+
 export type WhatsNewItem = {
   section: Section;
   id: string;

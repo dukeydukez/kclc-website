@@ -13,6 +13,8 @@ import {
   NO_MORE,
   type MoreBySection,
   seenSince,
+  NEW_EVENTS_LIMIT,
+  type NewEvents,
 } from "./sections";
 
 type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
@@ -127,5 +129,43 @@ export async function loadWhatsNew(now: Date = new Date()): Promise<WhatsNew> {
   } catch (err) {
     logPortalFailure("whats new items", err);
     return EMPTY;
+  }
+}
+
+type EventRow = Row & { starts_at: string; all_day: boolean };
+
+/**
+ * Calendar items new since the last visit, with their dates, for the panel on the
+ * calendar page. Same filters as What's New. Read on the server, so it runs before
+ * the page's MarkSeen stamps the visit. Fails quiet: an error means nothing new.
+ */
+export async function loadNewEvents(now: Date = new Date()): Promise<NewEvents> {
+  const none: NewEvents = { items: [], more: 0 };
+  try {
+    const supabase = await createPortalServerClient();
+    const ctx = await readContext(supabase, now);
+    if (!ctx) return none;
+    const { data, error, count } = await newItems(
+      supabase, "calendar", ctx.uid, ctx.since.calendar, "id, title, created_at, starts_at, all_day", { count: true },
+    )
+      .order("created_at", { ascending: false })
+      .limit(NEW_EVENTS_LIMIT + 1);
+    if (error) {
+      logPortalFailure("whats new calendar panel", error);
+      return none;
+    }
+    const rows = (data ?? []) as EventRow[];
+    const items = rows.slice(0, NEW_EVENTS_LIMIT).map((r) => ({
+      id: r.id,
+      title: r.title,
+      startsAt: new Date(r.starts_at),
+      allDay: r.all_day,
+      createdAt: new Date(r.created_at),
+      href: hrefFor("calendar", r.id),
+    }));
+    return { items, more: Math.max(0, (count ?? rows.length) - items.length) };
+  } catch (err) {
+    logPortalFailure("whats new calendar panel", err);
+    return none;
   }
 }

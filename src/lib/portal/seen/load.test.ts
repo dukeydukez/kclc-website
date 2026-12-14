@@ -28,7 +28,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   }),
 }));
 
-const { loadUnread, loadWhatsNew } = await import("./load");
+const { loadNewEvents, loadUnread, loadWhatsNew } = await import("./load");
 const { NO_UNREAD } = await import("./sections");
 
 const NOW = new Date("2027-01-04T15:00:00Z");
@@ -157,5 +157,41 @@ describe("loadWhatsNew", () => {
   it("returns empty when signed out", async () => {
     user = null;
     expect(await loadWhatsNew(NOW)).toEqual({ items: [], more: 0, moreBySection: { updates: 0, calendar: 0, forum: 0 } });
+  });
+});
+
+describe("loadNewEvents", () => {
+  it("uses the What's New calendar filters and reads event dates, newest first", async () => {
+    await loadNewEvents(NOW);
+    expect(on("events", "or").map((c) => c.args)).toContainEqual(["created_by.is.null,created_by.neq.u1"]);
+    expect(on("events", "neq").map((c) => c.args)).toContainEqual(["status", "declined"]);
+    expect(on("events", "select")[0].args[0]).toContain("starts_at");
+    expect(on("events", "order")[0].args).toEqual(["created_at", { ascending: false }]);
+    expect(on("events", "limit")[0].args).toEqual([6]);
+    expect(on("posts", "select")).toHaveLength(0);
+  });
+
+  it("returns up to five events with links and counts the rest", async () => {
+    const rows = Array.from({ length: 6 }, (_, i) => ({
+      id: `e${i}`, title: `Event ${i}`, created_at: new Date(NOW.getTime() - i * 1000).toISOString(),
+      starts_at: "2027-02-07T15:00:00Z", all_day: false,
+    }));
+    results = { events: { data: rows, error: null, count: 9 } as Result };
+    const out = await loadNewEvents(NOW);
+    expect(out.items).toHaveLength(5);
+    expect(out.items[0]).toMatchObject({ id: "e0", title: "Event 0", href: "/portal/calendar/e0", allDay: false });
+    expect(out.items[0].startsAt.toISOString()).toBe("2027-02-07T15:00:00.000Z");
+    expect(out.more).toBe(4);
+  });
+
+  it("returns nothing and logs when the read errors", async () => {
+    results = { events: { data: null, error: { code: "42501" } } };
+    expect(await loadNewEvents(NOW)).toEqual({ items: [], more: 0 });
+    expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it("returns nothing when signed out", async () => {
+    user = null;
+    expect(await loadNewEvents(NOW)).toEqual({ items: [], more: 0 });
   });
 });

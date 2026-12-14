@@ -3,6 +3,7 @@ import { MarkSeen } from "@/components/portal/seen/MarkSeen";
 import { CalendarScreen, parseTab } from "@/components/portal/calendar/CalendarScreen";
 import { loadMonth, loadQueue } from "@/lib/portal/calendar/load";
 import { parseMonth } from "@/lib/portal/calendar/view";
+import { loadNewEvents } from "@/lib/portal/seen/load";
 
 export const dynamic = "force-dynamic";
 
@@ -25,14 +26,16 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   const tab = requested === "queue" && !leadership ? "month" : requested;
 
   if (tab === "queue") {
+    const newEvents = queue.kind === "ok" ? await loadNewEvents(now) : undefined;
     return (
       <>
         {queue.kind === "ok" && <MarkSeen section="calendar" />}
-        <CalendarScreen {...common} tab="queue" leadership queueCount={queueCount} queue={queue.kind === "ok" ? queue.data : []} />
+        <CalendarScreen {...common} tab="queue" leadership queueCount={queueCount} queue={queue.kind === "ok" ? queue.data : []} newEvents={newEvents} />
       </>
     );
   }
-  const screen = await loadMonth(month, now);
+  // Read what's new on the server, before MarkSeen (a client effect) stamps this visit.
+  const [screen, newEvents] = await Promise.all([loadMonth(month, now), loadNewEvents(now)]);
   if (screen.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(BASE)}`);
   return (
     <>
@@ -43,6 +46,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
         leadership={leadership}
         queueCount={queueCount}
         screen={screen.kind === "ok" ? screen.data : undefined}
+        newEvents={screen.kind === "ok" ? newEvents : undefined}
         error={screen.kind === "ok" ? undefined : LOAD_ERROR}
       />
     </>
