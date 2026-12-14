@@ -50,6 +50,17 @@ describe("PortalShell", () => {
     expect(more.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("closes the More sheet when the path changes", () => {
+    pathname = "/portal";
+    const { rerender } = render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    fireEvent.click(within(navs()[1]).getByRole("button", { name: "More" }));
+    expect(screen.getByRole("region", { name: "More sections" })).toBeTruthy();
+    pathname = "/portal/forum";
+    rerender(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
+    pathname = "/portal";
+  });
+
   it("places the sheet after the More button, so Tab runs forward into it", () => {
     render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
     const more = within(navs()[1]).getByRole("button", { name: "More" });

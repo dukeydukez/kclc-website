@@ -54,18 +54,18 @@ function TabMark({ active }: { active: boolean }) {
  * close it and return focus to the button. A route change closes it too.
  */
 function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
-  const [open, setOpen] = useState(false);
+  // Remembers the path the sheet was opened on, so navigating closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === path;
   const sheetId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const firstItem = useRef<HTMLAnchorElement>(null);
   const current = items.some((i) => isNavActive(i.href, path));
 
   const close = useCallback(() => {
-    setOpen(false);
+    setOpenOn(null);
     button.current?.focus();
   }, []);
-
-  useEffect(() => setOpen(false), [path]);
 
   useEffect(() => {
     if (!open) return;
@@ -86,7 +86,7 @@ function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
         aria-expanded={open}
         aria-controls={open ? sheetId : undefined}
         data-current={current ? "true" : undefined}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpenOn((p) => (p === path ? null : path))}
         className={`${TAB} ${FOCUS} ${current || open ? "font-semibold text-burgundy" : "text-subtext"}`}
       >
         <TabMark active={current} />

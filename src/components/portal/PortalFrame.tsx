@@ -15,11 +15,15 @@ const NONE: ShellViewer = { admin: false, plans: false };
  */
 function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: boolean): ShellViewer {
   const [viewer, setViewer] = useState(initial);
+  const [seen, setSeen] = useState(initial);
   const firstPath = useRef(pathname);
 
-  // Compare by value: the layout sends a new object on every render.
-  const { admin, plans } = initial;
-  useEffect(() => setViewer({ admin, plans }), [admin, plans]);
+  // Compare by value: the layout sends a new object on every render. A new
+  // layout value resets the viewer during render, not in an effect.
+  if (initial.admin !== seen.admin || initial.plans !== seen.plans) {
+    setSeen(initial);
+    setViewer(initial);
+  }
 
   useEffect(() => {
     if (!inShell || pathname === firstPath.current) return;
