@@ -57,7 +57,7 @@ function PlanItem({ row, preview }: { row: PlanRow; preview?: boolean }) {
         <span className="font-semibold text-navy">Plan file:</span>
         {row.file ? <PlanFileButton file={row.file} preview={preview} /> : <span className="text-subtext">None yet</span>}
       </div>
-      {!row.hasFolder ? <p className="mt-2 max-w-[65ch] text-sm text-pretty text-burgundy">{NO_FOLDER}</p> : null}
+      {!row.hasFolder ? <p className="mt-2 max-w-[56ch] text-sm text-pretty text-burgundy">{NO_FOLDER}</p> : null}
       {row.editable ? <PlanRowEditor row={row} preview={preview} /> : null}
     </li>
   );
@@ -69,7 +69,7 @@ export function PlanBoard({ board, preview }: { board: Board; preview?: boolean 
     : "Set the status as your ministry’s 2027 plan moves, and attach the latest file from the ministry’s folder.";
   return (
     <div className="space-y-6">
-      <p className="max-w-[65ch] text-pretty text-subtext">{intro}</p>
+      <p className="max-w-[56ch] text-pretty text-subtext">{intro}</p>
       {board.formUrl ? (
         <a href={board.formUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "text-balance")}>
           Open the 2027 planning form

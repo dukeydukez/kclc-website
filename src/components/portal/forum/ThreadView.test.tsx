@@ -151,10 +151,10 @@ describe("ThreadView", () => {
     expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
   });
 
-  it("caps the thread body at a readable measure", () => {
+  it("caps the thread body at the same 60ch measure as update posts", () => {
     view(thread());
     const body = screen.getByText("Where should the worship team park?").parentElement;
-    expect(body?.className).toMatch(/max-w-\[65ch\]/);
+    expect(body?.className).toMatch(/max-w-\[60ch\]/);
   });
 
   it("lists attachments with a download button, and offers attaching only to the author", () => {

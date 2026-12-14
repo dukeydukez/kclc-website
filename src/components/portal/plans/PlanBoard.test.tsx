@@ -34,6 +34,14 @@ afterEach(() => {
 });
 
 describe("PlanBoard", () => {
+  it("sets the intro and the no-folder note at the 56ch intro measure", () => {
+    render(<PlanBoard board={board({ rows: [row({ hasFolder: false })] })} />);
+    expect(screen.getByText(/Set the status as your ministry/).className).toMatch(/max-w-\[56ch\]/);
+    const notes = document.querySelectorAll("p.text-burgundy");
+    expect(notes.length).toBeGreaterThan(0);
+    for (const n of notes) expect(n.className).toMatch(/max-w-\[56ch\]/);
+  });
+
   it("PlanBoard hides the form button when formUrl is null and shows \"No changes yet\" for a null updatedAt", () => {
     render(<PlanBoard board={board({ rows: [row({ updatedAt: null, updatedByName: null, status: "not_started" })] })} />);
     expect(screen.queryByRole("link", { name: /planning form/i })).toBeNull();

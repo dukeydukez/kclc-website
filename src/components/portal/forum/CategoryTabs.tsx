@@ -49,7 +49,7 @@ export function CategoryGuidance({ category }: { category: ForumCategory | null 
   const info = category ? categoryInfo(category) : null;
   if (!info?.guidance) return null;
   return (
-    <p className="max-w-[65ch] rounded border-l-4 border-gold bg-gold/10 px-4 py-3 text-sm text-pretty text-navy">
+    <p className="max-w-[56ch] rounded border-l-4 border-gold bg-gold/10 px-4 py-3 text-sm text-pretty text-navy">
       <span className="font-semibold">{info.label}: </span>
       {info.guidance}
     </p>
