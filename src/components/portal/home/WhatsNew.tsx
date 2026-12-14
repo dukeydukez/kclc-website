@@ -29,11 +29,13 @@ function MoreLine({ more, bySection }: { more: number; bySection: MoreBySection 
     <p className="mt-2 flex flex-wrap items-center gap-x-1 text-sm text-subtext">
       <span>{more} more:</span>
       {parts.map((s, i) => (
-        <span key={s} className="inline-flex items-center gap-1">
-          <span>{bySection[s]} in</span>
-          <Link href={SECTION_LINKS[s].href} className={LINK}>
-            {SECTION_LINKS[s].name}
-          </Link>
+        <span key={s} className="inline-flex items-center">
+          <span className="inline-flex items-center gap-1">
+            <span>{bySection[s]} in</span>
+            <Link href={SECTION_LINKS[s].href} className={LINK}>
+              {SECTION_LINKS[s].name}
+            </Link>
+          </span>
           {i < parts.length - 1 ? <span aria-hidden="true">,</span> : null}
         </span>
       ))}
