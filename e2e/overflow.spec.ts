@@ -146,3 +146,26 @@ test("the 404 shows a solid nav and an unclipped countdown", async ({ page }) =>
     await expect.poll(async () => (await clippedText(page)).filter((c) => /Next Service|\d+[dhms]/.test(c.text))).toEqual([]);
   }
 });
+
+// Before hydration, or with JavaScript off, the 404's nav must still read:
+// the solid background comes from CSS, not from an effect.
+test.describe("404 without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the nav is solid navy and its logo and links are visible", async ({ page }) => {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/this-page-does-not-exist");
+      const nav = page.locator("nav.fixed");
+      expect(await nav.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(19, 21, 55, 0.88)");
+      await expect(nav.getByRole("img", { name: "Kingsway Community Life Centre" })).toBeVisible();
+      if (width >= 1024) {
+        for (const label of ["About", "Visit", "Watch", "Give", "Connect"]) {
+          await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
+        }
+      } else {
+        await expect(nav.getByRole("button", { name: "Open menu" })).toBeVisible();
+      }
+    }
+  });
+});

@@ -51,6 +51,14 @@ body {
   }
 }
 
+/* A page with no dark hero (the 404) carries data-solid-nav. The site nav is
+   solid navy from the server render on, with or without JavaScript; !important
+   beats the nav's inline transparent background. */
+body:has([data-solid-nav]) nav.fixed {
+  background-color: rgb(19 21 55 / 0.88) !important;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.3) !important;
+}
+
 /* Portal type: headings, buttons and link labels balance their lines; prose
    avoids a lone last word. In the base layer, so a text-wrap utility still wins. */
 @layer base {
