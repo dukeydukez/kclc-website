@@ -82,7 +82,7 @@ beforeEach(() => {
   calls = [];
   results = {};
   role = "staff";
-  rights = { can_upload_to: true, can_see_folder: true, can_manage_folder: true, can_post_to: true };
+  rights = { can_upload_to: true, can_see_folder: true, can_manage_folder: true, can_post_to: true, record_upload: true };
   rpc.mockReset();
   rpc.mockImplementation(async (_schema: string, fn: string) => {
     if (fn === "my_access") return { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null };
@@ -120,6 +120,32 @@ describe("beginUpload", () => {
     const out = await beginUpload({ folderId: FOLDER, name: "plan.pdf", size: 10, mime: PDF });
     expect(out).toEqual({ ok: false, error: "You can’t upload to this folder." });
     expect(rpc).toHaveBeenCalledWith("portal", "can_upload_to", { folder: FOLDER });
+    expect(storageCalls()).toEqual([]);
+  });
+
+  it("refuses past the hourly upload limit with plain copy, without signing", async () => {
+    rights.record_upload = false;
+    const out = await beginUpload({ folderId: FOLDER, name: "plan.pdf", size: 10, mime: PDF });
+    expect(out).toEqual({ ok: false, error: "You’ve uploaded a lot in the last hour. Try again a little later." });
+    expect(rpc).toHaveBeenCalledWith("portal", "record_upload", undefined);
+    expect(storageCalls()).toEqual([]);
+  });
+
+  it("counts an upload only after the folder check passes", async () => {
+    rights.can_upload_to = false;
+    await beginUpload({ folderId: FOLDER, name: "plan.pdf", size: 10, mime: PDF });
+    expect(rpc.mock.calls.filter((c) => c[1] === "record_upload")).toEqual([]);
+  });
+
+  it("fails closed when the upload counter errors", async () => {
+    rpc.mockImplementation(async (_schema: string, fn: string) => {
+      if (fn === "my_access") return { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null };
+      if (fn === "record_upload") return { data: null, error: { message: "boom" } };
+      if (fn in rights) return { data: rights[fn], error: null };
+      return { data: null, error: { message: "unknown rpc" } };
+    });
+    const out = await beginUpload({ folderId: FOLDER, name: "plan.pdf", size: 10, mime: PDF });
+    expect(out.ok).toBe(false);
     expect(storageCalls()).toEqual([]);
   });
 

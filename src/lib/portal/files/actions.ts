@@ -21,6 +21,7 @@ const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const NOT_FOUND = "We couldn’t find that file.";
 const LEAD_ONLY = "Only the ministry lead or an admin can delete this file.";
 const BAD_PATH = "That upload doesn’t match this folder. Please try again.";
+const UPLOAD_LIMIT = "You’ve uploaded a lot in the last hour. Try again a little later.";
 const FILES = "/portal/files";
 const DOWNLOAD_SECONDS = 60;
 
@@ -60,8 +61,17 @@ export async function beginUpload(input: UploadFields): Promise<BeginResult> {
       const refused = await checkPostAttachment(caller, checked.fields.postId, folderId);
       if (refused) return { ok: false, error: refused };
     }
+    // Durable 50-an-hour limit (portal.record_upload), counted before signing; fails closed.
+    const counted = await caller.supabase.schema("portal").rpc("record_upload");
+    if (counted.error) {
+      logFilesFailure("upload limit", counted.error);
+      return { ok: false, error: GENERIC };
+    }
+    if (counted.data !== true) return { ok: false, error: UPLOAD_LIMIT };
     const path = storagePathFor(folderId, checked.safeName);
-    // No upsert: an existing object is never overwritten.
+    // No upsert: an existing object is never overwritten. This SDK version
+    // (storage-js in supabase-js 2.120) takes no expiresIn here; the token
+    // lasts the project default (2 hours).
     const { data, error } = await caller.supabase.storage.from(BUCKET).createSignedUploadUrl(path);
     if (error || !data) {
       logFilesFailure("sign upload", error);
