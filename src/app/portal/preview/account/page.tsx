@@ -5,8 +5,8 @@ import type { AccountView } from "@/lib/portal/account/load";
 import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
-// ?digest=off shows the weekly digest box unticked. Saving here would call the
-// real action, which refuses without a session.
+// ?digest=off shows the weekly digest box unticked. The forms run in preview
+// mode: saving or creating a calendar link calls no server action.
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -14,7 +14,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 function previewAccount(digest: boolean): AccountView {
   return {
     email: "keisha.campbell-richards@example.test",
-    churchRole: "leadership",
+    churchRole: PREVIEW_VIEWER.isAdmin ? "admin" : "leadership",
     mfaRequiredFrom: "2027-03-01",
     hasTotp: true,
     profile: {
@@ -39,7 +39,7 @@ export default async function AccountPreviewPage({ searchParams }: { searchParam
   const digest = (await searchParams).digest !== "off";
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/account">
-      <AccountScreen loaded={{ kind: "ok", view: previewAccount(digest) }} />
+      <AccountScreen loaded={{ kind: "ok", view: previewAccount(digest) }} preview />
     </PortalShell>
   );
 }

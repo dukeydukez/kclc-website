@@ -8,11 +8,11 @@ import { MinistryMembers } from "./MinistryMembers";
 export type MinistriesData = { ministries: MinistryEntry[]; people: MinistryOption[] };
 
 /** The admin Ministries list: add form, then each ministry with a "No lead" badge when it has none. */
-export function MinistriesScreen({ data }: { data: MinistriesData }) {
+export function MinistriesScreen({ data, preview = false }: { data: MinistriesData; preview?: boolean }) {
   return (
     <>
       <Panel title="Add a ministry">
-        <MinistryForm />
+        <MinistryForm preview={preview} />
       </Panel>
       {data.ministries.length === 0 ? <Empty>No ministries yet.</Empty> : null}
       {data.ministries.map((m) => (
@@ -26,16 +26,17 @@ export function MinistriesScreen({ data }: { data: MinistriesData }) {
             <details className="mb-4">
               <summary className="cursor-pointer text-sm font-semibold text-burgundy">Edit details</summary>
               <div className="mt-3">
-                <MinistryForm ministry={m} />
+                <MinistryForm ministry={m} preview={preview} />
               </div>
             </details>
-            <MinistryMembers ministry={m} people={data.people} />
+            <MinistryMembers ministry={m} people={data.people} preview={preview} />
             <div className="mt-4 border-t border-silver pt-4">
               <ActionButton
                 label={m.archived ? "Restore ministry" : "Archive ministry"}
                 tone={m.archived ? "plain" : "danger"}
                 confirm={m.archived ? undefined : `Archive ${m.name}? It drops out of menus, but its posts, files and members stay.`}
                 action={setMinistryArchived.bind(null, m.id, !m.archived)}
+                preview={preview}
               />
             </div>
           </Panel>

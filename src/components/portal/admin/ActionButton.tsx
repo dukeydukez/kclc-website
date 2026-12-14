@@ -11,20 +11,22 @@ type Props = {
   /** When set, the first click asks this question and shows Confirm and Cancel. */
   confirm?: string;
   tone?: "danger" | "plain";
+  /** Dev preview only: never call the server. */
+  preview?: boolean;
 };
 
 /** Runs one admin action and shows its outcome. Destructive actions take a confirm step. */
-export function ActionButton({ label, action, confirm, tone = "plain" }: Props) {
+export function ActionButton({ label, action, confirm, tone = "plain", preview = false }: Props) {
   const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
   const look = tone === "danger" ? DANGER : SECONDARY;
 
-  const go = () =>
-    startTransition(async () => {
-      setAsking(false);
-      setResult(await action());
-    });
+  const go = () => {
+    setAsking(false);
+    if (preview) return;
+    startTransition(async () => setResult(await action()));
+  };
 
   return (
     <div className="inline-block align-top">

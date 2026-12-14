@@ -12,6 +12,8 @@ type Props = {
   successors: { id: string; name: string }[];
   /** The person was offboarded before; running it again retries only the sign-in block. */
   again?: boolean;
+  /** Dev preview only: never call the server. */
+  preview?: boolean;
 };
 
 const DANGER = "inline-flex min-h-11 items-center justify-center rounded border border-burgundy bg-white px-4 py-2.5 text-sm font-semibold text-burgundy hover:bg-burgundy/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
@@ -34,21 +36,23 @@ function outcome(name: string, r: Outcome, retry: boolean): ActionResult {
 }
 
 /** The successor picker and the confirm step for offboarding one person. */
-export function OffboardForm({ person, successors, again = false }: Props) {
+export function OffboardForm({ person, successors, again = false, preview = false }: Props) {
   const [successor, setSuccessor] = useState("");
   const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
   const label = again ? `Offboard ${person.fullName} again` : `Offboard ${person.fullName}`;
 
-  const go = () =>
+  const go = () => {
+    setAsking(false);
+    if (preview) return;
     startTransition(async () => {
-      setAsking(false);
       const r = again
         ? await retryOffboardBan(person.id)
         : await offboardPerson({ profileId: person.id, successorId: successor || null });
       setResult(outcome(person.fullName, r, again));
     });
+  };
 
   return (
     <div className="space-y-4">

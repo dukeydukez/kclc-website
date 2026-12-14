@@ -7,6 +7,7 @@ import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 // Dev-only fixture screen for screenshots and design review. Production 404s.
 // The same cast and memberships as the directory preview. Hospitality and
 // Welcome Team has team members but no lead, so it carries the "No lead" badge.
+// The forms run in preview mode and call no server action.
 export const dynamic = "force-dynamic";
 
 const ministry = (id: string, name: string, sortOrder: number, members: MinistriesData["ministries"][number]["members"], archived = false) => ({
@@ -49,7 +50,7 @@ export default async function AdminMinistriesPreviewPage() {
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/admin">
       <AdminFrame title="Ministries" current="/portal/admin/ministries" load={{ kind: "ok" }}>
-        <MinistriesScreen data={DATA} />
+        <MinistriesScreen data={DATA} preview />
       </AdminFrame>
     </PortalShell>
   );

@@ -10,10 +10,10 @@ import { Field } from "./Field";
 import { INPUT, SECONDARY } from "./format";
 import { useAdminRun } from "./useAdminRun";
 
-export function MinistryMembers({ ministry, people }: { ministry: MinistryEntry; people: MinistryOption[] }) {
+export function MinistryMembers({ ministry, people, preview = false }: { ministry: MinistryEntry; people: MinistryOption[]; preview?: boolean }) {
   const [personId, setPersonId] = useState("");
   const [role, setRole] = useState<MinistryRole>("team");
-  const { result, pending, run } = useAdminRun();
+  const { result, pending, run } = useAdminRun(preview);
   const personField = `add-person-${ministry.id}`;
   const roleField = `add-role-${ministry.id}`;
 
@@ -42,6 +42,7 @@ export function MinistryMembers({ ministry, people }: { ministry: MinistryEntry;
                     tone="danger"
                     confirm={`Remove ${m.fullName} from ${ministry.name}?`}
                     action={() => removeMinistryMember(ministry.id, m.profileId)}
+                    preview={preview}
                   />
                 </td>
               </tr>

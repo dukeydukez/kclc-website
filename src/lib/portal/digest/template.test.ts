@@ -62,6 +62,16 @@ describe("renderDigest", () => {
     }
   });
 
+  it("sizes every standalone link to 44px whatever its paragraph's font size", () => {
+    const email = renderDigest(view({ prayerCount: 2, pendingApprovals: 3, moreEvents: 4, events: [{ eventId: "e1", title: "Youth night", when: "Friday", ministry: "Youth" }] }), SITE);
+    for (const label of ["2 new prayer requests in the forum", "3 events waiting for approval", "and 4 more on the calendar"]) {
+      const style = email.html.match(new RegExp(`<a [^>]*style="([^"]*)"[^>]*>${label}</a>`))![1];
+      const lineHeight = Number(style.match(/line-height:(\d+)px/)?.[1] ?? Number.NaN);
+      const [top, bottom] = [...style.matchAll(/padding:(\d+)px/g)].map((m) => Number(m[1])).concat([0]);
+      expect(lineHeight + top + (bottom || top), label).toBeGreaterThanOrEqual(44);
+    }
+  });
+
   it("sets section headings in the portal's display serif", () => {
     const email = renderDigest(view({ prayerCount: 1 }), SITE);
     expect(email.html).toMatch(/<h2 style="[^"]*font-family:Georgia/);

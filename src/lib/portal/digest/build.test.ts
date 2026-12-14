@@ -47,6 +47,13 @@ describe("buildDigest", () => {
     expect(email.text).not.toContain("(Church-wide)");
   });
 
+  it("keeps Leadership only on a leadership event that belongs to a ministry", () => {
+    const d = data({ events: [event({ title: "Youth leaders retreat", visibility: "leadership", ministryName: "Youth" })] });
+    const email = buildDigest(d, leader, SITE)!;
+    expect(email.text).toContain("(Youth · Leadership only)");
+    expect(email.html).toContain("Youth · Leadership only");
+  });
+
   it("still labels a staff event with no ministry Church-wide", () => {
     const d = data({ events: [event({ title: "Staff prayer", ministryId: null, ministryName: null })] });
     expect(buildDigest(d, staff, SITE)!.text).toContain("(Church-wide)");

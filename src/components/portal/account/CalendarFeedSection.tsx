@@ -10,10 +10,10 @@ const PRIMARY = `rounded bg-gold px-4 py-2.5 font-semibold text-navy hover:bg-go
 const SECONDARY = `rounded border border-navy bg-white px-4 py-2.5 font-semibold text-navy hover:bg-offwhite disabled:opacity-60 ${FOCUS}`;
 
 type Ministry = { id: string; name: string };
-type Props = { hasFeed: boolean; ministries: Ministry[]; selected: string[] };
+type Props = { hasFeed: boolean; ministries: Ministry[]; selected: string[]; preview?: boolean };
 
 /** Private calendar link: create, replace and filter by ministry. The link is shown once and never stored here. */
-export function CalendarFeedSection({ hasFeed, ministries, selected }: Props) {
+export function CalendarFeedSection({ hasFeed, ministries, selected, preview = false }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [copied, setCopied] = useState(false);
@@ -22,6 +22,7 @@ export function CalendarFeedSection({ hasFeed, ministries, selected }: Props) {
 
   function issueLink() {
     if (feedExists && !window.confirm("Get a new link? Your current link will stop working right away.")) return;
+    if (preview) return;
     startTransition(async () => {
       const outcome = await rotateCalendarFeedToken();
       setCopied(false);
@@ -35,6 +36,7 @@ export function CalendarFeedSection({ hasFeed, ministries, selected }: Props) {
   }
 
   function saveFilter(formData: FormData) {
+    if (preview) return;
     const ids = formData.getAll("ministry").filter((v): v is string => typeof v === "string");
     startTransition(async () => setResult(await setFeedMinistries(ids)));
   }

@@ -14,7 +14,10 @@ export type ProfileDefaults = {
   emailDigest: boolean;
 };
 
-export function ProfileForm({ initial }: { initial: ProfileDefaults }) {
+// A preview submits nowhere: no server call, nothing saved.
+const noSave = () => {};
+
+export function ProfileForm({ initial, preview = false }: { initial: ProfileDefaults; preview?: boolean }) {
   const [{ result, values, attempt }, formAction] = usePortalAction(updateProfile);
   // After a submit, the form resets: show what was just entered, not the old props.
   const text = (name: "fullName" | "phone" | "roleTitle") => (attempt > 0 ? (values[name] ?? "") : initial[name]);
@@ -22,7 +25,7 @@ export function ProfileForm({ initial }: { initial: ProfileDefaults }) {
     attempt > 0 ? values[name] === "on" : initial[name];
 
   return (
-    <form action={formAction} noValidate key={attempt}>
+    <form action={preview ? noSave : formAction} noValidate key={attempt}>
       <FormMessage result={result} />
       <TextField name="fullName" label="Full name" autoComplete="name" required maxLength={80} defaultValue={text("fullName")} error={fieldError(result, "fullName")} />
       <TextField name="phone" label="Phone" type="tel" autoComplete="tel" maxLength={20} defaultValue={text("phone")} error={fieldError(result, "phone")} />

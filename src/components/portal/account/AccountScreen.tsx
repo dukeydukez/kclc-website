@@ -46,7 +46,7 @@ function TwoStepStatus({ view }: { view: AccountView }) {
 }
 
 /** My account: two-step status, profile and email choices, calendar link, sign out. */
-export function AccountScreen({ loaded }: { loaded: Exclude<AccountLoad, { kind: "signed_out" }> }) {
+export function AccountScreen({ loaded, preview = false }: { loaded: Exclude<AccountLoad, { kind: "signed_out" }>; preview?: boolean }) {
   return (
     <div className={pageClass("3xl")}>
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal</p>
@@ -67,13 +67,14 @@ export function AccountScreen({ loaded }: { loaded: Exclude<AccountLoad, { kind:
                 email, speak with the church office.
               </p>
             ) : null}
-            <ProfileForm initial={loaded.view.profile} />
+            <ProfileForm initial={loaded.view.profile} preview={preview} />
           </Section>
           <Section id="calendar-link" title="Calendar link">
             <CalendarFeedSection
               hasFeed={loaded.view.feed.exists}
               ministries={loaded.view.ministries}
               selected={loaded.view.feed.ministryIds}
+              preview={preview}
             />
           </Section>
         </>

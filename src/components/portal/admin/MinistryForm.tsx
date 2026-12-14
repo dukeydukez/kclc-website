@@ -8,14 +8,14 @@ import { Field } from "./Field";
 import { INPUT, PRIMARY } from "./format";
 import { useAdminRun } from "./useAdminRun";
 
-/** Adds a ministry, or edits one when `ministry` is given. */
-export function MinistryForm({ ministry }: { ministry?: MinistryEntry }) {
+/** Adds a ministry, or edits one when `ministry` is given. A preview never calls the server. */
+export function MinistryForm({ ministry, preview = false }: { ministry?: MinistryEntry; preview?: boolean }) {
   const key = ministry?.id ?? "new";
   const [name, setName] = useState(ministry?.name ?? "");
   const [slug, setSlug] = useState(ministry?.slug ?? "");
   const [description, setDescription] = useState(ministry?.description ?? "");
   const [sortOrder, setSortOrder] = useState(String(ministry?.sortOrder ?? 0));
-  const { result, pending, run } = useAdminRun();
+  const { result, pending, run } = useAdminRun(preview);
 
   const save = () => {
     const input = { name, slug, description, sortOrder };

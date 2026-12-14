@@ -18,8 +18,13 @@ export const THREAD_LIMIT = 6;
 const CHURCH_WIDE = "Church-wide";
 const LEADERSHIP_ONLY = "Leadership only";
 
-/** The label after an event: its ministry, or for a church event who it's for. */
-const eventLabel = (e: DigestEvent) => e.ministryName ?? (e.visibility === "leadership" ? LEADERSHIP_ONLY : CHURCH_WIDE);
+/** The label after an event: its ministry and, like the calendar's badge, whether it's leadership only. */
+const eventLabel = (e: DigestEvent) =>
+  e.visibility === "leadership"
+    ? e.ministryName
+      ? `${e.ministryName} · ${LEADERSHIP_ONLY}`
+      : LEADERSHIP_ONLY
+    : (e.ministryName ?? CHURCH_WIDE);
 
 export type DigestEvent = Occurrence & { ministryName: string | null };
 export type DigestUpdate = { id: string; title: string; ministryName: string | null; createdAt: Date };

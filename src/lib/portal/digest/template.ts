@@ -31,8 +31,8 @@ const H2 = `margin:28px 0 8px;font-family:${DISPLAY_FONT};font-size:19px;font-we
 const LI = "margin:0 0 12px;";
 const SMALL = `font-size:14px;color:${MUTED};`;
 const LINK = `color:${NAVY};`;
-/** A link on its own line: 24px of text plus 10px above and below is a 44px tap target. */
-const BLOCK_LINK = `${LINK}display:inline-block;padding:10px 0;`;
+/** A link on its own line: a fixed 24px line plus 10px above and below is a 44px tap target at any font size. */
+const BLOCK_LINK = `${LINK}display:inline-block;line-height:24px;padding:10px 0;`;
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 

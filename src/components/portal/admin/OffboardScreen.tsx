@@ -9,7 +9,7 @@ const BACK =
   "inline-flex min-h-11 items-center text-sm text-navy underline underline-offset-4 hover:text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 /** The confirm step, and afterwards the handover checklist, for one person. */
-export function OffboardScreen({ data }: { data: OffboardPageData }) {
+export function OffboardScreen({ data, preview = false }: { data: OffboardPageData; preview?: boolean }) {
   const { person, checklist } = data;
   const back = (
     <Link href="/portal/admin/people" className={BACK}>
@@ -62,7 +62,7 @@ export function OffboardScreen({ data }: { data: OffboardPageData }) {
               </section>
             </div>
           )}
-          <OffboardForm person={person} successors={data.successors} again={suspendedSince} />
+          <OffboardForm person={person} successors={data.successors} again={suspendedSince} preview={preview} />
         </Panel>
       ) : null}
       {back}
