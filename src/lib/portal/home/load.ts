@@ -76,7 +76,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
         .limit(MINISTRY_POST_LIMIT),
       supabase
         .from("key_dates")
-        .select("id, date, label")
+        .select("id, date, label, is_blackout")
         .gte("date", torontoDate(now.getTime()))
         .order("date")
         .limit(KEY_DATE_LIMIT),

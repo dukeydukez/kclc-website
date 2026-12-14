@@ -68,7 +68,7 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className={`rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7 ${className}`.trim()}>
+    <section aria-labelledby={id} className={`min-w-0 rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7 ${className}`.trim()}>
       <header className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-silver/70 pb-3">
         <div>
           {eyebrow ? <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{eyebrow}</p> : null}
@@ -92,9 +92,11 @@ const TONES: Record<Tone, string> = {
   neutral: "bg-offwhite text-subtext ring-silver",
 };
 
-export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
+/** A status or tag pill. `dot` adds a small gold dot before the label (decorative). */
+export function Badge({ tone = "neutral", dot = false, children }: { tone?: Tone; dot?: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${TONES[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${TONES[tone]}`}>
+      {dot ? <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" /> : null}
       {children}
     </span>
   );

@@ -28,7 +28,7 @@ export type RawEvent = Pick<
   | "priority"
 >;
 export type RawPost = Pick<Tables<"posts">, "id" | "title" | "body" | "ministry_id" | "created_at">;
-export type RawKeyDate = Pick<Tables<"key_dates">, "id" | "date" | "label">;
+export type RawKeyDate = Pick<Tables<"key_dates">, "id" | "date" | "label" | "is_blackout">;
 
 export type HomeRaw = {
   events: RawEvent[];
@@ -56,7 +56,7 @@ export type WeekEvent = {
   priority: string | null;
 };
 export type HomePost = { id: string; title: string; excerpt: string; date: string; ministry: string };
-export type HomeKeyDate = { id: string; date: string; label: string; proposed: boolean };
+export type HomeKeyDate = { id: string; date: string; label: string; proposed: boolean; blackout: boolean };
 
 export type HomeData = {
   todayLabel: string;
@@ -132,7 +132,7 @@ export function upcomingKeyDates(rows: RawKeyDate[], today: string, limit = KEY_
     .filter((r) => r.date.slice(0, 10) >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label))
     .slice(0, limit)
-    .map((r) => ({ id: r.id, date: formatDay(r.date), ...splitProposed(r.label) }));
+    .map((r) => ({ id: r.id, date: formatDay(r.date), ...splitProposed(r.label), blackout: r.is_blackout }));
 }
 
 const PROPOSED_SUFFIX = /\s*\(proposed\)\s*$/i;

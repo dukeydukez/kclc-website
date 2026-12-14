@@ -6,6 +6,9 @@
  */
 export const PLANNING_FORM_URL = "";
 
+/** "Propose an event" on the home page. Task 11 turns this on with /portal/calendar/new. */
+export const PROPOSE_EVENT_ENABLED = false;
+
 export type QuickLink = { label: string; description: string; href: string; external: boolean };
 
 export function quickLinks({

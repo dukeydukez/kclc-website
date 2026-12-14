@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PROPOSE_EVENT_ENABLED } from "@/lib/portal/home/links";
 import type { HomeData, HomePost } from "@/lib/portal/home/select";
 import { Badge, ButtonLink, Card, EmptyState } from "../ui";
 import { ThemeCard } from "./ThemeCard";
@@ -6,7 +7,7 @@ import { ThemeStrip } from "./ThemeStrip";
 
 const LINK = "rounded text-navy underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-function WeekCard({ events }: { events: HomeData["events"] }) {
+function WeekCard({ events, proposeEnabled }: { events: HomeData["events"]; proposeEnabled: boolean }) {
   return (
     <Card
       id="week-heading"
@@ -17,9 +18,11 @@ function WeekCard({ events }: { events: HomeData["events"] }) {
           <ButtonLink href="/portal/calendar" variant="quiet">
             Open calendar
           </ButtonLink>
-          <ButtonLink href="/portal/calendar/new" variant="primary">
-            Propose an event
-          </ButtonLink>
+          {proposeEnabled ? (
+            <ButtonLink href="/portal/calendar/new" variant="primary">
+              Propose an event
+            </ButtonLink>
+          ) : null}
         </>
       }
     >
@@ -37,7 +40,11 @@ function WeekCard({ events }: { events: HomeData["events"] }) {
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
                 <Badge tone="neutral">{e.ministry}</Badge>
-                {e.priority ? <Badge tone="burgundy">{e.priority}</Badge> : null}
+                {e.priority ? (
+                  <Badge tone="burgundy" dot>
+                    {e.priority}
+                  </Badge>
+                ) : null}
                 {e.proposed ? <Badge tone="gold">Proposed</Badge> : null}
               </div>
             </li>
@@ -62,6 +69,7 @@ function KeyDatesCard({ dates }: { dates: HomeData["keyDates"] }) {
                 <span>{d.label}</span>
                 {d.proposed ? <Badge tone="gold">Proposed</Badge> : null}
               </p>
+              {d.blackout ? <p className="mt-0.5 text-tab font-semibold text-burgundy">Blackout Sunday</p> : null}
             </li>
           ))}
         </ul>
@@ -120,7 +128,7 @@ function PostsCard({ id, title, posts, empty, more }: PostsCardProps) {
         </ul>
       )}
       <div className="mt-5 border-t border-silver/70 pt-2">
-        <ButtonLink href="/portal/updates" variant="quiet">
+        <ButtonLink href="/portal/updates" variant="quiet" className="-ml-1">
           {more}
         </ButtonLink>
       </div>
@@ -129,21 +137,22 @@ function PostsCard({ id, title, posts, empty, more }: PostsCardProps) {
 }
 
 /** The portal home. Presentational: the page and the preview pass the data in. */
-export function HomeView({ data }: { data: HomeData }) {
+export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { data: HomeData; proposeEnabled?: boolean }) {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{data.todayLabel}</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">{data.greeting}</h1>
       </header>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-3 lg:col-span-3">
+      {/* grid-cols-1 + min-w-0 on every child: an implicit auto track would size to the widest unbreakable content and overflow at 390. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-3 lg:col-span-3">
           <ThemeCard theme={data.theme} />
           <ThemeStrip currentMonth={data.theme?.month ?? null} />
         </div>
-        <WeekCard events={data.events} />
+        <WeekCard events={data.events} proposeEnabled={proposeEnabled} />
         <KeyDatesCard dates={data.keyDates} />
-        <PostsCard id="church-heading" title="Church-wide announcements" posts={data.churchPosts} empty="No church-wide announcements yet" more="All announcements" />
+        <PostsCard id="church-heading" title="Announcements" posts={data.churchPosts} empty="No church-wide announcements yet" more="All announcements" />
         <PostsCard id="ministry-heading" title="Ministry updates" posts={data.ministryPosts} empty="No ministry updates yet" more="All ministry updates" />
         <QuickLinksCard links={data.quickLinks} />
       </div>

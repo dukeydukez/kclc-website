@@ -7,7 +7,7 @@ export function ThemeStrip({ currentMonth }: { currentMonth: string | null }) {
       <h2 id="year-heading" className="sr-only">
         2027 monthly themes
       </h2>
-      <ol className="grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-silver/60 ring-1 ring-navy/5 sm:grid-cols-4 lg:grid-cols-6">
+      <ol className="grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-silver/60 ring-1 ring-navy/5 sm:grid-cols-3 lg:grid-cols-6">
         {themes2027().map((t) => {
           const current = t.month === currentMonth;
           return (
@@ -20,7 +20,7 @@ export function ThemeStrip({ currentMonth }: { currentMonth: string | null }) {
                 {t.month.slice(0, 3)}
                 {current ? <span className="sr-only"> (this month)</span> : null}
               </span>
-              <span className={`block break-words text-sm leading-snug ${current ? "font-semibold text-gold" : "text-navy"}`}>{t.theme}</span>
+              <span className={`block text-sm leading-snug [overflow-wrap:anywhere] ${current ? "font-semibold text-gold" : "text-navy"}`}>{t.theme}</span>
             </li>
           );
         })}

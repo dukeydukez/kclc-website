@@ -48,10 +48,10 @@ const FULL: HomeRaw = {
   ],
   // The four 2027 blackout Sundays, as seeded (all-staff meetings, is_blackout = true).
   keyDates: [
-    { id: "k1", date: "2027-01-31", label: "All-staff meeting (proposed)" },
-    { id: "k2", date: "2027-04-25", label: "All-staff meeting (proposed)" },
-    { id: "k3", date: "2027-07-25", label: "All-staff meeting (proposed)" },
-    { id: "k4", date: "2027-10-31", label: "All-staff meeting (proposed)" },
+    { id: "k1", date: "2027-01-31", label: "All-staff meeting (proposed)", is_blackout: true },
+    { id: "k2", date: "2027-04-25", label: "All-staff meeting (proposed)", is_blackout: true },
+    { id: "k3", date: "2027-07-25", label: "All-staff meeting (proposed)", is_blackout: true },
+    { id: "k4", date: "2027-10-31", label: "All-staff meeting (proposed)", is_blackout: true },
   ],
   brandFolderId: "preview-brand-folder",
   fullName: "Grace Thompson",

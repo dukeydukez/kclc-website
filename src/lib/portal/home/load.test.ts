@@ -98,9 +98,11 @@ describe("loadHome", () => {
     });
   });
 
-  it("reads key dates from today in Toronto", async () => {
+  it("reads key dates, with their blackout flag, from today in Toronto", async () => {
     await loadHome(new Date("2027-01-05T03:00:00Z")); // still January 4 in Toronto
     expect(calls).toContainEqual({ table: "key_dates", op: "gte", args: ["date", "2027-01-04"] });
+    const select = calls.find((c) => c.table === "key_dates" && c.op === "select");
+    expect(String(select?.args[0])).toContain("is_blackout");
   });
 
   it("splits church-wide and ministry posts and shapes them", async () => {

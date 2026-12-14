@@ -18,8 +18,8 @@ const base: HomeData = {
   churchPosts: [{ id: "c1", title: "Watch Night recap", excerpt: "Thank you.", date: "January 1, 2027", ministry: "Church-wide" }],
   ministryPosts: [{ id: "m1", title: "Choir rehearsal moves", excerpt: "Now Thursdays.", date: "January 2, 2027", ministry: "Worship" }],
   keyDates: [
-    { id: "k", date: "January 31, 2027", label: "All-staff meeting", proposed: true },
-    { id: "k2", date: "February 14, 2027", label: "Valentine’s banquet", proposed: false },
+    { id: "k", date: "January 31, 2027", label: "All-staff meeting", proposed: true, blackout: true },
+    { id: "k2", date: "February 14, 2027", label: "Valentine’s banquet", proposed: false, blackout: false },
   ],
   quickLinks: quickLinks({ planningFormUrl: "", brandFolderId: "f1" }),
 };
@@ -29,8 +29,8 @@ describe("HomeView", () => {
     render(<HomeView data={base} />);
     const hero = screen.getByRole("region", { name: "Consecration" });
     expect(within(hero).getByRole("heading", { name: "Consecration" })).toBeTruthy();
-    const priorities = within(hero).getByLabelText("2027 priorities");
-    expect(priorities.textContent).toBe("Manifest Growth·Manifest Provision·Manifest Impact");
+    const priorities = within(hero).getAllByRole("listitem").map((li) => li.textContent?.replace("·", "").trim());
+    expect(priorities).toEqual(["Manifest Growth", "Manifest Provision", "Manifest Impact"]);
     expect(within(hero).queryAllByRole("button")).toHaveLength(0);
   });
 
@@ -46,11 +46,29 @@ describe("HomeView", () => {
     expect(within(items[1]).queryByText(/Manifest/)).toBeNull();
   });
 
-  it("offers Propose an event as the This week action, with Open calendar beside it", () => {
+  it("hides Propose an event while the switch is off, keeping Open calendar", () => {
     render(<HomeView data={base} />);
     const week = screen.getByRole("region", { name: "This week" });
-    expect(within(week).getByRole("link", { name: "Propose an event" }).getAttribute("href")).toBe("/portal/calendar/new");
+    expect(within(week).queryByRole("link", { name: "Propose an event" })).toBeNull();
     expect(within(week).getByRole("link", { name: "Open calendar" }).getAttribute("href")).toBe("/portal/calendar");
+  });
+
+  it("shows Propose an event once switched on", () => {
+    render(<HomeView data={base} proposeEnabled />);
+    const week = screen.getByRole("region", { name: "This week" });
+    expect(within(week).getByRole("link", { name: "Propose an event" }).getAttribute("href")).toBe("/portal/calendar/new");
+  });
+
+  it("marks blackout key dates as Blackout Sunday", () => {
+    render(<HomeView data={base} />);
+    const items = within(screen.getByRole("region", { name: "Key dates" })).getAllByRole("listitem");
+    expect(within(items[0]).getByText("Blackout Sunday")).toBeTruthy();
+    expect(within(items[1]).queryByText("Blackout Sunday")).toBeNull();
+  });
+
+  it("names the church-wide card Announcements", () => {
+    render(<HomeView data={base} />);
+    expect(screen.getByRole("region", { name: "Announcements" })).toBeTruthy();
   });
 
   it("shows a key date's proposed status as the Proposed pill", () => {

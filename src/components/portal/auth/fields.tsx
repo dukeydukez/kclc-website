@@ -76,11 +76,40 @@ export function Checkbox({ name, label, defaultChecked }: { name: string; label:
   );
 }
 
-export function SubmitButton({ children, variant = "primary" }: { children: ReactNode; variant?: "primary" | "secondary" }) {
-  const { pending } = useFormStatus();
+/** The submitter's `intent`, read from the pending submission's form data. */
+export const INTENT_FIELD = "intent";
+
+/**
+ * Submit button. With two submit buttons on one form, give the secondary one an
+ * `intent`: each button then shows "Please wait…" only when it was the one pressed.
+ */
+export function SubmitButton({
+  children,
+  variant = "primary",
+  intent,
+  formAction,
+}: {
+  children: ReactNode;
+  variant?: "primary" | "secondary" | "quiet";
+  intent?: string;
+  /** Sends this button's submission to a different action than the form's. */
+  formAction?: (formData: FormData) => void;
+}) {
+  const { pending, data } = useFormStatus();
+  const pressed = (data?.get(INTENT_FIELD) ?? "") === (intent ?? "");
+  const busy = pending && pressed;
+  const look = variant === "quiet" ? buttonClass("quiet", "w-full underline underline-offset-2") : buttonClass(variant, "w-full text-base");
   return (
-    <button type="submit" disabled={pending} aria-disabled={pending} className={buttonClass(variant, "w-full text-base")}>
-      {pending ? "Please wait…" : children}
+    <button
+      type="submit"
+      name={intent ? INTENT_FIELD : undefined}
+      value={intent}
+      formAction={formAction}
+      disabled={pending}
+      aria-disabled={pending}
+      className={look}
+    >
+      {busy ? "Please wait…" : children}
     </button>
   );
 }

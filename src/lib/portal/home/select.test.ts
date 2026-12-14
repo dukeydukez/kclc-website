@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLANNING_FORM_URL, quickLinks } from "./links";
+import { PLANNING_FORM_URL, PROPOSE_EVENT_ENABLED, quickLinks } from "./links";
 import {
   type RawEvent,
   type RawPost,
@@ -107,17 +107,17 @@ describe("selectWeekEvents", () => {
 
 describe("upcomingKeyDates", () => {
   const rows = [
-    { id: "k3", date: "2027-04-25", label: "All-staff meeting (proposed)" },
-    { id: "k1", date: "2027-01-03", label: "Past" },
-    { id: "k2", date: "2027-01-31", label: "All-staff meeting (proposed)" },
-    { id: "k4", date: "2027-01-04", label: "Today" },
+    { id: "k3", date: "2027-04-25", label: "All-staff meeting (proposed)", is_blackout: true },
+    { id: "k1", date: "2027-01-03", label: "Past", is_blackout: false },
+    { id: "k2", date: "2027-01-31", label: "All-staff meeting (proposed)", is_blackout: true },
+    { id: "k4", date: "2027-01-04", label: "Today", is_blackout: false },
   ];
 
   it("keeps today and later, soonest first, formatted Month Day, Year, with (proposed) moved to a flag", () => {
     expect(upcomingKeyDates(rows, "2027-01-04", 3)).toEqual([
-      { id: "k4", date: "January 4, 2027", label: "Today", proposed: false },
-      { id: "k2", date: "January 31, 2027", label: "All-staff meeting", proposed: true },
-      { id: "k3", date: "April 25, 2027", label: "All-staff meeting", proposed: true },
+      { id: "k4", date: "January 4, 2027", label: "Today", proposed: false, blackout: false },
+      { id: "k2", date: "January 31, 2027", label: "All-staff meeting", proposed: true, blackout: true },
+      { id: "k3", date: "April 25, 2027", label: "All-staff meeting", proposed: true, blackout: true },
     ]);
   });
 
@@ -140,6 +140,10 @@ describe("plainExcerpt", () => {
 });
 
 describe("quickLinks", () => {
+  it("keeps Propose an event switched off until Task 11 builds the form", () => {
+    expect(PROPOSE_EVENT_ENABLED).toBe(false);
+  });
+
   it("ships with an empty planning form URL until Dwayne supplies it", () => {
     expect(PLANNING_FORM_URL).toBe("");
   });
@@ -168,7 +172,7 @@ describe("buildHome", () => {
     events: [event()],
     churchPosts: [1, 2, 3, 4].map((n) => post({ id: `c${n}`, created_at: `2027-01-0${n}T10:00:00Z` })),
     ministryPosts: [1, 2, 3, 4, 5, 6].map((n) => post({ id: `m${n}`, ministry_id: "min-youth", created_at: `2027-01-0${n}T10:00:00Z` })),
-    keyDates: [{ id: "k", date: "2027-01-31", label: "All-staff meeting (proposed)" }],
+    keyDates: [{ id: "k", date: "2027-01-31", label: "All-staff meeting (proposed)", is_blackout: true }],
     ministries: [{ id: "min-youth", name: "Youth" }],
     brandFolderId: "brand",
   };
