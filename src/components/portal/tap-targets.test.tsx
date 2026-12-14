@@ -6,6 +6,7 @@ import { buttonClass } from "./ui";
 import { Checkbox, TextField, TextLink } from "./auth/fields";
 import { DirectoryScreen } from "./directory/DirectoryScreen";
 import { previewDirectory } from "@/app/portal/preview/directory/fixtures";
+import { AdminFrame } from "./admin/AdminFrame";
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
@@ -45,6 +46,17 @@ describe("tap targets", () => {
     render(<DirectoryScreen data={previewDirectory()} />);
     const links = screen.getAllByRole("link").filter((a) => /^(mailto|tel):/.test(a.getAttribute("href") ?? ""));
     expect(links.length).toBeGreaterThan(0);
+    for (const a of links) expect(a.className).toMatch(/\bmin-h-11\b/);
+  });
+
+  it("admin sub-navigation links are at least 44 px tall", () => {
+    render(
+      <AdminFrame title="People" current="/portal/admin/people" load={{ kind: "ok" }}>
+        <p>Body</p>
+      </AdminFrame>,
+    );
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(6);
     for (const a of links) expect(a.className).toMatch(/\bmin-h-11\b/);
   });
 
