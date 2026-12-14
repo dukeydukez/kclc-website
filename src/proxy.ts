@@ -58,7 +58,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (isCalendarFeedPath(pathname)) return NextResponse.next();
 
   const nowMs = Date.now();
-  const base = { path: pathname, search, today: torontoDate(nowMs), nowMs };
+  const base = { path: pathname, search, today: torontoDate(nowMs), nowMs, nodeEnv: process.env.NODE_ENV };
   const session: Session = { response: NextResponse.next({ request }), cacheHeaders: {} };
 
   let env: ReturnType<typeof portalPublicEnv>;

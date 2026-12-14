@@ -1,0 +1,86 @@
+import "server-only";
+import { torontoDate } from "../access";
+import { logFailure } from "../admin/guard";
+import { createPortalServerClient } from "../supabase/server";
+import { PLANNING_FORM_URL } from "./links";
+import {
+  CHURCH_POST_LIMIT,
+  type HomeData,
+  KEY_DATE_LIMIT,
+  MINISTRY_POST_LIMIT,
+  type RawEvent,
+  type RawKeyDate,
+  type RawPost,
+  buildHome,
+  weekWindow,
+} from "./select";
+
+export type HomeLoad = { kind: "ok"; data: HomeData } | { kind: "error" };
+
+/** Seeded in 20261214000200_portal_content.sql; looked up by name, never by id. */
+export const BRAND_FOLDER_NAME = "Brand & Media";
+/** Far more series than a church calendar holds; expansion is capped separately. */
+const EVENT_SERIES_LIMIT = 500;
+
+const EVENT_COLUMNS =
+  "id, title, starts_at, ends_at, all_day, recurrence, recurrence_until, status, visibility, ministry_id, support_teams";
+const POST_COLUMNS = "id, title, body, ministry_id, created_at";
+
+/**
+ * Everything on the home page, read as the signed-in person so RLS decides what
+ * they see. An empty read is a normal empty state; any error fails closed.
+ */
+export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
+  try {
+    const supabase = await createPortalServerClient();
+    const { from, to } = weekWindow(now);
+    const [events, churchPosts, ministryPosts, keyDates, ministries, folders] = await Promise.all([
+      supabase
+        .from("events")
+        .select(EVENT_COLUMNS)
+        .neq("status", "declined")
+        .lt("starts_at", to.toISOString())
+        .or(`recurrence.neq.none,ends_at.gt.${from.toISOString()}`)
+        .limit(EVENT_SERIES_LIMIT),
+      supabase
+        .from("posts")
+        .select(POST_COLUMNS)
+        .is("ministry_id", null)
+        .order("created_at", { ascending: false })
+        .limit(CHURCH_POST_LIMIT),
+      supabase
+        .from("posts")
+        .select(POST_COLUMNS)
+        .not("ministry_id", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(MINISTRY_POST_LIMIT),
+      supabase
+        .from("key_dates")
+        .select("id, date, label")
+        .gte("date", torontoDate(now.getTime()))
+        .order("date")
+        .limit(KEY_DATE_LIMIT),
+      supabase.from("ministries").select("id, name"),
+      supabase.from("folders").select("id").eq("name", BRAND_FOLDER_NAME).is("ministry_id", null).limit(1),
+    ]);
+
+    const failed = [events, churchPosts, ministryPosts, keyDates, ministries, folders].find((r) => r.error);
+    if (failed) {
+      logFailure("home load", failed.error);
+      return { kind: "error" };
+    }
+
+    const raw = {
+      events: (events.data ?? []) as RawEvent[],
+      churchPosts: (churchPosts.data ?? []) as RawPost[],
+      ministryPosts: (ministryPosts.data ?? []) as RawPost[],
+      keyDates: (keyDates.data ?? []) as RawKeyDate[],
+      ministries: ministries.data ?? [],
+      brandFolderId: folders.data?.[0]?.id ?? null,
+    };
+    return { kind: "ok", data: buildHome(raw, now, PLANNING_FORM_URL) };
+  } catch (err) {
+    logFailure("home load", err);
+    return { kind: "error" };
+  }
+}

@@ -437,3 +437,33 @@ describe("torontoDate", () => {
     expect(torontoDate(Date.parse("2027-03-14T23:00:00Z"))).toBe("2027-03-14");
   });
 });
+
+describe("decidePortalAccess: dev-only preview route", () => {
+  it("lets a signed-out visitor reach /portal/preview in development", () => {
+    expect(decidePortalAccess(signedOut("/portal/preview", { nodeEnv: "development" }))).toEqual({ kind: "allow" });
+  });
+
+  it("never exempts /portal/preview in production", () => {
+    const d = decidePortalAccess(signedOut("/portal/preview", { nodeEnv: "production" }));
+    expect(d.kind).toBe("redirect");
+    expect(d.kind === "redirect" && d.to.startsWith("/portal/sign-in")).toBe(true);
+  });
+
+  it("fails closed when the environment is unknown or test", () => {
+    expect(decidePortalAccess(signedOut("/portal/preview")).kind).toBe("redirect");
+    expect(decidePortalAccess(signedOut("/portal/preview", { nodeEnv: "test" })).kind).toBe("redirect");
+  });
+
+  it("does not stretch the exemption to look-alike paths", () => {
+    expect(decidePortalAccess(signedOut("/portal/previewer", { nodeEnv: "development" })).kind).toBe("redirect");
+  });
+
+  it("is not a public path, so production keeps it out of PUBLIC_PORTAL_PATHS", () => {
+    expect(PUBLIC_PORTAL_PATHS).not.toContain("/portal/preview");
+  });
+
+  it("skips the access lookup error in development too", () => {
+    const d = decidePortalAccess(staff("/portal/preview", { nodeEnv: "development", accessError: true }));
+    expect(d).toEqual({ kind: "allow" });
+  });
+});

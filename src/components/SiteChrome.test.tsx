@@ -20,4 +20,16 @@ describe("SiteChrome", () => {
     render(<SiteChrome><p>chrome</p></SiteChrome>);
     expect(screen.getByText("chrome")).toBeTruthy();
   });
+
+  it("hides children on /portal exactly", () => {
+    pathname = "/portal";
+    render(<SiteChrome><p>chrome</p></SiteChrome>);
+    expect(screen.queryByText("chrome")).toBeNull();
+  });
+
+  it("keeps the chrome on look-alike paths such as /portals", () => {
+    pathname = "/portals";
+    render(<SiteChrome><p>chrome</p></SiteChrome>);
+    expect(screen.getByText("chrome")).toBeTruthy();
+  });
 });

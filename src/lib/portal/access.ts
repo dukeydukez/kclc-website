@@ -31,6 +31,8 @@ const MFA_SETUP = "/portal/security/setup";
 const MFA_VERIFY = "/portal/security/verify";
 const AUTH_LINKS = "/portal/auth";
 const CALENDAR_FEED_PREFIX = "/api/portal/calendar/";
+/** Fixture-only screen for screenshots. Never public: see isDevPreview. */
+export const DEV_PREVIEW_PATH = "/portal/preview";
 const MFA_ROLES: readonly ChurchRole[] = ["admin", "leadership"];
 
 // Supabase types the level as an open string; only "aal2" is ever trusted.
@@ -53,6 +55,8 @@ export type AccessInput = {
   nowMs: number;
   /** portal.my_access() (or the AAL lookup) failed. Never allow on error. */
   accessError?: boolean;
+  /** process.env.NODE_ENV. Only "development" opens the fixture preview. */
+  nodeEnv?: string;
 };
 
 export type DenyReason =
@@ -81,6 +85,15 @@ function under(path: string, prefix: string): boolean {
 
 export function isPublicPortalPath(path: string): boolean {
   return PUBLIC_PORTAL_PATHS.some((p) => under(path, p));
+}
+
+/**
+ * The fixture preview is reachable without a session only under `next dev`.
+ * Production (and test, and an unknown environment) fall through to the normal
+ * rules, and the page itself also calls notFound() in production.
+ */
+export function isDevPreview(path: string, nodeEnv: string | undefined): boolean {
+  return nodeEnv === "development" && under(path, DEV_PREVIEW_PATH);
 }
 
 export function isPortalApiPath(path: string): boolean {
@@ -157,6 +170,7 @@ function approvedDecision(i: AccessInput): AccessDecision {
 
 export function decidePortalAccess(i: AccessInput): AccessDecision {
   if (isCalendarFeedPath(i.path)) return ALLOW;
+  if (isDevPreview(i.path, i.nodeEnv)) return ALLOW;
   if (!i.signedIn) return signedOutDecision(i);
 
   if (isIdle(i)) return signout(`${SIGN_IN}?idle=1`, "idle");

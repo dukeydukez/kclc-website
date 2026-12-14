@@ -12,7 +12,7 @@ const LINKS = [
 
 type Load = { kind: "ok" } | { kind: "forbidden" } | { kind: "error" };
 
-/** Plain admin layout until the portal shell arrives. Shows a refusal or load error in place of the content. */
+/** Admin page frame inside the portal shell, with the admin sub-navigation. Shows a refusal or load error in place of the content. */
 export function AdminFrame({ title, current, load, children }: { title: string; current: string; load: Load; children: ReactNode }) {
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">

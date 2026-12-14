@@ -1,0 +1,164 @@
+// Pure selection for the portal home. No I/O: load.ts reads the rows.
+import { expandOccurrences } from "../calendar/occurrences";
+import { formatTorontoDate, formatTorontoRange } from "../calendar/format";
+import { type MonthTheme, themeFor } from "../calendar/themes";
+import type { EventSeries } from "../calendar/types";
+import type { Tables } from "../database.types";
+import { type QuickLink, quickLinks } from "./links";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const CHURCH_POST_LIMIT = 3;
+export const MINISTRY_POST_LIMIT = 5;
+export const KEY_DATE_LIMIT = 4;
+const CHURCH_WIDE = "Church-wide";
+
+export type RawEvent = Pick<
+  Tables<"events">,
+  | "id"
+  | "title"
+  | "starts_at"
+  | "ends_at"
+  | "all_day"
+  | "recurrence"
+  | "recurrence_until"
+  | "status"
+  | "visibility"
+  | "ministry_id"
+  | "support_teams"
+>;
+export type RawPost = Pick<Tables<"posts">, "id" | "title" | "body" | "ministry_id" | "created_at">;
+export type RawKeyDate = Pick<Tables<"key_dates">, "id" | "date" | "label">;
+
+export type HomeRaw = {
+  events: RawEvent[];
+  churchPosts: RawPost[];
+  ministryPosts: RawPost[];
+  keyDates: RawKeyDate[];
+  ministries: { id: string; name: string }[];
+  brandFolderId: string | null;
+};
+
+export type WeekEvent = { key: string; title: string; when: string; ministry: string; proposed: boolean };
+export type HomePost = { id: string; title: string; excerpt: string; date: string; ministry: string };
+export type HomeKeyDate = { id: string; date: string; label: string };
+
+export type HomeData = {
+  todayLabel: string;
+  theme: MonthTheme | null;
+  events: WeekEvent[];
+  churchPosts: HomePost[];
+  ministryPosts: HomePost[];
+  keyDates: HomeKeyDate[];
+  quickLinks: QuickLink[];
+};
+
+/** Now to now + 7 days. */
+export function weekWindow(now: Date): { from: Date; to: Date } {
+  return { from: now, to: new Date(now.getTime() + 7 * DAY_MS) };
+}
+
+function toSeries(e: RawEvent): EventSeries {
+  return {
+    id: e.id,
+    title: e.title,
+    startsAt: new Date(e.starts_at),
+    endsAt: new Date(e.ends_at),
+    allDay: e.all_day,
+    recurrence: e.recurrence,
+    recurrenceUntil: e.recurrence_until,
+    locationBookable: false,
+    status: e.status,
+    visibility: e.visibility,
+    ministryId: e.ministry_id,
+    supportTeams: e.support_teams,
+  };
+}
+
+/** The next seven days: approved first, then proposed, each by start. Declined never shows. */
+export function selectWeekEvents(events: RawEvent[], now: Date, ministryNames: ReadonlyMap<string, string>): WeekEvent[] {
+  const { from, to } = weekWindow(now);
+  const occurrences = events
+    .filter((e) => e.status !== "declined")
+    .flatMap((e) => expandOccurrences(toSeries(e), from, to))
+    .filter((o) => o.status !== "declined");
+  const rank = (proposed: boolean) => (proposed ? 1 : 0);
+  return occurrences
+    .map((o) => ({ o, proposed: o.status === "proposed" }))
+    .sort((a, b) => rank(a.proposed) - rank(b.proposed) || a.o.startsAt.getTime() - b.o.startsAt.getTime())
+    .map(({ o, proposed }) => ({
+      key: `${o.eventId}:${o.startsAt.toISOString()}`,
+      title: o.title,
+      when: formatTorontoRange(o.startsAt, o.endsAt, o.allDay),
+      ministry: (o.ministryId && ministryNames.get(o.ministryId)) || CHURCH_WIDE,
+      proposed,
+    }));
+}
+
+const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const STAMP_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "America/Toronto",
+});
+
+/** "2027-01-31" -> "January 31, 2027". Date-only, read as UTC so it never shifts a day. */
+function formatDay(day: string): string {
+  return DAY_FORMAT.format(new Date(`${day.slice(0, 10)}T00:00:00Z`));
+}
+
+/** Key dates from `today` (YYYY-MM-DD, Toronto) on, soonest first. */
+export function upcomingKeyDates(rows: RawKeyDate[], today: string, limit = KEY_DATE_LIMIT): HomeKeyDate[] {
+  return rows
+    .filter((r) => r.date.slice(0, 10) >= today)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label))
+    .slice(0, limit)
+    .map((r) => ({ id: r.id, date: formatDay(r.date), label: r.label }));
+}
+
+/** Post body as one plain line: link text kept, simple formatting marks removed. */
+export function plainExcerpt(body: string, max = 160): string {
+  const plain = body
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_#>`~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length <= max) return plain;
+  const cut = plain.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+function toPosts(rows: RawPost[], limit: number, names: ReadonlyMap<string, string>): HomePost[] {
+  return [...rows]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit)
+    .map((p) => ({
+      id: p.id,
+      title: p.title,
+      excerpt: plainExcerpt(p.body),
+      date: STAMP_FORMAT.format(new Date(p.created_at)),
+      ministry: (p.ministry_id && names.get(p.ministry_id)) || CHURCH_WIDE,
+    }));
+}
+
+const TODAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Toronto",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Everything the home view shows, from the raw rows. */
+export function buildHome(raw: HomeRaw, now: Date, planningFormUrl: string): HomeData {
+  const names = new Map(raw.ministries.map((m) => [m.id, m.name]));
+  return {
+    todayLabel: formatTorontoDate(now),
+    theme: themeFor(now),
+    events: selectWeekEvents(raw.events, now, names),
+    churchPosts: toPosts(raw.churchPosts, CHURCH_POST_LIMIT, names),
+    ministryPosts: toPosts(raw.ministryPosts, MINISTRY_POST_LIMIT, names),
+    keyDates: upcomingKeyDates(raw.keyDates, TODAY_FORMAT.format(now)),
+    quickLinks: quickLinks({ planningFormUrl, brandFolderId: raw.brandFolderId }),
+  };
+}
