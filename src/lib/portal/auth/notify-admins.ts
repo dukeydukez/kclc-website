@@ -5,7 +5,8 @@ import { pendingSignupEmail } from "../email/templates";
 import { createPortalAdminClient } from "../supabase/admin";
 
 /**
- * Emails every approved admin about a newly confirmed sign-up. Never throws:
+ * Emails every approved super admin about a newly confirmed sign-up (only they
+ * can approve). Never throws:
  * a missing key, failed lookup or failed send returns false and is logged.
  */
 export async function notifyAdminsOfSignup(userId: string): Promise<boolean> {
@@ -23,7 +24,7 @@ export async function notifyAdminsOfSignup(userId: string): Promise<boolean> {
         .select("full_name, email, phone, role_title, requested_ministries")
         .eq("id", userId)
         .maybeSingle(),
-      admin.from("profiles").select("email, full_name").eq("church_role", "admin").eq("status", "approved"),
+      admin.from("profiles").select("email, full_name").eq("church_role", "super_admin").eq("status", "approved"),
     ]);
     if (person.error || admins.error || !person.data) {
       console.error("[portal signup] admin email skipped: lookup failed", {
@@ -35,7 +36,7 @@ export async function notifyAdminsOfSignup(userId: string): Promise<boolean> {
 
     const to = (admins.data ?? []).map((a) => a.email).filter(Boolean);
     if (to.length === 0) {
-      console.warn("[portal signup] admin email skipped: no approved admins");
+      console.warn("[portal signup] admin email skipped: no approved super admins");
       return false;
     }
 

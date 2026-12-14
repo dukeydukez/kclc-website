@@ -197,6 +197,7 @@ ${button(postUrl, "Read it in the portal")}
 export type ContactNotice = { senderName: string; senderRole: ChurchRole; message: string };
 
 const CHURCH_ROLE_LABELS: Record<ChurchRole, string> = {
+  super_admin: "Super admin",
   admin: "Admin",
   leadership: "Leadership",
   staff: "Staff",

@@ -1,5 +1,6 @@
+import { redirect } from "next/navigation";
 import { Avatar } from "@/components/portal/Avatar";
-import { AdminFrame, Empty } from "@/components/portal/admin/AdminFrame";
+import { AdminFrame, CONTENT_ADMIN_HOME, Empty } from "@/components/portal/admin/AdminFrame";
 import { ApproveForm } from "@/components/portal/admin/ApproveForm";
 import { formatStamp } from "@/components/portal/admin/format";
 import { loadQueue } from "@/lib/portal/admin/load";
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
 
 export default async function ApprovalQueuePage() {
   const load = await loadQueue();
+  // The Admin tab lands here. A content admin can't approve anyone, so send them to a tab they can use.
+  if (load.kind === "forbidden" && load.superOnly) redirect(CONTENT_ADMIN_HOME);
   return (
     <AdminFrame title="Approvals" current="/portal/admin" load={load}>
       {load.kind === "ok" ? (

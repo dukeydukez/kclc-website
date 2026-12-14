@@ -5,7 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 
 const loadQueue = vi.fn();
 vi.mock("@/lib/portal/admin/load", () => ({ loadQueue: () => loadQueue() }));
+const redirect = vi.fn((to: string) => {
+  throw new Error(`redirect:${to}`);
+});
+vi.mock("next/navigation", () => ({ redirect: (to: string) => redirect(to) }));
 vi.mock("@/components/portal/admin/AdminFrame", () => ({
+  CONTENT_ADMIN_HOME: "/portal/admin/ministries",
   AdminFrame: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Empty: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
@@ -32,5 +37,18 @@ describe("/portal/admin approval queue", () => {
     const cards = container.querySelectorAll("[data-person-id]");
     expect([...cards].map((c) => c.getAttribute("data-person-id"))).toEqual(["p-1", "p-2"]);
     expect(container.querySelector('[data-person-id="p-2"]')?.textContent).toContain("Andre Whyte");
+  });
+
+  it("sends a content admin, who can't approve anyone, to Ministries", async () => {
+    loadQueue.mockResolvedValue({ kind: "forbidden", superAdmin: false, superOnly: true });
+    await expect(ApprovalQueuePage()).rejects.toThrow("redirect:/portal/admin/ministries");
+    expect(redirect).toHaveBeenCalledWith("/portal/admin/ministries");
+  });
+
+  it("doesn't redirect someone who isn't an admin at all: the frame refuses them", async () => {
+    redirect.mockClear();
+    loadQueue.mockResolvedValue({ kind: "forbidden" });
+    await ApprovalQueuePage();
+    expect(redirect).not.toHaveBeenCalled();
   });
 });

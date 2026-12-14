@@ -3,7 +3,7 @@ import { torontoDate } from "../access";
 
 /** Planning Center's notice period before two-factor becomes required. */
 export const MFA_NOTICE_DAYS = 7;
-export const MFA_ROLES = ["admin", "leadership"] as const;
+export const MFA_ROLES = ["super_admin", "admin", "leadership"] as const;
 
 /** Pending applicants are declined on Approvals, never reset or offboarded; the server refuses both. */
 export const PENDING_NO_RESET = "Someone waiting for approval has no two-step sign-in to reset. Approve or decline them first.";
@@ -17,7 +17,7 @@ export const PENDING_OFFBOARD_DB_MESSAGE = "pending applicants cannot be offboar
 
 const uuid = z.uuid("Choose a valid record.");
 
-export const churchRoleSchema = z.enum(["admin", "leadership", "staff", "member"], {
+export const churchRoleSchema = z.enum(["super_admin", "admin", "leadership", "staff", "member"], {
   error: "Choose a church role.",
 });
 export const ministryRoleSchema = z.enum(["lead", "team"], { error: "Choose lead or team." });
@@ -59,9 +59,9 @@ export const approveSchema = z
 export type ApproveInput = z.input<typeof approveSchema>;
 
 /**
- * Last-admin guard. `adminCount` counts approved admins, the target included.
- * Removing someone else is fine (the caller stays an admin) as long as an admin
- * exists; removing yourself needs another approved admin to remain.
+ * Last-super-admin guard. `adminCount` counts approved super admins, the target
+ * included. Removing someone else is fine (the caller stays a super admin) as
+ * long as one exists; removing yourself needs another approved super admin.
  */
 export function canRemoveAdmin(adminCount: number, targetIsSelf: boolean): boolean {
   if (adminCount < 1) return false;

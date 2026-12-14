@@ -17,7 +17,7 @@ export const FEED_MONTHS_FORWARD = 12;
 export const FEED_CACHE = "private, max-age=900";
 export const FEED_CALENDAR_NAME = "KCLC staff calendar";
 const TOKEN = /^[A-Za-z0-9_-]{43,128}$/;
-const LEADERSHIP_ROLES: readonly ChurchRole[] = ["admin", "leadership"];
+const LEADERSHIP_ROLES: readonly ChurchRole[] = ["super_admin", "admin", "leadership"];
 
 export type FeedEventRow = Pick<
   Tables<"events">,

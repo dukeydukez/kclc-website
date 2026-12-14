@@ -135,3 +135,23 @@ describe("PeopleScreen layouts", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
+
+describe("church role picker", () => {
+  it("offers Super admin first, then Admin, so a super admin can grant either", () => {
+    people();
+    const [picker] = screen.getAllByRole("combobox", { name: `Church role for ${GRACE.fullName}` });
+    expect(within(picker).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Super admin",
+      "Admin",
+      "Leadership",
+      "Staff",
+      "Member",
+    ]);
+  });
+
+  it("shows a super admin's role as Super admin", () => {
+    render(<PeopleScreen people={[{ ...ME, churchRole: "super_admin" }]} selfId="me" />);
+    const [picker] = screen.getAllByRole("combobox", { name: `Church role for ${ME.fullName}` }) as HTMLSelectElement[];
+    expect(picker.selectedOptions[0].textContent).toBe("Super admin");
+  });
+});

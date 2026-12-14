@@ -35,7 +35,7 @@ const DIGEST_ROUTE = "/api/portal/digest";
 const STORAGE_SWEEP_ROUTE = "/api/portal/storage-sweep";
 /** Fixture-only screen for screenshots. Never public: see isDevPreview. */
 export const DEV_PREVIEW_PATH = "/portal/preview";
-const MFA_ROLES: readonly ChurchRole[] = ["admin", "leadership"];
+const MFA_ROLES: readonly ChurchRole[] = ["super_admin", "admin", "leadership"];
 
 // Supabase types the level as an open string; only "aal2" is ever trusted.
 type AalLevel = "aal1" | "aal2" | (string & {}) | null;
@@ -160,7 +160,7 @@ function isIdle(i: AccessInput): boolean {
   return i.nowMs - i.lastActivityMs > limit;
 }
 
-// Mirrors portal.mfa_satisfied(): for admin and leadership a missing date
+// Mirrors portal.mfa_satisfied(): for super admin, admin and leadership a missing date
 // means due now (the database also refuses such a row since migration 0800).
 function mfaDue(i: AccessInput): boolean {
   if (!i.churchRole || !MFA_ROLES.includes(i.churchRole)) return false;

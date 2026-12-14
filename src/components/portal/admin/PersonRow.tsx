@@ -54,8 +54,8 @@ function MfaControl({ person, preview, layout }: { person: PersonEntry; preview:
   const [date, setDate] = useState(person.mfaRequiredFrom ?? "");
   const { result, pending, run } = useAdminRun(preview);
   const id = `mfa-${layout}-${person.id}`;
-  // Admin and leadership dates can only move earlier, and can't be cleared.
-  const requiredRole = person.churchRole === "admin" || person.churchRole === "leadership";
+  // Super admin, admin and leadership dates can only move earlier, and can't be cleared.
+  const requiredRole = person.churchRole === "super_admin" || person.churchRole === "admin" || person.churchRole === "leadership";
   return (
     <div className="space-y-1">
       <p className="text-xs text-subtext">{requiredLine(person.mfaRequiredFrom)}</p>

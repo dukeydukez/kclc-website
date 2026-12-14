@@ -68,7 +68,8 @@ beforeEach(() => {
   tableRows = { profiles: { status: "approved" }, audit_log: null };
   from.mockReset().mockImplementation((name: string) => table(name));
   rpc.mockReset().mockImplementation(async (_schema: string, fn: string) => {
-    if (fn === "can_administer") return { data: isAdmin, error: null };
+    // Offboarding is people management: the gate is can_manage_people (super admin).
+    if (fn === "can_manage_people") return { data: isAdmin, error: null };
     if (fn === "session_aal2") return { data: aal2, error: null };
     if (fn === "offboard_person") return offboardResult;
     if (fn === "revoke_calendar_feed") return revokeResult;
@@ -86,7 +87,7 @@ afterEach(() => {
 
 describe("offboardPerson refusals", () => {
   it.each([
-    ["a non-admin", () => { isAdmin = false; }, OTHER, "Only an approved admin can do that."],
+    ["anyone but a super admin", () => { isAdmin = false; }, OTHER, "Only a super admin can do that."],
     ["an admin at aal1", () => { aal2 = false; }, OTHER, "Turn on two-step sign-in for your account before using this action."],
     ["the admin’s own id", () => {}, ME, "You can’t offboard yourself."],
   ])("refuses %s and never calls the RPC", async (_name, setup, id, error) => {
@@ -108,8 +109,8 @@ describe("offboardPerson refusals", () => {
 
   it.each([
     ["22023", "We couldn’t find that person."],
-    ["42501", "Only an admin with two-step sign-in can offboard someone, and never their own account."],
-    ["23514", "You’re the last admin. Make someone else an admin first."],
+    ["42501", "Only a super admin with two-step sign-in can offboard someone, and never their own account."],
+    ["23514", "You’re the last super admin. Make someone else a super admin first."],
     ["XX000", "Something went wrong. Please try again."],
   ])("maps database error %s to a friendly message and doesn't ban", async (code, error) => {
     offboardResult = { data: null, error: { code } };
@@ -224,7 +225,7 @@ describe("retryOffboardBan", () => {
   });
 
   it.each([
-    ["a non-admin", () => { isAdmin = false; }, OTHER, "Only an approved admin can do that."],
+    ["anyone but a super admin", () => { isAdmin = false; }, OTHER, "Only a super admin can do that."],
     ["an admin at aal1", () => { aal2 = false; }, OTHER, "Turn on two-step sign-in for your account before using this action."],
     ["the admin’s own id", () => {}, ME, "You can’t offboard yourself."],
     ["a person who isn’t suspended", () => { tableRows.profiles = { status: "approved" }; }, OTHER, "Only someone already offboarded can have their sign-in block retried."],

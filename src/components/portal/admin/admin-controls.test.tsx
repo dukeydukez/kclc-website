@@ -89,6 +89,39 @@ describe("admin controls", () => {
     }
   });
 
+  it("a content admin sees only the content tabs: no Approvals, People, Digest or Audit log", () => {
+    render(
+      <AdminFrame title="Folders" current="/portal/admin/folders" load={{ kind: "ok", superAdmin: false }}>
+        <p>Body</p>
+      </AdminFrame>,
+    );
+    const links = within(screen.getByRole("navigation", { name: "Admin" })).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(["Ministries", "Folders", "Key dates"]);
+  });
+
+  it("a super admin sees every tab", () => {
+    render(
+      <AdminFrame title="People" current="/portal/admin/people" load={{ kind: "ok", superAdmin: true }}>
+        <p>Body</p>
+      </AdminFrame>,
+    );
+    const links = within(screen.getByRole("navigation", { name: "Admin" })).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(["Approvals", "People", "Ministries", "Folders", "Key dates", "Digest", "Audit log"]);
+  });
+
+  it("a content admin on a super admin page gets a clean refusal, not the page", () => {
+    render(
+      <AdminFrame title="Audit log" current="/portal/admin/audit" load={{ kind: "forbidden", superAdmin: false, superOnly: true }}>
+        <p>Secret body</p>
+      </AdminFrame>,
+    );
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Only a super admin can use this page. Ask a super admin if something here needs changing.",
+    );
+    expect(screen.queryByText("Secret body")).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Admin" })).queryByRole("link", { name: "Audit log" })).toBeNull();
+  });
+
   it("every admin sub-navigation link shows the portal's navy focus ring", () => {
     render(
       <AdminFrame title="People" current="/portal/admin/people" load={{ kind: "ok" }}>

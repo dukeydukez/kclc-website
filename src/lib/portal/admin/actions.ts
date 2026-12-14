@@ -11,16 +11,16 @@ import {
   type AdminSession,
   GENERIC,
   NEEDS_AAL2,
-  NOT_ADMIN,
+  NOT_SUPER_ADMIN,
   NOT_FOUND,
   type TargetProfile,
   contactEmail,
-  countApprovedAdmins,
+  countApprovedSuperAdmins,
   logAdminAction,
   logFailure,
   readTarget,
   requireAal2,
-  requireAdmin,
+  requireSuperAdmin,
 } from "./guard";
 import {
   type ApproveInput,
@@ -36,7 +36,7 @@ import {
 } from "./schema";
 
 const STALE = "That person’s details just changed. Refresh the page and try again.";
-const LAST_ADMIN = "You’re the last admin. Make someone else an admin first.";
+const LAST_ADMIN = "You’re the last super admin. Make someone else a super admin first.";
 const MFA_FORWARD_ONLY = "Two-step sign-in dates can only be brought forward for admin and leadership.";
 const BLOCKED = "This person’s sign-in is still blocked from an earlier suspension. Ask the portal developer to lift it before approving them.";
 
@@ -49,12 +49,12 @@ const done = (message: string): ActionResult => {
 type Ctx = { session: AdminSession; target: TargetProfile };
 type BeginOpts = { notSelf?: string; aal2?: boolean };
 
-/** Validates the id, checks the caller is an admin (and at aal2 when asked), then loads the target. */
+/** Validates the id, checks the caller is a super admin (and at aal2 when asked), then loads the target. */
 async function begin(profileId: string, opts: BeginOpts = {}): Promise<Ctx | ActionResult> {
   const id = profileIdSchema.safeParse(profileId);
   if (!id.success) return fail(NOT_FOUND);
-  const session = await requireAdmin();
-  if (!session) return fail(NOT_ADMIN);
+  const session = await requireSuperAdmin();
+  if (!session) return fail(NOT_SUPER_ADMIN);
   if (opts.notSelf && id.data === session.uid) return fail(opts.notSelf);
   if (opts.aal2 && !(await requireAal2(session))) return fail(NEEDS_AAL2);
   const target = await readTarget(session, id.data);
@@ -64,15 +64,15 @@ async function begin(profileId: string, opts: BeginOpts = {}): Promise<Ctx | Act
 const isResult = (v: Ctx | ActionResult): v is ActionResult => "ok" in v;
 const isMfaRole = (role: ChurchRole) => (MFA_ROLES as readonly ChurchRole[]).includes(role);
 
-/** Null when removing this person's admin access is allowed right now. The database guard backs this up. */
+/** Null when removing this person's super admin access is allowed right now. The database guard backs this up. */
 async function adminRemovalAllowed({ session, target }: Ctx): Promise<ActionResult | null> {
-  if (target.church_role !== "admin" || target.status !== "approved") return null;
-  const count = await countApprovedAdmins(session);
+  if (target.church_role !== "super_admin" || target.status !== "approved") return null;
+  const count = await countApprovedSuperAdmins(session);
   if (count === null) return fail(GENERIC);
   return canRemoveAdmin(count, target.id === session.uid) ? null : fail(LAST_ADMIN);
 }
 
-/** The two-step date change that goes with becoming admin or leadership, if any. */
+/** The two-step date change that goes with becoming super admin, admin or leadership, if any. */
 function promotionPatch(target: TargetProfile, role: ChurchRole): TablesUpdate<"profiles"> {
   if (!isMfaRole(role)) return {};
   const date = promotionMfaDate(target.mfa_required_from, Date.now());
@@ -87,7 +87,7 @@ async function updateProfile(ctx: Ctx, patch: TablesUpdate<"profiles">): Promise
     .eq("id", ctx.target.id)
     .eq("status", ctx.target.status)
     .select("id");
-  // 23514 from portal.guard_last_admin: the database refused to leave zero admins.
+  // 23514 from portal.guard_last_admin: the database refused to leave zero super admins.
   if (error?.code === "23514") return fail(LAST_ADMIN);
   // 22023 from portal.guard_mfa_date: a two-step date moved later or cleared for admin or leadership.
   if (error?.code === "22023") return fail(MFA_FORWARD_ONLY);
@@ -115,7 +115,7 @@ export async function approvePerson(input: ApproveInput): Promise<ActionResult> 
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? GENERIC);
   const { profileId, churchRole, memberships } = parsed.data;
 
-  // Granting admin or leadership needs the admin's own session at aal2.
+  // Granting super admin, admin or leadership needs the super admin's own session at aal2.
   const ctx = await begin(profileId, { aal2: isMfaRole(churchRole) });
   if (isResult(ctx)) return ctx;
   if (ctx.target.status !== "pending" && ctx.target.status !== "declined") {
@@ -224,7 +224,7 @@ export async function setChurchRole(profileId: string, role: ChurchRole): Promis
   const ctx = await begin(profileId, { aal2: isMfaRole(parsedRole.data) });
   if (isResult(ctx)) return ctx;
   if (ctx.target.church_role === parsedRole.data) return done("No change.");
-  if (parsedRole.data !== "admin") {
+  if (parsedRole.data !== "super_admin") {
     const guard = await adminRemovalAllowed(ctx);
     if (guard) return guard;
   }
@@ -241,7 +241,7 @@ export async function setMfaRequiredFrom(profileId: string, date: string | null)
   const parsedDate = mfaDateSchema.safeParse(date);
   if (!parsedDate.success) return fail(parsedDate.error.issues[0]?.message ?? "Use a real date.");
 
-  const ctx = await begin(profileId, { notSelf: "You can’t change your own two-step date. Ask another admin." });
+  const ctx = await begin(profileId, { notSelf: "You can’t change your own two-step date. Ask another super admin." });
   if (isResult(ctx)) return ctx;
   const refusal = mfaDateChangeError(ctx.target.church_role, ctx.target.mfa_required_from, parsedDate.data, Date.now());
   if (refusal) return fail(refusal);
@@ -253,7 +253,7 @@ export async function setMfaRequiredFrom(profileId: string, date: string | null)
 
 export async function resetTwoFactor(profileId: string): Promise<ActionResult> {
   const ctx = await begin(profileId, {
-    notSelf: "You can’t reset your own two-step sign-in. Ask another admin.",
+    notSelf: "You can’t reset your own two-step sign-in. Ask another super admin.",
     aal2: true,
   });
   if (isResult(ctx)) return ctx;

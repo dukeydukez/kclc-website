@@ -13,7 +13,7 @@ export type PersonPageData = {
   isSelf: boolean;
 };
 
-/** One person for the admin person page, read as the admin (requireAdmin through adminLoad). */
+/** One person for the admin person page, read as a super admin (adminLoad with superOnly). */
 export function loadPerson(profileId: string): Promise<AdminLoad<PersonPageData>> {
   return adminLoad("person", async (s) => {
     const empty: PersonPageData = { person: null, isSelf: false };
@@ -36,5 +36,5 @@ export function loadPerson(profileId: string): Promise<AdminLoad<PersonPageData>
             }
           : empty,
     };
-  });
+  }, { superOnly: true });
 }

@@ -56,6 +56,7 @@ describe("loadPerson", () => {
     const load = await loadPerson(JORDAN);
     expect(load).toEqual({
       kind: "ok",
+      superAdmin: true,
       data: {
         person: { id: JORDAN, fullName: "Jordan Clarke", status: "approved", avatarUrl: `https://x.test/${PIC}`, hasPicture: true },
         isSelf: false,
@@ -69,6 +70,7 @@ describe("loadPerson", () => {
     const load = await loadPerson(JORDAN);
     expect(load).toEqual({
       kind: "ok",
+      superAdmin: true,
       data: {
         person: { id: JORDAN, fullName: "Jordan Clarke", status: "suspended", avatarUrl: `https://x.test/${PIC}`, hasPicture: true },
         isSelf: false,
@@ -99,8 +101,8 @@ describe("loadPerson", () => {
   });
 
   it("is an empty page for a bad or unknown id, and reads nothing for a bad one", async () => {
-    expect(await loadPerson("nope")).toEqual({ kind: "ok", data: { person: null, isSelf: false } });
-    expect(await loadPerson("44444444-4444-4444-8444-444444444444")).toEqual({ kind: "ok", data: { person: null, isSelf: false } });
+    expect(await loadPerson("nope")).toEqual({ kind: "ok", superAdmin: true, data: { person: null, isSelf: false } });
+    expect(await loadPerson("44444444-4444-4444-8444-444444444444")).toEqual({ kind: "ok", superAdmin: true, data: { person: null, isSelf: false } });
   });
 
   it("refuses someone who isn't an admin, and reports a read error", async () => {
@@ -108,6 +110,6 @@ describe("loadPerson", () => {
     expect(await loadPerson(JORDAN)).toEqual({ kind: "forbidden" });
     isAdmin = true;
     readError = { code: "XX000" };
-    expect(await loadPerson(JORDAN)).toEqual({ kind: "error" });
+    expect(await loadPerson(JORDAN)).toEqual({ kind: "error", superAdmin: true });
   });
 });

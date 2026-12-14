@@ -108,5 +108,5 @@ export function loadOffboard(profileId: string): Promise<AdminLoad<OffboardPageD
         };
       },
     };
-  });
+  }, { superOnly: true });
 }

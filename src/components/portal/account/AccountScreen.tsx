@@ -28,7 +28,8 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 function TwoStepStatus({ view }: { view: AccountView }) {
-  const requiredForRole = (view.churchRole === "admin" || view.churchRole === "leadership") && view.mfaRequiredFrom;
+  const requiredForRole =
+    (view.churchRole === "super_admin" || view.churchRole === "admin" || view.churchRole === "leadership") && view.mfaRequiredFrom;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>

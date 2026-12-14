@@ -19,6 +19,7 @@ export type TargetProfile = {
 };
 
 export const NOT_ADMIN = "Only an approved admin can do that.";
+export const NOT_SUPER_ADMIN = "Only a super admin can do that.";
 export const GENERIC = "Something went wrong. Please try again.";
 export const NOT_FOUND = "We couldn’t find that person.";
 export const NEEDS_AAL2 = "Turn on two-step sign-in for your account before using this action.";
@@ -43,6 +44,30 @@ export async function requireAdmin(): Promise<AdminSession | null> {
     return null;
   }
   return gate.data === true ? { supabase, uid } : null;
+}
+
+/**
+ * The signed-in super admin's session client, or null. portal.can_manage_people()
+ * is true only for an approved super admin past the two-factor gate. Every
+ * people-management action and page goes through this, not requireAdmin().
+ */
+export async function requireSuperAdmin(): Promise<AdminSession | null> {
+  const supabase = await createPortalServerClient();
+  const { data } = await supabase.auth.getUser();
+  const uid = data?.user?.id;
+  if (!uid) return null;
+  const session = { supabase, uid };
+  return (await isSuperAdmin(session)) ? session : null;
+}
+
+/** portal.can_manage_people() for a session already past requireAdmin(). Fails closed. */
+export async function isSuperAdmin(session: AdminSession): Promise<boolean> {
+  const gate = await session.supabase.schema("portal").rpc("can_manage_people");
+  if (gate.error) {
+    logFailure("super admin gate", gate.error);
+    return false;
+  }
+  return gate.data === true;
 }
 
 /**
@@ -77,15 +102,15 @@ export async function readTarget(session: AdminSession, profileId: string): Prom
   return { ...row.data, mfa_required_from: fact.mfa_required_from, approved_at: fact.approved_at };
 }
 
-/** Approved admins right now, or null when the count fails (callers then refuse). */
-export async function countApprovedAdmins(session: AdminSession): Promise<number | null> {
+/** Approved super admins right now, or null when the count fails (callers then refuse). */
+export async function countApprovedSuperAdmins(session: AdminSession): Promise<number | null> {
   const { count, error } = await session.supabase
     .from("profiles")
     .select("id", { count: "exact", head: true })
-    .eq("church_role", "admin")
+    .eq("church_role", "super_admin")
     .eq("status", "approved");
   if (error || count === null) {
-    logFailure("admin count", error);
+    logFailure("super admin count", error);
     return null;
   }
   return count;

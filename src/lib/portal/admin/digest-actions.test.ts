@@ -22,7 +22,7 @@ let session: ReturnType<typeof sessionOf> | null = sessionOf();
 let aal2 = true;
 vi.mock("./guard", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./guard")>();
-  return { ...actual, requireAdmin: vi.fn(async () => session), requireAal2: vi.fn(async () => aal2), logFailure: vi.fn() };
+  return { ...actual, requireSuperAdmin: vi.fn(async () => session), requireAal2: vi.fn(async () => aal2), logFailure: vi.fn() };
 });
 
 const runWeeklyDigest = vi.fn();
@@ -60,11 +60,11 @@ afterEach(() => {
 });
 
 describe("sendDigestNow", () => {
-  it("refuses bad input, non-admins and admins without aal2 before touching the digest", async () => {
+  it("refuses bad input, anyone but a super admin, and super admins without aal2 before touching the digest", async () => {
     expect(await sendDigestNow({ weekStart: "March 15" })).toMatchObject({ ok: false });
     expect(await sendDigestNow(null)).toMatchObject({ ok: false });
     session = null;
-    expect(await sendDigestNow({ weekStart: WEEK })).toEqual({ ok: false, error: "Only an approved admin can do that." });
+    expect(await sendDigestNow({ weekStart: WEEK })).toEqual({ ok: false, error: "Only a super admin can do that." });
     session = sessionOf();
     aal2 = false;
     expect(await sendDigestNow({ weekStart: WEEK })).toMatchObject({ ok: false, error: expect.stringMatching(/two-step/) });

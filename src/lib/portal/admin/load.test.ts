@@ -33,12 +33,15 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: ME } }, error: null }) },
     from: (t: string) => builder(t),
-    schema: () => ({ rpc: async (name: string) => ({ data: name === "can_administer" ? true : (rpcs[name] ?? []), error: null }) }),
+    schema: () => ({ rpc: async (name: string) => ({ data: name in gates ? gates[name] : (rpcs[name] ?? []), error: null }) }),
     storage: { from: () => ({ createSignedUrls }) },
   }),
 }));
 
-const { loadPeople, loadQueue } = await import("./load");
+const { loadAudit, loadFolders, loadKeyDates, loadMinistries, loadPeople, loadQueue } = await import("./load");
+
+// can_administer: any admin; can_manage_people: super admin only.
+let gates: Record<string, boolean> = {};
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const KEISHA = "22222222-2222-4222-8222-222222222222";
@@ -54,6 +57,7 @@ const person = (id: string, name: string, status: string, avatar_path: string | 
 });
 
 beforeEach(() => {
+  gates = { can_administer: true, can_manage_people: true };
   createSignedUrls.mockClear();
   tables = {
     profiles: [
@@ -90,5 +94,29 @@ describe("loadQueue", () => {
     expect(load.data.queue).toHaveLength(1);
     expect(load.data.queue[0]).toMatchObject({ id: PENDING, avatarUrl: null });
     expect(createSignedUrls).not.toHaveBeenCalled();
+  });
+});
+
+describe("super admin gate on people pages", () => {
+  it("refuses a content admin on Approvals, People and the audit log, marked superOnly", async () => {
+    gates = { can_administer: true, can_manage_people: false };
+    for (const load of [await loadQueue(), await loadPeople(), await loadAudit()]) {
+      expect(load).toEqual({ kind: "forbidden", superAdmin: false, superOnly: true });
+    }
+  });
+
+  it("serves a content admin the content pages, flagged as not a super admin", async () => {
+    gates = { can_administer: true, can_manage_people: false };
+    tables = { ...tables, folders: [], key_dates: [] };
+    for (const load of [await loadMinistries(), await loadFolders(), await loadKeyDates()]) {
+      expect(load).toMatchObject({ kind: "ok", superAdmin: false });
+    }
+  });
+
+  it("flags a super admin, and refuses a non-admin without a superOnly mark", async () => {
+    expect(await loadPeople()).toMatchObject({ kind: "ok", superAdmin: true });
+    gates = { can_administer: false, can_manage_people: false };
+    expect(await loadPeople()).toEqual({ kind: "forbidden" });
+    expect(await loadFolders()).toEqual({ kind: "forbidden" });
   });
 });

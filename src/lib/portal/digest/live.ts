@@ -26,7 +26,7 @@ const EVENT_SERIES_LIMIT = 500;
 const UPDATE_READ_LIMIT = 100;
 const THREAD_READ_LIMIT = 200;
 const RECIPIENT_LIMIT = 5000;
-const LEADERSHIP: readonly ChurchRole[] = ["admin", "leadership"];
+const LEADERSHIP: readonly ChurchRole[] = ["super_admin", "admin", "leadership"];
 
 const EVENT_COLUMNS = "id, title, starts_at, ends_at, all_day, recurrence, recurrence_until, status, visibility, ministry_id, priority";
 

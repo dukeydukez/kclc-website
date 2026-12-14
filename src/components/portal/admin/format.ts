@@ -18,7 +18,7 @@ export function formatStamp(iso: string): string {
   return `${stampDay.format(at)}, ${formatTorontoTime(at)}`;
 }
 
-export const ROLE_LABELS = { admin: "Admin", leadership: "Leadership", staff: "Staff", member: "Member" } as const;
+export const ROLE_LABELS = { super_admin: "Super admin", admin: "Admin", leadership: "Leadership", staff: "Staff", member: "Member" } as const;
 export const STATUS_LABELS = { pending: "Waiting", approved: "Approved", declined: "Declined", suspended: "Suspended" } as const;
 export const VISIBILITY_LABELS = { all: "All staff", leadership: "Leadership only", ministry: "Ministry members" } as const;
 

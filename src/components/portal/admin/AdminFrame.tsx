@@ -2,17 +2,22 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { pageClass } from "../ui";
 
+// superOnly: people management, for super admins. A content admin never sees these tabs.
 const LINKS = [
-  { href: "/portal/admin", label: "Approvals" },
-  { href: "/portal/admin/people", label: "People" },
-  { href: "/portal/admin/ministries", label: "Ministries" },
-  { href: "/portal/admin/folders", label: "Folders" },
-  { href: "/portal/admin/key-dates", label: "Key dates" },
-  { href: "/portal/admin/digest", label: "Digest" },
-  { href: "/portal/admin/audit", label: "Audit log" },
+  { href: "/portal/admin", label: "Approvals", superOnly: true },
+  { href: "/portal/admin/people", label: "People", superOnly: true },
+  { href: "/portal/admin/ministries", label: "Ministries", superOnly: false },
+  { href: "/portal/admin/folders", label: "Folders", superOnly: false },
+  { href: "/portal/admin/key-dates", label: "Key dates", superOnly: false },
+  { href: "/portal/admin/digest", label: "Digest", superOnly: true },
+  { href: "/portal/admin/audit", label: "Audit log", superOnly: true },
 ] as const;
 
-type Load = { kind: "ok" } | { kind: "forbidden" } | { kind: "error" };
+/** Where a content admin lands: the first tab they can use. */
+export const CONTENT_ADMIN_HOME = "/portal/admin/ministries";
+
+/** superAdmin false hides the super-only tabs; every real load sets it (fixtures may leave it out). */
+type Load = { kind: "ok" | "forbidden" | "error"; superAdmin?: boolean; superOnly?: boolean };
 
 /** Admin page frame inside the portal shell, with the admin sub-navigation. Shows a refusal or load error in place of the content. */
 export function AdminFrame({
@@ -30,6 +35,7 @@ export function AdminFrame({
   children: ReactNode;
 }) {
   const h1 = "font-[family-name:var(--font-display)] text-3xl text-navy";
+  const links = load.superAdmin === false ? LINKS.filter((l) => !l.superOnly) : LINKS;
   return (
     <div className={pageClass()}>
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal · Admin</p>
@@ -43,13 +49,13 @@ export function AdminFrame({
       )}
       <nav aria-label="Admin" className="mb-8 border-b border-silver pb-1 text-sm">
         {/*
-          Seven links: two rows of four columns below sm, so nothing sits alone on a third row at 390;
-          one wrapping row from sm. Every link carries the same 8px padding each side (the -mx-2 keeps
+          Seven links for a super admin: two rows of four columns below sm, so nothing sits alone on a
+          third row at 390; three for a content admin, one row. One wrapping row from sm. Every link carries the same 8px padding each side (the -mx-2 keeps
           the first word on the left edge of the page), so the gaps between words are even and each link is
           at least 44px wide and tall.
         */}
         <div className="-mx-2 grid grid-cols-4 sm:flex sm:flex-wrap sm:gap-x-1">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
@@ -61,7 +67,11 @@ export function AdminFrame({
           ))}
         </div>
       </nav>
-      {load.kind === "forbidden" ? (
+      {load.kind === "forbidden" && load.superOnly ? (
+        <p role="alert" className="rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
+          Only a super admin can use this page. Ask a super admin if something here needs changing.
+        </p>
+      ) : load.kind === "forbidden" ? (
         <p role="alert" className="rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
           This area is for portal admins. If you’re an admin, finish two-step sign-in and try again.
         </p>

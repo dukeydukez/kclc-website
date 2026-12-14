@@ -55,11 +55,11 @@ describe("notifyAdminsOfSignup", () => {
     vi.restoreAllMocks();
   });
 
-  it("reads approved admins with an explicit column list and emails them", async () => {
+  it("reads approved super admins (only they can approve) with an explicit column list and emails them", async () => {
     await expect(notifyAdminsOfSignup("u1")).resolves.toBe(true);
     const adminQuery = calls.find((c) => c.filters.some(([col]) => col === "church_role"));
     expect(adminQuery?.columns).toBe("email, full_name");
-    expect(adminQuery?.filters).toEqual(expect.arrayContaining([["church_role", "admin"], ["status", "approved"]]));
+    expect(adminQuery?.filters).toEqual(expect.arrayContaining([["church_role", "super_admin"], ["status", "approved"]]));
     for (const c of calls) expect(c.columns).not.toContain("*");
     expect(sendPortalEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: ["a1@example.com", "a2@example.com"], replyTo: "m@example.com" }),

@@ -6,7 +6,7 @@ import { createPortalServerClient } from "../supabase/server";
 export type CalendarCaller = {
   supabase: SupabaseClient<Database>;
   uid: string;
-  /** admin or leadership, approved, right now. */
+  /** super admin, admin or leadership, approved, right now. */
   leadership: boolean;
   admin: boolean;
 };
@@ -38,6 +38,6 @@ export async function calendarCaller(): Promise<CalendarCaller | null> {
   }
   const me = access.data?.[0];
   if (!me || me.status !== "approved") return null;
-  const admin = me.church_role === "admin";
+  const admin = me.church_role === "super_admin" || me.church_role === "admin";
   return { supabase, uid, admin, leadership: admin || me.church_role === "leadership" };
 }

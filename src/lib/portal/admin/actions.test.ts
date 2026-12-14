@@ -101,7 +101,7 @@ beforeEach(() => {
   facts = [];
   getUser.mockReset().mockResolvedValue({ data: { user: { id: ME } }, error: null });
   rpc.mockReset().mockImplementation(async (_schema: string, fn: string) => {
-    if (fn === "can_administer") return { data: true, error: null };
+    if (fn === "can_manage_people") return { data: true, error: null };
     if (fn === "session_aal2") return { data: sessionAal2, error: null };
     if (fn === "admin_profile_facts") return { data: facts, error: null };
     if (fn === "profile_contact") return { data: [{ email: "odette@example.com", phone: null }], error: null };
@@ -122,7 +122,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("admin gate", () => {
+describe("super admin gate", () => {
   const everyAction: [string, () => Promise<unknown>][] = [
     ["approvePerson", () => approvePerson({ profileId: OTHER, churchRole: "staff", memberships: [{ ministryId: MIN, role: "team" }] })],
     ["declinePerson", () => declinePerson(OTHER)],
@@ -133,11 +133,12 @@ describe("admin gate", () => {
     ["resetTwoFactor", () => resetTwoFactor(OTHER)],
   ];
 
-  it.each(everyAction)("%s refuses a non-admin before any table or Auth call", async (_name, run) => {
-    rpc.mockResolvedValue({ data: false, error: null });
-    expect(await run()).toMatchObject({ ok: false, error: "Only an approved admin can do that." });
+  it.each(everyAction)("%s refuses anyone but a super admin (a content admin included) before any table or Auth call", async (_name, run) => {
+    // A content admin passes can_administer but not can_manage_people.
+    rpc.mockImplementation(async (_schema: string, fn: string) => ({ data: fn === "can_administer", error: null }));
+    expect(await run()).toMatchObject({ ok: false, error: "Only a super admin can do that." });
     expect(tableCalls()).toEqual([]);
-    expect(rpc.mock.calls.map((c) => c[1])).toEqual(["can_administer"]);
+    expect(rpc.mock.calls.map((c) => c[1])).toEqual(["can_manage_people"]);
     expect(createPortalAdminClient).not.toHaveBeenCalled();
     expect(sendPortalEmail).not.toHaveBeenCalled();
   });
@@ -161,30 +162,43 @@ describe("admin gate", () => {
   });
 });
 
-describe("last-admin guard", () => {
-  it("an admin can't suspend themselves", async () => {
+describe("last-super-admin guard", () => {
+  it("a super admin can't suspend themselves", async () => {
     expect(await suspendPerson(ME)).toMatchObject({ ok: false });
     expect(updates("profiles")).toEqual([]);
     expect(createPortalAdminClient).not.toHaveBeenCalled();
   });
 
-  it("the last admin can't demote themselves", async () => {
-    queueProfiles(target({ id: ME, church_role: "admin" }), { adminCount: 1 });
-    const result = await setChurchRole(ME, "leadership");
+  it("the last super admin can't demote themselves, not even to admin", async () => {
+    queueProfiles(target({ id: ME, church_role: "super_admin" }), { adminCount: 1 });
+    const result = await setChurchRole(ME, "admin");
     expect(result).toMatchObject({ ok: false });
-    expect(JSON.stringify(result)).toMatch(/last admin/i);
+    expect(JSON.stringify(result)).toMatch(/last super admin/i);
     expect(updates("profiles")).toEqual([]);
   });
 
-  it("an admin can demote themselves when another admin remains", async () => {
-    queueProfiles(target({ id: ME, church_role: "admin", mfa_required_from: "2026-12-01" }), { adminCount: 2 });
+  it("a super admin can demote themselves when another super admin remains", async () => {
+    queueProfiles(target({ id: ME, church_role: "super_admin", mfa_required_from: "2026-12-01" }), { adminCount: 2 });
     expect(await setChurchRole(ME, "leadership")).toMatchObject({ ok: true });
     expect(updates("profiles")[0].args[0]).toEqual({ church_role: "leadership" });
   });
 
-  it("refuses to demote an admin when the admin count can't be read", async () => {
+  it("doesn't count admins: demoting a content admin needs no count", async () => {
+    queueProfiles(target({ church_role: "admin", mfa_required_from: "2026-12-01" }));
+    expect(await setChurchRole(OTHER, "staff")).toMatchObject({ ok: true });
+    const counted = calls.filter((c) => c.op === "select" && JSON.stringify(c.args).includes('"count":"exact"'));
+    expect(counted).toEqual([]);
+  });
+
+  it("lets a super admin grant super admin", async () => {
+    queueProfiles(target({ church_role: "staff" }));
+    expect(await setChurchRole(OTHER, "super_admin")).toMatchObject({ ok: true });
+    expect(updates("profiles")[0].args[0]).toMatchObject({ church_role: "super_admin" });
+  });
+
+  it("refuses to demote a super admin when the count can't be read", async () => {
     results["profiles.select"] = [
-      { data: target({ church_role: "admin" }), error: null },
+      { data: target({ church_role: "super_admin" }), error: null },
       { data: null, error: { code: "500" }, count: null },
     ];
     expect(await setChurchRole(OTHER, "staff")).toMatchObject({ ok: false });
@@ -486,11 +500,11 @@ describe("status transitions", () => {
   });
 
   it("turns the database's last-admin refusal into plain copy", async () => {
-    queueProfiles(target({ church_role: "admin" }), { adminCount: 3 });
-    results["profiles.update"] = [{ data: null, error: { code: "23514", message: "There must always be at least one approved admin." } }];
+    queueProfiles(target({ church_role: "super_admin" }), { adminCount: 3 });
+    results["profiles.update"] = [{ data: null, error: { code: "23514", message: "There must always be at least one approved super admin." } }];
     const result = await setChurchRole(OTHER, "staff");
     expect(result).toMatchObject({ ok: false });
-    expect(JSON.stringify(result)).toMatch(/last admin/i);
+    expect(JSON.stringify(result)).toMatch(/last super admin/i);
   });
 });
 

@@ -1,27 +1,41 @@
 import "server-only";
 import { servedAvatarUrl, shownAvatarPath, signAvatarUrls } from "../avatars/sign";
 import type { AccountStatus, ChurchRole, FolderVisibility, Json, MinistryRole } from "../database.aliases";
-import { type AdminSession, logFailure, requireAdmin } from "./guard";
+import { type AdminSession, isSuperAdmin, logFailure, requireAdmin } from "./guard";
 
-export type AdminLoad<T> = { kind: "ok"; data: T } | { kind: "forbidden" } | { kind: "error" };
+/**
+ * `superAdmin` says whether the viewer can manage people, so the admin frame
+ * shows only the tabs they can use. `superOnly` on a refusal means the viewer
+ * is an admin but the page is for super admins.
+ */
+export type AdminLoad<T> =
+  | { kind: "ok"; data: T; superAdmin: boolean }
+  | { kind: "forbidden"; superAdmin?: boolean; superOnly?: boolean }
+  | { kind: "error"; superAdmin?: boolean };
 
 type Outcome = { error: unknown };
 
-/** Gate on portal.can_administer(), run the reads as the admin, and fail closed. */
+/**
+ * Gate on portal.can_administer() (and portal.can_manage_people() for
+ * super-only pages), run the reads as the admin, and fail closed.
+ */
 export async function adminLoad<T>(
   where: string,
   read: (session: AdminSession) => Promise<{ results: Outcome[]; build: () => T }>,
+  opts: { superOnly?: boolean } = {},
 ): Promise<AdminLoad<T>> {
   try {
     const session = await requireAdmin();
     if (!session) return { kind: "forbidden" };
+    const superAdmin = await isSuperAdmin(session);
+    if (opts.superOnly && !superAdmin) return { kind: "forbidden", superAdmin, superOnly: true };
     const { results, build } = await read(session);
     const failed = results.find((r) => r.error);
     if (failed) {
       logFailure(`${where} load`, failed.error);
-      return { kind: "error" };
+      return { kind: "error", superAdmin };
     }
-    return { kind: "ok", data: build() };
+    return { kind: "ok", data: build(), superAdmin };
   } catch (err) {
     logFailure(`${where} load`, err);
     return { kind: "error" };
@@ -81,7 +95,7 @@ export function loadQueue(): Promise<AdminLoad<{ queue: QueueEntry[]; ministries
         ministries: ministries.data ?? [],
       }),
     };
-  });
+  }, { superOnly: true });
 }
 
 export type PersonEntry = {
@@ -133,7 +147,7 @@ export function loadPeople(): Promise<AdminLoad<{ people: PersonEntry[]; selfId:
         };
       },
     };
-  });
+  }, { superOnly: true });
 }
 
 export type MinistryEntry = {
@@ -255,5 +269,5 @@ export function loadAudit(): Promise<AdminLoad<AuditEntry[]>> {
         }));
       },
     };
-  });
+  }, { superOnly: true });
 }
