@@ -53,6 +53,41 @@ describe("renderDigest", () => {
     expect(email.subject).toBe("This week at Kingsway: March 15, 2027");
   });
 
+  it("greets the person by the first word of their name", () => {
+    const email = renderDigest(view({ name: "Keisha Campbell-Richards" }), SITE);
+    expect(email.text.startsWith("Hi Keisha,\n")).toBe(true);
+    expect(email.html).toContain("Hi Keisha,</p>");
+    expect(email.html + email.text).not.toContain("Campbell-Richards");
+  });
+
+  it("falls back to \"Hi there,\" when the name is blank", () => {
+    for (const name of ["", "   ", "\r\n"]) {
+      const email = renderDigest(view({ name }), SITE);
+      expect(email.text.startsWith("Hi there,\n"), JSON.stringify(name)).toBe(true);
+      expect(email.html).toContain("Hi there,</p>");
+    }
+  });
+
+  it("keeps a clock time with its AM or PM in the HTML, and plain spaces in the text", () => {
+    const when = "Wednesday, March 17, 2027, 7:00 AM – 8:30 AM";
+    const email = renderDigest(view({ events: [{ ...EVENT, when }] }), SITE);
+    expect(email.html).toContain("7:00&nbsp;AM – 8:30&nbsp;AM");
+    expect(email.html).not.toMatch(/\d (AM|PM)/);
+    expect(email.text).toContain("  Wednesday, March 17, 2027, 7:00 AM – 8:30 AM (Youth)");
+    expect(email.text).not.toContain("&nbsp;");
+  });
+
+  it("joins the last two words of the theme so one word is never stranded", () => {
+    const email = renderDigest(view({ theme: { month: "March", theme: "Life Management" } }), SITE);
+    expect(email.html).toContain(">March theme: Life&nbsp;Management</p>");
+    expect(email.text).toContain("March theme: Life Management");
+    expect(email.text).not.toContain("&nbsp;");
+    const long = renderDigest(view({ theme: { month: "April", theme: "Walking in faith together" } }), SITE);
+    expect(long.html).toContain(">April theme: Walking in faith&nbsp;together</p>");
+    const one = renderDigest(view({ theme: { month: "May", theme: "Rest" } }), SITE);
+    expect(one.html).toContain(">May theme: Rest</p>");
+  });
+
   it("makes the standalone summary links 44px tap targets", () => {
     const email = renderDigest(view({ prayerCount: 2, pendingApprovals: 3, moreEvents: 4, events: [{ eventId: "e1", title: "Youth night", when: "Friday", labels: ["Youth"] }] }), SITE);
     for (const label of ["2 new prayer requests in the forum", "3 events waiting for approval", "and 4 more on the calendar"]) {
@@ -86,7 +121,7 @@ describe("renderDigest", () => {
   it("sets the month's theme directly under the heading, in Georgia 19px navy, before the greeting", () => {
     const email = renderDigest(view({ theme: THEME }), SITE);
     const after = email.html.slice(email.html.indexOf("</h1>") + 5).trimStart();
-    expect(after).toMatch(/^<p style="[^"]*font-family:Georgia[^"]*font-size:19px[^"]*color:#131537[^"]*">March theme: Life Management<\/p>/);
+    expect(after).toMatch(/^<p style="[^"]*font-family:Georgia[^"]*font-size:19px[^"]*color:#131537[^"]*">March theme: Life&nbsp;Management<\/p>/);
     expect(email.html.indexOf("March theme")).toBeLessThan(email.html.indexOf("Hi Odette"));
   });
 
@@ -97,7 +132,7 @@ describe("renderDigest", () => {
   it("puts the date and time on one line and the labels on the next, with no leading dot", () => {
     const email = renderDigest(view({ events: [{ ...EVENT, labels: ["Youth", "Manifest Growth"] }] }), SITE);
     expect(email.html).toContain(
-      `<br>${SMALL}Friday, March&nbsp;19, 2027, 6:30 PM – 9:30 PM</span><br>${SMALL}${NOWRAP("Youth&nbsp;·")} ${NOWRAP("Manifest Growth")}</span>`,
+      `<br>${SMALL}Friday, March&nbsp;19, 2027, 6:30&nbsp;PM – 9:30&nbsp;PM</span><br>${SMALL}${NOWRAP("Youth&nbsp;·")} ${NOWRAP("Manifest Growth")}</span>`,
     );
     expect(email.html).not.toContain("· Youth");
     expect(email.text).toContain("(Youth · Manifest Growth)");

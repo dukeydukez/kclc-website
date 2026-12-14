@@ -45,7 +45,7 @@ describe("digestPageModel", () => {
     const lead = digestPageModel(base);
     expect(lead.weekLabel).toBe("March 15, 2027");
     expect(lead.email?.subject).toBe("This week at Kingsway: March 15, 2027");
-    expect(lead.email?.html).toContain("Hi Keisha Campbell-Richards,");
+    expect(lead.email?.html).toContain("Hi Keisha,");
     expect(lead.email?.html).toContain("Leaders&#39; prayer breakfast");
 
     // The only event is leadership-only, so staff get nothing this week.

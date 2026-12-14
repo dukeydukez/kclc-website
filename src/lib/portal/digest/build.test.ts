@@ -227,7 +227,7 @@ describe("buildDigest", () => {
   it("carries the month’s theme line", () => {
     const email = buildDigest(data({ events: [event()] }), staff, SITE)!;
     expect(email.text).toContain("Life Management");
-    expect(email.html).toContain("Life Management");
+    expect(email.html).toContain("Life&nbsp;Management");
   });
 
   it("subject carries the full date of the week’s Monday", () => {

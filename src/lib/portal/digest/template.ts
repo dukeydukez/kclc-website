@@ -66,8 +66,18 @@ function urls(siteUrl: string) {
 const a = (href: string, label: string, style = LINK) => `<a href="${escapeHtml(href)}" style="${style}">${label}</a>`;
 
 const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
-/** Escaped text with a no-break space between a month and its day, so "March / 15" never splits. */
-const unbroken = (value: string) => escapeHtml(value).replace(new RegExp(`\\b(${MONTHS}) (\\d)`, "g"), "$1&nbsp;$2");
+/**
+ * Escaped text with a no-break space between a month and its day, and between a
+ * clock time and its AM or PM, so "March / 15" and "7:00 / AM" never split.
+ */
+const unbroken = (value: string) =>
+  escapeHtml(value)
+    .replace(new RegExp(`\\b(${MONTHS}) (\\d)`, "g"), "$1&nbsp;$2")
+    .replace(/(\d) (AM|PM)\b/g, "$1&nbsp;$2");
+/** Escaped text with its last two words joined, so a wrapped line never holds one word alone. */
+const keepLastPair = (value: string) => escapeHtml(value).replace(/ (\S+)$/, "&nbsp;$1");
+/** "Keisha Campbell-Richards" -> "Keisha"; a blank name -> "there", for "Hi there,". */
+const greetingName = (value: string) => oneLine(value).split(/\s+/)[0] || "there";
 const nowrap = (html: string) => `<span style="white-space:nowrap">${html}</span>`;
 /** "Youth · Manifest Growth": each part unbreakable, the dot glued to the part before it, so a line never starts on "·". */
 const labelParts = (parts: string[]) =>
@@ -78,7 +88,7 @@ function themeHtml(theme: MonthTheme): string {
   const verse = theme.verse
     ? `<p style="margin:0 0 16px;${SMALL}"><em>${escapeHtml(theme.verse.text)}</em><br>${escapeHtml(theme.verse.ref)} (KJV)</p>`
     : "";
-  return `<p style="margin:0 0 ${theme.verse ? "4px" : "16px"};font-family:${DISPLAY_FONT};font-size:19px;line-height:1.35;color:${NAVY};">${escapeHtml(theme.month)} theme: ${escapeHtml(theme.theme)}</p>${verse}`;
+  return `<p style="margin:0 0 ${theme.verse ? "4px" : "16px"};font-family:${DISPLAY_FONT};font-size:19px;line-height:1.35;color:${NAVY};">${escapeHtml(theme.month)} theme: ${keepLastPair(theme.theme)}</p>${verse}`;
 }
 
 function sectionsHtml(v: DigestView, u: Urls): string {
@@ -147,7 +157,7 @@ function sectionsText(v: DigestView, u: Urls): string[] {
 export function renderDigest(v: DigestView, siteUrl: string): PortalEmail {
   const u = urls(siteUrl);
   const day = formatDay(v.weekStart);
-  const name = oneLine(v.name);
+  const name = greetingName(v.name);
   const theme = v.theme;
 
   const html = layout(
