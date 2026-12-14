@@ -4,7 +4,7 @@ Phase 1 merges to the live site around December 26, 2026, for an unannounced pil
 
 ## 1. Task 0 accounts (with Dwayne)
 
-- [ ] KCLC Supabase project on the Pro plan before December 28.
+- [ ] KCLC Supabase project on the Pro plan. Dwayne, December 14, 2026: upgrade after the staff pilot, before the public launch on December 31. During the pilot (Free plan): no backups, no session timeout. So pilot staff sign out on shared computers, and no data that can't be re-entered goes in. Export a copy of the pilot data before the upgrade.
 - [ ] Push migrations 20261214000100 to 20261214000800 in order. 0800 backfills any admin or leadership row with no two-step date to today and then refuses new ones.
 - [ ] Expose the `portal` schema in the Data API. This is intended: the helper functions in it check the caller themselves (0800 gates `blackout_label` and `file_row_exists` on an approved caller).
 - [ ] Session inactivity timeout 12 hours, and a time-box of 30 days (Auth, Sessions).

@@ -13,6 +13,7 @@ Logged December 14, 2026. These are candidates, not commitments. Rank them after
 - **Monthly theme pack:** the month's theme, scripture (KJV, labelled "(KJV)"), sermon series, approved graphics and talking points on one page. The digest and social posts draw from it.
 - **Bookable equipment:** projector, sound kit, van, booked through the calendar to stop double bookings.
 - **Leadership action items:** decisions from leadership meetings with an owner and a due date.
+- **Owner picker for unowned events (Dwayne, December 14, 2026):** when offboarding leaves an event without an owner, an admin picks a new owner from the event itself. Until then, the handover checklist's "Give an owner to <event>" line is a reminder only.
 
 ## Deliberately not building
 
