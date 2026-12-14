@@ -16,6 +16,7 @@ import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { useAdminRun } from "./useAdminRun";
 import { INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay } from "./format";
+import { unbreakableName } from "@/lib/portal/names";
 
 /** Stacked under xl (each row a card), a table cell from xl. */
 const CELL = "block py-1 xl:table-cell xl:py-3 xl:pr-4";
@@ -106,7 +107,7 @@ export function PersonRow({ person, isSelf, preview = false }: { person: PersonE
         <div className="flex items-start gap-3">
           <Avatar name={person.fullName} src={person.avatarUrl} size="sm" />
           <div className="min-w-0 pt-1">
-            {person.fullName || "No name given"}
+            {unbreakableName(person.fullName) || "No name given"}
             {isSelf ? <span className="ml-1 font-normal text-subtext">(you)</span> : null}
             {person.roleTitle ? <span className="block text-xs font-normal text-balance text-subtext">{person.roleTitle}</span> : null}
           </div>

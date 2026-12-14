@@ -14,6 +14,7 @@ import { ModerationBar } from "./ModerationBar";
 import { MetaLine } from "./MetaLine";
 import { ReplyForm } from "./ReplyForm";
 import { type FormPreview, ThreadForm } from "./ThreadForm";
+import { unbreakableName } from "@/lib/portal/names";
 
 const BACK =
   "inline-flex min-h-11 items-center gap-1 rounded text-sm font-semibold text-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
@@ -56,7 +57,7 @@ function Meta({ author, known, avatarUrl, postedOn, edited, prefix }: MetaProps)
         className="min-w-0 text-sm text-pretty text-subtext"
         parts={[
           ...(prefix ? [{ key: "category", content: prefix, className: "font-semibold text-burgundy" }] : []),
-          { key: "author", content: <span className="font-semibold text-navy">{author}</span> },
+          { key: "author", content: <span className="font-semibold text-navy">{unbreakableName(author)}</span> },
           { key: "posted", content: postedOn },
           ...(edited ? [{ key: "edited", content: "Edited", className: "italic" }] : []),
         ]}

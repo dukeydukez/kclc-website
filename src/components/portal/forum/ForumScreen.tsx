@@ -7,6 +7,7 @@ import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, ButtonLink, EmptyState, buttonClass, pageClass } from "../ui";
 import { CategoryGuidance, CategoryTabs, forumListHref } from "./CategoryTabs";
 import { MetaLine } from "./MetaLine";
+import { unbreakableName } from "@/lib/portal/names";
 
 const TITLE_LINK =
   "inline-flex min-h-11 items-center rounded text-balance [overflow-wrap:anywhere] hover:text-burgundy hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
@@ -55,7 +56,7 @@ function ThreadRow({ thread, href, showCategory }: { thread: ThreadListEntry; hr
           className="text-sm text-pretty text-subtext"
           parts={[
             ...(showCategory ? [{ key: "category", content: thread.categoryLabel, className: "font-semibold text-burgundy" }] : []),
-            { key: "author", content: thread.author },
+            { key: "author", content: unbreakableName(thread.author) },
           ]}
         />
         <MetaLine

@@ -3,6 +3,7 @@ import { AdminFrame, Empty } from "@/components/portal/admin/AdminFrame";
 import { ApproveForm } from "@/components/portal/admin/ApproveForm";
 import { formatStamp } from "@/components/portal/admin/format";
 import { loadQueue } from "@/lib/portal/admin/load";
+import { unbreakableName } from "@/lib/portal/names";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function ApprovalQueuePage() {
                 <div className="mb-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                   <div className="flex items-center gap-3 sm:col-span-2">
                     <Avatar name={p.fullName} src={p.avatarUrl} size="sm" />
-                    <p className="min-w-0 font-[family-name:var(--font-display)] text-xl text-navy">{p.fullName || "No name given"}</p>
+                    <p className="min-w-0 font-[family-name:var(--font-display)] text-xl text-navy">{unbreakableName(p.fullName) || "No name given"}</p>
                   </div>
                   <p><span className="font-semibold text-burgundy">Email:</span> {p.email || "Not available"}</p>
                   <p><span className="font-semibold text-burgundy">Asked:</span> {formatStamp(p.createdAt)}</p>

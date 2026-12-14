@@ -23,9 +23,9 @@ const data = (): DirectoryData => ({
 afterEach(cleanup);
 
 describe("DirectoryScreen cards", () => {
-  it("shows a large picture on a card, with the name as alt text", () => {
+  it("shows a large picture on a card, with the name as alt text and a hyphen that can't break", () => {
     render(<DirectoryScreen data={data()} preview={{ themeDate: new Date("2027-01-04T15:00:00Z") }} />);
-    const card = screen.getByRole("heading", { name: "Grace Adeyemi-Williamson" }).closest("li") as HTMLElement;
+    const card = screen.getByRole("heading", { name: "Grace Adeyemi\u2011Williamson" }).closest("li") as HTMLElement;
     const pic = within(card).getByRole("img", { name: "Grace Adeyemi-Williamson" });
     expect(pic.getAttribute("width")).toBe("64");
   });

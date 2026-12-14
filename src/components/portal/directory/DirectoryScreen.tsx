@@ -9,6 +9,7 @@ import { INPUT } from "../calendar/FormControls";
 import { ThemeLine } from "../ThemeLine";
 import { Badge, Button, EmptyState, pageClass } from "../ui";
 import { ContactDialog, type ContactPreview, type ContactTarget } from "./ContactDialog";
+import { unbreakableName } from "@/lib/portal/names";
 
 type Props = {
   data: DirectoryData;
@@ -39,7 +40,7 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
       <div className="flex items-center gap-4">
         <Avatar name={card.name} src={card.avatarUrl} size="lg" />
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-navy [overflow-wrap:anywhere]">{card.name}</h2>
+          <h2 className="text-lg font-semibold text-navy [overflow-wrap:anywhere]">{unbreakableName(card.name)}</h2>
           {card.roleTitle ? <p className="text-sm text-subtext">{card.roleTitle}</p> : null}
         </div>
       </div>

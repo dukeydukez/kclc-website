@@ -6,6 +6,7 @@ import type { PersonPageData } from "@/lib/portal/admin/person-load";
 import { PREVIEW_AVATARS } from "@/app/portal/preview/fixtures";
 import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { Avatar } from "@/components/portal/Avatar";
+import { unbreakableName } from "@/lib/portal/names";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
 // ?state=picture (default) shows a placeholder picture, none shows no picture,
@@ -32,7 +33,7 @@ export default async function PersonPreviewPage({ searchParams }: { searchParams
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/admin">
       <AdminFrame
-        title={data.person?.fullName ?? "Person"}
+        title={unbreakableName(data.person?.fullName ?? "") || "Person"}
         current="/portal/admin/people"
         load={{ kind: "ok" }}
         leading={data.person ? <Avatar name={data.person.fullName} src={data.person.avatarUrl} size="lg" /> : undefined}
