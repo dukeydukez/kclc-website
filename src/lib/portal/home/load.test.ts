@@ -170,10 +170,10 @@ describe("loadHome", () => {
   });
 
   it("greets by the person's first name from their own profile", async () => {
-    results = { profiles: { data: { full_name: "Grace Thompson" }, error: null } };
+    results = { profiles: { data: { full_name: "Keisha Campbell-Richards" }, error: null } };
     const out = await loadHome(NOW);
     expect(calls).toContainEqual({ table: "profiles", op: "eq", args: ["id", "u1"] });
-    expect(out.kind === "ok" && out.data.greeting).toBe("Good morning, Grace");
+    expect(out.kind === "ok" && out.data.greeting).toBe("Good morning, Keisha");
   });
 
   it("drops the name, without failing the page, when the profile read errors", async () => {

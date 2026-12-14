@@ -199,7 +199,7 @@ describe("buildHome", () => {
   });
 
   it("greets by first name", () => {
-    expect(buildHome({ ...raw, fullName: "Grace Thompson" }, NOW, "").greeting).toBe("Good morning, Grace");
+    expect(buildHome({ ...raw, fullName: "Keisha Campbell-Richards" }, NOW, "").greeting).toBe("Good morning, Keisha");
   });
 
   it("copes with empty reads (RLS returning nothing)", () => {
@@ -217,12 +217,12 @@ describe("greetingFor", () => {
   const at = (iso: string) => new Date(iso);
   it("follows the Toronto hour, not UTC", () => {
     // 11:59 AM Toronto is 16:59 UTC
-    expect(greetingFor(at("2027-01-04T16:59:00Z"), "Grace")).toBe("Good morning, Grace");
-    expect(greetingFor(at("2027-01-04T17:00:00Z"), "Grace")).toBe("Good afternoon, Grace");
-    expect(greetingFor(at("2027-01-04T21:59:00Z"), "Grace")).toBe("Good afternoon, Grace");
-    expect(greetingFor(at("2027-01-04T22:00:00Z"), "Grace")).toBe("Good evening, Grace");
+    expect(greetingFor(at("2027-01-04T16:59:00Z"), "Keisha")).toBe("Good morning, Keisha");
+    expect(greetingFor(at("2027-01-04T17:00:00Z"), "Keisha")).toBe("Good afternoon, Keisha");
+    expect(greetingFor(at("2027-01-04T21:59:00Z"), "Keisha")).toBe("Good afternoon, Keisha");
+    expect(greetingFor(at("2027-01-04T22:00:00Z"), "Keisha")).toBe("Good evening, Keisha");
     // 1:00 AM Toronto (06:00 UTC): morning runs from midnight to noon
-    expect(greetingFor(at("2027-01-05T06:00:00Z"), "Grace")).toBe("Good morning, Grace");
+    expect(greetingFor(at("2027-01-05T06:00:00Z"), "Keisha")).toBe("Good morning, Keisha");
   });
 
   it("uses only the first name", () => {
