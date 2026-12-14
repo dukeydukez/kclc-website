@@ -65,7 +65,7 @@ export function TotpCodeForm({ factorId, next, submitLabel }: Props) {
         type="submit"
         disabled={busy}
         aria-disabled={busy}
-        className={buttonClass("primary", "w-full text-base")}
+        className={buttonClass("primary", "w-full")}
       >
         {busy ? "Checking…" : submitLabel}
       </button>

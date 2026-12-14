@@ -26,6 +26,10 @@ describe("primary buttons on light surfaces", () => {
 
   it("the two-step code button is the navy primary", () => {
     render(<TotpCodeForm factorId="f1" next="/portal" submitLabel="Verify" />);
-    isNavyPrimary(screen.getByRole("button", { name: "Verify" }));
+    const button = screen.getByRole("button", { name: "Verify" });
+    isNavyPrimary(button);
+    // One text size only: buttonClass sets text-sm, so a second size would fight it.
+    expect(button.className).toMatch(/\btext-sm\b/);
+    expect(button.className).not.toMatch(/\btext-base\b/);
   });
 });
