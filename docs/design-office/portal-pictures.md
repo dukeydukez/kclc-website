@@ -1,6 +1,6 @@
 # Design Office evidence pack: KCLC staff portal, profile pictures (plus `/events` and the admin digest page)
 
-Status: Not yet reviewed by the Design Office. Built by the maker at HEAD 27b542a on branch feat/staff-portal-phase-2 (local, not pushed), on a production build. The maker captured and measured and fixed nothing; the maker doesn't judge or approve. Defects the maker saw are listed under "Maker's notes" for the reviewers to weigh.
+Status: Not yet reviewed by the Design Office. First built at HEAD 27b542a; after a pre-review fix wave, every capture and measurement below is from HEAD 2ce9497 on branch feat/staff-portal-phase-2 (local, not pushed), on a production build. The maker doesn't judge or approve. "Pre-review fix wave" lists what the maker fixed before review and the commit for each; "Maker's notes" marks every defect as fixed or left for the reviewers.
 
 ## Piece
 Three things in one round:
@@ -50,13 +50,13 @@ New for pictures (`src/lib/portal/avatars/initials.ts`, `src/components/portal/A
 | Initials pair 5 | gold on navy-light | " |
 | Avatar sizes | lg 64px (text-xl), md 40px (text-sm), sm 32px (text-xs) | directory card and person header; forum thread; forum list and People |
 | Editor circle | 96px, `ring-2 ring-gold/60`, initials text-3xl (30px) | My account and the admin person page |
-| Circle edge | `ring-1 ring-navy/10` | every initials circle |
+| Circle edge | 1px `border-line` (#7C7D8F): 4.05:1 on white, 3.7:1 on off-white | every initials circle, the 96px editor circle included (was a `ring-navy/10` hairline) |
 | Former member | silver #CCCCCC circle, no text, aria-hidden | forum author with no readable profile |
 | Crop stage shade | navy at 55% outside the circle, 2px gold circle | crop dialog canvas |
 | Crop dialog | white, `border-t-4 border-gold`, backdrop navy/90 with blur | crop dialog |
 
 ## Routes and screenshots
-Folder: `docs/screenshots/portal/pictures/` (gitignored, like `phase-2/`). Each route has four files: `<slug>-390.png` (full page), `<slug>-390-fold.png` (390x844), `<slug>-1440.png` (full page), `<slug>-1440-fold.png` (1440x900). People also has `admin-people-1280*` and `admin-people-1300*` (full page and 1280x900 / 1300x900 fold). **76 PNG files**, all from HEAD 27b542a: 72 from the harness, 4 (`events-empty-*`) from the real production build.
+Folder: `docs/screenshots/portal/pictures/` (gitignored, like `phase-2/`). Each route has four files: `<slug>-390.png` (full page), `<slug>-390-fold.png` (390x844), `<slug>-1440.png` (full page), `<slug>-1440-fold.png` (1440x900). People also has `admin-people-1280*` and `admin-people-1300*` (full page and 1280x900 / 1300x900 fold). **76 PNG files**, all from HEAD 2ce9497: 72 from the harness, 4 (`events-empty-*`) from the real production build.
 
 ### How the captures were made: production build, proven harness
 Phase 2's method, unchanged:
@@ -79,9 +79,9 @@ src/proxy.ts
 >   const base = { path: pathname, search, today: torontoDate(nowMs), nowMs, nodeEnv: "development" };
 ```
 
-Outside `src/`, the harness and pristine trees differ only by `.env.local`, `node_modules` and build output. Both trees hold 507 files under `src/`, the same as `git ls-files src`.
+Outside `src/`, the harness and pristine trees differ only by `.env.local`, `node_modules` and build output. Both trees hold 509 files under `src/`, the same as `git ls-files src` (507 before the fix wave, plus the People preview's new `fixtures.ts` and its test).
 
-**Proof the harness renders what the real build renders:** `portal-phase-2-tools/realroutes.mjs` on each build (`/portal/sign-in`, `/portal/sign-up`, `/portal/forgot`, `/portal/pending` which redirects to `/portal/sign-in?error=1`, and a 404 page, at 390 and 1440), then `portal-phase-2-tools/diff.py`: **8 of 10 pixel-identical**. The other two are the 404 page at 0.01% (1440) and 0.02% (390), confined to a 37x11px box: the public site's live "Next service in" countdown ticking between runs. The same two diffs, same box, as Phase 2. On the real build `/portal/preview/forum` and `/portal/preview/admin/person` answer 307; on the harness 200.
+**Proof the harness renders what the real build renders:** `portal-phase-2-tools/realroutes.mjs` on each build (`/portal/sign-in`, `/portal/sign-up`, `/portal/forgot`, `/portal/pending` which redirects to `/portal/sign-in?error=1`, and a 404 page, at 390 and 1440), then `portal-phase-2-tools/diff.py`: **8 of 10 pixel-identical** (rerun at 2ce9497). The other two are the 404 page at 0.01% (1440) and 0.02% (390), confined to a 45x11px box: the public site's live "Next service in" countdown ticking between runs. The same two diffs, in the same place, as Phase 2 and the first build of this pack. On the real build `/portal/preview/forum` and `/portal/preview/admin/person` answer 307; on the harness 200.
 
 **Which build each capture comes from:** every portal capture and `events-filled-*` from the harness; `events-empty-*` from the real build, where `/events` has no Supabase env and so renders the empty state through the product's own path (`loadPublicEvents` returns `[]` and logs a notice). The real build's `/events` is the unmodified product.
 
@@ -133,25 +133,38 @@ Method: `docs/design-office/portal-pictures-tools/capture.mjs`. Its MEASURE is P
 | Person, missing | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | none | 6.67 / 6.67 |
 | Directory | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | none | 6.67 / 6.67 |
 | Forum list | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | none | 6.67 / 6.67 |
-| Thread | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | **2** / 0 | none | 7.3 / 7.3 |
-| Thread as admin | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | **2** / 0 | none | 6.67 / 6.67 |
-| People | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / **6** | 0 / 0 | 0 / 0 | **40.1x44 "Picture" link, 7 rows, every width** | 4.68 / 4.68 (disabled Save) |
-| People 1280 / 1300 | 1280 / 1280 | 1300 / 1300 | 0 / 0 | **6 / 6** | **1 / 1** | 0 / 0 | same 40.1x44 | 4.68 / 4.68 |
+| Thread | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 (was 2 / 0) | none | 7.3 / 7.3 |
+| Thread as admin | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 (was 2 / 0) | none | 6.67 / 6.67 |
+| People | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 (was 0 / 6) | 0 / 0 | 0 / 0 | none (was 40.1x44 "Picture") | 4.68 / 4.68 (disabled Save) |
+| People 1280 / 1300 | 1280 / 1280 | 1300 / 1300 | 0 / 0 | 0 / 0 (was 6 / 6) | 0 / 0 (was 1 / 1) | 0 / 0 | none | 4.68 / 4.68 |
 | Digest, send | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | none | 7.3 / 7.3 |
 | Digest, test | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | none | 7.3 / 7.3 |
 | Digest, unfinished | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | none | 7.3 / 7.3 |
 | Digest, as staff | 390 / 390 | 1440 / 1440 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | none | 7.3 / 7.3 |
-| Digest email inside the iframe (308px / 1022px wide) | 308 / 308 | 1022 / 1022 | 0 / 0 | 0 / 0 | 4 / 3 | **1** / 0 (leadership view) | none | 7.3 / 7.3 |
+| Digest email inside the iframe (308px / 1022px wide) | 308 / 308 | 1022 / 1022 | 0 / 0 | 0 / 0 | 3 / 3 (was 4 / 3) | 0 / 0 (was 1 / 0) | none | 7.3 / 7.3 |
 | `/events` filled (harness) | 390 / 390 | 1440 / 1440 | 9 / 9 (note 2) | 0 / 0 | 0 / 0 | 0 / 0 | public chrome only (note 3) | 6.67 in the list (note 2) |
 | `/events` empty (real build) | 390 / 390 | 1440 / 1440 | 9 / 9 (note 2) | 0 / 0 | 0 / 0 | 0 / 0 | public chrome only (note 3) | 6.67 in the list (note 2) |
 
-In one line each:
+In one line each (2ce9497):
 - **Overflow:** none, on any route at any width, the email iframe included.
 - **Clipped text:** none in the portal. `/events` reports 9, all the collapsed "Next Service in" countdown (note 2).
-- **Widows, headings and buttons:** only People at 1280, 1300 and 1440: "Reset two-step sign-in" wraps to "Reset two- / step sign-in" in every row (6 rows). None at 390, where the button has the card's width.
-- **Widows, paragraphs:** People at 1280 and 1300, the self row's "Another admin manages your / account." The digest email's 4 (390) and 3 (1022) are the label lines Phase 2 accepted ("Church-wide", "Youth", "Ideas"), plus at 390 the theme line "March theme: Life / Management".
-- **Strands:** 2 on each thread at 390, both from this round's new "line starts on ·" check: "Help & Questions · Tamsin Okafor / · December 11, 2026 · Edited" and "Keisha Campbell-Richards / · December 13, 2026". 1 in the digest email at 390 (leadership view): "Wednesday, March 17, 2027, 7:00 / AM – 8:30 AM". The forum list has none: its two-line meta from Phase 2 holds.
-- **Contrast:** no failure. Worst pair on the worst frame (People) is the disabled "Save" at 4.68:1 (the same button Phase 2 accepted as disabled). Everything else is subtext on white or off-white, 6.67 to 7.3.
+- **Widows, headings and buttons:** none anywhere. "Reset two-step sign-in" stays on one line in every People row.
+- **Widows, paragraphs:** none in the portal. The digest email's 3 at each width are the label lines Phase 2 accepted ("Church-wide", "Youth", "Ideas"); the theme line now holds `Life&nbsp;Management` together.
+- **Strands:** none. The thread meta lines no longer start or end on "·", and the digest keeps `7:00&nbsp;AM` together. An intermediate fix (7aa433c) moved each dot to the end of the part before it; the recapture flagged the thread lines as ending on "·", so a342581 replaced it (see the fix wave).
+- **Contrast:** no failure. Worst pair on the worst frame (People) is still the disabled "Save" at 4.68:1. Everything else is subtext on white or off-white, 6.67 to 7.3.
+
+People, from a supplementary pass on the same harness (`$SCRATCH/m/extra.mjs`, not part of the tools):
+
+| Width | Rows (shortest to tallest) | "Picture" link | Two-step date and Save | Avatar centre vs first line of the name | Grace's role title |
+|---|---|---|---|---|---|
+| 390 (cards) | 389 to 573px | 44.0x44.0 | side by side | 1px | one line |
+| 1280 | 109 to 225px (was about 235) | 44.0x44.0 | Save under the date | 1px | "Children's Ministry / Coordinator and / Curriculum Lead" |
+| 1300 | 109 to 225px | 44.0x44.0 | Save under the date | 1px | same as 1280 |
+| 1440 | 109 to 225px | 44.0x44.0 | Save under the date | 1px | "Children's Ministry Coordinator / and Curriculum Lead" |
+
+The tallest table row is now set by the Account column's four stacked 44px controls (Picture, Suspend, Offboard, Reset), not by the wrapped button.
+
+Admin sub-navigation, same pass: at 390, two rows ("Approvals, People, Ministries, Folders" and "Key dates, Digest, Audit log"); at 1280, 1300 and 1440, one row with an even 20px between every pair of words. Smallest link 51.3x44.
 
 Notes:
 1. Every editor screen lists the hidden file input (`sr-only`, 1x1, `tabIndex=-1`, `aria-label="Choose a photo"`). It's opened by the "Add a picture" / "Replace picture" button and can't take focus, so it isn't a tap target. Exempt.
@@ -159,16 +172,16 @@ Notes:
 3. `/events` under-44 targets are all shared public-site chrome, the same on every public page: the header's top-bar links (17px tall), the footer's quick links and contact links (17px), "Open menu" 40x40, "Give Now" 104x40, the newsletter field and Subscribe at 42px. The empty state's one link, "Join us on Sunday.", is inline in its sentence (136x22) and counted as running text. None of this is new in the `/events` change.
 
 ### The initials pairs, measured (rendered colours, not the token table)
-| Pair | Where seen | Text on fill | Fill against what's behind it |
-|---|---|---|---|
-| white on navy | directory 64, People 32 | 17.65:1 | 17.65:1 on white |
-| white on burgundy | directory 64, People 32 | 10.63:1 | 10.63:1 on white |
-| navy on gold | My account editor 96 ("KC") | 9.5:1 | **1.86:1** on the white card (the 2px gold/60 ring sits outside it) |
-| burgundy on offwhite | directory 64, thread 40, People 32, forum list 32 ("TO", "CD") | 9.72:1 | **1.09:1** on white cards |
-| gold on navy-light | person header 64 and editor 96 ("JC"), thread 40, People 32 | 8.58:1 | 14.56 to 15.93:1 |
-| former member (silver, no text) | forum list 32, thread 40 | n/a | 1.61:1 on white |
+| Pair | Where seen | Text on fill | Fill against what's behind it | 1px edge against what's behind it |
+|---|---|---|---|---|
+| white on navy | directory 64, People 32 | 17.65:1 | 17.65:1 on white | 4.05:1 |
+| white on burgundy | directory 64, People 32 | 10.63:1 | 10.63:1 on white | 4.05:1 |
+| navy on gold | My account editor 96 ("KC") | 9.5:1 | 1.86:1 on the white card | 4.05:1 (the gold/60 ring still sits outside it) |
+| burgundy on offwhite | directory 64, thread 40, People 32, forum list 32 ("TO", "CD") | 9.72:1 | 1.09:1 on white cards | 4.05:1 |
+| gold on navy-light | person header 64 and editor 96 ("JC"), thread 40, People 32 | 8.58:1 | 14.56 to 15.93:1 | 4.05:1 on white, 3.7:1 on the off-white page |
+| former member (silver, no text) | forum list 32, thread 40 | n/a | 1.61:1 on white | none (no edge; it carries no initials) |
 
-Every text pair passes AA at its size, the smallest being 12px (`text-xs`) in the 32px circles. The fill-against-surface column is for the reviewers: the off-white pair is effectively edgeless on a white card, held only by the `ring-navy/10` hairline; see Open questions.
+Every text pair passes AA at its size, the smallest being 12px (`text-xs`) in the 32px circles. The maker kept all five pairs and edged every initials circle instead of dropping the off-white one: the edge also covers gold (1.86:1), which dropping off-white wouldn't. The edge column comes from the supplementary pass; the capture tool's AVATARS pass still reports fill against surface only.
 
 ### Keyboard walks
 `docs/design-office/portal-pictures-tools/keywalk.mjs`; the per-stop measure is Phase 2's `keywalk.mjs` STOP, unchanged.
@@ -177,10 +190,12 @@ Person page, Tab from load until focus leaves the document:
 
 | Route | Width | Stops | Left the document (no trap) | Without indicator | Lowest ring contrast | Least clearance above the tab bar (390) / viewport bottom (1440) |
 |---|---|---|---|---|---|---|
-| person (picture) | 390 / 1440 | 18 / 22 | yes / yes | 0 / 0 | 9.5:1 | 16 / 24 px |
-| person `?state=none` | 390 / 1440 | 17 / 21 | yes / yes | 0 / 0 | 9.5:1 | 16 / 24 px |
+| person (picture) | 390 / 1440 | 18 / 22 | yes / yes | 0 / 0 | 9.5:1 | 54 / 24 px |
+| person `?state=none` | 390 / 1440 | 17 / 21 | yes / yes | 0 / 0 | 9.5:1 | 54 / 24 px |
 | person `?state=broken` | 390 / 1440 | 18 / 22 | yes / yes | 0 / 0 | 9.5:1 | 16 / 24 px |
-| person `?state=missing` | 390 / 1440 | 16 / 20 | yes / yes | 0 / 0 | 9.5:1 | 378 / 24 px |
+| person `?state=missing` | 390 / 1440 | 16 / 20 | yes / yes | 0 / 0 | 9.5:1 | 422 / 24 px |
+
+Clearances at 390 moved because the sub-navigation is now two rows instead of three (and, on the broken state, the new line under the circle); stop counts and rings are unchanged.
 
 No stop hidden under the tab bar. The only focused element under 44px is "Skip to content" (100x24, Phase 1 code, visible only on focus).
 
@@ -196,22 +211,43 @@ Crop dialog (`/portal/preview/account?state=crop`), both widths, same result:
 
 Raw: `docs/screenshots/portal/pictures-keywalk.json`. Measurements: `docs/screenshots/portal/pictures-measure-harness.json`, `pictures-measure-real.json`.
 
-Not run this round: Lighthouse, `npm test`, e2e. This pack is capture and measurement only.
+Run at 2ce9497 for the fix wave: `npm test` (169 files, 1,897 tests, all passed), `npx tsc --noEmit` (exit 0), `npm run build` (exit 0) and the e2e overflow suite (`E2E_PORT=3177 npx playwright test --project=overflow`, 159 passed). Not run: Lighthouse.
 
-## Maker's notes (defects seen, not fixed)
-1. **People "Picture" link is 40.1x44**, under 44 wide, on every row at every width (390, 1280, 1300, 1440).
-2. **Thread meta lines start on "·" at 390.** With the 40px avatar beside it, the author line wraps and the next line opens with "· December 11, 2026 · Edited" (thread author) or "· December 13, 2026" (Keisha's reply). Canon r2 ruled out leading dots on the forum list; the list still holds, the thread meta doesn't.
-3. **Digest email splits a time at 390**: "7:00 / AM – 8:30 AM" on the leadership prayer breakfast, inside the admin page's preview iframe (308px wide). The Phase 2 email capture at a full 390 viewport didn't show it; the iframe's column is narrower.
-4. **"Reset two-step sign-in" breaks at its hyphen** ("Reset two- / step sign-in") in every People row at 1280, 1300 and 1440, which also makes each table row about 235px tall.
-5. **People at 1280 vs 1300 (the squeeze):** at 1280 the two-step date input and its Save stack (Save drops below the date); at 1300 they sit side by side. The role subtitle "Children's Ministry Coordinator and Curriculum / Lead" strands "Lead" at both 1280 and 1300 (it's a span, so the widow check doesn't count it). Avatars centre vertically on a multi-line name block (Grace's sits beside her title, not her name).
-6. **Admin sub-nav at 390 has "Audit log" alone on a third row** again, now that Digest makes seven links in the three-column grid. Screen-motion r1 #5 fixed the same thing with six. At 1280 and 1440 the gap between "Digest" and "Audit log" is visibly wider than the others.
-7. **Broken picture state says nothing.** On the person page, `?state=broken` (a stored picture whose link didn't sign) looks exactly like "no picture", except the buttons read "Replace picture" and "Remove picture". There's no hint to the admin that a picture is stored but not loading.
-8. **Off-white initials on white cards** measure 1.09:1 against the card; the circle shows only as a hairline (`ring-navy/10`). Visible in the directory (Chloé Dubois), thread ("TO") and People ("CD").
-9. **The account editor's gold circle** (navy on gold, "KC") is 1.86:1 against the white card; the 2px gold/60 ring is the same hue, so the edge is soft.
-10. **Fixture inconsistency across previews:** Jordan Clarke is suspended in the People preview, but has a picture and a card in the directory preview. Real suspended people never reach the directory (spec), so this is fixture-only.
-11. **Digest greeting uses the full name** ("Hi Keisha Campbell-Richards,") in the admin preview, because the preview cast passes the full name. Worth a check that a first-name greeting isn't expected here.
-12. **The admin editor shows no policy line.** My account shows "A profile picture is a clear photo of you..."; the admin editor shows only the formats line. Nothing on the admin side mentions the person's OK.
-13. `/events` countdown bar uses `transition-all` (public-site `Navigation.tsx`, against the repo rule). Pre-existing, not part of this change.
+## Maker's notes (defects seen at 27b542a, and what happened to each)
+1. **Fixed (53f9a79).** People "Picture" link was 40.1x44, under 44 wide, on every row at every width. Now 44x44.
+2. **Fixed (7aa433c, then a342581).** Thread meta lines started on "·" at 390 ("· December 11, 2026 · Edited", Keisha's "· December 13, 2026"). The dots are now CSS, clipped at a line start, so no line starts or ends on one. The forum list and the Updates post meta use the same component.
+3. **Fixed (6118653).** Digest email split "7:00 / AM" in the 308px iframe. Times keep their AM or PM with a no-break space in the HTML; the plain text is unchanged.
+4. **Fixed (53f9a79).** "Reset two-step sign-in" broke at its hyphen in every People row from 1280 up. Admin action buttons now keep their label on one line; rows went from about 235px to 225px.
+5. **Fixed (53f9a79, 2ce9497).** People at 1280 vs 1300: the two-step date and Save now stack the same way at every table width; "Lead" no longer strands (balanced role titles); avatars line up with the name's first line. The fix exposed a date split in the self row at 1280 ("December 28, / 2026"), held together in 2ce9497.
+6. **Fixed (a1dc342).** Admin sub-nav at 390 had "Audit log" alone on a third row, and wide gaps were uneven. Two rows of four at 390; an even 20px from sm up; every link still at least 44px.
+7. **Fixed (d2beb91).** Broken picture state said nothing. The editor now says "Their picture is saved but couldn't load. Try refreshing, or replace it." (admin) or "Your picture ..." (My account) under the circle.
+8. **Fixed (d2beb91).** Off-white initials on white cards (1.09:1). Every initials circle now has a 1px `line` edge at 4.05:1; all five pairs kept.
+9. **Fixed (d2beb91).** The account editor's gold circle (1.86:1) has the same 4.05:1 edge inside its gold ring.
+10. **Fixed (b130f2c).** Fixture inconsistency: Jordan Clarke is approved in the People preview now, matching every other preview, and Nia Thompson is the suspended row. A test keeps the two previews in agreement.
+11. **Fixed (6118653).** Digest greeting used the full name. This wasn't fixture-only: the live digest takes `profiles.full_name`. It now greets by the first word, and "Hi there," for a blank name.
+12. **Left for review.** The admin editor shows no policy line. Nothing on the admin side mentions the person's OK.
+13. **Left for review.** `/events` countdown bar uses `transition-all` (public-site `Navigation.tsx`, against the repo rule). Pre-existing, not part of this change.
+
+Also left for review, not a numbered note: the `/events` hero photo (see Photo consent). Seen during the recapture and not fixed: at 1280 and 1300, "Grace Adeyemi-Williamson" breaks at its own hyphen in the People name cell.
+
+## Pre-review fix wave
+Fixes made after the first build and before any Design Office review, at Dwayne's request. Items 7 to 11 were built test first.
+
+| # | Fix | Commit |
+|---|---|---|
+| 1 | People "Picture" link 44px wide | 53f9a79 |
+| 2 | Meta dots never start or end a line: first glued to the part before (forum list, thread, Updates), then drawn by CSS and clipped at a line start after the recapture caught lines ending on "·" | 7aa433c, a342581 |
+| 3 | Digest clock times keep AM or PM (`&nbsp;` in HTML; plain text unchanged) | 6118653 |
+| 4 | "Reset two-step sign-in" on one line (admin action buttons nowrap) | 53f9a79 |
+| 5 | People squeeze: balanced role titles, avatars on the first line, one two-step layout from 1280 up; date held together | 53f9a79, 2ce9497 |
+| 6 | Admin sub-nav: two rows of four at 390, even 20px gaps wide (round 1's fix was a0bdd2e) | a1dc342, 81aba23 (comment wording for the curly-apostrophe check) |
+| 7 | Broken-picture line under the circle, own and admin copy | d2beb91 |
+| 8 | 1px `line` edge on every initials circle; all five pairs kept | d2beb91 |
+| 9 | Directory and People previews agree on Jordan Clarke; Nia Thompson is the suspended row | b130f2c |
+| 10 | Digest greets by first name, "Hi there," when blank (the live digest, not just the fixture) | 6118653, 273386b |
+| 11 | Digest theme's last two words joined | 6118653 |
+
+426eb8a (a social links spec) landed on the branch during the wave from another session; it isn't part of this work.
 
 ## Facts and sources
 - Intent, goals, non-goals and policy line: `docs/superpowers/specs/2026-12-14-profile-pictures-design.md` (Dwayne picked approach A plus the admin upload, December 14, 2026).
@@ -228,11 +264,11 @@ Not run this round: Lighthouse, `npm test`, e2e. This pack is capture and measur
 - **`/events` hero:** the public site's existing `/community.jpg` (a speaker addressing a Kingsway gathering), the same image PageHero uses on other public pages. It isn't new in this change; the maker has no consent record for it and flags it as the only photograph of a person in the captures.
 
 ## Open questions for the reviewers
-1. **People between 1280 and 1300.** The table switches on at `xl` (1280). At 1280 the two-step date and Save stack; at 1300 they don't. Should the table start later (so 1280 gets cards), or should the columns change? Compare `admin-people-1280-fold.png` and `admin-people-1300-fold.png`.
+1. **People between 1280 and 1300.** The table switches on at `xl` (1280). The fix wave made 1280 and 1300 match by always putting Save under the date in the table. Rows are now 225px at the tallest, set by four stacked controls in the Account column. Is that the right density, or should the table start later? Compare `admin-people-1280-fold.png` and `admin-people-1300-fold.png`.
 2. **Table semantics while stacked.** Below `xl` the `<table>`, `<tbody>`, `<tr>` and `<td>` are `display: block`, the `<thead>` is hidden, and each cell carries a visible burgundy label (`xl:hidden`). Browsers can drop table roles from a block-displayed table, and the visible labels aren't tied to cells for assistive tech. Is a table that becomes cards the right element, or should the cards be a list?
-3. **Forum meta lines wrapping at 390.** The list's two-line meta holds. The thread's author line ("Category · Author · Date · Edited") wraps into a leading dot beside the 40px avatar (Maker's note 2). Same structure as the list, or keep the date on its own line?
+3. **Forum meta lines wrapping at 390.** Fixed for dots (Maker's note 2): the thread's author line now wraps to "December 11, 2026 · Edited" with no leading or trailing dot. Should the date still get its own line by design?
 4. **The 96px initials in the editor.** "KC" at 30px in a 96px circle is the largest type on My account after the h1, and on the person page the same initials appear twice (64px in the header, 96px in the editor). Is 96 right for a placeholder, and should the person page show the face once?
-5. **The off-white initials pair** (1.09:1 against white cards, Maker's note 8): keep it for variety, or drop it from the five?
+5. **The off-white initials pair** (1.09:1 against white cards, Maker's note 8): the maker kept it and edged every circle in `line` (4.05:1). Does the grey edge sit right on the navy and burgundy circles too, or should the edge apply to the light pairs only?
 6. **`/events` and the theme.** It's public, so it carries no staff theme line and no pictures, per the spec. Does the reviewers' read of the idea want anything from the year's theme on the public page, or is that a separate brief?
 7. **Admin digest page:** test banner and unfinished warning are separate states in the preview; the live page could show both at once (test mode with an unfinished run). Should that combination get a capture before SHIP?
 
