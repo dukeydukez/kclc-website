@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { themeForMonth } from "@/lib/portal/calendar/themes";
+import { ManifestLegend, themeLabel } from "../ThemeLine";
 import { ButtonLink } from "../ui";
 
 export type CalendarTab = "month" | "agenda" | "queue";
@@ -25,6 +27,7 @@ type Props = {
 export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, leadership, queueCount, proposeHref }: Props) {
   const href = (view: CalendarTab, m = month) => `${basePath}?view=${view}&month=${m}`;
   const count = queueCount ? ` (${queueCount})` : "";
+  const theme = tab === "queue" ? null : themeForMonth(month);
   const tabs: { key: CalendarTab; label: ReactNode }[] = [
     { key: "month", label: "Month" },
     { key: "agenda", label: "Agenda" },
@@ -51,6 +54,13 @@ export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, l
           <h1 id="month-heading" className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">
             {tab === "queue" ? "Waiting for approval" : monthLabel}
           </h1>
+          {/* The month's theme from the home page's data, and the priorities events are tagged with. */}
+          {theme ? <p className="mt-1 font-semibold text-burgundy">{themeLabel(theme)}</p> : null}
+          {tab === "queue" ? null : (
+            <div className="mt-2">
+              <ManifestLegend />
+            </div>
+          )}
         </div>
         <ButtonLink href={proposeHref} variant="primary">
           Propose an event

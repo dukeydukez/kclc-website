@@ -1,7 +1,5 @@
 import Image from "next/image";
-import type { MonthTheme } from "@/lib/portal/calendar/themes";
-
-const PRIORITIES = ["Manifest Growth", "Manifest Provision", "Manifest Impact"] as const;
+import { MANIFEST_PRIORITIES as PRIORITIES, type MonthTheme } from "@/lib/portal/calendar/themes";
 
 /** This month's 2027 theme, framed by the three Manifest priorities and an optional KJV verse. */
 export function ThemeCard({ theme }: { theme: MonthTheme | null }) {

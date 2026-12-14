@@ -70,3 +70,16 @@ describe("themes2027", () => {
     expect(tf(new Date("2027-01-15T15:00:00Z"))?.verse).toBeUndefined();
   });
 });
+
+describe("themeForMonth", () => {
+  it("reads a calendar month key", () => {
+    expect(themesModule.themeForMonth("2027-03")).toEqual({ month: "March", theme: "Life Management" });
+    expect(themesModule.themeForMonth("2027-12")?.theme).toBe("Prophetic");
+  });
+
+  it("is null outside 2027 or for a malformed key", () => {
+    expect(themesModule.themeForMonth("2026-12")).toBeNull();
+    expect(themesModule.themeForMonth("2027-13")).toBeNull();
+    expect(themesModule.themeForMonth("March")).toBeNull();
+  });
+});

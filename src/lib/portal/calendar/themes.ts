@@ -29,6 +29,17 @@ export function themes2027(): readonly MonthTheme[] {
   return THEMES_2027;
 }
 
+/** The three Manifest priorities every month's theme is planned against. */
+export const MANIFEST_PRIORITIES = ["Manifest Growth", "Manifest Provision", "Manifest Impact"] as const;
+
+/** The theme for a "YYYY-MM" calendar month, or null outside 2027. */
+export function themeForMonth(month: string): MonthTheme | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!match || Number(match[1]) !== THEME_YEAR) return null;
+  const theme = THEMES_2027[Number(match[2]) - 1];
+  return theme ?? null;
+}
+
 /** The month's theme in Toronto, or null outside 2027. */
 export function themeFor(date: Date): MonthTheme | null {
   const local = new Date(toLocalMs(date));

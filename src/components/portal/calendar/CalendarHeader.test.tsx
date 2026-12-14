@@ -36,3 +36,25 @@ describe("CalendarHeader tabs", () => {
     expect(queue.className).toMatch(/\bwhitespace-nowrap\b/);
   });
 });
+
+describe("CalendarHeader theme", () => {
+  it("prints the month's theme under the h1 with the Manifest legend", () => {
+    render(<CalendarHeader {...props} />);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.nextElementSibling?.textContent).toBe("March theme: Life Management");
+    const legend = screen.getByRole("list", { name: "Manifest priorities" });
+    expect(legend.textContent).toBe("Manifest GrowthManifest ProvisionManifest Impact");
+  });
+
+  it("drops the theme outside 2027 but keeps the legend", () => {
+    render(<CalendarHeader {...props} month="2026-12" monthLabel="December 2026" />);
+    expect(screen.queryByText(/theme:/)).toBeNull();
+    expect(screen.getByRole("list", { name: "Manifest priorities" })).toBeTruthy();
+  });
+
+  it("shows neither on the approval queue", () => {
+    render(<CalendarHeader {...props} tab="queue" />);
+    expect(screen.queryByText(/theme:/)).toBeNull();
+    expect(screen.queryByRole("list", { name: "Manifest priorities" })).toBeNull();
+  });
+});
