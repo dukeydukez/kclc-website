@@ -53,11 +53,11 @@ describe("PostCard", () => {
     expect(screen.queryByLabelText("Choose a file")).toBeNull();
   });
 
-  it("keeps each meta part whole with its dot after it, so a wrapped line never starts on \"·\"", () => {
+  it("keeps each meta part whole, with a CSS dot clipped at a line start, so a wrapped line never starts or ends on \"·\"", () => {
     render(<PostCard post={entry({ edited: true })} showChannel />);
     const meta = screen.getByRole("heading", { name: "Youth retreat forms" }).nextElementSibling as HTMLElement;
-    const parts = [...meta.querySelectorAll(":scope > span")];
-    expect(parts.map((p) => p.textContent)).toEqual(["Youth\u00a0·", "Keisha\u00a0·", "December 11, 2026\u00a0·", "Edited"]);
+    const parts = [...meta.querySelectorAll(":scope > span > span > span")];
+    expect(parts.map((p) => p.textContent)).toEqual(["Youth", "Keisha", "December 11, 2026", "Edited"]);
     for (const p of parts) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
   });
 

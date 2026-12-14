@@ -127,11 +127,12 @@ describe("ThreadForm", () => {
     const heading = screen.getByRole("heading", { level: 3 });
     const first = heading.nextElementSibling as HTMLElement;
     const second = first.nextElementSibling as HTMLElement;
-    const text = (el: HTMLElement) => [...el.querySelectorAll(":scope > span")].map((p) => p.textContent);
-    // The dot trails the part before it, inside its unbreakable span, so a wrapped line never starts on "·".
-    expect(text(first)).toEqual([expect.stringMatching(/\S\u00a0·$/), expect.stringMatching(/^[^·]/)]);
-    expect(text(second)).toEqual([expect.stringMatching(/^\d+ repl(y|ies)\u00a0·$/), expect.stringMatching(/^Last activity \w+ \d+, \d{4}$/)]);
-    for (const p of [...first.children, ...second.children]) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
+    // The dots are drawn by CSS before each part and clipped at a line start (see MetaLine), so the parts hold no dot text.
+    const parts = (el: HTMLElement) => [...el.querySelectorAll(":scope > span > span > span")] as HTMLElement[];
+    const text = (el: HTMLElement) => parts(el).map((p) => p.textContent);
+    expect(text(first)).toEqual([expect.stringMatching(/^[^·]+$/), expect.stringMatching(/^[^·]+$/)]);
+    expect(text(second)).toEqual([expect.stringMatching(/^\d+ repl(y|ies)$/), expect.stringMatching(/^Last activity \w+ \d+, \d{4}$/)]);
+    for (const p of [...parts(first), ...parts(second)]) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
     expect(document.body.textContent).not.toMatch(/Started/);
   });
 
@@ -141,14 +142,13 @@ describe("ThreadForm", () => {
     [2, "2 replies"],
   ])("a thread with %i replies reads \"%s\"", (replyCount, label) => {
     render(<ForumScreen basePath="/portal/forum" data={page({ threads: [entry({ replyCount })] })} />);
-    // The count's span carries the dot after it (the matcher reads its no-break space as a space).
-    expect(screen.getByText(`${label} ·`)).toBeTruthy();
+    expect(screen.getByText(label)).toBeTruthy();
   });
 
   it("inside one category, line 1 is just the author", () => {
     render(<ForumScreen basePath="/portal/forum" data={page({ category: "help" })} />);
     const first = screen.getAllByRole("heading", { level: 3 })[0].nextElementSibling as HTMLElement;
-    expect([...first.querySelectorAll(":scope > span")].map((p) => p.textContent)).toHaveLength(1);
+    expect([...first.querySelectorAll(":scope > span > span > span")].map((p) => p.textContent)).toHaveLength(1);
     expect(first.textContent?.startsWith("·")).toBe(false);
   });
 });

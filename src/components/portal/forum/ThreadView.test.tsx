@@ -206,17 +206,24 @@ describe("ThreadView", () => {
     expect(screen.getByText("Attach a file")).toBeTruthy();
   });
 
-  it("thread meta sits 12px under the title, in unbreakable segments with the dot kept on the part before it", () => {
+  it("thread meta sits 12px under the title, in unbreakable parts whose dots are clipped at a line start", () => {
     view(thread({ edited: true }));
     // The meta row (author picture, then the line) sits 12px under the title.
     const row = document.querySelector("#thread-title + div") as HTMLElement;
     expect(row.className).toMatch(/\bmt-3\b/);
     const meta = row.querySelector(":scope > p") as HTMLElement;
-    const parts = [...meta.querySelectorAll(":scope > span")];
+    const clip = meta.querySelector(":scope > span") as HTMLElement;
+    expect(clip.className).toMatch(/\boverflow-hidden\b/);
+    const line = clip.querySelector(":scope > span") as HTMLElement;
+    expect(line.className.split(" ")).toContain("-ml-[1em]");
+    expect(line.className).toMatch(/\bflex-wrap\b/);
+    const parts = [...line.querySelectorAll(":scope > span")];
     expect(parts.length).toBeGreaterThanOrEqual(3);
-    for (const p of parts) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
-    for (const p of parts.slice(0, -1)) expect(p.textContent?.endsWith("\u00a0·")).toBe(true);
-    for (const p of parts) expect(p.textContent?.trimStart().startsWith("·")).toBe(false);
-    expect(parts.at(-1)?.textContent?.endsWith("·")).toBe(false);
+    for (const p of parts) {
+      expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
+      // The dot is CSS, never text, so no wrapped line can start or end on a "·" glyph.
+      expect(p.textContent).not.toContain("·");
+    }
+    expect(parts.every((p) => /before:content-\['·'\]/.test(p.className))).toBe(true);
   });
 });
