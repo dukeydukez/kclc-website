@@ -1,10 +1,11 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ButtonLink } from "../ui";
 
 export type CalendarTab = "month" | "agenda" | "queue";
 
 const TAB =
-  "inline-flex min-h-11 items-center rounded px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+  "inline-flex min-h-11 items-center whitespace-nowrap rounded px-3 text-sm sm:px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 const NAV =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-navy/20 bg-white px-3 text-sm font-semibold text-navy hover:bg-offwhite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
@@ -23,10 +24,24 @@ type Props = {
 /** Title, the propose action, view tabs and, for month views, month navigation. */
 export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, leadership, queueCount, proposeHref }: Props) {
   const href = (view: CalendarTab, m = month) => `${basePath}?view=${view}&month=${m}`;
-  const tabs: { key: CalendarTab; label: string }[] = [
+  const count = queueCount ? ` (${queueCount})` : "";
+  const tabs: { key: CalendarTab; label: ReactNode }[] = [
     { key: "month", label: "Month" },
     { key: "agenda", label: "Agenda" },
-    ...(leadership ? [{ key: "queue" as const, label: queueCount ? `Waiting for approval (${queueCount})` : "Waiting for approval" }] : []),
+    ...(leadership
+      ? [
+          {
+            key: "queue" as const,
+            // Phones get the short label so the three tabs stay on one row.
+            label: (
+              <>
+                <span className="sm:hidden">{`Approvals${count}`}</span>
+                <span className="hidden sm:inline">{`Waiting for approval${count}`}</span>
+              </>
+            ),
+          },
+        ]
+      : []),
   ];
   return (
     <header className="mb-6 space-y-5">
@@ -43,7 +58,7 @@ export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, l
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Calendar views">
-          <ul className="flex flex-wrap gap-1 rounded-md bg-white p-1 ring-1 ring-navy/10">
+          <ul className="flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-md bg-white p-1 ring-1 ring-navy/10">
             {tabs.map((t) => (
               <li key={t.key}>
                 <Link

@@ -20,7 +20,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 /** The one source of button styling for the portal, auth forms included. */
 export function buttonClass(variant: ButtonVariant, extra = ""): string {
-  const shape = variant === "quiet" ? "px-1 py-2" : "rounded px-4 py-2.5";
+  const shape = variant === "quiet" ? "min-w-11 px-1 py-2" : "rounded px-4 py-2.5";
   return `inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold disabled:opacity-60 ${shape} ${RING} ${VARIANTS[variant]} ${extra}`.trim();
 }
 

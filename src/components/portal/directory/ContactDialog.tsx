@@ -94,7 +94,7 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
       ref={ref}
       aria-labelledby={titleId}
       onClose={handleClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg bg-white p-0 text-navy shadow-xl backdrop:bg-navy/60"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg bg-white p-0 text-navy shadow-xl backdrop:bg-navy/90 backdrop:backdrop-blur-sm"
     >
       <div className="border-t-4 border-gold p-6 sm:p-7">
         <h2 id={titleId} className="font-[family-name:var(--font-display)] text-2xl text-navy">

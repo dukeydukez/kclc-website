@@ -46,7 +46,7 @@ export function TextField({ name, id: idProp, label, type = "text", hint, error,
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`w-full rounded border bg-white px-3 py-2 text-darktext ${error ? "border-burgundy" : "border-line"} ${FOCUS}`}
+        className={`min-h-11 w-full rounded border bg-white px-3 py-2 text-darktext ${error ? "border-burgundy" : "border-line"} ${FOCUS}`}
         {...rest}
       />
       {error ? (
@@ -147,7 +147,7 @@ export function Notice({ children }: { children: ReactNode }) {
 
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className={`font-semibold text-burgundy underline underline-offset-2 ${FOCUS}`}>
+    <Link href={href} className={`inline-flex min-h-11 items-center font-semibold text-burgundy underline underline-offset-2 ${FOCUS}`}>
       {children}
     </Link>
   );

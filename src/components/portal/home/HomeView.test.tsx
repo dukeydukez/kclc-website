@@ -47,6 +47,11 @@ describe("HomeView", () => {
     expect(within(hero).queryAllByRole("button")).toHaveLength(0);
   });
 
+  it("gives post title links a 44 px tap target", () => {
+    render(<HomeView data={base} />);
+    expect(screen.getByRole("link", { name: "Watch Night recap" }).className).toMatch(/\bmin-h-11\b/);
+  });
+
   it("greets the person as the page heading", () => {
     render(<HomeView data={base} />);
     expect(screen.getByRole("heading", { level: 1, name: "Good morning, Grace" })).toBeTruthy();

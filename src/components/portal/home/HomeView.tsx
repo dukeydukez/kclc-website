@@ -138,7 +138,7 @@ function PostsCard({ id, title, posts, empty, more }: PostsCardProps) {
               <p className="text-xs text-subtext">
                 <span className="font-semibold text-burgundy">{p.ministry}</span> · {p.date}
               </p>
-              <Link href={`/portal/updates#post-${p.id}`} className={`mt-0.5 inline-block font-semibold ${LINK}`}>
+              <Link href={`/portal/updates#post-${p.id}`} className={`inline-flex min-h-11 items-center font-semibold ${LINK}`}>
                 {p.title}
               </Link>
               {p.excerpt ? <p className="mt-1 text-sm text-darktext/80">{p.excerpt}</p> : null}

@@ -44,6 +44,15 @@ afterEach(cleanup);
 beforeEach(() => contactPerson.mockReset());
 
 describe("ContactDialog", () => {
+  it("centres over an opaque, blurred backdrop so the page behind doesn’t read", () => {
+    render(<Harness target={ANA} onClose={vi.fn()} />);
+    const cls = (document.querySelector("dialog") as HTMLDialogElement).className;
+    expect(cls).toMatch(/\bm-auto\b/);
+    expect(cls).toMatch(/backdrop:bg-navy\/90/);
+    expect(cls).toMatch(/backdrop:backdrop-blur-sm/);
+    expect(cls).toMatch(/max-h-\[calc\(100dvh-2rem\)\]/);
+  });
+
   it("clears the message and the counter when it closes", () => {
     const onClose = vi.fn();
     const view = render(<Harness target={ANA} onClose={onClose} />);

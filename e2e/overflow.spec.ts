@@ -6,6 +6,7 @@ const ROUTES = [
   "/portal/preview",
   "/portal/preview?state=empty",
   "/portal/sign-in",
+  "/portal/preview/pending",
   "/portal/preview/calendar",
   "/portal/preview/calendar?view=agenda",
   "/portal/preview/calendar?view=queue",

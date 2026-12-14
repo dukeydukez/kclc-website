@@ -15,6 +15,15 @@ describe("CalendarView month grid", () => {
     expect(within(grid).getByRole("gridcell", { name: /Sunday, March 28, 2027.*Reserved/i })).toBeTruthy();
   });
 
+  it("keys the phone grid's marks in words, Reserved included", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    const key = screen.getByRole("list", { name: "Calendar key" });
+    const items = within(key).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual(["Approved event", "Proposed event", "Reserved date"]);
+    const reserved = screen.getByRole("gridcell", { name: /Sunday, March 28, 2027/ });
+    expect(reserved.className).toMatch(/\bbg-burgundy\/10\b/);
+  });
+
   it("moves between days with the arrow keys and selects with Enter", () => {
     render(<CalendarView screen={previewMonth()} view="month" />);
     const start = screen.getByRole("gridcell", { name: /Friday, March 19, 2027/ });

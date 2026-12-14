@@ -6,7 +6,7 @@ export default function SignUpPage() {
   return (
     <AuthCard
       title="Request access"
-      intro="For KCLC staff, leaders and ministry volunteers. An administrator approves each account."
+      intro="For KCLC staff and leaders. An administrator approves each account."
       footer={
         <>
           Already have an account? <TextLink href="/portal/sign-in">Sign in</TextLink>
