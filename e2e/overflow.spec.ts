@@ -196,25 +196,27 @@ test.describe("404 without JavaScript", () => {
 // WCAG 2.4.11: at 390 the fixed tab bar must never cover the focused control.
 // Each walk runs from load until focus leaves the document, so every stop is
 // checked and a focus trap fails the test instead of passing quietly.
-const TAB_WALKS = [
-  "/portal/preview/directory",
-  "/portal/preview/forum",
-  "/portal/preview/forum/thread?state=attachments",
-  "/portal/preview/forum/thread?as=admin",
-  "/portal/preview/forum/new",
-  "/portal/preview/plans",
-  "/portal/preview/plans?as=lead",
-  "/portal/preview/admin/offboard?state=confirm",
-  "/portal/preview/admin/offboard?state=done",
-  "/portal/preview/admin/offboard?state=retry",
-  "/portal/preview/admin/offboard?state=unknown",
-  "/portal/preview/admin/offboard?state=clear",
-  "/portal/preview/admin/ministries",
-  "/portal/preview/account",
+// Each route keeps a floor of about half the stops counted on Dec 14, 2026, so a
+// preview that loses its forms fails instead of passing on one link.
+const TAB_WALKS: [route: string, minStops: number][] = [
+  ["/portal/preview/directory", 5],
+  ["/portal/preview/forum", 10],
+  ["/portal/preview/forum/thread?state=attachments", 5],
+  ["/portal/preview/forum/thread?as=admin", 12],
+  ["/portal/preview/forum/new", 7],
+  ["/portal/preview/plans", 5],
+  ["/portal/preview/plans?as=lead", 7],
+  ["/portal/preview/admin/offboard?state=confirm", 7],
+  ["/portal/preview/admin/offboard?state=done", 7],
+  ["/portal/preview/admin/offboard?state=retry", 7],
+  ["/portal/preview/admin/offboard?state=unknown", 7],
+  ["/portal/preview/admin/offboard?state=clear", 7],
+  ["/portal/preview/admin/ministries", 24],
+  ["/portal/preview/account", 9],
 ];
 const MAX_STOPS = 300;
 
-for (const route of TAB_WALKS) {
+for (const [route, minStops] of TAB_WALKS) {
   test(`tabbing through ${route} at 390 never hides focus under the tab bar`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route, { waitUntil: "networkidle" });
@@ -253,7 +255,7 @@ for (const route of TAB_WALKS) {
       expect(focus.bottom, `"${focus.name}" must sit above the tab bar`).toBeLessThanOrEqual(focus.barTop);
     }
     expect(left, "focus must leave the document (no trap)").toBe(true);
-    expect(checked).toBeGreaterThan(0);
+    expect(checked, `${route} should offer at least ${minStops} focus stops`).toBeGreaterThanOrEqual(minStops);
   });
 }
 
@@ -278,9 +280,13 @@ test("tapping the More sheet scrim closes it", async ({ page }) => {
   await page.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("region", { name: "More sections" });
   await expect(sheet).toBeVisible();
-  // Top of the screen: scrim only, well clear of the sheet and the tab bar.
-  await page.mouse.click(195, 60);
+  const url = page.url();
+  // Top of the screen, well clear of the sheet and the tab bar. Clicking the
+  // backdrop itself fails if anything else (a header link) sits on top of it.
+  await page.locator("[data-more-backdrop]").click({ position: { x: 195, y: 60 } });
   await expect(sheet).toHaveCount(0);
+  expect(page.url()).toBe(url);
+  await expect(page.getByRole("button", { name: "More" })).toBeFocused();
 });
 
 // Church Center's giving modal belongs to the public site; portal pages never fetch it.
