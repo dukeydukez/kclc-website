@@ -81,7 +81,7 @@ Notes on these numbers:
 ## 6. After launch
 
 - [ ] The yearly access review every January.
-- [ ] Monthly orphan sweep: storage objects in the `portal-files` bucket older than a day with no row in `portal.files` (an upload that was signed and never recorded). List them in the SQL editor, check, then delete.
+- [ ] Monthly orphan sweep: storage objects in the `portal-files` bucket older than a day with no row in `portal.files` (an upload that was signed and never recorded). List them in the SQL editor and check them, then delete them in the Storage dashboard (or with the Storage API). Hosted Supabase blocks `delete from storage.objects` in SQL. The hourly storage-sweep route covers forum uploads and avatars, not this library.
 
 ## 7. Phase 2
 
