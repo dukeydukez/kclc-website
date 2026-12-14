@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { portalEnv } from "./env";
+import { portalEnv, portalSupabaseUrlOrUndefined } from "./env";
 
 const KEYS = [
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -37,5 +37,16 @@ describe("portalEnv", () => {
       resendKey: undefined,
       siteUrl: "https://kclcministries.org",
     });
+  });
+});
+
+describe("portalSupabaseUrlOrUndefined", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("returns the trimmed URL, or undefined without throwing", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", " https://x.supabase.co ");
+    expect(portalSupabaseUrlOrUndefined()).toBe("https://x.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    expect(portalSupabaseUrlOrUndefined()).toBeUndefined();
   });
 });

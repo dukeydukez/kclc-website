@@ -37,6 +37,14 @@ export function portalPublicEnv(): PortalPublicEnv {
   return { supabaseUrl, publishableKey };
 }
 
+/**
+ * NEXT_PUBLIC_SUPABASE_URL or undefined, never throwing. For next.config.ts,
+ * which must build (and serve the public site) even when the portal isn't set up.
+ */
+export function portalSupabaseUrlOrUndefined(): string | undefined {
+  return clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+}
+
 /** Full server-side configuration. Throws PortalEnvError listing every missing required key. */
 export function portalEnv(): PortalEnv {
   const supabaseUrl = clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
