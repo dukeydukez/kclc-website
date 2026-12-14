@@ -81,6 +81,14 @@ const threadActions = () => screen.getByRole("group", { name: "Thread actions" }
 afterEach(cleanup);
 
 describe("ThreadView", () => {
+  it("says when a thread has more replies than it shows", () => {
+    render(<ThreadView data={{ thread: thread(), replies: [reply()], moreReplies: true }} basePath="/portal/forum" />);
+    expect(screen.getByText("Showing the first 500 replies.")).toBeTruthy();
+    cleanup();
+    view(thread(), [reply()]);
+    expect(screen.queryByText("Showing the first 500 replies.")).toBeNull();
+  });
+
   it("a reply author can't attach files once the thread is locked, matching the storage rule", () => {
     view(thread({ locked: true, canReply: false }), [reply({ canEdit: true })]);
     expect(screen.queryByText("Attach a file")).toBeNull();

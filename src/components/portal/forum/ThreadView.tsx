@@ -184,6 +184,7 @@ export function ThreadView({ data, basePath, listHref, preview }: Props) {
               ))}
             </ol>
           ) : null}
+          {data.moreReplies ? <p className="text-sm text-subtext">Showing the first 500 replies.</p> : null}
         </section>
         {thread.locked && !thread.removed ? (
           <p className="flex items-center gap-2 rounded border border-silver bg-white px-4 py-3 font-semibold text-navy">

@@ -116,6 +116,34 @@ describe("loadThread", () => {
     expect(out.data.replies[0]).toMatchObject({ removed: true, removedBy: UID, authorId: UID });
   });
 
+  it("reads one reply past the 500 cap to tell whether more exist, and shows only 500", async () => {
+    const reply = (i: number) => ({
+      id: `44444444-4444-4444-8444-${String(i).padStart(12, "0")}`,
+      thread_id: THREAD,
+      author_id: UID,
+      body: "Amen",
+      created_at: "2026-12-11T00:00:00Z",
+      edited_at: null,
+      removed_at: null,
+      removed_by: null,
+    });
+    results.forum_threads = { data: { ...row(THREAD), body: "Hello", forum_replies: undefined }, error: null };
+    results.forum_replies = { data: Array.from({ length: 501 }, (_, i) => reply(i)), error: null };
+    results.forum_attachments = { data: [], error: null };
+    const out = await loadThread(THREAD);
+    expect(ops("forum_replies", "limit")[0].args).toEqual([501]);
+    expect(out.kind === "ok" && out.data.replies.length).toBe(500);
+    expect(out.kind === "ok" && out.data.moreReplies).toBe(true);
+  });
+
+  it("says no more replies exist at or under the cap", async () => {
+    results.forum_threads = { data: { ...row(THREAD), body: "Hello", forum_replies: undefined }, error: null };
+    results.forum_replies = { data: [], error: null };
+    results.forum_attachments = { data: [], error: null };
+    const out = await loadThread(THREAD);
+    expect(out.kind === "ok" && out.data.moreReplies).toBe(false);
+  });
+
   it("is not_found for a hidden thread or a malformed id", async () => {
     results.forum_threads = { data: null, error: null };
     expect(await loadThread(THREAD)).toEqual({ kind: "not_found" });

@@ -36,7 +36,8 @@ export type ForumListPage = {
   hasMore: boolean;
 };
 
-export type ThreadDetail = { thread: ThreadEntry; replies: ReplyEntry[] };
+/** `moreReplies`: the thread has more than REPLY_LIMIT replies and only the first ones are shown. */
+export type ThreadDetail = { thread: ThreadEntry; replies: ReplyEntry[]; moreReplies?: boolean };
 
 export const PAGE_SIZE = 30;
 const REPLY_LIMIT = 500;
@@ -107,7 +108,8 @@ export function loadThread(id: string): Promise<ForumLoad<ThreadDetail>> {
         .select(REPLY_COLUMNS)
         .eq("thread_id", id)
         .order("created_at", { ascending: true })
-        .limit(REPLY_LIMIT)
+        // One past the cap tells whether more exist.
+        .limit(REPLY_LIMIT + 1)
         .then(must<ReplyRow[]>),
       caller.supabase
         .from("forum_attachments")
@@ -116,12 +118,14 @@ export function loadThread(id: string): Promise<ForumLoad<ThreadDetail>> {
         .order("created_at")
         .then(must<AttachmentRow[]>),
     ]);
-    const names = await people(caller, [thread.author_id, ...(replies ?? []).map((r) => r.author_id)]);
+    const moreReplies = (replies ?? []).length > REPLY_LIMIT;
+    const shown = (replies ?? []).slice(0, REPLY_LIMIT);
+    const names = await people(caller, [thread.author_id, ...shown.map((r) => r.author_id)]);
     const attachments = (files ?? []).reduce((map, a) => {
       const key = a.reply_id ?? a.thread_id;
       return new Map(map).set(key, [...(map.get(key) ?? []), a]);
     }, new Map<string, AttachmentRow[]>());
     const ctx = { viewer, people: names, attachments };
-    return { kind: "ok", data: { thread: threadEntry(thread, ctx), replies: (replies ?? []).map((r) => replyEntry(r, ctx)) } };
+    return { kind: "ok", data: { thread: threadEntry(thread, ctx), replies: shown.map((r) => replyEntry(r, ctx)), moreReplies } };
   });
 }
