@@ -29,11 +29,18 @@ as $$
   with q as (select websearch_to_tsquery('english', p_q) as tsq)
   select m.id
   from (
-    select t.id from public.forum_threads t, q where t.search @@ q.tsq
-    union
-    select r.thread_id from public.forum_replies r, q where r.removed_at is null and r.search @@ q.tsq
+    select t.id, ts_rank(t.search, q.tsq) as rank, t.created_at
+    from public.forum_threads t, q where t.search @@ q.tsq
+    union all
+    select r.thread_id, ts_rank(r.search, q.tsq), th.created_at
+    from public.forum_replies r
+    join public.forum_threads th on th.id = r.thread_id, q
+    where r.removed_at is null and r.search @@ q.tsq
   ) m
-  limit 500
+  group by m.id
+  order by max(m.rank) desc, max(m.created_at) desc
+  -- 200 ids keep the follow-up .in("id", ids) GET near 8 KB; best rank first, then newest.
+  limit 200
 $$;
 
 revoke all on function portal.search_forum(text) from public, anon;

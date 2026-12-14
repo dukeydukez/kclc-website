@@ -22,7 +22,7 @@ export default async function ForumPage({ searchParams }: { searchParams: Search
   if (list.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(forumListHref(BASE, category, 1, normalizeQuery(one(params.q))))}`);
   return (
     <>
-      {list.kind === "ok" && <MarkSeen section="forum" />}
+      {list.kind === "ok" && !list.data.q && <MarkSeen section="forum" />}
       <ForumScreen basePath={BASE} data={list.kind === "ok" ? list.data : undefined} error={list.kind === "ok" ? undefined : LOAD_ERROR} />
     </>
   );

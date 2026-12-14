@@ -17,6 +17,7 @@ type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
 type LooseQuery = PromiseLike<{ data: unknown[] | null; error: unknown; count?: number | null }> & {
   gt(column: string, value: string): LooseQuery;
   neq(column: string, value: string): LooseQuery;
+  or(filters: string): LooseQuery;
   is(column: string, value: null): LooseQuery;
   order(column: string, opts: { ascending: boolean }): LooseQuery;
   limit(n: number): LooseQuery;
@@ -44,7 +45,9 @@ function newItems(supabase: PortalClient, section: Section, uid: string, since: 
   const select = opts?.count
     ? base.select(columns, { count: "exact", head: false })
     : base.select(columns);
-  let q = select.gt("created_at", since.toISOString()).neq(author, uid);
+  // A NULL author (offboarded, seeded or service-role rows) is someone else's, so `<>` alone would drop it.
+  // uid comes from auth.getUser(), a UUID, so it is safe inside the filter string.
+  let q = select.gt("created_at", since.toISOString()).or(`${author}.is.null,${author}.neq.${uid}`);
   if (section === "calendar") q = q.neq("status", "declined");
   if (section === "forum") q = q.is("removed_at", null);
   return q;

@@ -11,7 +11,7 @@ let user: { id: string } | null = { id: "u1" };
 
 function builder(table: string) {
   const chain: Record<string, unknown> = {};
-  for (const op of ["select", "gt", "neq", "is", "order", "limit"]) {
+  for (const op of ["select", "gt", "neq", "or", "is", "order", "limit"]) {
     chain[op] = (...args: unknown[]) => {
       calls.push({ table, op, args });
       return chain;
@@ -44,11 +44,18 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe("loadUnread", () => {
-  it("skips your own items", async () => {
+  it("skips your own items but keeps rows with no author", async () => {
     await loadUnread(NOW);
-    expect(on("posts", "neq").map((c) => c.args)).toContainEqual(["author_id", "u1"]);
-    expect(on("forum_threads", "neq").map((c) => c.args)).toContainEqual(["author_id", "u1"]);
-    expect(on("events", "neq").map((c) => c.args)).toContainEqual(["created_by", "u1"]);
+    expect(on("posts", "or").map((c) => c.args)).toContainEqual(["author_id.is.null,author_id.neq.u1"]);
+    expect(on("forum_threads", "or").map((c) => c.args)).toContainEqual(["author_id.is.null,author_id.neq.u1"]);
+    expect(on("events", "or").map((c) => c.args)).toContainEqual(["created_by.is.null,created_by.neq.u1"]);
+    expect(on("posts", "neq")).toHaveLength(0);
+    expect(on("forum_threads", "neq")).toHaveLength(0);
+  });
+
+  it("counts a row with a NULL author as unread", async () => {
+    results = { forum_threads: { data: [{ id: "t-null", author_id: null }], error: null } };
+    expect((await loadUnread(NOW)).forum).toBe(true);
   });
 
   it("skips removed threads", async () => {
@@ -100,10 +107,9 @@ describe("loadWhatsNew", () => {
 
   it("applies the own-item, removed and declined filters", async () => {
     await loadWhatsNew(NOW);
-    expect(on("posts", "neq").map((c) => c.args)).toContainEqual(["author_id", "u1"]);
-    expect(on("events", "neq").map((c) => c.args)).toEqual(
-      expect.arrayContaining([["created_by", "u1"], ["status", "declined"]]),
-    );
+    expect(on("posts", "or").map((c) => c.args)).toContainEqual(["author_id.is.null,author_id.neq.u1"]);
+    expect(on("events", "or").map((c) => c.args)).toContainEqual(["created_by.is.null,created_by.neq.u1"]);
+    expect(on("events", "neq").map((c) => c.args)).toContainEqual(["status", "declined"]);
     expect(on("forum_threads", "is").map((c) => c.args)).toContainEqual(["removed_at", null]);
   });
 
