@@ -1,20 +1,28 @@
 // Pure navigation rules for the signed-in portal shell.
 import { DEV_PREVIEW_PATH, isPublicPortalPath } from "../access";
 
-export type NavKey = "home" | "updates" | "calendar" | "files" | "directory" | "admin";
+export type NavKey = "home" | "updates" | "calendar" | "files" | "forum" | "plans" | "directory" | "admin";
 export type NavItem = { key: NavKey; href: string; label: string };
 
 const HOME = "/portal";
 
-const STAFF_ITEMS: readonly NavItem[] = [
+/** What the shell may show: Admin when can_administer(), Plans for leadership-or-above or any ministry lead. */
+export type ShellViewer = { admin: boolean; plans: boolean };
+
+const HEAD_ITEMS: readonly NavItem[] = [
   { key: "home", href: HOME, label: "Home" },
   { key: "updates", href: "/portal/updates", label: "Updates" },
   { key: "calendar", href: "/portal/calendar", label: "Calendar" },
   { key: "files", href: "/portal/files", label: "Files" },
-  { key: "directory", href: "/portal/directory", label: "Directory" },
+  { key: "forum", href: "/portal/forum", label: "Forum" },
 ];
 
+const PLANS_ITEM: NavItem = { key: "plans", href: "/portal/plans", label: "Plans" };
+const DIRECTORY_ITEM: NavItem = { key: "directory", href: "/portal/directory", label: "Directory" };
 const ADMIN_ITEM: NavItem = { key: "admin", href: "/portal/admin", label: "Admin" };
+
+/** How many items the mobile tab bar holds before the More sheet. */
+const MOBILE_TAB_COUNT = 4;
 
 /** Screens that must stay bare: blocked people reach these, or they carry their own frame. */
 const BARE_PREFIXES = ["/portal/pending", "/portal/security", DEV_PREVIEW_PATH] as const;
@@ -23,9 +31,17 @@ function under(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(`${prefix}/`);
 }
 
-/** The tabs in order. Admin appears only when portal.can_administer() said yes. */
-export function navItems(isAdmin: boolean): readonly NavItem[] {
-  return isAdmin ? [...STAFF_ITEMS, ADMIN_ITEM] : STAFF_ITEMS;
+/**
+ * The sections in order: Home, Updates, Calendar, Files, Forum, Plans (when
+ * `plans`), Directory, Admin (when `admin`). Navigation only; pages check again.
+ */
+export function navItems({ admin, plans }: ShellViewer): readonly NavItem[] {
+  return [...HEAD_ITEMS, ...(plans ? [PLANS_ITEM] : []), DIRECTORY_ITEM, ...(admin ? [ADMIN_ITEM] : [])];
+}
+
+/** The mobile tab bar keeps the first four; the rest go in the More sheet. */
+export function mobileTabs(items: readonly NavItem[]): { tabs: NavItem[]; more: NavItem[] } {
+  return { tabs: items.slice(0, MOBILE_TAB_COUNT), more: items.slice(MOBILE_TAB_COUNT) };
 }
 
 /** Home is active only on /portal; every other tab covers its own subtree. */

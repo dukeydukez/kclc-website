@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 let pathname = "/portal";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("@/lib/portal/auth/actions", () => ({ signOut: vi.fn() }));
-const adminAccess = vi.fn(async () => false);
-vi.mock("@/lib/portal/shell/actions", () => ({ adminAccess: () => adminAccess() }));
+const NONE = { admin: false, plans: false };
+const shellAccess = vi.fn(async () => NONE);
+vi.mock("@/lib/portal/shell/actions", () => ({ shellAccess: () => shellAccess() }));
 
 const { PortalShell } = await import("./PortalShell");
 const { PortalFrame } = await import("./PortalFrame");
@@ -16,19 +17,40 @@ afterEach(cleanup);
 const navs = () => screen.getAllByRole("navigation", { name: "Portal" });
 
 describe("PortalShell", () => {
-  it("shows the five staff tabs and no Admin tab for non-admins", () => {
+  it("lists every staff section in the sidebar, and no Plans or Admin for plain staff", () => {
     render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
-    for (const nav of navs()) {
-      const labels = within(nav).getAllByRole("link").map((a) => a.textContent);
-      expect(labels).toEqual(["Home", "Updates", "Calendar", "Files", "Directory"]);
-    }
+    const [sidebar] = navs();
+    const labels = within(sidebar).getAllByRole("link").map((a) => a.textContent);
+    expect(labels).toEqual(["Home", "Updates", "Calendar", "Files", "Forum", "Directory"]);
+  });
+
+  it("keeps four tabs in the mobile bar and the rest under More", () => {
+    render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    const [, mobile] = navs();
+    expect(within(mobile).getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Updates", "Calendar", "Files"]);
+    const more = within(mobile).getByRole("button", { name: "More" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    const sheet = screen.getByRole("region", { name: "More sections" });
+    expect(within(sheet).getAllByRole("link").map((a) => a.textContent)).toEqual(["Forum", "Plans", "Directory", "Admin"]);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
+  });
+
+  it("marks More as the current tab when a section under it is open", () => {
+    pathname = "/portal/forum/abc";
+    render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
+    const [sidebar, mobile] = navs();
+    expect(within(sidebar).getByRole("link", { name: "Forum" }).getAttribute("aria-current")).toBe("page");
+    expect(within(mobile).getByRole("button", { name: "More" }).getAttribute("data-current")).toBe("true");
+    pathname = "/portal";
   });
 
   it("adds the Admin tab for admins", () => {
     render(<PortalShell isAdmin><p>body</p></PortalShell>);
-    for (const nav of navs()) {
-      expect(within(nav).getByRole("link", { name: "Admin" }).getAttribute("href")).toBe("/portal/admin");
-    }
+    const [sidebar] = navs();
+    expect(within(sidebar).getByRole("link", { name: "Admin" }).getAttribute("href")).toBe("/portal/admin");
   });
 
   it("marks the current section with aria-current in both navs", () => {
@@ -65,49 +87,60 @@ describe("PortalShell", () => {
 describe("PortalFrame", () => {
   it("wraps signed-in screens in the shell", () => {
     pathname = "/portal";
-    render(<PortalFrame isAdmin={false}><p>body</p></PortalFrame>);
+    render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
     expect(navs()).toHaveLength(2);
   });
 
   it("leaves the sign-in page bare", () => {
     pathname = "/portal/sign-in";
-    render(<PortalFrame isAdmin={false}><p>body</p></PortalFrame>);
+    render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
     expect(screen.queryAllByRole("navigation")).toHaveLength(0);
     expect(screen.getByText("body")).toBeTruthy();
   });
 
   it("re-checks admin access after a client navigation, since the layout isn't re-rendered", async () => {
     pathname = "/portal";
-    adminAccess.mockReset();
-    adminAccess.mockResolvedValue(false);
-    const view = render(<PortalFrame isAdmin><p>body</p></PortalFrame>);
-    expect(adminAccess).not.toHaveBeenCalled();
-    expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(2);
+    shellAccess.mockReset();
+    shellAccess.mockResolvedValue(NONE);
+    const view = render(<PortalFrame viewer={{ admin: true, plans: false }}><p>body</p></PortalFrame>);
+    expect(shellAccess).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(1);
 
     pathname = "/portal/calendar";
-    await act(async () => view.rerender(<PortalFrame isAdmin><p>body</p></PortalFrame>));
+    await act(async () => view.rerender(<PortalFrame viewer={{ admin: true, plans: false }}><p>body</p></PortalFrame>));
     await waitFor(() => expect(screen.queryAllByRole("link", { name: "Admin" })).toHaveLength(0));
-    expect(adminAccess).toHaveBeenCalledTimes(1);
+    expect(shellAccess).toHaveBeenCalledTimes(1);
   });
 
   it("shows the Admin tab once access is granted mid-session", async () => {
     pathname = "/portal";
-    adminAccess.mockReset();
-    adminAccess.mockResolvedValue(true);
-    const view = render(<PortalFrame isAdmin={false}><p>body</p></PortalFrame>);
+    shellAccess.mockReset();
+    shellAccess.mockResolvedValue({ admin: true, plans: false });
+    const view = render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
     pathname = "/portal/files";
-    await act(async () => view.rerender(<PortalFrame isAdmin={false}><p>body</p></PortalFrame>));
-    await waitFor(() => expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(2));
+    await act(async () => view.rerender(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>));
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(1));
+  });
+
+  it("shows the Plans tab once the server says the viewer leads a ministry", async () => {
+    pathname = "/portal";
+    shellAccess.mockReset();
+    shellAccess.mockResolvedValue({ admin: false, plans: true });
+    const view = render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
+    expect(screen.queryAllByRole("link", { name: "Plans" })).toHaveLength(0);
+    pathname = "/portal/files";
+    await act(async () => view.rerender(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>));
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Plans" })).toHaveLength(1));
   });
 
   it("fails closed: a failed access check hides the Admin tab", async () => {
     pathname = "/portal";
-    adminAccess.mockReset();
-    adminAccess.mockRejectedValue(new Error("network"));
-    const view = render(<PortalFrame isAdmin><p>body</p></PortalFrame>);
-    expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(2);
+    shellAccess.mockReset();
+    shellAccess.mockRejectedValue(new Error("network"));
+    const view = render(<PortalFrame viewer={{ admin: true, plans: false }}><p>body</p></PortalFrame>);
+    expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(1);
     pathname = "/portal/updates";
-    await act(async () => view.rerender(<PortalFrame isAdmin><p>body</p></PortalFrame>));
+    await act(async () => view.rerender(<PortalFrame viewer={{ admin: true, plans: false }}><p>body</p></PortalFrame>));
     await waitFor(() => expect(screen.queryAllByRole("link", { name: "Admin" })).toHaveLength(0));
   });
 });

@@ -2,45 +2,53 @@
 
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { adminAccess } from "@/lib/portal/shell/actions";
-import { showsPortalShell } from "@/lib/portal/shell/nav";
+import { shellAccess } from "@/lib/portal/shell/actions";
+import { type ShellViewer, showsPortalShell } from "@/lib/portal/shell/nav";
 import { PortalShell } from "./PortalShell";
 
+const NONE: ShellViewer = { admin: false, plans: false };
+
 /**
- * Keeps the Admin tab true to current access. The layout's value is fresh on
- * a full load, but layouts don't re-render on client navigation, so each later
- * navigation asks the server again.
+ * Keeps the Admin and Plans tabs true to current access. The layout's value is
+ * fresh on a full load, but layouts don't re-render on client navigation, so
+ * each later navigation asks the server again.
  */
-function useAdminTab(isAdmin: boolean, pathname: string | null, inShell: boolean): boolean {
-  const [admin, setAdmin] = useState(isAdmin);
+function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: boolean): ShellViewer {
+  const [viewer, setViewer] = useState(initial);
   const firstPath = useRef(pathname);
 
-  useEffect(() => setAdmin(isAdmin), [isAdmin]);
+  // Compare by value: the layout sends a new object on every render.
+  const { admin, plans } = initial;
+  useEffect(() => setViewer({ admin, plans }), [admin, plans]);
 
   useEffect(() => {
     if (!inShell || pathname === firstPath.current) return;
     firstPath.current = null;
     let live = true;
-    adminAccess()
+    shellAccess()
       .then((next) => {
-        if (live) setAdmin(next);
+        if (live) setViewer(next);
       })
       .catch(() => {
-        if (live) setAdmin(false);
+        if (live) setViewer(NONE);
       });
     return () => {
       live = false;
     };
   }, [pathname, inShell]);
 
-  return admin;
+  return viewer;
 }
 
 /** Wraps signed-in screens in the shell; sign-in, pending, two-step and preview stay bare. */
-export function PortalFrame({ isAdmin, children }: { isAdmin: boolean; children: ReactNode }) {
+export function PortalFrame({ viewer, children }: { viewer: ShellViewer; children: ReactNode }) {
   const pathname = usePathname();
   const inShell = showsPortalShell(pathname);
-  const admin = useAdminTab(isAdmin, pathname, inShell);
+  const current = useShellViewer(viewer, pathname, inShell);
   if (!inShell) return <>{children}</>;
-  return <PortalShell isAdmin={admin}>{children}</PortalShell>;
+  return (
+    <PortalShell isAdmin={current.admin} plans={current.plans}>
+      {children}
+    </PortalShell>
+  );
 }

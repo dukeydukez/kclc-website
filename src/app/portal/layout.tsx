@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { PortalFrame } from "@/components/portal/PortalFrame";
-import { loadIsAdmin } from "@/lib/portal/shell/load";
+import { loadShellViewer } from "@/lib/portal/shell/load";
 
 export const metadata: Metadata = {
   title: "Staff Portal | Kingsway Community Life Centre",
@@ -10,15 +10,16 @@ export const metadata: Metadata = {
 };
 
 // Access is decided in src/proxy.ts. This layout only chooses the frame:
-// signed-in screens get the shell, and the Admin tab needs can_administer().
+// signed-in screens get the shell; the Admin tab needs can_administer() and
+// the Plans tab needs leadership or a ministry lead.
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   // Per-request: opt out of prerendering before the session lookup, so the
   // lookup's error handling never swallows Next's dynamic-rendering signal.
   await connection();
-  const isAdmin = await loadIsAdmin();
+  const viewer = await loadShellViewer();
   return (
     <div className="min-h-screen bg-offwhite text-navy">
-      <PortalFrame isAdmin={isAdmin}>{children}</PortalFrame>
+      <PortalFrame viewer={viewer}>{children}</PortalFrame>
     </div>
   );
 }

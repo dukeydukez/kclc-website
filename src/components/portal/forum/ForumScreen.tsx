@@ -1,0 +1,114 @@
+import Link from "next/link";
+import { categoryInfo } from "@/lib/portal/forum/categories";
+import type { ForumListPage } from "@/lib/portal/forum/load";
+import type { ThreadListEntry } from "@/lib/portal/forum/view";
+import { Alert, Badge, ButtonLink, EmptyState, buttonClass } from "../ui";
+import { CategoryGuidance, CategoryTabs, forumListHref } from "./CategoryTabs";
+
+const TITLE_LINK =
+  "inline-flex min-h-11 items-center rounded text-balance [overflow-wrap:anywhere] hover:text-burgundy hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+
+type Props = {
+  basePath: string;
+  data?: ForumListPage;
+  error?: string;
+  /** Where a thread opens. Defaults to `${basePath}/<id>`; the dev preview overrides it. */
+  threadHref?: (id: string) => string;
+};
+
+const replies = (n: number) => (n === 1 ? "1 reply" : `${n} replies`);
+
+/** Pinned, locked and removed are spelled out, never shown by colour alone. */
+function ThreadBadges({ thread }: { thread: ThreadListEntry }) {
+  if (!thread.pinned && !thread.locked && !thread.removed) return null;
+  return (
+    <div className="mb-1 flex flex-wrap items-center gap-2">
+      {thread.removed ? <Badge tone="burgundy">Removed</Badge> : null}
+      {thread.pinned ? (
+        <Badge tone="gold" dot>
+          Pinned
+        </Badge>
+      ) : null}
+      {thread.locked ? <Badge>Locked</Badge> : null}
+    </div>
+  );
+}
+
+function ThreadRow({ thread, href, showCategory }: { thread: ThreadListEntry; href: string; showCategory: boolean }) {
+  return (
+    <li className={`px-5 py-4 sm:px-6 ${thread.removed ? "bg-offwhite/70" : ""}`}>
+      <ThreadBadges thread={thread} />
+      <h3 className="font-[family-name:var(--font-display)] text-xl text-navy">
+        <Link href={href} className={TITLE_LINK}>
+          {thread.title}
+        </Link>
+      </h3>
+      <p className="text-sm text-pretty text-subtext">
+        {showCategory ? <span className="font-semibold text-burgundy">{thread.categoryLabel} · </span> : null}
+        {thread.author} · Started {thread.startedOn} · {replies(thread.replyCount)} · Last activity {thread.lastActivityOn}
+      </p>
+    </li>
+  );
+}
+
+function Pager({ basePath, data }: { basePath: string; data: ForumListPage }) {
+  if (data.page <= 1 && !data.hasMore) return null;
+  return (
+    <nav aria-label="Pages" className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      {data.page > 1 ? (
+        <Link href={forumListHref(basePath, data.category, data.page - 1)} className={buttonClass("secondary")}>
+          Newer threads
+        </Link>
+      ) : (
+        <span />
+      )}
+      {data.hasMore ? (
+        <Link href={forumListHref(basePath, data.category, data.page + 1)} className={buttonClass("secondary")}>
+          Older threads
+        </Link>
+      ) : null}
+    </nav>
+  );
+}
+
+export function ForumScreen({ basePath, data, error, threadHref }: Props) {
+  const hrefOf = threadHref ?? ((id: string) => `${basePath}/${id}`);
+  const newHref = data?.category ? `${basePath}/new?category=${categoryInfo(data.category).slug}` : `${basePath}/new`;
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff conversation</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-balance text-navy sm:text-4xl">Forum</h1>
+        </div>
+        {data ? (
+          <ButtonLink href={newHref} variant="primary">
+            New thread
+          </ButtonLink>
+        ) : null}
+      </header>
+      {error ? <Alert>{error}</Alert> : null}
+      {data ? (
+        <div className="space-y-5">
+          <CategoryTabs basePath={basePath} current={data.category} />
+          <CategoryGuidance category={data.category} />
+          <section aria-labelledby="forum-threads">
+            <h2 id="forum-threads" className="sr-only">
+              Threads
+            </h2>
+            {data.threads.length > 0 ? (
+              <ul className="divide-y divide-silver/70 overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-navy/5">
+                {data.threads.map((t) => (
+                  <ThreadRow key={t.id} thread={t} href={hrefOf(t.id)} showCategory={data.category === null} />
+                ))}
+              </ul>
+            ) : (
+              <EmptyState title="No threads here yet. Start the first one." />
+            )}
+            <Pager basePath={basePath} data={data} />
+          </section>
+        </div>
+      ) : null}
+    </div>
+  );
+}

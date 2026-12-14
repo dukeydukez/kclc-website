@@ -72,6 +72,8 @@ export type ThreadListEntry = Removal & {
 export type ThreadEntry = Omit<ThreadListEntry, "replyCount" | "startedOn"> & {
   /** Safe HTML from renderPostMarkdown. */
   html: string;
+  /** The Markdown source for the inline editor: the author's own live post only, else null. */
+  source: string | null;
   postedOn: string;
   edited: boolean;
   attachments: ForumAttachment[];
@@ -86,6 +88,8 @@ export type ReplyEntry = Removal & {
   id: string;
   threadId: string;
   html: string;
+  /** The Markdown source for the inline editor: the author's own live post only, else null. */
+  source: string | null;
   author: string;
   authorId: string | null;
   postedOn: string;
@@ -150,13 +154,15 @@ export function threadListEntry(row: ThreadListRow, replyCount: number, people: 
 export function threadEntry(row: ThreadRow, ctx: EntryContext): ThreadEntry {
   const { replyCount: _count, startedOn: _started, ...base } = threadListEntry(row, 0, ctx.people);
   const live = row.removed_at === null;
+  const canEdit = live && canEditPost(ctx.viewer, row.author_id);
   return {
     ...base,
     html: renderPostMarkdown(row.body),
+    source: canEdit ? row.body : null,
     postedOn: formatDay(row.created_at),
     edited: row.edited_at !== null,
     attachments: attachmentsOf(ctx.attachments.get(row.id)),
-    canEdit: live && canEditPost(ctx.viewer, row.author_id),
+    canEdit,
     canRemove: canRemove(ctx.viewer, row),
     canModerate: canModerate(ctx.viewer),
     canReply: live && (!row.locked || canModerate(ctx.viewer)),
@@ -165,10 +171,12 @@ export function threadEntry(row: ThreadRow, ctx: EntryContext): ThreadEntry {
 
 export function replyEntry(row: ReplyRow, ctx: EntryContext): ReplyEntry {
   const live = row.removed_at === null;
+  const canEdit = live && canEditPost(ctx.viewer, row.author_id);
   return {
     id: row.id,
     threadId: row.thread_id,
     html: renderPostMarkdown(row.body),
+    source: canEdit ? row.body : null,
     author: authorOf(row.author_id, ctx.people),
     authorId: row.author_id,
     postedOn: formatDay(row.created_at),
@@ -176,7 +184,7 @@ export function replyEntry(row: ReplyRow, ctx: EntryContext): ReplyEntry {
     removed: !live,
     removedBy: row.removed_by,
     attachments: attachmentsOf(ctx.attachments.get(row.id)),
-    canEdit: live && canEditPost(ctx.viewer, row.author_id),
+    canEdit,
     canRemove: canRemove(ctx.viewer, row),
     canRestore: !live && canModerate(ctx.viewer),
   };

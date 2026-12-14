@@ -1,15 +1,39 @@
 import { describe, expect, it } from "vitest";
-import { isNavActive, navItems, showsPortalShell } from "./nav";
+import { isNavActive, mobileTabs, navItems, showsPortalShell } from "./nav";
 
 describe("navItems", () => {
-  it("lists the five staff sections in order, without Admin for non-admins", () => {
-    expect(navItems(false).map((i) => i.label)).toEqual(["Home", "Updates", "Calendar", "Files", "Directory"]);
+  const labels = (v: { admin: boolean; plans: boolean }) => navItems(v).map((i) => i.label);
+
+  it("navItems({ admin: false, plans: false }) includes Forum and excludes Plans and Admin", () => {
+    expect(labels({ admin: false, plans: false })).toEqual(["Home", "Updates", "Calendar", "Files", "Forum", "Directory"]);
+  });
+
+  it("adds Plans after Forum when the viewer can see plans", () => {
+    expect(labels({ admin: false, plans: true })).toEqual(["Home", "Updates", "Calendar", "Files", "Forum", "Plans", "Directory"]);
   });
 
   it("adds Admin last for admins", () => {
-    const items = navItems(true);
-    expect(items.map((i) => i.label)).toEqual(["Home", "Updates", "Calendar", "Files", "Directory", "Admin"]);
+    const items = navItems({ admin: true, plans: true });
+    expect(items.map((i) => i.label)).toEqual(["Home", "Updates", "Calendar", "Files", "Forum", "Plans", "Directory", "Admin"]);
     expect(items.at(-1)?.href).toBe("/portal/admin");
+    expect(items.find((i) => i.key === "forum")?.href).toBe("/portal/forum");
+    expect(items.find((i) => i.key === "plans")?.href).toBe("/portal/plans");
+  });
+});
+
+describe("mobileTabs", () => {
+  it("mobileTabs keeps Home, Updates, Calendar, Files in the bar and puts the rest under More", () => {
+    const { tabs, more } = mobileTabs(navItems({ admin: true, plans: true }));
+    expect(tabs.map((i) => i.label)).toEqual(["Home", "Updates", "Calendar", "Files"]);
+    expect(more.map((i) => i.label)).toEqual(["Forum", "Plans", "Directory", "Admin"]);
+  });
+
+  it("returns new arrays and leaves the input alone", () => {
+    const items = navItems({ admin: false, plans: false });
+    const { tabs, more } = mobileTabs(items);
+    expect(more.map((i) => i.label)).toEqual(["Forum", "Directory"]);
+    expect(tabs).not.toBe(items);
+    expect(items).toHaveLength(6);
   });
 });
 

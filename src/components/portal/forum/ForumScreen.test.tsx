@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PRAYER_GUIDANCE } from "@/lib/portal/forum/categories";
+import type { ForumListPage } from "@/lib/portal/forum/load";
+import type { ThreadListEntry } from "@/lib/portal/forum/view";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("@/lib/portal/forum/actions", () => ({ createThread: vi.fn(), editThread: vi.fn() }));
+
+const { ForumScreen } = await import("./ForumScreen");
+const { ThreadForm } = await import("./ThreadForm");
+
+const entry = (over: Partial<ThreadListEntry> = {}): ThreadListEntry => ({
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  category: "general",
+  categoryLabel: "General",
+  categorySlug: "general",
+  title: "Parking on Sunday mornings",
+  author: "Tamsin Okafor",
+  authorId: "11111111-1111-4111-8111-111111111111",
+  startedOn: "December 11, 2026",
+  lastActivityOn: "December 12, 2026",
+  replyCount: 3,
+  pinned: false,
+  locked: false,
+  removed: false,
+  removedBy: null,
+  ...over,
+});
+
+const page = (over: Partial<ForumListPage> = {}): ForumListPage => ({ threads: [entry()], category: null, page: 1, hasMore: false, ...over });
+
+afterEach(cleanup);
+
+describe("ForumScreen", () => {
+  it("Prayer & Needs list shows the guidance line; General shows none", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ category: "prayer", threads: [] })} />);
+    expect(screen.getByText(PRAYER_GUIDANCE)).toBeTruthy();
+    cleanup();
+    render(<ForumScreen basePath="/portal/forum" data={page({ category: "general" })} />);
+    expect(screen.queryByText(PRAYER_GUIDANCE)).toBeNull();
+    cleanup();
+    render(<ForumScreen basePath="/portal/forum" data={page()} />);
+    expect(screen.queryByText(PRAYER_GUIDANCE)).toBeNull();
+  });
+
+  it("shows the empty copy when a category has no threads", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ category: "ideas", threads: [] })} />);
+    expect(screen.getByText("No threads here yet. Start the first one.")).toBeTruthy();
+  });
+
+  it("marks the current category tab and links New thread to that category", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ category: "prayer" })} />);
+    const tabs = screen.getByRole("navigation", { name: "Forum categories" });
+    expect(within(tabs).getByRole("link", { name: "Prayer & Needs" }).getAttribute("aria-current")).toBe("page");
+    expect(within(tabs).getByRole("link", { name: "All" }).getAttribute("aria-current")).toBeNull();
+    expect(within(tabs).getByRole("link", { name: "Prayer & Needs" }).getAttribute("href")).toBe("/portal/forum?category=prayer-and-needs");
+    expect(screen.getByRole("link", { name: "New thread" }).getAttribute("href")).toBe("/portal/forum/new?category=prayer-and-needs");
+  });
+
+  it("states pinned, locked and removed in text, not colour alone", () => {
+    render(
+      <ForumScreen
+        basePath="/portal/forum"
+        data={page({ threads: [entry({ pinned: true, locked: true }), entry({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", removed: true, removedBy: "x" })] })}
+      />,
+    );
+    expect(screen.getByText("Pinned")).toBeTruthy();
+    expect(screen.getByText("Locked")).toBeTruthy();
+    expect(screen.getByText("Removed")).toBeTruthy();
+  });
+
+  it("links each thread and shows its reply count", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page()} />);
+    expect(screen.getByRole("link", { name: "Parking on Sunday mornings" }).getAttribute("href")).toBe(
+      "/portal/forum/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    );
+    expect(screen.getByText(/3 replies/)).toBeTruthy();
+  });
+
+  it("pages with Newer and Older links that keep the category", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ category: "help", page: 2, hasMore: true })} />);
+    expect(screen.getByRole("link", { name: "Newer threads" }).getAttribute("href")).toBe("/portal/forum?category=help-and-questions");
+    expect(screen.getByRole("link", { name: "Older threads" }).getAttribute("href")).toBe("/portal/forum?category=help-and-questions&page=3");
+  });
+
+  it("shows the load error and no list", () => {
+    render(<ForumScreen basePath="/portal/forum" error="We couldn’t load the forum. Please refresh or try again later." />);
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn’t load the forum/);
+    expect(screen.queryByRole("navigation", { name: "Forum categories" })).toBeNull();
+  });
+});
+
+describe("ThreadForm", () => {
+  it("Prayer & Needs form shows the guidance line; General shows none", () => {
+    render(<ThreadForm basePath="/portal/forum" initial={{ category: "prayer", title: "", body: "" }} />);
+    expect(screen.getByText(PRAYER_GUIDANCE)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "general" } });
+    expect(screen.queryByText(PRAYER_GUIDANCE)).toBeNull();
+  });
+
+  it("starts on General with no guidance line", () => {
+    render(<ThreadForm basePath="/portal/forum" initial={{ category: "general", title: "", body: "" }} />);
+    expect(screen.queryByText(PRAYER_GUIDANCE)).toBeNull();
+    expect(screen.getByRole("button", { name: "Post thread" })).toBeTruthy();
+  });
+});

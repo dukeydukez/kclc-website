@@ -1,0 +1,31 @@
+import { notFound } from "next/navigation";
+import { ThreadView } from "@/components/portal/forum/ThreadView";
+import { PortalShell } from "@/components/portal/PortalShell";
+import { POSTING_QUICKLY } from "@/lib/portal/forum/errors";
+import { type ThreadState, previewThread } from "../fixtures";
+
+// Dev-only fixture screen. Production 404s.
+// ?state=locked | removed | limit | attachments, ?as=admin (removed is always admin).
+export const dynamic = "force-dynamic";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const STATES: readonly ThreadState[] = ["locked", "removed", "limit", "attachments"];
+
+export default async function ThreadPreviewPage({ searchParams }: { searchParams: SearchParams }) {
+  if (process.env.NODE_ENV === "production") notFound();
+  const params = await searchParams;
+  const state = STATES.find((s) => s === params.state) ?? "default";
+  const admin = params.as === "admin" || state === "removed";
+  const reply = state === "limit" ? { error: POSTING_QUICKLY } : {};
+  return (
+    <PortalShell isAdmin={admin} plans={admin} currentPath="/portal/forum">
+      <ThreadView
+        key={`${state}-${admin}`}
+        data={previewThread(state, admin)}
+        basePath="/portal/preview/forum"
+        preview={{ reply }}
+      />
+    </PortalShell>
+  );
+}

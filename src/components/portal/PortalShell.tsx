@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
-import { isNavActive, navItems } from "@/lib/portal/shell/nav";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import { type NavItem, isNavActive, mobileTabs, navItems } from "@/lib/portal/shell/nav";
 import { NavIcon } from "./NavIcon";
 import { SignOutButton } from "./SignOutButton";
 
@@ -13,6 +13,8 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus
 
 type Props = {
   isAdmin: boolean;
+  /** Shows the Plans tab: leadership-or-above, or a ministry lead. */
+  plans?: boolean;
   children: ReactNode;
   /** Overrides the router path for aria-current (the fixture preview uses it). */
   currentPath?: string;
@@ -30,14 +32,102 @@ function Wordmark() {
   );
 }
 
+const TAB =
+  "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-tab";
+
+/** The gold bar over the current tab. Decorative: aria-current and the bold label carry the state. */
+function TabMark({ active }: { active: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute inset-x-4 top-0 h-0.5 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard motion-reduce:transition-none ${
+        active ? "scale-x-100" : "scale-x-0"
+      }`}
+    />
+  );
+}
+
+/**
+ * The tab bar's More button and the sheet it opens above the bar. Closes on
+ * Escape, on a tap outside, and when the route changes.
+ */
+function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
+  const [open, setOpen] = useState(false);
+  const sheetId = useId();
+  const current = items.some((i) => isNavActive(i.href, path));
+
+  useEffect(() => setOpen(false), [path]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  if (items.length === 0) return null;
+  return (
+    <li className="flex-1">
+      {open ? (
+        <>
+          <div aria-hidden="true" className="fixed inset-0 -z-10 bg-navy/20" onClick={() => setOpen(false)} />
+          <div
+            id={sheetId}
+            role="region"
+            aria-label="More sections"
+            className="absolute inset-x-0 bottom-full border-t border-silver bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(19,21,55,0.08)]"
+          >
+            <ul className="grid gap-1">
+              {items.map((item) => {
+                const active = isNavActive(item.href, path);
+                return (
+                  <li key={item.key}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => setOpen(false)}
+                      className={`flex min-h-12 items-center gap-3 rounded-md px-3 text-nav ${FOCUS} ${
+                        active ? "bg-offwhite font-semibold text-burgundy" : "text-navy"
+                      }`}
+                    >
+                      <NavIcon name={item.key} className="h-6 w-6 shrink-0" />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </>
+      ) : null}
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={sheetId}
+        data-current={current ? "true" : undefined}
+        onClick={() => setOpen((v) => !v)}
+        className={`${TAB} ${FOCUS} ${current || open ? "font-semibold text-burgundy" : "text-subtext"}`}
+      >
+        <TabMark active={current} />
+        <NavIcon name="more" className="h-6 w-6" />
+        More
+      </button>
+    </li>
+  );
+}
+
 /**
  * Signed-in frame: a navy sidebar from the lg breakpoint, and a top bar plus
- * bottom tab bar below it. The Admin tab shows only for admins.
+ * bottom tab bar below it. The bar holds four tabs; the rest sit under More.
+ * Admin shows only for admins, Plans only for leadership and ministry leads.
  */
-export function PortalShell({ isAdmin, children, currentPath }: Props) {
+export function PortalShell({ isAdmin, plans = false, children, currentPath }: Props) {
   const routerPath = usePathname();
   const path = currentPath ?? routerPath ?? "";
-  const items = navItems(isAdmin);
+  const items = navItems({ admin: isAdmin, plans });
+  const { tabs, more } = mobileTabs(items);
 
   return (
     <div className="min-h-screen bg-offwhite text-darktext">
@@ -105,30 +195,24 @@ export function PortalShell({ isAdmin, children, currentPath }: Props) {
         aria-label="Portal"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-silver bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(19,21,55,0.08)] lg:hidden"
       >
-        <ul className="flex">
-          {items.map((item) => {
+        <ul className="relative flex">
+          {tabs.map((item) => {
             const active = isNavActive(item.href, path);
             return (
               <li key={item.key} className="flex-1">
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-tab ${FOCUS} ${
-                    active ? "font-semibold text-burgundy" : "text-subtext"
-                  }`}
+                  className={`${TAB} ${FOCUS} ${active ? "font-semibold text-burgundy" : "text-subtext"}`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-x-4 top-0 h-0.5 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard ${
-                      active ? "scale-x-100" : "scale-x-0"
-                    }`}
-                  />
+                  <TabMark active={active} />
                   <NavIcon name={item.key} className="h-6 w-6" />
                   {item.label}
                 </Link>
               </li>
             );
           })}
+          <MoreTab items={more} path={path} />
         </ul>
       </nav>
     </div>

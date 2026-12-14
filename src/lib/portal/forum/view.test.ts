@@ -106,4 +106,14 @@ describe("forum view rules", () => {
       attachments: [{ id: "f1", name: "plan.pdf", kind: "PDF", size: "2 KB" }],
     });
   });
+
+  it("sends the Markdown source only to the author, for the inline editor", () => {
+    const ctx = { viewer: staff, people, attachments: new Map() };
+    expect(threadEntry(thread(), ctx).source).toBe("**Friday** night");
+    expect(replyEntry(reply(), ctx).source).toBe("Amen");
+    const other = { viewer: admin, people, attachments: new Map() };
+    expect(threadEntry(thread(), other).source).toBeNull();
+    expect(replyEntry(reply(), other).source).toBeNull();
+    expect(threadEntry(thread({ removed_at: "2026-12-12T00:00:00Z", removed_by: ME }), ctx).source).toBeNull();
+  });
 });
