@@ -8,7 +8,8 @@ import { type ForumResult, createReply, editReply } from "@/lib/portal/forum/act
 import { BODY_MAX } from "@/lib/portal/forum/schema";
 import { Control } from "../calendar/FormControls";
 import { Alert, Button } from "../ui";
-import { FORMAT_HINT, type FormPreview } from "./ThreadForm";
+import { FORMAT_HINT, FormattingHelp } from "../FormattingHelp";
+import type { FormPreview } from "./ThreadForm";
 
 type Props = {
   threadId: string;
@@ -62,6 +63,7 @@ export function ReplyForm({ threadId, replyId, initialBody = "", onDone, preview
       <Control id={id} label={replyId ? "Edit reply" : "Your reply"} hint={replyId ? undefined : FORMAT_HINT} error={fieldError}>
         {(p) => <textarea {...p} name="body" defaultValue={initialBody} required maxLength={BODY_MAX} rows={replyId ? 5 : 4} className={`${p.className} min-h-28`} />}
       </Control>
+      {replyId ? null : <FormattingHelp />}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : replyId ? "Save changes" : "Post reply"}

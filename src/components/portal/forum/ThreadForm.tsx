@@ -11,9 +11,8 @@ import { FORUM_CATEGORIES, FORUM_CATEGORY_KEYS } from "@/lib/portal/forum/catego
 import { BODY_MAX, TITLE_MAX, TITLE_MIN } from "@/lib/portal/forum/schema";
 import { Control } from "../calendar/FormControls";
 import { Alert, Button, buttonClass, pageClass } from "../ui";
+import { FORMAT_HINT, FormattingHelp } from "../FormattingHelp";
 import { CategoryGuidance } from "./CategoryTabs";
-
-export const FORMAT_HINT = "Leave a blank line between paragraphs. **bold**, *italic*, lines starting with - for a list, and [link text](https://…).";
 
 export type FormPreview = { error?: string; errors?: Record<string, string> };
 
@@ -93,6 +92,7 @@ export function ThreadForm({ basePath, initial, threadId, onDone, preview }: Pro
       <Control id={`${prefix}body`} label="Message" hint={FORMAT_HINT} error={errors.body}>
         {(p) => <textarea {...p} name="body" defaultValue={initial.body} required maxLength={BODY_MAX} rows={8} className={`${p.className} min-h-40`} />}
       </Control>
+      <FormattingHelp />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : editing ? "Save changes" : "Post thread"}
