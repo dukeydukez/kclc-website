@@ -182,6 +182,16 @@ describe("AvatarEditor", () => {
     expect(encodeAvatar).toHaveBeenLastCalledWith(bitmap, { x: 1250, y: 750, size: 1500 });
   });
 
+  it("draws a visible zoom track: navy fill up to the thumb, silver after it, edged in the line token", async () => {
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    const zoom = screen.getByLabelText("Zoom") as HTMLInputElement;
+    expect(zoom.className).toMatch(/\bzoom-range\b/);
+    expect(zoom.style.getPropertyValue("--fill")).toBe("0%");
+    fireEvent.change(zoom, { target: { value: String((1 + Number(zoom.max)) / 2) } });
+    expect(zoom.style.getPropertyValue("--fill")).toBe("50%");
+  });
+
   it("Cancel closes the dialog, frees the photo and calls nothing", async () => {
     render(<AvatarEditor mode="own" current={null} />);
     await pick();

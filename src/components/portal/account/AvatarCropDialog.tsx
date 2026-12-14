@@ -4,7 +4,7 @@
 // or 32 px with Shift), and a zoom slider. Hand-rolled on a canvas, no crop
 // dependency. Built on the native <dialog> like the Contact dialog: focus moves
 // to the photo on open, Escape closes it, and the editor returns focus.
-import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useId, useRef } from "react";
 import { type CropBox, MIN_CROP, moveCrop, zoomCrop } from "@/lib/portal/avatars/crop";
 import { Alert, Button } from "../ui";
 
@@ -162,7 +162,9 @@ export function AvatarCropDialog({ bitmap, box, onBox, title, error, busy, onSav
             value={zoom}
             aria-valuetext={`${Math.round(zoom * 100)}%`}
             onChange={(e) => onBox(zoomCrop(box, Number(e.currentTarget.value) / zoom, bitmap.width, bitmap.height))}
-            className="min-h-11 w-full accent-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+            // The track is drawn in globals.css (.zoom-range): navy up to the thumb, silver after, 1px line edge.
+            style={{ "--fill": `${maxZoom > 1 ? Math.round(((zoom - 1) / (maxZoom - 1)) * 100) : 0}%` } as CSSProperties}
+            className="zoom-range min-h-11 w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
           />
         </div>
         <div className="flex flex-wrap justify-end gap-3">

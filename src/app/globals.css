@@ -94,6 +94,47 @@ body:has([data-solid-nav]) nav.fixed {
   transform: scale(1.05);
 }
 
+/*
+ * The crop dialog's zoom slider. The track is navy up to the thumb and silver
+ * after it, edged 1px in the line token (4.05:1 on white), so the whole track
+ * reads at 3:1 or more. --fill is set inline from the zoom level.
+ */
+.zoom-range {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.zoom-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--color-navy) 0 var(--fill, 0%), var(--color-silver) var(--fill, 0%) 100%);
+}
+.zoom-range::-moz-range-track {
+  height: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--color-navy) 0 var(--fill, 0%), var(--color-silver) var(--fill, 0%) 100%);
+}
+.zoom-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  background: var(--color-navy);
+  box-shadow: 0 0 0 1px var(--color-navy);
+}
+.zoom-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  background: var(--color-navy);
+  box-shadow: 0 0 0 1px var(--color-navy);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
