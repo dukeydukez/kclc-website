@@ -103,9 +103,17 @@ describe("section_visits", () => {
     expect(
       await sqlState(qb("insert into public.section_visits (profile_id, section) values ($1, 'forum')", [a])),
     ).toBe("42501");
+    // Backdate A's visit, let B try to update it. The stamp trigger would move
+    // seen_at to now() if the write got through, so an unmoved value proves RLS held.
+    await backdate(a, "2 days");
     await qb("update public.section_visits set seen_at = now() where profile_id = $1", [a]);
-    const [{ n }] = await db.query<{ n: number }>("select count(*)::int as n from public.section_visits").then((r) => r.rows);
-    expect(n).toBe(1);
+    const [{ stale }] = (
+      await db.query<{ stale: boolean }>(
+        "select (seen_at < now() - interval '1 day') as stale from public.section_visits where profile_id = $1",
+        [a],
+      )
+    ).rows;
+    expect(stale).toBe(true);
   });
 
   it("anon has no access", async () => {
