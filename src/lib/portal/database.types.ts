@@ -226,6 +226,10 @@ export type Database = {
         Args: { p_action: string; p_detail: Json; p_target_id: string | null; p_target_type: string }
         Returns: undefined
       }
+      mark_seen: {
+        Args: { p_sections: Database["public"]["Enums"]["portal_section"][] }
+        Returns: undefined
+      }
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_access: {
         Args: Record<PropertyKey, never>
@@ -1036,6 +1040,33 @@ export type Database = {
           },
         ]
       }
+      section_visits: {
+        Row: {
+          profile_id: string
+          section: Database["public"]["Enums"]["portal_section"]
+          seen_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          profile_id: string
+          section: Database["public"]["Enums"]["portal_section"]
+          seen_at?: string
+        }
+        Update: {
+          profile_id?: string
+          section?: Database["public"]["Enums"]["portal_section"]
+          seen_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "section_visits_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1052,6 +1083,7 @@ export type Database = {
       folder_visibility: "all" | "leadership" | "ministry"
       forum_category: "general" | "prayer" | "ideas" | "upcoming" | "help"
       manifest_priority: "growth" | "provision" | "impact"
+      portal_section: "updates" | "calendar" | "forum"
       ministry_role: "lead" | "team"
       plan_status: "not_started" | "initial" | "revised" | "final"
       support_team: "operations" | "events" | "media" | "administration"
@@ -1193,6 +1225,7 @@ export const Constants = {
       folder_visibility: ["all", "leadership", "ministry"],
       forum_category: ["general", "prayer", "ideas", "upcoming", "help"],
       manifest_priority: ["growth", "provision", "impact"],
+      portal_section: ["updates", "calendar", "forum"],
       ministry_role: ["lead", "team"],
       plan_status: ["not_started", "initial", "revised", "final"],
       support_team: ["operations", "events", "media", "administration"],
