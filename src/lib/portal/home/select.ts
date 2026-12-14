@@ -147,7 +147,7 @@ function splitProposed(label: string): { label: string; proposed: boolean } {
 
 const HOUR_FORMAT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", hour: "numeric", hourCycle: "h23" });
 
-/** "Good morning, Grace" by the Toronto hour: morning to noon, afternoon to 5 PM, then evening. */
+/** "Good morning, Keisha" by the Toronto hour: morning to noon, afternoon to 5 PM, then evening. */
 export function greetingFor(now: Date, fullName: string | null | undefined): string {
   const hour = Number(HOUR_FORMAT.format(now));
   const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
