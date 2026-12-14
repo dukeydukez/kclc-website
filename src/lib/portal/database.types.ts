@@ -7,8 +7,11 @@
 // - Function Args and Returns under `portal` are typed non-null even where the
 //   SQL accepts or returns null: my_access.mfa_required_from,
 //   admin_profile_facts, the email and phone fields of profile_contact and
-//   directory_contacts, and the ministry arg of can_pin and can_post_to (null
-//   means church-wide). Treat those as nullable at call sites.
+//   directory_contacts, the ministry arg of can_pin and can_post_to (null
+//   means church-wide), and forum_path_thread (null on a malformed path).
+//   Treat those as nullable at call sites.
+// - Phase 2 hand-edits, in the generated format, until the push step allows a
+//   regenerate: the forum (migration 20261215000100).
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
@@ -70,6 +73,25 @@ export type Database = {
         }
         Relationships: []
       }
+      forum_log: {
+        Row: {
+          author_id: string
+          id: number
+          posted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          id?: never
+          posted_at?: string
+        }
+        Update: {
+          author_id?: string
+          id?: never
+          posted_at?: string
+        }
+        Relationships: []
+      }
       upload_log: {
         Row: {
           id: number
@@ -113,7 +135,14 @@ export type Database = {
       can_manage_folder: { Args: { folder: string }; Returns: boolean }
       can_pin: { Args: { ministry: string }; Returns: boolean }
       can_post_to: { Args: { ministry: string }; Returns: boolean }
+      can_reply: { Args: { thread: string }; Returns: boolean }
       can_see_folder: { Args: { folder: string }; Returns: boolean }
+      can_see_reply: { Args: { reply: string }; Returns: boolean }
+      can_see_thread: { Args: { thread: string }; Returns: boolean }
+      can_start_thread: {
+        Args: { category: Database["public"]["Enums"]["forum_category"] }
+        Returns: boolean
+      }
       can_upload_to: { Args: { folder: string }; Returns: boolean }
       directory_contacts: {
         Args: Record<PropertyKey, never>
@@ -124,6 +153,7 @@ export type Database = {
         }[]
       }
       file_row_exists: { Args: { path: string }; Returns: boolean }
+      forum_path_thread: { Args: { path: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_lead: { Args: { ministry: string }; Returns: boolean }
@@ -158,6 +188,7 @@ export type Database = {
         Returns: boolean
       }
       record_contact: { Args: { p_to: string }; Returns: boolean }
+      record_forum_post: { Args: Record<PropertyKey, never>; Returns: boolean }
       record_upload: { Args: Record<PropertyKey, never>; Returns: boolean }
       revoke_calendar_feed: { Args: { p_profile: string }; Returns: boolean }
       rotate_calendar_feed: {
@@ -454,6 +485,182 @@ export type Database = {
           },
         ]
       }
+      forum_attachments: {
+        Row: {
+          created_at: string
+          id: string
+          mime: string
+          name: string
+          reply_id: string | null
+          size_bytes: number
+          storage_path: string
+          thread_id: string
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          mime: string
+          name: string
+          reply_id?: string | null
+          size_bytes: number
+          storage_path: string
+          thread_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mime?: string
+          name?: string
+          reply_id?: string | null
+          size_bytes?: number
+          storage_path?: string
+          thread_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_attachments_reply_id_fkey"
+            columns: ["reply_id"]
+            isOneToOne: false
+            referencedRelation: "forum_replies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forum_attachments_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "forum_threads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forum_attachments_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      forum_replies: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          removed_at: string | null
+          removed_by: string | null
+          thread_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          thread_id: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_replies_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forum_replies_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forum_replies_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "forum_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      forum_threads: {
+        Row: {
+          author_id: string | null
+          body: string
+          category: Database["public"]["Enums"]["forum_category"]
+          created_at: string
+          edited_at: string | null
+          id: string
+          last_activity_at: string
+          locked: boolean
+          pinned: boolean
+          removed_at: string | null
+          removed_by: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body?: string
+          category: Database["public"]["Enums"]["forum_category"]
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          last_activity_at?: string
+          locked?: boolean
+          pinned?: boolean
+          removed_at?: string | null
+          removed_by?: string | null
+          title: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          category?: Database["public"]["Enums"]["forum_category"]
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          last_activity_at?: string
+          locked?: boolean
+          pinned?: boolean
+          removed_at?: string | null
+          removed_by?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_threads_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forum_threads_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       key_dates: {
         Row: {
           date: string
@@ -698,6 +905,7 @@ export type Database = {
       event_status: "proposed" | "confirmed" | "declined"
       event_visibility: "staff" | "leadership" | "public"
       folder_visibility: "all" | "leadership" | "ministry"
+      forum_category: "general" | "prayer" | "ideas" | "upcoming" | "help"
       manifest_priority: "growth" | "provision" | "impact"
       ministry_role: "lead" | "team"
       support_team: "operations" | "events" | "media" | "administration"
@@ -837,6 +1045,7 @@ export const Constants = {
       event_status: ["proposed", "confirmed", "declined"],
       event_visibility: ["staff", "leadership", "public"],
       folder_visibility: ["all", "leadership", "ministry"],
+      forum_category: ["general", "prayer", "ideas", "upcoming", "help"],
       manifest_priority: ["growth", "provision", "impact"],
       ministry_role: ["lead", "team"],
       support_team: ["operations", "events", "media", "administration"],

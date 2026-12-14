@@ -16,3 +16,4 @@ export type EventStatus = Enum<"event_status">;
 export type EventVisibility = Enum<"event_visibility">;
 export type EventRecurrence = Enum<"event_recurrence">;
 export type SupportTeam = Enum<"support_team">;
+export type ForumCategory = Enum<"forum_category">;
