@@ -21,7 +21,7 @@ describe("DigestPreview", () => {
     render(<DigestPreview model={previewDigest("send", false)} basePath={BASE} />);
     const frame = screen.getByTitle("Digest email preview") as HTMLIFrameElement;
     expect(frame.getAttribute("sandbox")).toBe("");
-    expect(frame.getAttribute("srcdoc")).toContain("Hi Keisha Campbell-Richards,");
+    expect(frame.getAttribute("srcdoc")).toContain("Hi Keisha,");
     expect(screen.getByText(/This week at Kingsway: /)).toBeTruthy();
     const send = screen.getByRole("button", { name: "Send this week’s digest" });
     expect(send.className).toBe(PRIMARY);
