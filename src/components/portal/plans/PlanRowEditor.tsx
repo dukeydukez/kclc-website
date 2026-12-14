@@ -72,7 +72,7 @@ export function PlanRowEditor({ row, preview }: { row: PlanRow; preview?: boolea
     setError(null);
     setMessage(null);
     startTransition(async () => {
-      const out = await updatePlan({ ministryId: row.ministryId, status, fileId: fileId || null });
+      const out = await updatePlan({ ministryId: row.ministryId, status, fileId: fileId || null, updatedAt: row.updatedAt });
       if (!out.ok) return setError(out.error);
       setMessage(out.message ?? null);
       router.refresh();

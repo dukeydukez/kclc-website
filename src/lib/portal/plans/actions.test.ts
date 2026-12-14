@@ -10,7 +10,7 @@ type Call = { table: string; op: string; args: unknown[] };
 let calls: Call[] = [];
 let results: Record<string, Result[]> = {};
 let signedIn = true;
-const OPS = ["select", "update", "eq"];
+const OPS = ["select", "update", "eq", "is"];
 
 function builder(table: string) {
   let key = "";
@@ -44,7 +44,9 @@ const UID = "11111111-1111-4111-8111-111111111111";
 const MINISTRY = "22222222-2222-4222-8222-222222222222";
 const FILE = "55555555-5555-4555-8555-555555555555";
 const LEAD_ONLY = "Only this ministry’s lead or leadership can update this plan.";
-const input = { ministryId: MINISTRY, status: "initial", fileId: FILE };
+const SEEN = "2026-12-14T15:00:00.123456+00:00";
+const CHANGED = "Someone else just changed this plan. Refresh to see it.";
+const input = { ministryId: MINISTRY, status: "initial", fileId: FILE, updatedAt: SEEN };
 const ops = (op: string) => calls.filter((c) => c.table === "ministry_plans" && c.op === op);
 
 beforeEach(() => {
@@ -63,6 +65,7 @@ describe("updatePlan", () => {
     expect(await updatePlan(input)).toEqual({ ok: true, message: "Plan saved." });
     expect(ops("update")[0].args[0]).toEqual({ status: "initial", file_id: FILE });
     expect(ops("eq")[0].args).toEqual(["ministry_id", MINISTRY]);
+    expect(ops("eq")[1].args).toEqual(["updated_at", SEEN]);
     expect(ops("select")).toHaveLength(1);
     expect(revalidatePath).toHaveBeenCalledWith("/portal/plans");
   });
@@ -105,8 +108,28 @@ describe("updatePlan", () => {
     expect(await updatePlan(input)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
   });
 
+  it("only saves over the version the editor loaded; a never-changed plan matches on a null updated_at", async () => {
+    results["ministry_plans.update"] = [{ data: [{ ministry_id: MINISTRY }], error: null }];
+    expect((await updatePlan({ ...input, updatedAt: null })).ok).toBe(true);
+    expect(ops("is")[0].args).toEqual(["updated_at", null]);
+    expect(ops("eq").map((c) => c.args[0])).toEqual(["ministry_id"]);
+  });
+
+  it("tells the caller someone else changed the plan when the row moved on since they loaded it", async () => {
+    results["ministry_plans.update"] = [{ data: [], error: null }];
+    results["ministry_plans.select"] = [{ data: [{ updated_at: "2026-12-14T16:30:00+00:00" }], error: null }];
+    expect(await updatePlan(input)).toEqual({ ok: false, error: CHANGED });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed updatedAt before calling Supabase", async () => {
+    expect((await updatePlan({ ...input, updatedAt: "yesterday" })).ok).toBe(false);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
   it("treats an update that matched no rows as an RLS refusal", async () => {
     results["ministry_plans.update"] = [{ data: [], error: null }];
+    results["ministry_plans.select"] = [{ data: [{ updated_at: SEEN }], error: null }];
     expect(await updatePlan(input)).toEqual({ ok: false, error: LEAD_ONLY });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

@@ -99,7 +99,7 @@ describe("PlanBoard", () => {
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "final" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Youth plan" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("lead or leadership"));
-    expect(updatePlan).toHaveBeenCalledWith({ ministryId: MINISTRY, status: "final", fileId: FILE });
+    expect(updatePlan).toHaveBeenCalledWith({ ministryId: MINISTRY, status: "final", fileId: FILE, updatedAt: "2026-12-14T15:00:00Z" });
   });
 
   it("an editable card shows its file once: an Open link beside the picker, no static Plan file line", () => {

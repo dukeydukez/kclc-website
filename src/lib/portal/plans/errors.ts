@@ -5,6 +5,7 @@
 import { GENERIC } from "../calendar/errors";
 
 export const LEAD_ONLY = "Only this ministry’s lead or leadership can update this plan.";
+export const CHANGED_ELSEWHERE = "Someone else just changed this plan. Refresh to see it.";
 export const WRONG_FOLDER = "Choose a file from this ministry’s folder.";
 
 export function mapPlanError(err: unknown): string {
