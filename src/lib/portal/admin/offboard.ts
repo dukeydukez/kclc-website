@@ -100,7 +100,7 @@ export async function offboardPerson(input: { profileId: string; successorId: st
     .rpc("offboard_person", { p_profile: profileId, p_successor: successorId ?? undefined });
   if (error) {
     // The pending refusal shares 42501 with the admin check, so it's matched by message first.
-    const pending = error.code === "42501" && error.message === "pending applicants can't be offboarded";
+    const pending = error.code === "42501" && error.message === "pending applicants cannot be offboarded";
     const known = pending ? PENDING_NO_OFFBOARD : error.code ? DB_ERRORS[error.code] : undefined;
     if (!known) logFailure("offboard", error);
     return fail(known ?? GENERIC);

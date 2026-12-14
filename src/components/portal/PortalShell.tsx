@@ -269,9 +269,9 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
             <FollowKingsway tone="onNavy" />
           </div>
           {/*
-            A 24px fade at the fold says there's more below; it goes once the end is reached. Opacity only.
+            A 24px fade at the fold says there’s more below; it goes once the end is reached. Opacity only.
             The fade shows only when content passes under it, so a lit rule at the fold (over the account
-            row's white/10 line) carries the cue when the fold falls between items.
+            row’s white/10 line) carries the cue when the fold falls between items.
           */}
           <div
             aria-hidden="true"

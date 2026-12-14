@@ -2,7 +2,7 @@
 --
 -- A pending applicant has no access to remove: they're declined on Approvals,
 -- not offboarded. portal.offboard_person now raises 42501 ("pending applicants
--- can't be offboarded") for one, before anything is written, so no status,
+-- cannot be offboarded") for one, before anything is written, so no status,
 -- membership, event or audit change happens. The app checks first and shows
 -- its own copy; this is the database's half. The function is otherwise the
 -- one in 20261215000500, unchanged; its grants carry over with create or replace.
@@ -42,7 +42,7 @@ begin
     raise exception 'no such person' using errcode = '22023';
   end if;
   if was_status = 'pending' then
-    raise exception 'pending applicants can''t be offboarded' using errcode = '42501';
+    raise exception 'pending applicants cannot be offboarded' using errcode = '42501';
   end if;
 
   -- Successor eligibility, read through the Phase 1 helpers as the successor.

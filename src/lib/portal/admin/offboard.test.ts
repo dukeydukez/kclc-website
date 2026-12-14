@@ -129,7 +129,7 @@ describe("offboardPerson and pending applicants", () => {
   });
 
   it("maps the database's own pending refusal (42501 with its message) to the same copy, ahead of the generic 42501", async () => {
-    offboardResult = { data: null, error: { code: "42501", message: "pending applicants can't be offboarded" } };
+    offboardResult = { data: null, error: { code: "42501", message: "pending applicants cannot be offboarded" } };
     expect(await offboardPerson({ profileId: OTHER, successorId: null })).toEqual({ ok: false, error: PENDING });
     expect(updateUserById).not.toHaveBeenCalled();
   });
