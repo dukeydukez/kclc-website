@@ -58,7 +58,7 @@ export default function Navigation() {
       <div
         aria-hidden="true"
         data-nav-fill=""
-        className={`absolute inset-0 -z-10 bg-navy/88 shadow-[0_4px_20px_rgb(0_0_0/0.3)] backdrop-blur-md transition-opacity duration-500 ease-standard ${
+        className={`absolute inset-0 -z-10 bg-[rgb(19_21_55/0.88)] shadow-[0_4px_20px_rgb(0_0_0/0.3)] backdrop-blur-md transition-opacity duration-500 ease-standard ${
           isScrolled ? "opacity-100" : "opacity-0"
         }`}
       />
