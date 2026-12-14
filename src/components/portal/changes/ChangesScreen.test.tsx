@@ -24,13 +24,14 @@ const OLDER: PortalChange = {
 };
 
 const ASK_HREF = "/portal/forum/new?category=ideas";
-const ASK_LINE = "Tell us what would make the portal easier. If we build it, you’ll see it here.";
+const ASK_LINE = "Tell us what would make the portal easier. When we build it, it shows up here.";
 
 describe("ChangesScreen", () => {
   it("renders the title and eyebrow", () => {
     render(<ChangesScreen entries={[WITH_LINK]} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("What’s new in the portal");
-    expect(screen.getByText("Staff portal")).toBeTruthy();
+    expect(screen.getByText("Portal updates")).toBeTruthy();
+    expect(screen.queryByText("Staff portal")).toBeNull();
   });
 
   it("renders one h2 per day with a time element", () => {
@@ -52,7 +53,7 @@ describe("ChangesScreen", () => {
 
   it("links an entry with an href, naming the entry, and no link without one", () => {
     render(<ChangesScreen entries={[WITH_LINK, NO_LINK]} />);
-    const tryIt = screen.getByRole("link", { name: /Try it.*React to forum posts/ });
+    const tryIt = screen.getByRole("link", { name: "Try it: React to forum posts" });
     expect(tryIt.getAttribute("href")).toBe("/portal/forum");
     expect(screen.queryByRole("link", { name: /A quiet fix/ })).toBeNull();
     expect(screen.getAllByRole("link", { name: /Try it/ }).length).toBe(1);
@@ -64,9 +65,26 @@ describe("ChangesScreen", () => {
     expect(screen.getByText(ASK_LINE)).toBeTruthy();
   });
 
+  it("puts the ask line in the header, under the button, in the same column", () => {
+    render(<ChangesScreen entries={[WITH_LINK]} />);
+    const button = screen.getByRole("link", { name: "Ask for a feature" });
+    const line = screen.getByText(ASK_LINE);
+    const column = button.parentElement as HTMLElement;
+    expect(column.contains(line)).toBe(true);
+    expect(column.className).toContain("max-w-xs");
+    expect(button.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.closest("header")).not.toBeNull();
+  });
+
+  it("caps entry body width near 65 characters", () => {
+    render(<ChangesScreen entries={[WITH_LINK]} />);
+    expect(screen.getByText(WITH_LINK.body).className).toContain("max-w-[65ch]");
+  });
+
   it("shows an empty state and still the Ask button with no entries", () => {
     render(<ChangesScreen entries={[]} />);
     expect(screen.getByText("Nothing new yet")).toBeTruthy();
+    expect(screen.getByText("New portal features will be listed here.")).toBeTruthy();
     expect(screen.queryAllByRole("heading", { level: 2 }).length).toBe(0);
     expect(screen.getByRole("link", { name: "Ask for a feature" }).getAttribute("href")).toBe(ASK_HREF);
   });

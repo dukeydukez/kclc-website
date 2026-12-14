@@ -146,7 +146,7 @@ describe("WhatsNew", () => {
       render(<WhatsNew items={[]} more={0} latestChange={latestChange} now={NOW} />);
       const link = screen.getByRole("link", { name: "Search the whole portal" });
       expect(link.getAttribute("href")).toBe("/portal/changes");
-      expect(link.closest("li")?.textContent).toMatch(/^Portal/);
+      expect(link.closest("li")?.textContent).toMatch(/^New in the portal/);
       expect(screen.getByRole("button", { name: "Mark all as seen" })).toBeTruthy();
       expect(screen.queryByText("You’re all caught up.")).toBeNull();
     });

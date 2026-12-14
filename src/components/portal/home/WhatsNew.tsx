@@ -78,7 +78,7 @@ export function WhatsNew({ items, more, moreBySection = NO_MORE, latestChange = 
             {latestChange ? (
               <li>
                 <p className="text-xs text-subtext">
-                  <span className="font-semibold uppercase tracking-eyebrow text-burgundy">Portal</span>
+                  <span className="font-semibold uppercase tracking-eyebrow text-burgundy">New in the portal</span>
                 </p>
                 <Link href={CHANGES_PATH} className={LINK}>
                   {latestChange.title}

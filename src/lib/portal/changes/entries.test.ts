@@ -33,4 +33,19 @@ describe("CHANGES", () => {
   it("carries no requestedBy", () => {
     for (const c of CHANGES) expect(Object.keys(c)).not.toContain("requestedBy");
   });
+
+  it("names the two entries that used to be labels as benefits", () => {
+    const titles = CHANGES.map((c) => c.title);
+    expect(titles).toContain("A Beta badge beside the portal name");
+    expect(titles).toContain("Follow Kingsway from the sidebar");
+    expect(titles).not.toContain("Beta badge");
+    expect(titles).not.toContain("Follow Kingsway links");
+  });
+
+  it("dates each entry by the first staff-visible commit on main", () => {
+    const at = Object.fromEntries(CHANGES.map((c) => [c.title, c.at]));
+    expect(at["Profile pictures"]).toBe("2026-12-14T08:51:00-05:00");
+    expect(at["Follow Kingsway from the sidebar"]).toBe("2026-12-14T10:50:00-05:00");
+    expect(at["React to forum posts"]).toBe("2026-12-14T17:39:00-05:00");
+  });
 });

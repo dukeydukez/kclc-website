@@ -1,4 +1,5 @@
 // Fixture rows for the dev-only preview. Run through the same buildHome as the real page.
+import { CHANGES } from "@/lib/portal/changes/entries";
 import { type HomeData, type HomeRaw, buildHome } from "@/lib/portal/home/select";
 import { PREVIEW_VIEWER } from "./viewer";
 
@@ -75,7 +76,7 @@ const FULL: HomeRaw = {
     ],
     more: 4,
     moreBySection: { updates: 2, calendar: 0, forum: 2 },
-    latestChange: { title: "Search the whole portal" },
+    latestChange: { title: CHANGES[0].title },
   },
 };
 
