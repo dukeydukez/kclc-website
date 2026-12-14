@@ -145,7 +145,7 @@ export function Field({
       </label>
       {control}
       {hint ? (
-        <p id={hintId} className="text-xs text-subtext">
+        <p id={hintId} className="max-w-[56ch] text-xs text-subtext">
           {hint}
         </p>
       ) : null}

@@ -138,7 +138,7 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
                   {fieldError}
                 </p>
               ) : null}
-              <p id={hintId} className="text-xs text-subtext">
+              <p id={hintId} className="max-w-[56ch] text-xs text-subtext">
                 {MESSAGE_MIN} to {count.format(MESSAGE_MAX)} characters. {count.format(length)} used.
               </p>
             </div>

@@ -35,7 +35,7 @@ export function TextField({ name, id: idProp, label, type = "text", hint, error,
         {required ? null : <span className="font-normal text-subtext"> (optional)</span>}
       </label>
       {hint ? (
-        <p id={hintId} className="mb-1 text-xs text-subtext">
+        <p id={hintId} className="mb-1 max-w-[56ch] text-xs text-subtext">
           {hint}
         </p>
       ) : null}

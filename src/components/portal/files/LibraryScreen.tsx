@@ -22,7 +22,7 @@ export function LibraryScreen({ basePath, data, error }: Props) {
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">File library</p>
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Files</h1>
           <ThemeLine className="mt-1" />
-          <p className="mt-2 max-w-[65ch] text-subtext">
+          <p className="mt-2 max-w-[56ch] text-subtext">
             Forms, templates, policies and ministry files. Everything here is private to the portal, and every download is a
             short-lived link.
           </p>
@@ -103,7 +103,7 @@ function FolderGrid({ folders, href, searching }: { folders: FolderCard[]; href:
 
 function FolderMark({ churchWide }: { churchWide: boolean }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={`mt-0.5 h-6 w-6 shrink-0 ${churchWide ? "text-gold-dark" : "text-burgundy"}`}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`mt-0.5 h-6 w-6 shrink-0 ${churchWide ? "text-gold-deep" : "text-burgundy"}`}>
       <path fill="currentColor" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.38a1.5 1.5 0 0 1 1.06.44L11.5 7h8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z" />
     </svg>
   );

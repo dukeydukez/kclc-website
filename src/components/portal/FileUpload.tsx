@@ -98,7 +98,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
         <label htmlFor={inputId} className="mb-1 block text-sm font-semibold text-navy">
           Choose a file
         </label>
-        <p id={hintId} className="mb-2 text-xs text-subtext">
+        <p id={hintId} className="mb-2 max-w-[56ch] text-xs text-subtext">
           {ALLOWED_SUMMARY}. Up to 50 MB.
         </p>
         <input

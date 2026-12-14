@@ -57,7 +57,7 @@ export function EventDetailView({ detail, editHref }: { detail: EventDetail; edi
             <Row label="Visibility">{detail.leadershipOnly ? "Leadership only" : "All staff"}</Row>
             {detail.notes ? (
               <Row label="Notes">
-                <span className="block max-w-[65ch] whitespace-pre-line">{detail.notes}</span>
+                <span className="block max-w-[56ch] whitespace-pre-line">{detail.notes}</span>
               </Row>
             ) : null}
           </dl>
