@@ -104,7 +104,7 @@ function AttachForm({ threadId, replyId, preview }: { threadId: string; replyId?
           Choose a file
         </label>
         <p id={hintId} className="mb-2 text-xs text-subtext">
-          {ALLOWED_SUMMARY}. Up to 50 MB. Up to {MAX_FILES} files a post.
+          {ALLOWED_SUMMARY}. Up to 50 MB. Up to {MAX_FILES}&nbsp;files a post.
         </p>
         <input
           ref={input}
