@@ -41,6 +41,7 @@ describe("PeopleScreen layouts", () => {
     people();
     const list = screen.getByRole("list", { name: "People" });
     expect(list.className).toMatch(/\bxl:hidden\b/);
+    expect(list.getAttribute("role")).toBe("list");
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     const table = screen.getByRole("table");
     expect(table.closest("div")?.className).toMatch(/\bhidden\b.*\bxl:block\b/);
@@ -83,7 +84,7 @@ describe("PeopleScreen layouts", () => {
   it("shows each card's status beside the name and the rest as label and value pairs", () => {
     people();
     const card = within(screen.getByRole("list", { name: "People" })).getAllByRole("listitem")[1];
-    const heading = within(card).getByRole("heading", { level: 3 });
+    const heading = within(card).getByRole("heading", { level: 2 });
     expect(heading.textContent).toContain("Nia Thompson");
     expect(heading.parentElement?.textContent).toContain("Suspended");
     const terms = within(card).getAllByRole("term").map((t) => t.textContent);
@@ -108,6 +109,24 @@ describe("PeopleScreen layouts", () => {
     people();
     const link = within(screen.getByRole("table")).getByRole("link", { name: "Grace Adeyemi‑Williamson" });
     expect(link.className).toMatch(/\bleading-snug\b/);
+  });
+
+  it("puts You in the role line for the signed-in admin, never as a stray (you) after the name", () => {
+    people();
+    expect(screen.queryByText("(you)")).toBeNull();
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Children’s Ministry Coordinator\u00A0· You", { normalizer: (t) => t })).toBeTruthy();
+    const link = within(table).getByRole("link", { name: "Keisha Campbell‑Richards" });
+    expect(link.parentElement?.textContent).not.toContain("you");
+    const list = screen.getByRole("list", { name: "People" });
+    expect(within(list).getByText("Children’s Ministry Coordinator\u00A0· You", { normalizer: (t) => t })).toBeTruthy();
+  });
+
+  it("never lets a long name squeeze the avatar: its wrapper doesn't shrink in either layout", () => {
+    const { container } = people();
+    const wrappers = [...container.querySelectorAll("span.pt-1\\.5")];
+    expect(wrappers).toHaveLength(6);
+    for (const w of wrappers) expect(w.className).toMatch(/\bshrink-0\b/);
   });
 
   it("gives every control a unique id across the two layouts", () => {

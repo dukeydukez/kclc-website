@@ -12,7 +12,7 @@ export function PeopleScreen({ people, selfId, preview = false }: { people: Pers
   if (people.length === 0) return <Empty>No approved, suspended or declined people yet.</Empty>;
   return (
     <>
-      <ul aria-label="People" className="space-y-5 xl:hidden">
+      <ul role="list" aria-label="People" className="space-y-5 xl:hidden">
         {people.map((p) => (
           <PersonCard key={p.id} person={p} isSelf={p.id === selfId} preview={preview} />
         ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatStamp, ministryList } from "./format";
+import { formatDay, formatStamp, ministryList, roleLine } from "./format";
 
 describe("admin date formatting", () => {
   it("reads Month Day, Year without shifting date-only values", () => {
@@ -29,5 +29,16 @@ describe("ministryList", () => {
 
   it("says None for no ministries", () => {
     expect(ministryList([])).toBe("None");
+  });
+});
+
+describe("roleLine", () => {
+  it("adds You after the role title for the signed-in admin, the dot glued to the title", () => {
+    expect(roleLine("Youth Pastor", true)).toBe("Youth Pastor\u00A0· You");
+  });
+  it("is just the title for anyone else, and just You when there's no title", () => {
+    expect(roleLine("Youth Pastor", false)).toBe("Youth Pastor");
+    expect(roleLine(null, true)).toBe("You");
+    expect(roleLine("  ", false)).toBeNull();
   });
 });

@@ -14,7 +14,7 @@ import { Avatar } from "../Avatar";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { useAdminRun } from "./useAdminRun";
-import { INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay, ministryList } from "./format";
+import { INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay, ministryList, roleLine } from "./format";
 import { unbreakableName } from "@/lib/portal/names";
 
 function RoleControl({ person, preview, layout }: { person: PersonEntry; preview: boolean; layout: Layout }) {
@@ -93,15 +93,18 @@ const NAME_LINK =
   "inline-flex min-h-11 items-center rounded leading-snug underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 /** The name, linked to the person's page (picture, two-step reset, offboarding). */
-function NameLink({ person, isSelf }: { person: PersonEntry; isSelf: boolean }) {
+function NameLink({ person }: { person: PersonEntry }) {
   return (
-    <>
-      <Link href={`/portal/admin/people/${person.id}`} className={NAME_LINK}>
-        {unbreakableName(person.fullName) || "No name given"}
-      </Link>
-      {isSelf ? <span className="ml-1 font-normal text-subtext">(you)</span> : null}
-    </>
+    <Link href={`/portal/admin/people/${person.id}`} className={NAME_LINK}>
+      {unbreakableName(person.fullName) || "No name given"}
+    </Link>
   );
+}
+
+/** The role title, with "· You" on the signed-in admin's own entry; nothing when there's neither. */
+function RoleLine({ person, isSelf, className }: { person: PersonEntry; isSelf: boolean; className: string }) {
+  const line = roleLine(person.roleTitle, isSelf);
+  return line ? <span className={className}>{line}</span> : null;
 }
 
 /** Suspend or Reinstate, the one account action kept in the list. Rarer ones live on the person page. */
@@ -130,12 +133,12 @@ export function PersonRow({ person, isSelf, preview = false }: RowProps) {
       <th scope="row" className={`${CELL} text-left font-semibold text-navy`}>
         {/* The avatar lines up with the name's first line: a 32px circle beside a 44px link, so 6px down. */}
         <div className="flex items-start gap-3">
-          <span className="pt-1.5">
+          <span className="shrink-0 pt-1.5">
             <Avatar name={person.fullName} src={person.avatarUrl} size="sm" />
           </span>
           <div className="min-w-0">
-            <NameLink person={person} isSelf={isSelf} />
-            {person.roleTitle ? <span className="block text-xs font-normal text-balance text-subtext">{person.roleTitle}</span> : null}
+            <NameLink person={person} />
+            <RoleLine person={person} isSelf={isSelf} className="block text-xs font-normal text-balance text-subtext" />
           </div>
         </div>
       </th>
@@ -161,17 +164,17 @@ export function PersonCard({ person, isSelf, preview = false }: RowProps) {
   return (
     <li className="rounded-lg bg-white p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <span className="pt-1.5">
+        <span className="shrink-0 pt-1.5">
           <Avatar name={person.fullName} src={person.avatarUrl} size="sm" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3">
-            <h3 className="text-lg font-semibold text-navy">
-              <NameLink person={person} isSelf={isSelf} />
-            </h3>
+            <h2 className="text-lg font-semibold text-navy">
+              <NameLink person={person} />
+            </h2>
             <span className="text-sm text-subtext">{STATUS_LABELS[person.status]}</span>
           </div>
-          {person.roleTitle ? <p className="text-sm text-balance text-subtext">{person.roleTitle}</p> : null}
+          <RoleLine person={person} isSelf={isSelf} className="block text-sm text-balance text-subtext" />
         </div>
       </div>
       <dl className="mt-3 grid gap-3">

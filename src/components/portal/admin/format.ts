@@ -36,3 +36,10 @@ export const DANGER = `${BUTTON} border border-burgundy bg-white text-burgundy h
 export function ministryList(names: string[]): string {
   return names.length ? names.map((n) => n.trim().replace(/ (\S+)$/, " $1")).join(", ") : "None";
 }
+
+/** The line under a name in People: the role title, plus "· You" on the signed-in admin's own entry (dot glued to the title). */
+export function roleLine(roleTitle: string | null, isSelf: boolean): string | null {
+  const title = roleTitle?.trim() || null;
+  if (!isSelf) return title;
+  return title ? `${title}\u00A0· You` : "You";
+}
