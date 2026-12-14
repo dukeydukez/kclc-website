@@ -80,6 +80,32 @@ export async function removeAbandoned(
   return { ok: true };
 }
 
+/** A 60-second link with no download disposition, so the browser shows the file. */
+export async function signView(caller: FilesCaller, path: string): Promise<DownloadResult> {
+  const signed = await caller.supabase.storage.from(BUCKET).createSignedUrl(path, DOWNLOAD_SECONDS);
+  if (signed.error || !signed.data) {
+    logFilesFailure("sign view", signed.error);
+    return { ok: false, error: GENERIC };
+  }
+  return { ok: true, url: signed.data.signedUrl };
+}
+
+/**
+ * Thumbnail links for many objects in one request, as the caller, so the storage
+ * policies decide. Same 60-second life as downloads. Path -> URL; a failure
+ * means no thumbnails, never a failed page.
+ */
+export async function signThumbs(caller: FilesCaller, paths: string[]): Promise<Map<string, string>> {
+  if (paths.length === 0) return new Map();
+  const signed = await caller.supabase.storage.from(BUCKET).createSignedUrls(paths, DOWNLOAD_SECONDS);
+  if (signed.error || !signed.data) {
+    logFilesFailure("sign thumbnails", signed.error);
+    return new Map();
+  }
+  const pairs = signed.data.flatMap((s) => (!s.error && s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : []));
+  return new Map(pairs);
+}
+
 /** A 60-second, download-only link named after the file, not the stored `<uuid>-name` object. */
 export async function signDownload(caller: FilesCaller, path: string, name: string | null | undefined): Promise<DownloadResult> {
   const downloadName = name?.trim() ? name.trim() : true;

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { allowed } from "./checks";
 import { ASK_ADMIN_NOTE } from "./copy";
 import { type FilesCaller, filesCaller, logFilesFailure } from "./session";
+import { signThumbs } from "./upload";
 import {
   type FileEntry,
   type FileRow,
@@ -14,6 +15,7 @@ import {
   fileEntry,
   folderCard,
   likePattern,
+  previewOf,
   sortFolders,
 } from "./view";
 
@@ -31,7 +33,7 @@ export type FolderData = {
 };
 
 const FOLDER_COLUMNS = "id, name, ministry_id, visibility, sort_order";
-const FILE_COLUMNS = "id, folder_id, name, size_bytes, mime, uploaded_by, created_at";
+const FILE_COLUMNS = "id, folder_id, name, size_bytes, mime, uploaded_by, created_at, storage_path";
 const SEARCH_LIMIT = 50;
 const FOLDER_LIMIT = 500;
 
@@ -70,6 +72,22 @@ async function peopleNames(caller: FilesCaller, rows: readonly FileRow[]): Promi
   return new Map((people ?? []).map((p) => [p.id, p.full_name]));
 }
 
+/** Entries for the rows, with one batch of signed thumbnail links for the images. */
+async function entriesWithThumbs(
+  caller: FilesCaller,
+  rows: readonly FileRow[],
+  people: ReadonlyMap<string, string>,
+  folders?: ReadonlyMap<string, string>,
+): Promise<FileEntry[]> {
+  const paths = rows.filter((r) => r.storage_path && previewOf(r.mime) === "image").map((r) => r.storage_path as string);
+  const thumbs = await signThumbs(caller, paths);
+  return rows.map((r) => {
+    const thumbUrl = r.storage_path ? thumbs.get(r.storage_path) : undefined;
+    const entry = fileEntry(r, people, folders);
+    return thumbUrl ? { ...entry, thumbUrl } : entry;
+  });
+}
+
 /** Every folder the caller can see, and file-name search results when there's a query. */
 export function loadLibrary(query: string): Promise<FilesLoad<LibraryData>> {
   return withCaller<LibraryData>("library", async (caller) => {
@@ -96,7 +114,7 @@ export function loadLibrary(query: string): Promise<FilesLoad<LibraryData>> {
       data: {
         query,
         folders: sorted.filter((f) => f.name.toLowerCase().includes(lowered)).map((f) => folderCard(f, names)),
-        results: (rows ?? []).map((r) => fileEntry(r, people, folderNames)),
+        results: await entriesWithThumbs(caller, rows ?? [], people, folderNames),
       },
     };
   });
@@ -128,7 +146,7 @@ export function loadFolder(folderId: string): Promise<FilesLoad<FolderData>> {
       kind: "ok",
       data: {
         folder: folderCard(folder, names),
-        files: (files ?? []).map((r) => fileEntry(r, people)),
+        files: await entriesWithThumbs(caller, files ?? [], people),
         canUpload,
         canDelete,
         deleteNote: churchWide && !caller.admin ? ASK_ADMIN_NOTE : null,

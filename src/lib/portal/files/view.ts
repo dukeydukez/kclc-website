@@ -12,7 +12,12 @@ export type FileRow = {
   mime: string;
   uploaded_by: string | null;
   created_at: string;
+  /** Read by the loaders to sign thumbnails; never copied onto a FileEntry. */
+  storage_path?: string;
 };
+
+/** "pdf" and "image" open in the browser; everything else is download only. */
+export type Preview = "pdf" | "image" | null;
 
 export type FolderCard = {
   id: string;
@@ -32,7 +37,19 @@ export type FileEntry = {
   uploadedOn: string;
   /** Set on search results, which span folders. */
   folder?: { id: string; name: string };
+  preview: Preview;
+  /** A short-lived signed thumbnail link, images only. */
+  thumbUrl?: string;
 };
+
+// HEIC/HEIF is left out: most browsers can't render it.
+const PREVIEW_IMAGES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+export function previewOf(mime: string): Preview {
+  const m = mime.toLowerCase();
+  if (m === "application/pdf") return "pdf";
+  return PREVIEW_IMAGES.has(m) ? "image" : null;
+}
 
 const ACCESS: Record<FolderVisibility, string> = {
   all: "All staff",
@@ -94,6 +111,7 @@ export function fileEntry(
     size: formatBytes(row.size_bytes),
     uploadedBy: (row.uploaded_by && people.get(row.uploaded_by)) || FORMER,
     uploadedOn: formatDay(row.created_at),
+    preview: previewOf(row.mime),
     ...(folderName ? { folder: { id: row.folder_id, name: folderName } } : {}),
   };
 }

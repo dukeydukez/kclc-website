@@ -16,10 +16,12 @@ import { GENERIC, NO_UPLOAD, allowed, checkPostAttachment, checkStoredObject, ma
 import { ASK_ADMIN_NOTE } from "./copy";
 import { displayName, isUploadPathFor, safeNameOf, storagePathFor, validateUpload } from "./rules";
 import { BUCKET, filesCaller, logFilesFailure } from "./session";
-import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload } from "./upload";
+import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload, signView } from "./upload";
+import { previewOf } from "./view";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const NOT_FOUND = "We couldn’t find that file.";
+const NO_PREVIEW = "This file can’t be previewed. Download it instead.";
 const LEAD_ONLY = "Only the ministry lead or an admin can delete this file.";
 const BAD_PATH = "That upload doesn’t match this folder. Please try again.";
 const FILES = "/portal/files";
@@ -148,6 +150,27 @@ export async function downloadUrl(fileId: string): Promise<DownloadResult> {
     return await signDownload(caller, file.storage_path, file.name);
   } catch (err) {
     logFilesFailure("download link", err);
+    return { ok: false, error: GENERIC };
+  }
+}
+
+/** A 60-second link the browser can show (PDFs and images), with the same checks as download. */
+export async function viewUrl(fileId: string): Promise<DownloadResult> {
+  if (!id.safeParse(fileId).success) return { ok: false, error: NOT_FOUND };
+  try {
+    const caller = await filesCaller();
+    if (!caller) return { ok: false, error: SIGNED_OUT };
+    const { data: file, error } = await caller.supabase
+      .from("files")
+      .select("id, folder_id, storage_path, name, mime")
+      .eq("id", fileId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!file || !(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
+    if (!previewOf(file.mime)) return { ok: false, error: NO_PREVIEW };
+    return await signView(caller, file.storage_path);
+  } catch (err) {
+    logFilesFailure("view link", err);
     return { ok: false, error: GENERIC };
   }
 }

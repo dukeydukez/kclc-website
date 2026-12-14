@@ -22,8 +22,12 @@ function builder(table: string) {
   return chain;
 }
 
+const createSignedUrls = vi.fn();
+const storageFrom = vi.fn(() => ({ createSignedUrls }));
+
 vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({
+    storage: { from: storageFrom },
     auth: { getUser: async () => ({ data: { user: { id: "u1" } }, error: null }) },
     from: (table: string) => builder(table),
     schema: () => ({
@@ -48,6 +52,8 @@ beforeEach(() => {
   role = "staff";
   rights = { can_upload_to: true, can_manage_folder: true };
   vi.spyOn(console, "error").mockImplementation(() => {});
+  createSignedUrls.mockReset();
+  storageFrom.mockClear();
 });
 
 describe("loadFolder", () => {
@@ -97,5 +103,59 @@ describe("loadLibrary", () => {
     const ok = await loadLibrary("");
     expect(ok).toMatchObject({ kind: "ok", data: { results: null } });
     expect(await loadLibrary("")).toEqual({ kind: "error" });
+  });
+});
+
+describe("thumbnails", () => {
+  const row = (id: string, mime: string) => ({
+    id, folder_id: FOLDER, name: `${id}.x`, size_bytes: 10, mime, uploaded_by: null,
+    created_at: "2026-12-01T12:00:00Z", storage_path: `${FOLDER}/${id}`,
+  });
+
+  it("signs every image thumbnail in one batch, as the caller, for 60 seconds, and never exposes the path", async () => {
+    results["folders.select"] = [folderRow(null)];
+    results["files.select"] = [{ data: [row("a", "image/png"), row("b", "application/pdf"), row("c", "image/jpeg")], error: null }];
+    createSignedUrls.mockResolvedValue({
+      data: [
+        { path: `${FOLDER}/a`, signedUrl: "https://signed/a", error: null },
+        { path: `${FOLDER}/c`, signedUrl: "https://signed/c", error: null },
+      ],
+      error: null,
+    });
+    const out = await loadFolder(FOLDER);
+    expect(createSignedUrls).toHaveBeenCalledTimes(1);
+    expect(createSignedUrls).toHaveBeenCalledWith([`${FOLDER}/a`, `${FOLDER}/c`], 60);
+    if (out.kind !== "ok") throw new Error("expected ok");
+    expect(out.data.files.map((f) => [f.id, f.thumbUrl, f.preview])).toEqual([
+      ["a", "https://signed/a", "image"],
+      ["b", undefined, "pdf"],
+      ["c", "https://signed/c", "image"],
+    ]);
+    expect(JSON.stringify(out)).not.toContain("storage_path");
+  });
+
+  it("skips signing when there are no images", async () => {
+    results["folders.select"] = [folderRow(null)];
+    results["files.select"] = [{ data: [row("b", "application/pdf")], error: null }];
+    await loadFolder(FOLDER);
+    expect(createSignedUrls).not.toHaveBeenCalled();
+  });
+
+  it("keeps the list, without thumbnails, when signing fails", async () => {
+    results["folders.select"] = [folderRow(null)];
+    results["files.select"] = [{ data: [row("a", "image/png")], error: null }];
+    createSignedUrls.mockResolvedValue({ data: null, error: { message: "denied" } });
+    const out = await loadFolder(FOLDER);
+    expect(out).toMatchObject({ kind: "ok" });
+    if (out.kind === "ok") expect(out.data.files[0].thumbUrl).toBeUndefined();
+  });
+
+  it("signs thumbnails for search results too", async () => {
+    results["folders.select"] = [{ data: [folderRow(null).data], error: null }];
+    results["files.select"] = [{ data: [row("a", "image/webp")], error: null }];
+    createSignedUrls.mockResolvedValue({ data: [{ path: `${FOLDER}/a`, signedUrl: "https://signed/a", error: null }], error: null });
+    const out = await loadLibrary("a");
+    if (out.kind !== "ok") throw new Error("expected ok");
+    expect(out.data.results?.[0].thumbUrl).toBe("https://signed/a");
   });
 });

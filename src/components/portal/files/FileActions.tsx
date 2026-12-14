@@ -1,21 +1,23 @@
 "use client";
 
-// Per-file buttons. Downloads fetch a fresh 60-second signed link on click;
-// deletes ask first. The server checks rights again either way.
+// Per-file buttons. Downloads and views fetch a fresh 60-second signed link on
+// click; deletes ask first. The server checks rights again either way.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { deleteFile, downloadUrl } from "@/lib/portal/files/actions";
+import { deleteFile, downloadUrl, viewUrl } from "@/lib/portal/files/actions";
 import { Button } from "../ui";
 
 type Props = {
   fileId: string;
   name: string;
   canDelete: boolean;
+  /** PDFs and images also get a View button that opens in a new tab. */
+  viewable?: boolean;
   /** Replaces the delete control where only an admin may delete. */
   deleteNote?: string | null;
 };
 
-export function FileActions({ fileId, name, canDelete, deleteNote }: Props) {
+export function FileActions({ fileId, name, canDelete, viewable = false, deleteNote }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +28,22 @@ export function FileActions({ fileId, name, canDelete, deleteNote }: Props) {
       const out = await downloadUrl(fileId);
       if (out.ok) window.location.assign(out.url);
       else setError(out.error);
+    });
+  }
+
+  // The tab opens inside the click so popup blockers allow it, then goes to the link once it's signed.
+  function view() {
+    setError(null);
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    startTransition(async () => {
+      const out = await viewUrl(fileId);
+      if (out.ok && tab) tab.location.href = out.url;
+      else if (out.ok) window.location.assign(out.url);
+      else {
+        tab?.close();
+        setError(out.error);
+      }
     });
   }
 
@@ -42,6 +60,11 @@ export function FileActions({ fileId, name, canDelete, deleteNote }: Props) {
   return (
     <div className="flex flex-col items-start gap-1 sm:items-end">
       <div className="flex flex-wrap items-center gap-2">
+        {viewable ? (
+          <Button variant="secondary" disabled={pending} onClick={view} aria-label={`View ${name} (opens in a new tab)`}>
+            View
+          </Button>
+        ) : null}
         <Button variant="secondary" disabled={pending} onClick={download} aria-label={`Download ${name}`}>
           Download
         </Button>

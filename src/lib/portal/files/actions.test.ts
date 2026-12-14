@@ -60,7 +60,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { abandonUpload, beginUpload, deleteFile, downloadUrl, finishUpload } = await import("./actions");
+const { abandonUpload, beginUpload, deleteFile, downloadUrl, finishUpload, viewUrl } = await import("./actions");
 const { storagePathFor } = await import("./rules");
 
 const UID = "11111111-1111-4111-8111-111111111111";
@@ -407,6 +407,50 @@ describe("downloadUrl", () => {
     expect((await downloadUrl(FILE)).ok).toBe(false);
     expect((await downloadUrl("../etc")).ok).toBe(false);
     expect(ops("storage", "createSignedUrl")).toEqual([]);
+  });
+});
+
+describe("viewUrl", () => {
+  const path = storagePathFor(FOLDER, "plan.pdf");
+  const row = (mime: string) => ({ data: { id: FILE, folder_id: FOLDER, storage_path: path, name: "plan.pdf", mime }, error: null });
+
+  it("signs a 60-second link with no download disposition, so the browser shows it", async () => {
+    results["files.select"] = [row(PDF)];
+    results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
+    expect(await viewUrl(FILE)).toEqual({ ok: true, url: "https://signed" });
+    expect(ops("storage", "createSignedUrl")[0].args).toEqual([path, 60]);
+  });
+
+  it("works for images", async () => {
+    results["files.select"] = [row("image/png")];
+    results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
+    expect((await viewUrl(FILE)).ok).toBe(true);
+  });
+
+  it("refuses a type that can't be previewed, without signing", async () => {
+    results["files.select"] = [row("application/msword")];
+    expect(await viewUrl(FILE)).toEqual({ ok: false, error: "This file can’t be previewed. Download it instead." });
+    expect(ops("storage", "createSignedUrl")).toEqual([]);
+  });
+
+  it("checks folder visibility before signing, like download", async () => {
+    results["files.select"] = [row(PDF)];
+    rights.can_see_folder = false;
+    expect(await viewUrl(FILE)).toEqual({ ok: false, error: "We couldn’t find that file." });
+    expect(rpc).toHaveBeenCalledWith("portal", "can_see_folder", { folder: FOLDER });
+    expect(ops("storage", "createSignedUrl")).toEqual([]);
+  });
+
+  it("finds nothing for a file RLS hides, or a malformed id", async () => {
+    results["files.select"] = [{ data: null, error: null }];
+    expect((await viewUrl(FILE)).ok).toBe(false);
+    expect((await viewUrl("../etc")).ok).toBe(false);
+    expect(ops("storage", "createSignedUrl")).toEqual([]);
+  });
+
+  it("refuses when signed out", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    expect((await viewUrl(FILE)).ok).toBe(false);
   });
 });
 

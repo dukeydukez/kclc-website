@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type FileRow, type FolderRow, fileEntry, folderCard, formatDay, kindOf, likePattern, parseQuery, sortFolders } from "./view";
+import { type FileRow, type FolderRow, fileEntry, folderCard, formatDay, kindOf, likePattern, parseQuery, previewOf, sortFolders } from "./view";
 
 const folder = (over: Partial<FolderRow>): FolderRow => ({ id: "f", name: "Policies", ministry_id: null, visibility: "all", sort_order: 0, ...over });
 const file: FileRow = {
@@ -41,9 +41,19 @@ describe("file library view", () => {
       size: "1.5 MB",
       uploadedBy: "Odette Fraser",
       uploadedOn: "December 31, 2026",
+      preview: "pdf",
     });
     expect(fileEntry({ ...file, uploaded_by: null }, new Map()).uploadedBy).toBe("A former member");
     expect(fileEntry(file, new Map(), new Map([["f", "Policies"]])).folder).toEqual({ id: "f", name: "Policies" });
+  });
+
+  it("previews only PDFs and images every browser can show", () => {
+    expect(previewOf("application/pdf")).toBe("pdf");
+    for (const mime of ["image/jpeg", "image/png", "image/webp", "IMAGE/PNG"]) expect(previewOf(mime), mime).toBe("image");
+    for (const mime of ["image/heic", "image/heif", "image/svg+xml", "application/msword", "video/mp4", ""]) {
+      expect(previewOf(mime), mime).toBeNull();
+    }
+    expect(fileEntry({ ...file, mime: "application/msword" }, new Map()).preview).toBeNull();
   });
 
   it("names file kinds", () => {
