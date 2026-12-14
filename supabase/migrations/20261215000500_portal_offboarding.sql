@@ -87,6 +87,13 @@ begin
                          jsonb_build_object('sub', p_successor, 'role', 'authenticated')::text, true);
       perform set_config('request.jwt.claim.sub', '', true);
 
+      -- Mismatch branch: if auth.uid() doesn't read back as the successor,
+      -- nothing is read, successor_leadership stays false and
+      -- successor_ministries stays empty, so the handover fails closed (no
+      -- successor eligibility, nothing handed to them). It has no test on purpose:
+      -- auth.uid() reads the claims set two lines up, so reaching this branch
+      -- would mean breaking the auth stub itself, which would test the stub,
+      -- not this function.
       if (select auth.uid()) is not distinct from p_successor then
         successor_leadership := portal.is_leadership();
         select coalesce(array_agg(m.id), '{}') into successor_ministries
