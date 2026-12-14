@@ -566,6 +566,22 @@ export type Database = {
         Args: { p_event: string };
         Returns: { full_name: string; email: string }[];
       };
+      can_see_folder: {
+        Args: { folder: string };
+        Returns: boolean;
+      };
+      can_upload_to: {
+        Args: { folder: string };
+        Returns: boolean;
+      };
+      can_manage_folder: {
+        Args: { folder: string };
+        Returns: boolean;
+      };
+      can_post_to: {
+        Args: { ministry: string | null };
+        Returns: boolean;
+      };
       profile_contact: {
         Args: { p_profile: string };
         Returns: {

@@ -1,0 +1,357 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+type Result = { data?: unknown; error: { code?: string; message?: string } | null };
+type Call = { table: string; op: string; args: unknown[] };
+
+// Chainable stand-in for the query builder; each await resolves with the next
+// queued result for "<table>.<first op>". Storage calls land in the same log,
+// so the order of row deletes and object removals can be checked.
+let calls: Call[] = [];
+let results: Record<string, Result[]> = {};
+let role = "staff";
+let rights: Record<string, boolean> = {};
+const getUser = vi.fn();
+const rpc = vi.fn();
+
+const OPS = ["select", "insert", "delete", "eq", "ilike", "in", "limit", "order", "maybeSingle", "single"];
+
+function builder(table: string) {
+  let key = "";
+  const chain: Record<string, unknown> = {};
+  for (const op of OPS) {
+    chain[op] = (...args: unknown[]) => {
+      calls.push({ table, op, args });
+      if (!key) key = `${table}.${op}`;
+      return chain;
+    };
+  }
+  chain.then = (resolve: (r: Result) => void) => resolve(results[key]?.shift() ?? { data: [], error: null });
+  return chain;
+}
+
+const storageOp =
+  (op: string) =>
+  async (...args: unknown[]) => {
+    calls.push({ table: "storage", op, args });
+    return results[`storage.${op}`]?.shift() ?? { data: null, error: { message: "unqueued" } };
+  };
+
+const storage = {
+  from: (bucket: string) => {
+    calls.push({ table: "storage", op: "from", args: [bucket] });
+    return {
+      createSignedUploadUrl: storageOp("createSignedUploadUrl"),
+      createSignedUrl: storageOp("createSignedUrl"),
+      info: storageOp("info"),
+      remove: storageOp("remove"),
+    };
+  },
+};
+
+vi.mock("@/lib/portal/supabase/server", () => ({
+  createPortalServerClient: async () => ({
+    auth: { getUser },
+    from: (table: string) => builder(table),
+    storage,
+    schema: (name: string) => ({ rpc: (fn: string, args?: unknown) => rpc(name, fn, args) }),
+  }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
+const { abandonUpload, beginUpload, deleteFile, downloadUrl, finishUpload } = await import("./actions");
+const { storagePathFor } = await import("./rules");
+
+const UID = "11111111-1111-4111-8111-111111111111";
+const FOLDER = "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f";
+const FILE = "22222222-2222-4222-8222-222222222222";
+const POST = "44444444-4444-4444-8444-444444444444";
+const YOUTH = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d";
+const WORSHIP = "5b5b5b5b-5b5b-4b5b-8b5b-5b5b5b5b5b5b";
+const PDF = "application/pdf";
+const MB = 1024 * 1024;
+
+const ops = (table: string, op: string) => calls.filter((c) => c.table === table && c.op === op);
+const storageCalls = () => calls.filter((c) => c.table === "storage" && c.op !== "from");
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "pub");
+  calls = [];
+  results = {};
+  role = "staff";
+  rights = { can_upload_to: true, can_see_folder: true, can_manage_folder: true, can_post_to: true };
+  rpc.mockReset();
+  rpc.mockImplementation(async (_schema: string, fn: string) => {
+    if (fn === "my_access") return { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null };
+    if (fn in rights) return { data: rights[fn], error: null };
+    return { data: null, error: { message: "unknown rpc" } };
+  });
+  getUser.mockReset();
+  getUser.mockResolvedValue({ data: { user: { id: UID } }, error: null });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("beginUpload", () => {
+  it("rejects a 60 MB pdf before any rights check or signed URL (Review Focus 5)", async () => {
+    const out = await beginUpload({ folderId: FOLDER, name: "report.pdf", size: 60 * MB, mime: PDF });
+    expect(out).toMatchObject({ ok: false, error: "This file is over 50 MB. Upload a smaller copy." });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(storageCalls()).toEqual([]);
+  });
+
+  it("rejects page.html sent as application/pdf, and logo.svg", async () => {
+    for (const [name, mime] of [["page.html", PDF], ["logo.svg", "image/svg+xml"]]) {
+      const out = await beginUpload({ folderId: FOLDER, name, size: 10, mime });
+      expect(out.ok, name).toBe(false);
+    }
+    expect(storageCalls()).toEqual([]);
+  });
+
+  it("refuses a folder the caller can't upload to, without signing", async () => {
+    rights.can_upload_to = false;
+    const out = await beginUpload({ folderId: FOLDER, name: "plan.pdf", size: 10, mime: PDF });
+    expect(out).toEqual({ ok: false, error: "You can’t upload to this folder." });
+    expect(rpc).toHaveBeenCalledWith("portal", "can_upload_to", { folder: FOLDER });
+    expect(storageCalls()).toEqual([]);
+  });
+
+  it("signs an upload path inside the folder, never with upsert", async () => {
+    results["storage.createSignedUploadUrl"] = [{ data: { signedUrl: "https://x", token: "tok", path: "p" }, error: null }];
+    const out = await beginUpload({ folderId: FOLDER, name: "../Board Mins (Dec).pdf", size: 10, mime: PDF });
+    const [call] = ops("storage", "createSignedUploadUrl");
+    expect(call.args).toHaveLength(1);
+    const path = call.args[0] as string;
+    expect(path).toMatch(new RegExp(`^${FOLDER}/[0-9a-f-]{36}-Board-Mins-Dec\\.pdf$`));
+    expect(out).toEqual({ ok: true, path, token: "tok" });
+    expect(ops("storage", "from")[0].args).toEqual(["portal-files"]);
+  });
+
+  it("asks a signed-out caller to sign in again", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    const out = await beginUpload({ folderId: FOLDER, name: "plan.pdf", size: 10, mime: PDF });
+    expect(out).toEqual({ ok: false, error: "Your session has ended. Sign in again to continue." });
+  });
+});
+
+describe("finishUpload", () => {
+  const path = storagePathFor(FOLDER, "plan.pdf");
+  const input = { folderId: FOLDER, path, name: "plan.pdf", size: 2048, mime: PDF };
+  const stored = (size = 2048, contentType = PDF) => ({ data: { size, contentType }, error: null });
+
+  it("inserts the row with the stored size, the caller as uploader and the display name", async () => {
+    results["storage.info"] = [stored()];
+    results["files.insert"] = [{ data: { id: FILE }, error: null }];
+    const out = await finishUpload(input);
+    expect(out).toEqual({ ok: true, message: "Uploaded plan.pdf." });
+    expect(ops("files", "insert")[0].args[0]).toEqual({
+      folder_id: FOLDER,
+      storage_path: path,
+      name: "plan.pdf",
+      size_bytes: 2048,
+      mime: PDF,
+      uploaded_by: UID,
+      post_id: null,
+    });
+  });
+
+  it("refuses a path that isn't the one issued for this folder and name", async () => {
+    const other = storagePathFor(YOUTH, "plan.pdf");
+    expect((await finishUpload({ ...input, path: other })).ok).toBe(false);
+    expect((await finishUpload({ ...input, path: `${FOLDER}/x-plan.pdf` })).ok).toBe(false);
+    expect(ops("files", "insert")).toEqual([]);
+  });
+
+  it("refuses when the stored object is over 50 MB or a different type", async () => {
+    results["storage.info"] = [stored(60 * MB), stored(2048, "text/html")];
+    expect((await finishUpload(input)).ok).toBe(false);
+    expect((await finishUpload(input)).ok).toBe(false);
+    expect(ops("files", "insert")).toEqual([]);
+  });
+
+  it("maps a database refusal without leaking its text", async () => {
+    results["storage.info"] = [stored()];
+    results["files.insert"] = [{ data: null, error: { code: "42501", message: "new row violates row-level security policy for table files" } }];
+    const out = await finishUpload(input);
+    expect(out).toEqual({ ok: false, error: "You can’t upload to this folder." });
+  });
+
+  describe("post attachments", () => {
+    const withPost = { ...input, postId: POST };
+    const post = (ministry_id: string | null) => ({ data: { id: POST, ministry_id }, error: null });
+    const folder = (ministry_id: string | null) => ({ data: { id: FOLDER, ministry_id }, error: null });
+
+    beforeEach(() => {
+      results["storage.info"] = [stored()];
+      results["files.insert"] = [{ data: { id: FILE }, error: null }];
+    });
+
+    it("rejects a post that doesn't exist", async () => {
+      results["posts.select"] = [{ data: null, error: null }];
+      results["folders.select"] = [folder(YOUTH)];
+      expect(await finishUpload(withPost)).toEqual({ ok: false, error: "We couldn’t find that update." });
+      expect(ops("files", "insert")).toEqual([]);
+    });
+
+    it("rejects when the caller can't post to the post's ministry", async () => {
+      results["posts.select"] = [post(YOUTH)];
+      results["folders.select"] = [folder(YOUTH)];
+      rights.can_post_to = false;
+      expect((await finishUpload(withPost)).ok).toBe(false);
+      expect(rpc).toHaveBeenCalledWith("portal", "can_post_to", { ministry: YOUTH });
+      expect(ops("files", "insert")).toEqual([]);
+    });
+
+    it("rejects a folder from another ministry", async () => {
+      results["posts.select"] = [post(YOUTH)];
+      results["folders.select"] = [folder(WORSHIP)];
+      expect(await finishUpload(withPost)).toEqual({
+        ok: false,
+        error: "Attach files from this update’s own ministry folder, or a church-wide folder for a church-wide update.",
+      });
+      expect(ops("files", "insert")).toEqual([]);
+    });
+
+    it("rejects a church-wide folder for a ministry post, and a ministry folder for a church-wide post", async () => {
+      results["posts.select"] = [post(YOUTH), post(null)];
+      results["folders.select"] = [folder(null), folder(YOUTH)];
+      expect((await finishUpload(withPost)).ok).toBe(false);
+      expect((await finishUpload(withPost)).ok).toBe(false);
+      expect(ops("files", "insert")).toEqual([]);
+    });
+
+    it("accepts a same-ministry folder and a church-wide pair", async () => {
+      results["storage.info"] = [stored(), stored()];
+      results["files.insert"] = [{ data: { id: FILE }, error: null }, { data: { id: FILE }, error: null }];
+      results["posts.select"] = [post(YOUTH), post(null)];
+      results["folders.select"] = [folder(YOUTH), folder(null)];
+      expect((await finishUpload(withPost)).ok).toBe(true);
+      expect((await finishUpload(withPost)).ok).toBe(true);
+      expect(ops("files", "insert").map((c) => (c.args[0] as { post_id: string }).post_id)).toEqual([POST, POST]);
+    });
+  });
+});
+
+describe("abandonUpload", () => {
+  const path = storagePathFor(FOLDER, "plan.pdf");
+  const input = { folderId: FOLDER, path, name: "plan.pdf" };
+
+  it("never removes an object that still has a files row", async () => {
+    results["files.select"] = [{ data: { id: FILE }, error: null }];
+    expect((await abandonUpload(input)).ok).toBe(false);
+    expect(ops("storage", "remove")).toEqual([]);
+  });
+
+  it("refuses a path from another folder", async () => {
+    expect((await abandonUpload({ ...input, path: storagePathFor(YOUTH, "plan.pdf") })).ok).toBe(false);
+    expect(storageCalls()).toEqual([]);
+  });
+
+  it("removes a fresh object with no row, and reports a policy refusal as a kept orphan", async () => {
+    results["files.select"] = [{ data: null, error: null }, { data: null, error: null }];
+    results["storage.info"] = [
+      { data: { createdAt: new Date().toISOString() }, error: null },
+      { data: { createdAt: new Date().toISOString() }, error: null },
+    ];
+    results["storage.remove"] = [{ data: [{ name: path }], error: null }, { data: [], error: null }];
+    expect(await abandonUpload(input)).toEqual({ ok: true });
+    expect(ops("storage", "remove")[0].args).toEqual([[path]]);
+    expect((await abandonUpload(input)).ok).toBe(false);
+  });
+
+  it("leaves an object older than the two-hour upload window alone", async () => {
+    results["files.select"] = [{ data: null, error: null }];
+    results["storage.info"] = [{ data: { createdAt: new Date(Date.now() - 3 * 3600_000).toISOString() }, error: null }];
+    expect((await abandonUpload(input)).ok).toBe(false);
+    expect(ops("storage", "remove")).toEqual([]);
+  });
+});
+
+describe("downloadUrl", () => {
+  const path = storagePathFor(FOLDER, "plan.pdf");
+
+  it("signs a 60-second download-only URL for a visible file", async () => {
+    results["files.select"] = [{ data: { id: FILE, folder_id: FOLDER, storage_path: path }, error: null }];
+    results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
+    expect(await downloadUrl(FILE)).toEqual({ ok: true, url: "https://signed" });
+    expect(ops("storage", "createSignedUrl")[0].args).toEqual([path, 60, { download: true }]);
+  });
+
+  it("checks folder visibility before signing and never returns the path", async () => {
+    results["files.select"] = [{ data: { id: FILE, folder_id: FOLDER, storage_path: path }, error: null }];
+    rights.can_see_folder = false;
+    const out = await downloadUrl(FILE);
+    expect(out).toEqual({ ok: false, error: "We couldn’t find that file." });
+    expect(JSON.stringify(out)).not.toContain(FOLDER);
+    expect(rpc).toHaveBeenCalledWith("portal", "can_see_folder", { folder: FOLDER });
+    expect(ops("storage", "createSignedUrl")).toEqual([]);
+  });
+
+  it("finds nothing for a file RLS hides, or a malformed id", async () => {
+    results["files.select"] = [{ data: null, error: null }];
+    expect((await downloadUrl(FILE)).ok).toBe(false);
+    expect((await downloadUrl("../etc")).ok).toBe(false);
+    expect(ops("storage", "createSignedUrl")).toEqual([]);
+  });
+});
+
+describe("deleteFile", () => {
+  const path = storagePathFor(FOLDER, "plan.pdf");
+  const file = { data: { id: FILE, folder_id: FOLDER, storage_path: path, name: "plan.pdf" }, error: null };
+  const folder = (ministry_id: string | null) => ({ data: { id: FOLDER, ministry_id }, error: null });
+
+  it("deletes the audited row first, then the storage object", async () => {
+    results["files.select"] = [file];
+    results["folders.select"] = [folder(YOUTH)];
+    results["files.delete"] = [{ data: [{ id: FILE }], error: null }];
+    results["storage.remove"] = [{ data: [{ name: path }], error: null }];
+    expect(await deleteFile(FILE)).toEqual({ ok: true, message: "Deleted plan.pdf." });
+    const order = calls.filter((c) => (c.table === "files" && c.op === "delete") || (c.table === "storage" && c.op === "remove"));
+    expect(order.map((c) => `${c.table}.${c.op}`)).toEqual(["files.delete", "storage.remove"]);
+    expect(ops("storage", "remove")[0].args).toEqual([[path]]);
+  });
+
+  it("still reports success when the object removal fails after the row is gone, and logs the orphan", async () => {
+    results["files.select"] = [file];
+    results["folders.select"] = [folder(YOUTH)];
+    results["files.delete"] = [{ data: [{ id: FILE }], error: null }];
+    results["storage.remove"] = [{ data: null, error: { message: "boom" } }];
+    expect((await deleteFile(FILE)).ok).toBe(true);
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it("in a church-wide folder only an admin deletes; leadership is refused before any delete", async () => {
+    role = "leadership";
+    results["files.select"] = [file];
+    results["folders.select"] = [folder(null)];
+    expect(await deleteFile(FILE)).toEqual({ ok: false, error: "Ask an admin to remove this file." });
+    expect(ops("files", "delete")).toEqual([]);
+    expect(ops("storage", "remove")).toEqual([]);
+  });
+
+  it("an admin deletes from a church-wide folder", async () => {
+    role = "admin";
+    results["files.select"] = [file];
+    results["folders.select"] = [folder(null)];
+    results["files.delete"] = [{ data: [{ id: FILE }], error: null }];
+    results["storage.remove"] = [{ data: [{ name: path }], error: null }];
+    expect((await deleteFile(FILE)).ok).toBe(true);
+  });
+
+  it("refuses a ministry member who isn't the lead, and never touches storage when RLS deletes nothing", async () => {
+    results["files.select"] = [file, file];
+    results["folders.select"] = [folder(YOUTH), folder(YOUTH)];
+    rights.can_manage_folder = false;
+    expect(await deleteFile(FILE)).toEqual({ ok: false, error: "Only the ministry lead or an admin can delete this file." });
+    rights.can_manage_folder = true;
+    results["files.delete"] = [{ data: [], error: null }];
+    expect((await deleteFile(FILE)).ok).toBe(false);
+    expect(ops("storage", "remove")).toEqual([]);
+  });
+});

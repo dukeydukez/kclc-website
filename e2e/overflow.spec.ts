@@ -12,6 +12,13 @@ const ROUTES = [
   "/portal/preview/calendar/new",
   "/portal/preview/calendar/new?state=warnings",
   "/portal/preview/calendar/event",
+  "/portal/preview/files",
+  "/portal/preview/files?q=minutes",
+  "/portal/preview/files/folder",
+  "/portal/preview/files/folder?state=uploading",
+  "/portal/preview/files/folder?state=error",
+  "/portal/preview/files/folder?as=leadership",
+  "/portal/preview/files/folder?state=empty",
 ];
 
 const WIDTHS = [390, 1440];
