@@ -137,7 +137,9 @@ describe("PortalShell", () => {
     const fade = middle.querySelector("[data-scroll-fade]") as HTMLElement;
     expect(fade.getAttribute("aria-hidden")).toBe("true");
     expect(fade.className).toMatch(/\bsticky\b/);
-    expect(fade.className).toMatch(/\bbottom-0\b/);
+    // Sticky insets count from inside the box's 16px bottom padding (py-4); -bottom-4 puts the
+    // fade on the visible edge, where bottom-0 left 16px of sharp text under it (1440x600 capture).
+    expect(fade.className).toMatch(/(^|\s)-bottom-4(\s|$)/);
     expect(fade.className).toMatch(/\bh-6\b/);
     expect(fade.className).toMatch(/\btransition-opacity\b/);
     expect(fade.className).not.toMatch(/\btransition-all\b/);

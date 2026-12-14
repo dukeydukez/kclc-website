@@ -270,7 +270,7 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
           <div
             aria-hidden="true"
             data-scroll-fade=""
-            className={`pointer-events-none sticky bottom-0 -mx-5 -mt-6 h-6 shrink-0 bg-linear-to-t from-navy to-transparent transition-opacity duration-200 ease-standard ${
+            className={`pointer-events-none sticky -bottom-4 -mx-5 -mt-6 h-6 shrink-0 bg-linear-to-t from-navy to-transparent transition-opacity duration-200 ease-standard ${
               moreBelow ? "opacity-100" : "opacity-0"
             }`}
           />
