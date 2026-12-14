@@ -159,11 +159,19 @@ describe("createPost", () => {
   });
 
   it("refuses a channel the caller can't post to before inserting, with a field error", async () => {
-    rpc.mockResolvedValue({ data: false, error: null });
     caller = { uid: UID, admin: false, leadership: false, supabase };
     const out = await createPost(post);
     expect(out).toMatchObject({ ok: false, fieldErrors: { ministryId: "Only leadership and admins post church-wide." } });
     expect(rpc).not.toHaveBeenCalled();
+    expect(ops("posts", "insert")).toHaveLength(0);
+    expect(announceChurchWide).not.toHaveBeenCalled();
+  });
+
+  it("refuses a ministry channel when can_post_to says no, before inserting", async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    const out = await createPost({ ...post, ministryId: YOUTH });
+    expect(out).toMatchObject({ ok: false, fieldErrors: { ministryId: expect.any(String) } });
+    expect(rpc).toHaveBeenCalledWith("can_post_to", { ministry: YOUTH });
     expect(ops("posts", "insert")).toHaveLength(0);
     expect(announceChurchWide).not.toHaveBeenCalled();
   });

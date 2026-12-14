@@ -2,7 +2,7 @@
 // loaders, the actions and the dev preview fixtures. The rules mirror the posts
 // RLS policies so the screens only offer what the database will accept.
 import { PRIORITY_LABELS } from "../calendar/view";
-import type { ManifestPriority } from "../database.types";
+import type { ManifestPriority } from "../database.aliases";
 import { formatBytes } from "../files/rules";
 import { type FolderRow, formatDay, kindOf } from "../files/view";
 import { renderPostMarkdown } from "./markdown";

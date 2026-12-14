@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { planTotpSetup } from "../security/factors";
 import { createPortalServerClient } from "../supabase/server";
-import type { ChurchRole } from "../database.types";
+import type { ChurchRole } from "../database.aliases";
 
 export type AccountView = {
   email: string;

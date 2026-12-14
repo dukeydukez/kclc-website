@@ -1,6 +1,6 @@
 // Pure shaping for the calendar screens: month grid, occurrence items and
 // filters. Items are plain JSON so a client component can filter them.
-import type { ManifestPriority, Tables } from "../database.types";
+import type { ManifestPriority, Tables } from "../database.aliases";
 import { formatTorontoRange, formatTorontoTime } from "./format";
 import { needsLeadTimeFlag } from "./lead-time";
 import { expandOccurrences } from "./occurrences";

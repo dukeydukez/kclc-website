@@ -1,6 +1,6 @@
 // Pure shaping of folder and file rows for the library screens. Shared by the
 // live loaders and the dev preview fixtures.
-import type { FolderVisibility } from "../database.types";
+import type { FolderVisibility } from "../database.aliases";
 import { formatBytes } from "./rules";
 
 export type FolderRow = { id: string; name: string; ministry_id: string | null; visibility: FolderVisibility; sort_order: number };

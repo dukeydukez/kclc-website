@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "../auth/schema";
-import type { ChurchRole, TablesUpdate } from "../database.types";
+import type { ChurchRole, TablesUpdate } from "../database.aliases";
 import { portalEnv } from "../env";
 import { sendPortalEmail } from "../email/send";
 import { approvedEmail, declinedEmail, type PortalEmail } from "../email/templates";

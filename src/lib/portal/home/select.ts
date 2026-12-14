@@ -3,7 +3,7 @@ import { expandOccurrences } from "../calendar/occurrences";
 import { formatTorontoDate, formatTorontoRange } from "../calendar/format";
 import { type MonthTheme, themeFor } from "../calendar/themes";
 import type { EventSeries } from "../calendar/types";
-import type { ManifestPriority, Tables } from "../database.types";
+import type { ManifestPriority, Tables } from "../database.aliases";
 import { type QuickLink, quickLinks } from "./links";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

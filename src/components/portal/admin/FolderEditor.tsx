@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createFolder, deleteFolder, updateFolder } from "@/lib/portal/admin/content-actions";
 import type { FolderEntry, MinistryOption } from "@/lib/portal/admin/load";
-import type { FolderVisibility } from "@/lib/portal/database.types";
+import type { FolderVisibility } from "@/lib/portal/database.aliases";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { Field } from "./Field";

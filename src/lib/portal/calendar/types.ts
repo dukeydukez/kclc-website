@@ -4,7 +4,7 @@ import type {
   EventStatus,
   EventVisibility,
   SupportTeam,
-} from "../database.types";
+} from "../database.aliases";
 
 export type { EventRecurrence, EventStatus, EventVisibility, SupportTeam };
 

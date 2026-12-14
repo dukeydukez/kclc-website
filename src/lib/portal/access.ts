@@ -1,6 +1,6 @@
 // Pure access rules for the staff portal. No I/O: src/proxy.ts gathers the
 // facts (session, portal.my_access(), AAL, cookies) and applies the decision.
-import type { AccountStatus, ChurchRole } from "./database.types";
+import type { AccountStatus, ChurchRole } from "./database.aliases";
 
 export const PUBLIC_PORTAL_PATHS = [
   "/portal/sign-in",

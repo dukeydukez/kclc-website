@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { ChurchRole } from "@/lib/portal/database.types";
+import type { ChurchRole } from "@/lib/portal/database.aliases";
 import { FEED_EVENT_COLUMNS, type FeedDeps, type FeedEventRow, feedResponse } from "@/lib/portal/calendar/feed";
 import { portalEnv } from "@/lib/portal/env";
 import { createPortalAdminClient } from "@/lib/portal/supabase/admin";

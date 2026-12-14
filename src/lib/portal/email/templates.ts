@@ -1,5 +1,5 @@
 import { escapeHtml } from "@/lib/announcements/emails";
-import type { ChurchRole } from "../database.types";
+import type { ChurchRole } from "../database.aliases";
 
 export type PortalEmail = { subject: string; html: string; text: string };
 

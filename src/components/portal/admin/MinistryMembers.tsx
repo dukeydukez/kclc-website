@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { addMinistryMember, removeMinistryMember } from "@/lib/portal/admin/content-actions";
 import type { MinistryEntry, MinistryOption } from "@/lib/portal/admin/load";
-import type { MinistryRole } from "@/lib/portal/database.types";
+import type { MinistryRole } from "@/lib/portal/database.aliases";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { Field } from "./Field";

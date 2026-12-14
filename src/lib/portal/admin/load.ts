@@ -1,5 +1,5 @@
 import "server-only";
-import type { AccountStatus, ChurchRole, FolderVisibility, Json, MinistryRole } from "../database.types";
+import type { AccountStatus, ChurchRole, FolderVisibility, Json, MinistryRole } from "../database.aliases";
 import { type AdminSession, logFailure, requireAdmin } from "./guard";
 
 export type AdminLoad<T> = { kind: "ok"; data: T } | { kind: "forbidden" } | { kind: "error" };

@@ -9,7 +9,7 @@ import {
   suspendPerson,
 } from "@/lib/portal/admin/actions";
 import type { PersonEntry } from "@/lib/portal/admin/load";
-import type { ChurchRole } from "@/lib/portal/database.types";
+import type { ChurchRole } from "@/lib/portal/database.aliases";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { useAdminRun } from "./useAdminRun";

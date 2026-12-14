@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { approvePerson, declinePerson } from "@/lib/portal/admin/actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
-import type { ChurchRole, MinistryRole } from "@/lib/portal/database.types";
+import type { ChurchRole, MinistryRole } from "@/lib/portal/database.aliases";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { Field } from "./Field";

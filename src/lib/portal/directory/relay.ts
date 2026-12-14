@@ -1,6 +1,6 @@
 import "server-only";
 import { sendPortalEmail } from "../email/send";
-import type { ChurchRole } from "../database.types";
+import type { ChurchRole } from "../database.aliases";
 import { contactEmail } from "../email/templates";
 import { portalEnv } from "../env";
 import { createPortalAdminClient } from "../supabase/admin";

@@ -1,6 +1,6 @@
 import "server-only";
 import type { Json } from "../database.types";
-import type { ChurchRole, AccountStatus } from "../database.types";
+import type { ChurchRole, AccountStatus } from "../database.aliases";
 import { createPortalServerClient } from "../supabase/server";
 import { errorCode } from "../log";
 

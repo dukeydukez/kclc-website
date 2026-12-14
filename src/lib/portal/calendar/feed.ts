@@ -6,7 +6,7 @@
 //   * The feed's ministry filter, when set, keeps church-wide events too.
 // Ministry membership doesn't narrow what an approved person reads (events_select
 // is "approved, and leadership-only for leadership"), so the feed doesn't either.
-import type { AccountStatus, ChurchRole, Tables } from "../database.types";
+import type { AccountStatus, ChurchRole, Tables } from "../database.aliases";
 import { buildIcs, type FeedOccurrence } from "./ics";
 import { expandOccurrences } from "./occurrences";
 import type { DateWindow, EventSeries, Occurrence } from "./types";
