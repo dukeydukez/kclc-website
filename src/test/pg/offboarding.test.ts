@@ -114,6 +114,11 @@ async function membershipCount(id: string): Promise<number> {
 
 const sorted = (ids: string[]) => [...ids].sort();
 
+async function count(sql: string): Promise<number> {
+  const { rows } = await db.query<{ n: number }>(sql);
+  return rows[0].n;
+}
+
 describe("who can offboard", () => {
   it("staff, leadership and an admin at aal1 cannot run offboard_person; an admin at aal2 can", async () => {
     const admin = await person("a@kclc.test", { role: "admin" });
@@ -156,6 +161,25 @@ describe("who can offboard", () => {
     expect(await statusOf(other)).toBe("suspended");
     expect(await sqlState(offboard(admin, admin))).toBe("42501");
     expect(await statusOf(admin)).toBe("approved");
+  });
+});
+
+describe("bad arguments", () => {
+  it("a null or unknown p_profile raises 22023 for an admin at aal2, and a non-admin still gets 42501 first", async () => {
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const staff = await person("s@kclc.test");
+    const unknown = "00000000-0000-4000-8000-000000000000";
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    expect(await sqlState(q(OFFBOARD, [null, null]))).toBe("22023");
+    expect(await sqlState(q(OFFBOARD, [unknown, null]))).toBe("22023");
+    expect(await count("select count(*)::int as n from public.audit_log where action = 'profile.offboard'")).toBe(0);
+
+    // The admin and aal2 check comes first, so nobody else can probe which ids exist.
+    for (const caller of [await asUser(db, staff, { aal: "aal2" }), await asUser(db, admin)]) {
+      expect(await sqlState(caller(OFFBOARD, [null, null]))).toBe("42501");
+      expect(await sqlState(caller(OFFBOARD, [unknown, null]))).toBe("42501");
+    }
   });
 });
 
@@ -225,8 +249,16 @@ describe("what offboarding does", () => {
     const past = await event(target, m1, "-7 days");
     const liveSeries = await event(target, m1, "-60 days", { recurrence: "weekly" });
     const endedSeries = await event(target, m1, "-60 days", { recurrence: "weekly", until: "2020-01-01" });
+    await db.query("delete from public.audit_log");
 
     const detail = await offboard(admin, target, successor);
+
+    // The successor check swaps the session claims; every row this run wrote still names the admin.
+    const { rows: audit } = await db.query<{ actor_id: string | null; action: string }>(
+      "select actor_id, action from public.audit_log order by id",
+    );
+    expect(audit.map((r) => r.action)).toEqual(["profile.status", "ministry_member.removed", "profile.offboard"]);
+    expect(audit.every((r) => r.actor_id === admin)).toBe(true);
 
     expect(await ownerOf(future)).toBe(successor);
     expect(await ownerOf(liveSeries)).toBe(successor);
@@ -283,6 +315,37 @@ describe("what offboarding does", () => {
     const bySuspended = await offboard(admin, fourth, gone);
     expect(await ownerOf(orphan)).toBeNull();
     expect(bySuspended.events_unowned).toEqual([orphan]);
+    expect(bySuspended.successor).toBeNull();
+    expect(mixed.successor).toBe(staffSuccessor);
+  });
+
+  it("an ineligible successor (pending or suspended) is not named and gets nothing", async () => {
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const m1 = await ministry("worship");
+    for (const status of ["pending", "suspended"] as const) {
+      const target = await person(`t-${status}@kclc.test`);
+      const successor = await person(`n-${status}@kclc.test`, { role: "leadership", status });
+      await member(m1, successor, "lead");
+      const future = await event(target, m1, "7 days");
+
+      const detail = await offboard(admin, target, successor);
+      expect(detail.successor).toBeNull();
+      expect(detail.events_reassigned).toEqual([]);
+      expect(detail.events_unowned).toEqual([future]);
+      expect(await ownerOf(future)).toBeNull();
+    }
+  });
+
+  it("a successor equal to the person being offboarded is not named and gets nothing", async () => {
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const target = await person("t@kclc.test", { role: "leadership" });
+    const future = await event(target, null, "7 days");
+
+    const detail = await offboard(admin, target, target);
+    expect(detail.successor).toBeNull();
+    expect(detail.events_unowned).toEqual([future]);
+    expect(await ownerOf(future)).toBeNull();
+    expect(await statusOf(target)).toBe("suspended");
   });
 
   it("posts, threads, files and plan stamps still name the offboarded person", async () => {
@@ -330,7 +393,7 @@ describe("what offboarding does", () => {
     const again = await offboard(admin, target, successor);
 
     expect(again).toEqual({
-      successor,
+      successor: null,
       memberships_removed: [],
       ministries_without_lead: [],
       events_reassigned: [],

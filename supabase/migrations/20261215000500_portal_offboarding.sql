@@ -8,6 +8,10 @@
 --     * Admin only: can_administer() and a session at aal2, and never on
 --       yourself (42501). Granted to authenticated and service_role; a
 --       service_role call has no admin behind it, so it's refused too.
+--     * Refusal order: the admin and aal2 check runs before any argument is
+--       looked at, so a caller who isn't allowed learns nothing about which
+--       profile ids exist. Then a null p_profile (22023), yourself (42501),
+--       and an unknown p_profile (22023).
 --     1. Sets status 'suspended' unless it already is. guard_last_admin still
 --        applies; audit_profile_change records the status change.
 --     2. Deletes every ministry_members row for the person; the Phase 1
@@ -18,10 +22,13 @@
 --        for that event. A successor qualifies when, evaluated with the
 --        Phase 1 helpers as the successor, portal.is_leadership() is true or
 --        portal.is_member(event's ministry) is true. Both helpers already
---        require an approved profile. Event status is left alone, so proposed
---        events stay in leadership's queue.
+--        require an approved profile. If the swapped claims don't read back
+--        as the successor, the successor counts as ineligible for everything
+--        (fail closed; the offboard itself still goes ahead). Event status is
+--        left alone, so proposed events stay in leadership's queue.
 --     4. Writes one audit_log row, action 'profile.offboard', whose detail is
---        { successor, memberships_removed: [{ ministry_id, role }],
+--        { successor (null unless at least one event went to them),
+--          memberships_removed: [{ ministry_id, role }],
 --          ministries_without_lead: [ministry_id], events_reassigned: [id],
 --          events_unowned: [id], already_suspended }.
 --     5. Returns that detail.
@@ -55,7 +62,10 @@ begin
   if not (portal.can_administer() and portal.session_aal2()) then
     raise exception 'only an admin with two-step sign-in can offboard someone' using errcode = '42501';
   end if;
-  if p_profile is null or p_profile = caller then
+  if p_profile is null then
+    raise exception 'say who to offboard' using errcode = '22023';
+  end if;
+  if p_profile = caller then
     raise exception 'you can''t offboard yourself' using errcode = '42501';
   end if;
 
@@ -66,19 +76,28 @@ begin
 
   -- Successor eligibility, read through the Phase 1 helpers as the successor.
   -- The helpers read auth.uid() from the request claims, so swap them for the
-  -- successor, ask, and put the caller's back before anything is written.
+  -- successor, ask, and put the caller's back before anything is written. If
+  -- the swap doesn't read back as the successor, they stay ineligible. The
+  -- caller's claims go back on every path, errors included.
   if p_successor is not null and p_successor <> p_profile then
     saved_claims := current_setting('request.jwt.claims', true);
     saved_sub := current_setting('request.jwt.claim.sub', true);
-    perform set_config('request.jwt.claims',
-                       jsonb_build_object('sub', p_successor, 'role', 'authenticated')::text, true);
-    perform set_config('request.jwt.claim.sub', '', true);
+    begin
+      perform set_config('request.jwt.claims',
+                         jsonb_build_object('sub', p_successor, 'role', 'authenticated')::text, true);
+      perform set_config('request.jwt.claim.sub', '', true);
 
-    successor_leadership := portal.is_leadership();
-    select coalesce(array_agg(m.id), '{}') into successor_ministries
-    from public.ministries m
-    where portal.is_member(m.id);
-
+      if (select auth.uid()) is not distinct from p_successor then
+        successor_leadership := portal.is_leadership();
+        select coalesce(array_agg(m.id), '{}') into successor_ministries
+        from public.ministries m
+        where portal.is_member(m.id);
+      end if;
+    exception when others then
+      perform set_config('request.jwt.claims', coalesce(saved_claims, ''), true);
+      perform set_config('request.jwt.claim.sub', coalesce(saved_sub, ''), true);
+      raise;
+    end;
     perform set_config('request.jwt.claims', coalesce(saved_claims, ''), true);
     perform set_config('request.jwt.claim.sub', coalesce(saved_sub, ''), true);
   end if;
@@ -128,7 +147,7 @@ begin
 
   -- 4
   detail := jsonb_build_object(
-    'successor', p_successor,
+    'successor', case when jsonb_array_length(reassigned) > 0 then p_successor end,
     'memberships_removed', removed,
     'ministries_without_lead', leaderless,
     'events_reassigned', reassigned,
