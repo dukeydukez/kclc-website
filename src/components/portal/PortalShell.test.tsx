@@ -99,4 +99,15 @@ describe("PortalFrame", () => {
     await act(async () => view.rerender(<PortalFrame isAdmin={false}><p>body</p></PortalFrame>));
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(2));
   });
+
+  it("fails closed: a failed access check hides the Admin tab", async () => {
+    pathname = "/portal";
+    adminAccess.mockReset();
+    adminAccess.mockRejectedValue(new Error("network"));
+    const view = render(<PortalFrame isAdmin><p>body</p></PortalFrame>);
+    expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(2);
+    pathname = "/portal/updates";
+    await act(async () => view.rerender(<PortalFrame isAdmin><p>body</p></PortalFrame>));
+    await waitFor(() => expect(screen.queryAllByRole("link", { name: "Admin" })).toHaveLength(0));
+  });
 });

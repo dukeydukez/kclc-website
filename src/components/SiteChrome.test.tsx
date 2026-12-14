@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 let pathname = "/about";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
-const { default: SiteChrome, SiteMain } = await import("./SiteChrome");
+const { default: SiteChrome, NotFoundMain, SiteMain } = await import("./SiteChrome");
 
 afterEach(cleanup);
 
@@ -43,5 +43,16 @@ describe("SiteChrome", () => {
     render(<SiteMain><p>page</p></SiteMain>);
     expect(screen.queryByRole("main")).toBeNull();
     expect(screen.getByText("page")).toBeTruthy();
+  });
+
+  it("gives a portal 404 exactly one <main>, since no shell wraps it", () => {
+    pathname = "/portal/files/missing";
+    const { unmount } = render(<SiteMain><NotFoundMain><p>404</p></NotFoundMain></SiteMain>);
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    unmount();
+
+    pathname = "/no-such-page";
+    render(<SiteMain><NotFoundMain><p>404</p></NotFoundMain></SiteMain>);
+    expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 });

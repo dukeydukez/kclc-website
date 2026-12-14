@@ -5,7 +5,12 @@ import { describe, expect, it } from "vitest";
 // One <main> per page. Signed-in screens get it from PortalShell and bare auth
 // screens from AuthCard; the root layout skips its own on /portal.
 const ROOTS = ["src/app/portal", "src/components/portal"];
-const ALLOWED = new Set(["src/components/portal/PortalShell.tsx", "src/components/portal/AuthCard.tsx"]);
+const ALLOWED = new Set([
+  "src/components/portal/PortalShell.tsx",
+  "src/components/portal/AuthCard.tsx",
+  // The 404 page: a <main> only on /portal, where no shell wraps it.
+  "src/app/not-found.tsx",
+]);
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

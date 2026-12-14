@@ -41,7 +41,7 @@ describe("sendPortalEmail", () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain("Ana Brown");
   });
 
-    it("returns false when the portal env is incomplete", async () => {
+  it("returns false when the portal env is incomplete", async () => {
     vi.stubEnv("PORTAL_EMAIL_FROM", "");
     await expect(sendPortalEmail(message)).resolves.toBe(false);
     expect(send).not.toHaveBeenCalled();

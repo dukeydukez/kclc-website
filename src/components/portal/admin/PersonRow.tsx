@@ -102,7 +102,7 @@ export function PersonRow({ person, isSelf }: { person: PersonEntry; isSelf: boo
             <ActionButton
               label="Reset two-step sign-in"
               tone="danger"
-              confirm={`Remove ${person.fullName}'s sign-in app? Only do this after confirming who they are.`}
+              confirm={`Remove ${person.fullName}’s sign-in app? Only do this after confirming who they are.`}
               action={() => resetTwoFactor(person.id)}
             />
           </div>

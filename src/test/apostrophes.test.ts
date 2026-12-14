@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // or after a plural ("leads' "), on a line that isn't a comment, is copy that
 // slipped through. Tests are skipped; they quote the copy they check.
 const ROOTS = ["src/app/portal", "src/components/portal", "src/lib/portal", "src/app/api/portal"];
-const STRAIGHT = /[A-Za-z0-9.!?]'[A-Za-z]|[a-z]s' /;
+const STRAIGHT = /[A-Za-z0-9.!?})]'[A-Za-z]|[a-z]s' /;
 const COMMENT = /^\s*(\/\/|\*|\/\*|\{\/\*)/;
 
 function sources(dir: string): string[] {

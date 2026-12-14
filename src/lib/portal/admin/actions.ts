@@ -208,7 +208,7 @@ export async function reinstatePerson(profileId: string): Promise<ActionResult> 
 
   const unbanned = await setBan(ctx.target.id, "none");
   await logAdminAction(ctx.session, "auth.unban", ctx.target.id, { ok: unbanned });
-  if (!unbanned) return fail(`We couldn’t lift ${ctx.target.full_name}'s sign-in block. They’re still suspended.`);
+  if (!unbanned) return fail(`We couldn’t lift ${ctx.target.full_name}’s sign-in block. They’re still suspended.`);
 
   const refused = await updateProfile(ctx, { status: "approved" });
   if (refused) return refused;
@@ -232,7 +232,7 @@ export async function setChurchRole(profileId: string, role: ChurchRole): Promis
     ...promotionPatch(ctx.target, parsedRole.data),
   });
   if (refused) return refused;
-  return done(`${ctx.target.full_name}'s role is saved.`);
+  return done(`${ctx.target.full_name}’s role is saved.`);
 }
 
 export async function setMfaRequiredFrom(profileId: string, date: string | null): Promise<ActionResult> {
@@ -261,5 +261,5 @@ export async function resetTwoFactor(profileId: string): Promise<ActionResult> {
   const { deleted, failed } = outcome;
   await logAdminAction(ctx.session, "auth.mfa_reset", ctx.target.id, { deleted, failed });
   if (failed > 0) return fail(`We removed ${deleted} of ${deleted + failed} sign-in apps. Try the reset again.`);
-  return done(`${ctx.target.full_name}'s two-step sign-in is reset. They’ll set it up again at their next sign-in.`);
+  return done(`${ctx.target.full_name}’s two-step sign-in is reset. They’ll set it up again at their next sign-in.`);
 }

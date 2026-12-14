@@ -44,7 +44,7 @@ Phase 1 goes live on December 31, 2026. Work top to bottom. Tick a line only whe
 
 Notes on these numbers:
 
-- The preview routes return 404 in a production build by design, so they were scored on the dev server. Treat their performance as a rough guide only.
+- The preview routes redirect (proxy) or 404 (page) in a production build by design, so they were scored on the dev server. Treat their performance as a rough guide only.
 - SEO is 63 everywhere because the portal is `noindex` on purpose. That's correct for a staff portal.
 - Best practices loses points for one console 404: `/_vercel/insights/script.js` only exists on Vercel. It should clear on the preview deploy.
 - Accessibility on the calendar preview flags `heading-order`: the day panel uses an `h3` with no `h2` above it. Fix before launch or accept with a note.

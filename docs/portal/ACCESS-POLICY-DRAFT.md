@@ -8,7 +8,7 @@ The staff portal is where our ministry teams plan, share updates and keep shared
 
 The portal is for people who serve on staff or lead at KCLC:
 
-- approved staff and volunteers who serve on a ministry team;
+- approved staff who serve on a ministry team;
 - ministry leads;
 - leadership;
 - portal admins, who look after accounts.
@@ -35,7 +35,7 @@ Leads, please tell an admin as soon as someone on your team steps down. We'd rat
 
 ## Two-step sign-in
 
-Admins and leadership see the most, so they sign in with two steps: their password plus a code from an authenticator app on their phone. The portal asks them to set it up and won't let them carry on without it.
+Admins and leadership see the most, so they sign in with two steps: their password plus a code from an authenticator app on their phone. The portal asks them to set it up, and after a short set-up window it won't let them carry on without it.
 
 ## A yearly check every January
 

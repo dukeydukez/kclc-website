@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
 
 // End-to-end flow against a STAGING Supabase project, never production.
 //
@@ -85,10 +85,16 @@ function farWednesday(): string {
 }
 
 let personPage: Page;
+let personContext: BrowserContext | undefined;
 let boardFolderUrl = "";
 
+test.afterAll(async () => {
+  await personContext?.close();
+});
+
 test("a new person signs up and waits on the pending page", async ({ browser }) => {
-  personPage = await (await browser.newContext()).newPage();
+  personContext = await browser.newContext();
+  personPage = await personContext.newPage();
   await personPage.goto("/portal/sign-up");
   await personPage.getByLabel("Full name").fill(PERSON.name);
   await personPage.getByLabel("Email").fill(PERSON.email);
