@@ -69,6 +69,7 @@ const FILE = "22222222-2222-4222-8222-222222222222";
 const POST = "44444444-4444-4444-8444-444444444444";
 const YOUTH = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d";
 const WORSHIP = "5b5b5b5b-5b5b-4b5b-8b5b-5b5b5b5b5b5b";
+const OTHER = "99999999-9999-4999-8999-999999999999";
 const PDF = "application/pdf";
 const MB = 1024 * 1024;
 
@@ -133,6 +134,39 @@ describe("beginUpload", () => {
     expect(ops("storage", "from")[0].args).toEqual(["portal-files"]);
   });
 
+  describe("post attachments", () => {
+    const begin = { folderId: FOLDER, name: "plan.pdf", size: 10, mime: PDF, postId: POST };
+    const post = (ministry_id: string | null, author_id: string) => ({ data: { id: POST, ministry_id, author_id }, error: null });
+    const folder = (ministry_id: string | null) => ({ data: { id: FOLDER, ministry_id }, error: null });
+    const signed = { data: { signedUrl: "https://x", token: "tok", path: "p" }, error: null };
+
+    it("lets the post's author sign an upload into the post's ministry folder", async () => {
+      results["posts.select"] = [post(YOUTH, UID)];
+      results["folders.select"] = [folder(YOUTH)];
+      results["storage.createSignedUploadUrl"] = [signed];
+      expect((await beginUpload(begin)).ok).toBe(true);
+      expect(ops("storage", "createSignedUploadUrl")).toHaveLength(1);
+    });
+
+    it("refuses a non-author lead before anything is signed or uploaded", async () => {
+      role = "leadership";
+      results["posts.select"] = [post(YOUTH, OTHER)];
+      results["folders.select"] = [folder(YOUTH)];
+      expect(await beginUpload(begin)).toEqual({ ok: false, error: "You can only attach files to your own updates." });
+      expect(storageCalls()).toEqual([]);
+    });
+
+    it("matches a church-wide update to a church-wide folder, and refuses a ministry folder", async () => {
+      results["posts.select"] = [post(null, UID), post(null, UID)];
+      results["folders.select"] = [folder(null), folder(YOUTH)];
+      results["storage.createSignedUploadUrl"] = [signed];
+      expect((await beginUpload(begin)).ok).toBe(true);
+      expect((await beginUpload(begin)).ok).toBe(false);
+      expect(ops("storage", "createSignedUploadUrl")).toHaveLength(1);
+      expect(rpc).toHaveBeenCalledWith("portal", "can_post_to", { ministry: null });
+    });
+  });
+
   it("asks a signed-out caller to sign in again", async () => {
     getUser.mockResolvedValue({ data: { user: null }, error: null });
     const out = await beginUpload({ folderId: FOLDER, name: "plan.pdf", size: 10, mime: PDF });
@@ -184,7 +218,7 @@ describe("finishUpload", () => {
 
   describe("post attachments", () => {
     const withPost = { ...input, postId: POST };
-    const post = (ministry_id: string | null) => ({ data: { id: POST, ministry_id }, error: null });
+    const post = (ministry_id: string | null, author_id = UID) => ({ data: { id: POST, ministry_id, author_id }, error: null });
     const folder = (ministry_id: string | null) => ({ data: { id: FOLDER, ministry_id }, error: null });
 
     beforeEach(() => {
@@ -223,6 +257,14 @@ describe("finishUpload", () => {
       results["folders.select"] = [folder(null), folder(YOUTH)];
       expect((await finishUpload(withPost)).ok).toBe(false);
       expect((await finishUpload(withPost)).ok).toBe(false);
+      expect(ops("files", "insert")).toEqual([]);
+    });
+
+    it("refuses a lead or admin attaching to someone else's update, even with posting rights", async () => {
+      role = "admin";
+      results["posts.select"] = [post(YOUTH, OTHER)];
+      results["folders.select"] = [folder(YOUTH)];
+      expect(await finishUpload(withPost)).toEqual({ ok: false, error: "You can only attach files to your own updates." });
       expect(ops("files", "insert")).toEqual([]);
     });
 

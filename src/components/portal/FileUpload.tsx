@@ -30,6 +30,7 @@ function liveText(state: UploadState): string {
     case "done":
       return state.message ?? `Uploaded ${name}.`;
     default:
+      // Errors are announced once, by the role="alert" message under the input.
       return "";
   }
 }
@@ -43,6 +44,7 @@ type Props = {
 };
 
 export function FileUpload({ folderId, folderName, postId, preview }: Props) {
+  const post = postId ? { postId } : {};
   const router = useRouter();
   const ids = useId();
   const inputId = `${ids}-file`;
@@ -60,7 +62,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
     if (!local.ok) return setState({ status: "error", fileName: file.name, message: local.error });
 
     setState({ status: "checking", fileName: file.name });
-    const begun = await beginUpload(fields);
+    const begun = await beginUpload({ ...fields, ...post });
     if (!begun.ok) return setState({ status: "error", fileName: file.name, message: begun.error });
 
     setState({ status: "uploading", fileName: file.name });
@@ -70,7 +72,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
     if (sent.error) return setState({ status: "error", fileName: file.name, message: UPLOAD_FAILED });
 
     setState({ status: "saving", fileName: file.name });
-    const saved = await finishUpload({ ...fields, path: begun.path, ...(postId ? { postId } : {}) });
+    const saved = await finishUpload({ ...fields, path: begun.path, ...post });
     if (!saved.ok) {
       // The bytes landed but the library row didn't: ask the server to remove them.
       void abandonUpload({ folderId, path: begun.path, name: file.name }).catch(() => undefined);
@@ -112,7 +114,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
           className={`block min-h-11 w-full min-w-0 rounded border bg-white text-sm text-darktext file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-l file:border-0 file:bg-offwhite file:px-4 file:text-sm file:font-semibold file:text-navy hover:file:bg-silver/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${error ? "border-burgundy" : "border-line"}`}
         />
         {error ? (
-          <p id={errorId} className="mt-1 text-sm text-burgundy">
+          <p id={errorId} role="alert" className="mt-1 text-sm text-burgundy">
             {error}
           </p>
         ) : null}

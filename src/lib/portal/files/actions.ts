@@ -29,8 +29,9 @@ const uploadSchema = z.object({
   name: z.string().min(1).max(1024),
   size: z.number().int(),
   mime: z.string().max(255),
+  postId: z.uuid().optional(),
 });
-const finishSchema = uploadSchema.extend({ path: z.string().min(1).max(1024), postId: z.uuid().optional() });
+const finishSchema = uploadSchema.extend({ path: z.string().min(1).max(1024) });
 const abandonSchema = z.object({ folderId: z.uuid(), path: z.string().min(1).max(1024), name: z.string().min(1).max(1024) });
 
 export type UploadFields = z.infer<typeof uploadSchema>;
@@ -53,6 +54,11 @@ export async function beginUpload(input: UploadFields): Promise<BeginResult> {
     const caller = await filesCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
     if (!(await allowed(caller, "can_upload_to", folderId))) return { ok: false, error: NO_UPLOAD };
+    // Refuse a post attachment before any bytes move; finishUpload checks again.
+    if (checked.fields.postId) {
+      const refused = await checkPostAttachment(caller, checked.fields.postId, folderId);
+      if (refused) return { ok: false, error: refused };
+    }
     const path = storagePathFor(folderId, checked.safeName);
     // No upsert: an existing object is never overwritten.
     const { data, error } = await caller.supabase.storage.from(BUCKET).createSignedUploadUrl(path);
@@ -67,7 +73,7 @@ export async function beginUpload(input: UploadFields): Promise<BeginResult> {
   }
 }
 
-export async function finishUpload(input: UploadFields & { path: string; postId?: string }): Promise<ActionResult> {
+export async function finishUpload(input: UploadFields & { path: string }): Promise<ActionResult> {
   const parsed = finishSchema.safeParse(input);
   const checked = checkUpload(input);
   if (!checked.ok) return checked;
