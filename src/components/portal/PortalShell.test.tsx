@@ -131,6 +131,30 @@ describe("PortalShell", () => {
     expect(middle.className.split(" ")).toEqual(expect.arrayContaining(["-mx-5", "px-5"]));
   });
 
+  it("fades the bottom of the scrolling middle only while there's more below, and hides it at the end", () => {
+    render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    const middle = document.querySelector("aside > div.overflow-y-auto") as HTMLElement;
+    const fade = middle.querySelector("[data-scroll-fade]") as HTMLElement;
+    expect(fade.getAttribute("aria-hidden")).toBe("true");
+    expect(fade.className).toMatch(/\bsticky\b/);
+    expect(fade.className).toMatch(/\bbottom-0\b/);
+    expect(fade.className).toMatch(/\bh-6\b/);
+    expect(fade.className).toMatch(/\btransition-opacity\b/);
+    expect(fade.className).not.toMatch(/\btransition-all\b/);
+    // jsdom has no layout: nothing overflows, so no fade.
+    expect(fade.className).toMatch(/\bopacity-0\b/);
+    const dims = (scrollTop: number) => {
+      Object.defineProperty(middle, "scrollHeight", { configurable: true, value: 509 });
+      Object.defineProperty(middle, "clientHeight", { configurable: true, value: 414 });
+      middle.scrollTop = scrollTop;
+      fireEvent.scroll(middle);
+    };
+    act(() => dims(0));
+    expect(fade.className).toMatch(/\bopacity-100\b/);
+    act(() => dims(95));
+    expect(fade.className).toMatch(/\bopacity-0\b/);
+  });
+
   it("opening More toggles aria-expanded and moves focus to the first sheet item", () => {
     render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
     const more = within(navs()[1]).getByRole("button", { name: "More" });

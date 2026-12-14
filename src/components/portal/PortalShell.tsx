@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
 import { type NavItem, isNavActive, mobileTabs, navItems } from "@/lib/portal/shell/nav";
+import { hasMoreBelow } from "@/lib/portal/shell/scroll";
 import { FollowKingsway } from "./FollowKingsway";
 import { NavIcon } from "./NavIcon";
 import { SignOutButton } from "./SignOutButton";
@@ -65,6 +66,30 @@ function useFocusClearsTabBar(bar: RefObject<HTMLElement | null>, header: RefObj
     document.addEventListener("focusin", onFocus);
     return () => document.removeEventListener("focusin", onFocus);
   }, [bar, header]);
+}
+
+/**
+ * True while the box overflows and there's more below its fold: on scroll,
+ * on window resize, and when its size changes. Drives the sidebar's fade.
+ */
+function useMoreBelow(box: RefObject<HTMLElement | null>): boolean {
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const check = () => setMore(hasMoreBelow(el));
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
+    observer?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+      observer?.disconnect();
+    };
+  }, [box]);
+  return more;
 }
 
 const TAB =
@@ -188,6 +213,8 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
   const barRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   useFocusClearsTabBar(barRef, headerRef);
+  const middleRef = useRef<HTMLDivElement>(null);
+  const moreBelow = useMoreBelow(middleRef);
 
   return (
     <div data-portal-shell="" className="min-h-screen bg-offwhite text-darktext">
@@ -208,7 +235,7 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
           <Wordmark />
           <div className="mt-6 h-px bg-linear-to-r from-gold via-gold/40 to-transparent" aria-hidden="true" />
         </div>
-        <div className="-mx-5 mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-4">
+        <div ref={middleRef} className="-mx-5 mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto scroll-pb-10 px-5 py-4">
           <nav aria-label="Portal" className="flex-1">
             <ul className="space-y-1">
               {items.map((item) => {
@@ -239,6 +266,14 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
           <div className="mt-4 border-t border-white/10 pt-4">
             <FollowKingsway tone="onNavy" />
           </div>
+          {/* A 24px fade at the fold says there's more below; it goes once the end is reached. Opacity only. */}
+          <div
+            aria-hidden="true"
+            data-scroll-fade=""
+            className={`pointer-events-none sticky bottom-0 -mx-5 -mt-6 h-6 shrink-0 bg-linear-to-t from-navy to-transparent transition-opacity duration-200 ease-standard ${
+              moreBelow ? "opacity-100" : "opacity-0"
+            }`}
+          />
         </div>
         <div className="flex flex-none items-center justify-between border-t border-white/10 pt-4">
           <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-3 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>
