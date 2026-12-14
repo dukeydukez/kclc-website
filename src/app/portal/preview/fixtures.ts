@@ -16,6 +16,7 @@ const ev = (id: string, title: string, start: string, end: string, extra: Partia
   visibility: "staff" as const,
   ministry_id: null,
   support_teams: [],
+  priority: null,
   ...extra,
 });
 
@@ -27,11 +28,11 @@ const FULL: HomeRaw = {
     { id: "children", name: "Children" },
   ],
   events: [
-    ev("prayer", "Tuesday prayer meeting", "2026-09-02T00:00:00Z", "2026-09-02T01:30:00Z", { recurrence: "weekly" }),
+    ev("prayer", "Tuesday prayer meeting", "2026-09-02T00:00:00Z", "2026-09-02T01:30:00Z", { recurrence: "weekly", priority: "growth" }),
     ev("rehearsal", "Worship team rehearsal", "2027-01-08T00:00:00Z", "2027-01-08T02:00:00Z", { ministry_id: "worship" }),
     ev("sunday", "Sunday service: Consecration Sunday", "2027-01-10T14:45:00Z", "2027-01-10T17:00:00Z"),
-    ev("games", "Youth games night", "2027-01-09T23:00:00Z", "2027-01-10T01:30:00Z", { ministry_id: "youth", status: "proposed" }),
-    ev("pantry", "Food bank sorting", "2027-01-09T15:00:00Z", "2027-01-09T18:00:00Z", { ministry_id: "outreach", status: "proposed" }),
+    ev("games", "Youth games night", "2027-01-09T23:00:00Z", "2027-01-10T01:30:00Z", { ministry_id: "youth", status: "proposed", priority: "growth" }),
+    ev("pantry", "Food bank sorting", "2027-01-09T15:00:00Z", "2027-01-09T18:00:00Z", { ministry_id: "outreach", status: "proposed", priority: "impact" }),
     ev("declined", "Declined event", "2027-01-06T00:00:00Z", "2027-01-06T01:00:00Z", { status: "declined" }),
   ],
   churchPosts: [
@@ -43,8 +44,9 @@ const FULL: HomeRaw = {
     { id: "m1", title: "Choir rehearsal moves to Thursdays", body: "Starting this week we rehearse Thursdays at 7:00 PM in the main church area.", ministry_id: "worship", created_at: "2027-01-03T20:00:00Z" },
     { id: "m2", title: "Games night volunteers needed", body: "We need four adults to help with snacks and supervision on Saturday.", ministry_id: "youth", created_at: "2027-01-02T22:00:00Z" },
     { id: "m3", title: "Food bank partners for 2027", body: "Two new partners join us this year. Sorting shifts are on the calendar.", ministry_id: "outreach", created_at: "2027-01-02T15:00:00Z" },
-    { id: "m4", title: "Children's church curriculum is in", body: "The January lessons follow the Consecration theme.", ministry_id: "children", created_at: "2026-12-30T17:00:00Z" },
+    { id: "m4", title: "Children’s church curriculum is in", body: "The January lessons follow the Consecration theme.", ministry_id: "children", created_at: "2026-12-30T17:00:00Z" },
   ],
+  // The four 2027 blackout Sundays, as seeded (all-staff meetings, is_blackout = true).
   keyDates: [
     { id: "k1", date: "2027-01-31", label: "All-staff meeting (proposed)" },
     { id: "k2", date: "2027-04-25", label: "All-staff meeting (proposed)" },
@@ -52,13 +54,14 @@ const FULL: HomeRaw = {
     { id: "k4", date: "2027-10-31", label: "All-staff meeting (proposed)" },
   ],
   brandFolderId: "preview-brand-folder",
+  fullName: "Grace Thompson",
 };
 
-const EMPTY: HomeRaw = { ministries: [], events: [], churchPosts: [], ministryPosts: [], keyDates: [], brandFolderId: null };
+const EMPTY: HomeRaw = { ministries: [], events: [], churchPosts: [], ministryPosts: [], keyDates: [], brandFolderId: null, fullName: null };
 
-/** "full" (January 2027, every section filled) or "empty" (December 2026, what RLS-empty looks like). */
+/** "full" (January 4, 2027, 10 AM, every section filled) or "empty" (December 14, 2026, 7 PM, what RLS-empty looks like). */
 export function previewHome(state: "full" | "empty"): HomeData {
   return state === "empty"
-    ? buildHome(EMPTY, new Date("2026-12-14T15:00:00Z"), "")
+    ? buildHome(EMPTY, new Date("2026-12-15T00:00:00Z"), "")
     : buildHome(FULL, PREVIEW_NOW, "https://example.com/2027-planning-form");
 }

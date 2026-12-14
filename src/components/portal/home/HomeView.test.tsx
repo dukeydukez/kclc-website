@@ -9,24 +9,83 @@ afterEach(cleanup);
 
 const base: HomeData = {
   todayLabel: "Monday, January 4, 2027",
+  greeting: "Good morning, Grace",
   theme: { month: "January", theme: "Consecration" },
   events: [
-    { key: "a", title: "Prayer meeting", when: "Tuesday, January 5, 2027, 7:00 PM – 8:30 PM", ministry: "Church-wide", proposed: false },
-    { key: "b", title: "Youth games night", when: "Friday, January 8, 2027, 7:00 PM – 9:00 PM", ministry: "Youth", proposed: true },
+    { key: "a", title: "Prayer meeting", when: "Tuesday, January 5, 2027, 7:00 PM – 8:30 PM", ministry: "Church-wide", proposed: false, priority: "Manifest Growth" },
+    { key: "b", title: "Youth games night", when: "Friday, January 8, 2027, 7:00 PM – 9:00 PM", ministry: "Youth", proposed: true, priority: null },
   ],
   churchPosts: [{ id: "c1", title: "Watch Night recap", excerpt: "Thank you.", date: "January 1, 2027", ministry: "Church-wide" }],
   ministryPosts: [{ id: "m1", title: "Choir rehearsal moves", excerpt: "Now Thursdays.", date: "January 2, 2027", ministry: "Worship" }],
-  keyDates: [{ id: "k", date: "January 31, 2027", label: "All-staff meeting (proposed)" }],
+  keyDates: [
+    { id: "k", date: "January 31, 2027", label: "All-staff meeting", proposed: true },
+    { id: "k2", date: "February 14, 2027", label: "Valentine’s banquet", proposed: false },
+  ],
   quickLinks: quickLinks({ planningFormUrl: "", brandFolderId: "f1" }),
 };
 
 describe("HomeView", () => {
   it("shows the month's theme with the Manifest priorities", () => {
     render(<HomeView data={base} />);
-    expect(screen.getByRole("heading", { name: "Consecration" })).toBeTruthy();
-    expect(screen.getByText("Manifest Growth")).toBeTruthy();
-    expect(screen.getByText("Manifest Provision")).toBeTruthy();
-    expect(screen.getByText("Manifest Impact")).toBeTruthy();
+    const hero = screen.getByRole("region", { name: "Consecration" });
+    expect(within(hero).getByRole("heading", { name: "Consecration" })).toBeTruthy();
+    const priorities = within(hero).getByLabelText("2027 priorities");
+    expect(priorities.textContent).toBe("Manifest Growth·Manifest Provision·Manifest Impact");
+    expect(within(hero).queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("greets the person as the page heading", () => {
+    render(<HomeView data={base} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Good morning, Grace" })).toBeTruthy();
+  });
+
+  it("shows a Manifest priority chip on events that have one", () => {
+    render(<HomeView data={base} />);
+    const items = within(screen.getByRole("region", { name: "This week" })).getAllByRole("listitem");
+    expect(within(items[0]).getByText("Manifest Growth")).toBeTruthy();
+    expect(within(items[1]).queryByText(/Manifest/)).toBeNull();
+  });
+
+  it("offers Propose an event as the This week action, with Open calendar beside it", () => {
+    render(<HomeView data={base} />);
+    const week = screen.getByRole("region", { name: "This week" });
+    expect(within(week).getByRole("link", { name: "Propose an event" }).getAttribute("href")).toBe("/portal/calendar/new");
+    expect(within(week).getByRole("link", { name: "Open calendar" }).getAttribute("href")).toBe("/portal/calendar");
+  });
+
+  it("shows a key date's proposed status as the Proposed pill", () => {
+    render(<HomeView data={base} />);
+    const items = within(screen.getByRole("region", { name: "Key dates" })).getAllByRole("listitem");
+    expect(within(items[0]).getByText("All-staff meeting")).toBeTruthy();
+    expect(within(items[0]).getByText("Proposed")).toBeTruthy();
+    expect(within(items[1]).queryByText("Proposed")).toBeNull();
+  });
+
+  it("lays out all twelve 2027 themes and marks the current month", () => {
+    render(<HomeView data={base} />);
+    const strip = screen.getByRole("region", { name: "2027 monthly themes" });
+    const months = within(strip).getAllByRole("listitem");
+    expect(months).toHaveLength(12);
+    expect(months[0].getAttribute("aria-current")).toBe("true");
+    expect(months.filter((m) => m.getAttribute("aria-current")).length).toBe(1);
+  });
+
+  it("marks no month in the strip outside 2027", () => {
+    render(<HomeView data={{ ...base, theme: null }} />);
+    const months = within(screen.getByRole("region", { name: "2027 monthly themes" })).getAllByRole("listitem");
+    expect(months.some((m) => m.getAttribute("aria-current"))).toBe(false);
+  });
+
+  it("hides the verse slot when the theme has no verse", () => {
+    render(<HomeView data={base} />);
+    expect(screen.queryByText(/\(KJV\)/)).toBeNull();
+  });
+
+  it("shows a theme verse labelled (KJV) when one is supplied", () => {
+    const theme = { month: "January", theme: "Consecration", verse: { text: "Sanctify yourselves.", ref: "Joshua 3:5" } };
+    render(<HomeView data={{ ...base, theme }} />);
+    expect(screen.getByText("Sanctify yourselves.")).toBeTruthy();
+    expect(screen.getByText("Joshua 3:5 (KJV)")).toBeTruthy();
   });
 
   it("says when 2027 themes begin outside 2027", () => {

@@ -38,6 +38,14 @@ describe("PortalShell", () => {
     }
   });
 
+  it("keeps the mobile header to an Account link; Sign out lives in the sidebar and on Account", () => {
+    render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("link", { name: "Account" }).getAttribute("href")).toBe("/portal/account");
+    expect(within(header).queryByRole("button", { name: "Sign out" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Sign out" })).toHaveLength(1);
+  });
+
   it("offers a skip link to the content", () => {
     render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
     expect(screen.getByRole("link", { name: "Skip to content" }).getAttribute("href")).toBe("#portal-content");

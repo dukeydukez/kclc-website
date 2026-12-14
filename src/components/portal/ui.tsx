@@ -3,19 +3,25 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+/**
+ * primary: navy fill on light surfaces. primaryOnDark: gold fill, navy text, for
+ * navy surfaces only. White text on gold is never used (1.86:1).
+ */
+export type ButtonVariant = "primary" | "primaryOnDark" | "secondary" | "quiet";
 
-type Variant = "primary" | "secondary" | "quiet";
+const RING = "focus-visible:outline-2 focus-visible:outline-offset-2";
 
-const VARIANTS: Record<Variant, string> = {
-  primary: "bg-navy text-white hover:bg-navy-light",
-  secondary: "border border-navy bg-white text-navy hover:bg-offwhite",
-  quiet: "text-burgundy underline-offset-4 hover:underline",
+const VARIANTS: Record<ButtonVariant, string> = {
+  primary: "bg-navy text-white hover:bg-navy-light focus-visible:outline-navy",
+  primaryOnDark: "bg-gold text-navy hover:bg-gold-dark focus-visible:outline-gold",
+  secondary: "border border-navy bg-white text-navy hover:bg-offwhite focus-visible:outline-navy",
+  quiet: "text-burgundy underline-offset-4 hover:underline focus-visible:outline-navy",
 };
 
-function buttonClass(variant: Variant, extra = ""): string {
+/** The one source of button styling for the portal, auth forms included. */
+export function buttonClass(variant: ButtonVariant, extra = ""): string {
   const shape = variant === "quiet" ? "px-1 py-2" : "rounded px-4 py-2.5";
-  return `inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold disabled:opacity-60 ${shape} ${VARIANTS[variant]} ${FOCUS} ${extra}`.trim();
+  return `inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold disabled:opacity-60 ${shape} ${RING} ${VARIANTS[variant]} ${extra}`.trim();
 }
 
 export function Button({
@@ -23,7 +29,7 @@ export function Button({
   className = "",
   type = "button",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
   return <button type={type} className={buttonClass(variant, className)} {...props} />;
 }
 
@@ -34,7 +40,7 @@ export function ButtonLink({
   children,
 }: {
   href: string;
-  variant?: Variant;
+  variant?: ButtonVariant;
   className?: string;
   children: ReactNode;
 }) {
@@ -63,14 +69,14 @@ export function Card({
 }) {
   return (
     <section aria-labelledby={id} className={`rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7 ${className}`.trim()}>
-      <header className="mb-5 flex items-end justify-between gap-4 border-b border-silver/70 pb-3">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-silver/70 pb-3">
         <div>
-          {eyebrow ? <p className="text-xs font-semibold uppercase tracking-[0.18em] text-burgundy">{eyebrow}</p> : null}
-          <h2 id={id} className="font-[family-name:var(--font-display)] text-xl text-navy">
+          {eyebrow ? <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{eyebrow}</p> : null}
+          <h2 id={id} className="font-[family-name:var(--font-display)] text-2xl text-navy">
             {title}
           </h2>
         </div>
-        {action}
+        {action ? <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{action}</div> : null}
       </header>
       {children}
     </section>
@@ -120,7 +126,7 @@ export function Field({
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="rounded-md border border-dashed border-silver bg-offwhite/60 px-4 py-6 text-center">
-      <p className="font-semibold text-navy">{title}</p>
+      <p className="text-balance font-semibold text-navy">{title}</p>
       {children ? <div className="mt-1 text-sm text-subtext">{children}</div> : null}
     </div>
   );

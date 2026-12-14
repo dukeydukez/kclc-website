@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionResult } from "@/lib/portal/auth/schema";
+import { buttonClass } from "../ui";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
@@ -77,17 +78,8 @@ export function Checkbox({ name, label, defaultChecked }: { name: string; label:
 
 export function SubmitButton({ children, variant = "primary" }: { children: ReactNode; variant?: "primary" | "secondary" }) {
   const { pending } = useFormStatus();
-  const look =
-    variant === "primary"
-      ? "bg-gold text-navy hover:bg-gold-dark"
-      : "border border-navy bg-white text-navy hover:bg-offwhite";
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      aria-disabled={pending}
-      className={`w-full rounded px-4 py-2.5 font-semibold disabled:opacity-60 ${look} ${FOCUS}`}
-    >
+    <button type="submit" disabled={pending} aria-disabled={pending} className={buttonClass(variant, "w-full text-base")}>
       {pending ? "Please wait…" : children}
     </button>
   );

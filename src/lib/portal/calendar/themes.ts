@@ -3,7 +3,13 @@ import { toLocalMs } from "./zone";
 
 const THEME_YEAR = 2027;
 
-const THEMES_2027 = [
+/** A theme verse. `ref` is the reference only; the view adds "(KJV)". */
+export type ThemeVerse = { text: string; ref: string };
+
+export type MonthTheme = { month: string; theme: string; verse?: ThemeVerse };
+
+// Verses stay empty until Dwayne supplies verified KJV text for each theme.
+const THEMES_2027: readonly MonthTheme[] = [
   { month: "January", theme: "Consecration" },
   { month: "February", theme: "Love & Missions" },
   { month: "March", theme: "Life Management" },
@@ -16,14 +22,17 @@ const THEMES_2027 = [
   { month: "October", theme: "Leadership" },
   { month: "November", theme: "Worship" },
   { month: "December", theme: "Prophetic" },
-] as const;
+];
 
-export type MonthTheme = { month: string; theme: string };
+/** All twelve 2027 themes, January first. */
+export function themes2027(): readonly MonthTheme[] {
+  return THEMES_2027;
+}
 
 /** The month's theme in Toronto, or null outside 2027. */
 export function themeFor(date: Date): MonthTheme | null {
   const local = new Date(toLocalMs(date));
   if (local.getUTCFullYear() !== THEME_YEAR) return null;
-  const { month, theme } = THEMES_2027[local.getUTCMonth()];
-  return { month, theme };
+  const { month, theme, verse } = THEMES_2027[local.getUTCMonth()];
+  return verse ? { month, theme, verse } : { month, theme };
 }

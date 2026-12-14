@@ -3,7 +3,7 @@ import { expandOccurrences } from "../calendar/occurrences";
 import { formatTorontoDate, formatTorontoRange } from "../calendar/format";
 import { type MonthTheme, themeFor } from "../calendar/themes";
 import type { EventSeries } from "../calendar/types";
-import type { Tables } from "../database.types";
+import type { ManifestPriority, Tables } from "../database.types";
 import { type QuickLink, quickLinks } from "./links";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,6 +25,7 @@ export type RawEvent = Pick<
   | "visibility"
   | "ministry_id"
   | "support_teams"
+  | "priority"
 >;
 export type RawPost = Pick<Tables<"posts">, "id" | "title" | "body" | "ministry_id" | "created_at">;
 export type RawKeyDate = Pick<Tables<"key_dates">, "id" | "date" | "label">;
@@ -36,14 +37,30 @@ export type HomeRaw = {
   keyDates: RawKeyDate[];
   ministries: { id: string; name: string }[];
   brandFolderId: string | null;
+  /** The signed-in person's name, for the greeting. Missing is fine. */
+  fullName?: string | null;
 };
 
-export type WeekEvent = { key: string; title: string; when: string; ministry: string; proposed: boolean };
+export const PRIORITY_LABELS: Readonly<Record<ManifestPriority, string>> = {
+  growth: "Manifest Growth",
+  provision: "Manifest Provision",
+  impact: "Manifest Impact",
+};
+
+export type WeekEvent = {
+  key: string;
+  title: string;
+  when: string;
+  ministry: string;
+  proposed: boolean;
+  priority: string | null;
+};
 export type HomePost = { id: string; title: string; excerpt: string; date: string; ministry: string };
-export type HomeKeyDate = { id: string; date: string; label: string };
+export type HomeKeyDate = { id: string; date: string; label: string; proposed: boolean };
 
 export type HomeData = {
   todayLabel: string;
+  greeting: string;
   theme: MonthTheme | null;
   events: WeekEvent[];
   churchPosts: HomePost[];
@@ -74,24 +91,26 @@ function toSeries(e: RawEvent): EventSeries {
   };
 }
 
-/** The next seven days: approved first, then proposed, each by start. Declined never shows. */
+/** The next seven days in start order. Status shows as a badge, never as a sort key. Declined never shows. */
 export function selectWeekEvents(events: RawEvent[], now: Date, ministryNames: ReadonlyMap<string, string>): WeekEvent[] {
   const { from, to } = weekWindow(now);
-  const occurrences = events
+  const priorities = new Map(events.map((e) => [e.id, e.priority]));
+  return events
     .filter((e) => e.status !== "declined")
     .flatMap((e) => expandOccurrences(toSeries(e), from, to))
-    .filter((o) => o.status !== "declined");
-  const rank = (proposed: boolean) => (proposed ? 1 : 0);
-  return occurrences
-    .map((o) => ({ o, proposed: o.status === "proposed" }))
-    .sort((a, b) => rank(a.proposed) - rank(b.proposed) || a.o.startsAt.getTime() - b.o.startsAt.getTime())
-    .map(({ o, proposed }) => ({
-      key: `${o.eventId}:${o.startsAt.toISOString()}`,
-      title: o.title,
-      when: formatTorontoRange(o.startsAt, o.endsAt, o.allDay),
-      ministry: (o.ministryId && ministryNames.get(o.ministryId)) || CHURCH_WIDE,
-      proposed,
-    }));
+    .filter((o) => o.status !== "declined")
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+    .map((o) => {
+      const priority = priorities.get(o.eventId) ?? null;
+      return {
+        key: `${o.eventId}:${o.startsAt.toISOString()}`,
+        title: o.title,
+        when: formatTorontoRange(o.startsAt, o.endsAt, o.allDay),
+        ministry: (o.ministryId && ministryNames.get(o.ministryId)) || CHURCH_WIDE,
+        proposed: o.status === "proposed",
+        priority: priority ? PRIORITY_LABELS[priority] : null,
+      };
+    });
 }
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -113,7 +132,26 @@ export function upcomingKeyDates(rows: RawKeyDate[], today: string, limit = KEY_
     .filter((r) => r.date.slice(0, 10) >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label))
     .slice(0, limit)
-    .map((r) => ({ id: r.id, date: formatDay(r.date), label: r.label }));
+    .map((r) => ({ id: r.id, date: formatDay(r.date), ...splitProposed(r.label) }));
+}
+
+const PROPOSED_SUFFIX = /\s*\(proposed\)\s*$/i;
+
+/** "All-staff meeting (proposed)" shows as "All-staff meeting" plus the Proposed pill. */
+function splitProposed(label: string): { label: string; proposed: boolean } {
+  return PROPOSED_SUFFIX.test(label)
+    ? { label: label.replace(PROPOSED_SUFFIX, ""), proposed: true }
+    : { label, proposed: false };
+}
+
+const HOUR_FORMAT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", hour: "numeric", hourCycle: "h23" });
+
+/** "Good morning, Grace" by the Toronto hour: morning to noon, afternoon to 5 PM, then evening. */
+export function greetingFor(now: Date, fullName: string | null | undefined): string {
+  const hour = Number(HOUR_FORMAT.format(now));
+  const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+  const first = fullName?.trim().split(/\s+/)[0];
+  return first ? `Good ${part}, ${first}` : `Good ${part}`;
 }
 
 /** Post body as one plain line: link text kept, simple formatting marks removed. */
@@ -154,6 +192,7 @@ export function buildHome(raw: HomeRaw, now: Date, planningFormUrl: string): Hom
   const names = new Map(raw.ministries.map((m) => [m.id, m.name]));
   return {
     todayLabel: formatTorontoDate(now),
+    greeting: greetingFor(now, raw.fullName),
     theme: themeFor(now),
     events: selectWeekEvents(raw.events, now, names),
     churchPosts: toPosts(raw.churchPosts, CHURCH_POST_LIMIT, names),

@@ -2,15 +2,30 @@ import Link from "next/link";
 import type { HomeData, HomePost } from "@/lib/portal/home/select";
 import { Badge, ButtonLink, Card, EmptyState } from "../ui";
 import { ThemeCard } from "./ThemeCard";
+import { ThemeStrip } from "./ThemeStrip";
 
 const LINK = "rounded text-navy underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 function WeekCard({ events }: { events: HomeData["events"] }) {
   return (
-    <Card id="week-heading" eyebrow="Next seven days" title="This week" action={<ButtonLink href="/portal/calendar" variant="quiet">Open calendar</ButtonLink>} className="lg:col-span-2">
+    <Card
+      id="week-heading"
+      title="This week"
+      className="lg:col-span-2"
+      action={
+        <>
+          <ButtonLink href="/portal/calendar" variant="quiet">
+            Open calendar
+          </ButtonLink>
+          <ButtonLink href="/portal/calendar/new" variant="primary">
+            Propose an event
+          </ButtonLink>
+        </>
+      }
+    >
       {events.length === 0 ? (
         <EmptyState title="Nothing on the calendar in the next seven days">
-          Events appear here once they're added to the staff calendar.
+          Events appear here once they’re added to the staff calendar.
         </EmptyState>
       ) : (
         <ul className="divide-y divide-silver/60">
@@ -20,8 +35,9 @@ function WeekCard({ events }: { events: HomeData["events"] }) {
                 <p className="font-semibold text-navy">{e.title}</p>
                 <p className="text-sm text-subtext">{e.when}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
                 <Badge tone="neutral">{e.ministry}</Badge>
+                {e.priority ? <Badge tone="burgundy">{e.priority}</Badge> : null}
                 {e.proposed ? <Badge tone="gold">Proposed</Badge> : null}
               </div>
             </li>
@@ -34,15 +50,18 @@ function WeekCard({ events }: { events: HomeData["events"] }) {
 
 function KeyDatesCard({ dates }: { dates: HomeData["keyDates"] }) {
   return (
-    <Card id="dates-heading" eyebrow="Coming up" title="Key dates">
+    <Card id="dates-heading" title="Key dates">
       {dates.length === 0 ? (
         <EmptyState title="No key dates coming up" />
       ) : (
         <ul className="space-y-4">
           {dates.map((d) => (
             <li key={d.id} className="border-l-2 border-gold pl-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-burgundy">{d.date}</p>
-              <p className="text-sm text-navy">{d.label}</p>
+              <p className="text-xs font-semibold uppercase tracking-label text-burgundy">{d.date}</p>
+              <p className="flex flex-wrap items-center gap-2 text-sm text-navy">
+                <span>{d.label}</span>
+                {d.proposed ? <Badge tone="gold">Proposed</Badge> : null}
+              </p>
             </li>
           ))}
         </ul>
@@ -53,7 +72,7 @@ function KeyDatesCard({ dates }: { dates: HomeData["keyDates"] }) {
 
 function QuickLinksCard({ links }: { links: HomeData["quickLinks"] }) {
   return (
-    <Card id="links-heading" eyebrow="Shortcuts" title="Quick links">
+    <Card id="links-heading" title="Quick links">
       <ul className="-mx-2">
         {links.map((l) => (
           <li key={l.label}>
@@ -67,7 +86,7 @@ function QuickLinksCard({ links }: { links: HomeData["quickLinks"] }) {
                 <span className="block text-xs text-subtext">{l.description}</span>
                 {l.external ? <span className="sr-only"> (opens in a new tab)</span> : null}
               </span>
-              <span aria-hidden="true" className="text-gold transition-transform duration-200 group-hover:translate-x-1">
+              <span aria-hidden="true" className="text-burgundy transition-transform duration-200 ease-standard group-hover:translate-x-1">
                 {l.external ? "↗" : "→"}
               </span>
             </a>
@@ -78,11 +97,13 @@ function QuickLinksCard({ links }: { links: HomeData["quickLinks"] }) {
   );
 }
 
-function PostsCard({ id, eyebrow, title, posts, empty }: { id: string; eyebrow: string; title: string; posts: HomePost[]; empty: string }) {
+type PostsCardProps = { id: string; title: string; posts: HomePost[]; empty: string; more: string };
+
+function PostsCard({ id, title, posts, empty, more }: PostsCardProps) {
   return (
-    <Card id={id} eyebrow={eyebrow} title={title} action={<ButtonLink href="/portal/updates" variant="quiet">All updates</ButtonLink>}>
+    <Card id={id} title={title}>
       {posts.length === 0 ? (
-        <EmptyState title={empty}>New posts show up here as soon as they're shared.</EmptyState>
+        <EmptyState title={empty}>New posts show up here as soon as they’re shared.</EmptyState>
       ) : (
         <ul className="space-y-5">
           {posts.map((p) => (
@@ -98,6 +119,11 @@ function PostsCard({ id, eyebrow, title, posts, empty }: { id: string; eyebrow: 
           ))}
         </ul>
       )}
+      <div className="mt-5 border-t border-silver/70 pt-2">
+        <ButtonLink href="/portal/updates" variant="quiet">
+          {more}
+        </ButtonLink>
+      </div>
     </Card>
   );
 }
@@ -107,17 +133,18 @@ export function HomeView({ data }: { data: HomeData }) {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-burgundy">{data.todayLabel}</p>
-        <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Welcome back</h1>
+        <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{data.todayLabel}</p>
+        <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">{data.greeting}</h1>
       </header>
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-3">
+        <div className="space-y-3 lg:col-span-3">
           <ThemeCard theme={data.theme} />
+          <ThemeStrip currentMonth={data.theme?.month ?? null} />
         </div>
         <WeekCard events={data.events} />
         <KeyDatesCard dates={data.keyDates} />
-        <PostsCard id="church-heading" eyebrow="Church-wide" title="Announcements" posts={data.churchPosts} empty="No church-wide announcements yet" />
-        <PostsCard id="ministry-heading" eyebrow="From the ministries" title="Ministry updates" posts={data.ministryPosts} empty="No ministry updates yet" />
+        <PostsCard id="church-heading" title="Church-wide announcements" posts={data.churchPosts} empty="No church-wide announcements yet" more="All announcements" />
+        <PostsCard id="ministry-heading" title="Ministry updates" posts={data.ministryPosts} empty="No ministry updates yet" more="All ministry updates" />
         <QuickLinksCard links={data.quickLinks} />
       </div>
     </main>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as themesModule from "./themes";
 import { themeFor } from "./themes";
 
 describe("themeFor", () => {
@@ -41,5 +42,31 @@ describe("themeFor", () => {
       "Worship",
       "Prophetic",
     ]);
+  });
+});
+
+describe("themes2027", () => {
+  it("lists all twelve months in order with the exact theme names", () => {
+    const { themes2027 } = themesModule;
+    expect(themes2027().map((t) => t.theme)).toEqual([
+      "Consecration",
+      "Love & Missions",
+      "Life Management",
+      "Relationship",
+      "Health",
+      "Evangelism",
+      "Faith",
+      "Family",
+      "Outreach",
+      "Leadership",
+      "Worship",
+      "Prophetic",
+    ]);
+  });
+
+  it("carries no verse until Dwayne supplies verified KJV text", () => {
+    const { themes2027, themeFor: tf } = themesModule;
+    expect(themes2027().every((t) => t.verse === undefined)).toBe(true);
+    expect(tf(new Date("2027-01-15T15:00:00Z"))?.verse).toBeUndefined();
   });
 });

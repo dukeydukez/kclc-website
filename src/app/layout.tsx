@@ -66,7 +66,9 @@ export default function RootLayout({
           <SiteChrome>
             <Footer />
           </SiteChrome>
-          <ScrollToTop />
+          <SiteChrome>
+            <ScrollToTop />
+          </SiteChrome>
         </MotionProvider>
         <Analytics />
       </body>

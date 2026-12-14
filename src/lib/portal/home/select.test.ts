@@ -4,6 +4,7 @@ import {
   type RawEvent,
   type RawPost,
   buildHome,
+  greetingFor,
   plainExcerpt,
   selectWeekEvents,
   upcomingKeyDates,
@@ -26,6 +27,7 @@ const event = (o: Partial<RawEvent> = {}): RawEvent => ({
   visibility: "staff",
   ministry_id: null,
   support_teams: [],
+  priority: null,
   ...o,
 });
 
@@ -47,18 +49,23 @@ describe("weekWindow", () => {
 });
 
 describe("selectWeekEvents", () => {
-  it("puts approved events before proposed ones and labels the proposed", () => {
+  it("sorts by start time only, whatever the status, and labels the proposed", () => {
     const out = selectWeekEvents(
       [
-        event({ id: "a", title: "Proposed early", status: "proposed", starts_at: "2027-01-05T00:00:00Z", ends_at: "2027-01-05T01:00:00Z" }),
-        event({ id: "b", title: "Approved late", starts_at: "2027-01-08T00:00:00Z", ends_at: "2027-01-08T01:00:00Z" }),
-        event({ id: "c", title: "Approved early", starts_at: "2027-01-05T00:00:00Z", ends_at: "2027-01-05T01:00:00Z" }),
+        event({ id: "sun", title: "Sunday service", starts_at: "2027-01-10T14:45:00Z", ends_at: "2027-01-10T17:00:00Z" }),
+        event({ id: "sat", title: "Saturday games night", status: "proposed", starts_at: "2027-01-09T23:00:00Z", ends_at: "2027-01-10T01:00:00Z" }),
+        event({ id: "tue", title: "Tuesday prayer", starts_at: "2027-01-06T00:00:00Z", ends_at: "2027-01-06T01:00:00Z" }),
       ],
       NOW,
       names,
     );
-    expect(out.map((e) => e.title)).toEqual(["Approved early", "Approved late", "Proposed early"]);
-    expect(out.map((e) => e.proposed)).toEqual([false, false, true]);
+    expect(out.map((e) => e.title)).toEqual(["Tuesday prayer", "Saturday games night", "Sunday service"]);
+    expect(out.map((e) => e.proposed)).toEqual([false, true, false]);
+  });
+
+  it("carries the Manifest priority label when the event has one", () => {
+    const out = selectWeekEvents([event({ priority: "provision" }), event({ id: "e2" })], NOW, names);
+    expect(out.map((e) => e.priority)).toEqual(["Manifest Provision", null]);
   });
 
   it("never shows declined events", () => {
@@ -106,11 +113,11 @@ describe("upcomingKeyDates", () => {
     { id: "k4", date: "2027-01-04", label: "Today" },
   ];
 
-  it("keeps today and later, soonest first, formatted Month Day, Year", () => {
+  it("keeps today and later, soonest first, formatted Month Day, Year, with (proposed) moved to a flag", () => {
     expect(upcomingKeyDates(rows, "2027-01-04", 3)).toEqual([
-      { id: "k4", date: "January 4, 2027", label: "Today" },
-      { id: "k2", date: "January 31, 2027", label: "All-staff meeting (proposed)" },
-      { id: "k3", date: "April 25, 2027", label: "All-staff meeting (proposed)" },
+      { id: "k4", date: "January 4, 2027", label: "Today", proposed: false },
+      { id: "k2", date: "January 31, 2027", label: "All-staff meeting", proposed: true },
+      { id: "k3", date: "April 25, 2027", label: "All-staff meeting", proposed: true },
     ]);
   });
 
@@ -184,6 +191,10 @@ describe("buildHome", () => {
     expect(buildHome(raw, new Date("2026-12-13T15:00:00Z"), "").theme).toBeNull();
   });
 
+  it("greets by first name", () => {
+    expect(buildHome({ ...raw, fullName: "Grace Thompson" }, NOW, "").greeting).toBe("Good morning, Grace");
+  });
+
   it("copes with empty reads (RLS returning nothing)", () => {
     const home = buildHome(
       { events: [], churchPosts: [], ministryPosts: [], keyDates: [], ministries: [], brandFolderId: null },
@@ -192,5 +203,27 @@ describe("buildHome", () => {
     );
     expect(home).toMatchObject({ events: [], churchPosts: [], ministryPosts: [], keyDates: [] });
     expect(home.quickLinks.map((l) => l.label)).toEqual(["Announcement request", "Email signature"]);
+  });
+});
+
+describe("greetingFor", () => {
+  const at = (iso: string) => new Date(iso);
+  it("follows the Toronto hour, not UTC", () => {
+    // 11:59 AM Toronto is 16:59 UTC
+    expect(greetingFor(at("2027-01-04T16:59:00Z"), "Grace")).toBe("Good morning, Grace");
+    expect(greetingFor(at("2027-01-04T17:00:00Z"), "Grace")).toBe("Good afternoon, Grace");
+    expect(greetingFor(at("2027-01-04T21:59:00Z"), "Grace")).toBe("Good afternoon, Grace");
+    expect(greetingFor(at("2027-01-04T22:00:00Z"), "Grace")).toBe("Good evening, Grace");
+    // 1:00 AM Toronto (06:00 UTC): morning runs from midnight to noon
+    expect(greetingFor(at("2027-01-05T06:00:00Z"), "Grace")).toBe("Good morning, Grace");
+  });
+
+  it("uses only the first name", () => {
+    expect(greetingFor(at("2027-01-04T15:00:00Z"), "  Mary Anne   Brown ")).toBe("Good morning, Mary");
+  });
+
+  it("drops the name when it's missing", () => {
+    expect(greetingFor(at("2027-01-04T15:00:00Z"), null)).toBe("Good morning");
+    expect(greetingFor(at("2027-01-04T15:00:00Z"), "   ")).toBe("Good morning");
   });
 });

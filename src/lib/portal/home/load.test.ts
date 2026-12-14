@@ -8,13 +8,14 @@ type Call = { table: string; op: string; args: unknown[] };
 let calls: Call[] = [];
 let results: Record<string, Result> = {};
 let clientThrows = false;
+let user: { id: string } | null = { id: "u1" };
 
 // Chainable stand-in. A chain resolves with results["<table>:<tag>"], where the
 // tag tells the two posts reads apart ("church" or "ministry").
 function builder(table: string) {
   let tag = "";
   const chain: Record<string, unknown> = {};
-  for (const op of ["select", "eq", "neq", "lt", "gte", "or", "is", "not", "order", "limit"]) {
+  for (const op of ["select", "eq", "neq", "lt", "gte", "or", "is", "not", "order", "limit", "maybeSingle"]) {
     chain[op] = (...args: unknown[]) => {
       calls.push({ table, op, args });
       if (table === "posts" && op === "is") tag = "church";
@@ -30,7 +31,10 @@ function builder(table: string) {
 vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => {
     if (clientThrows) throw new Error("PortalEnvError");
-    return { from: (table: string) => builder(table) };
+    return {
+      auth: { getUser: async () => ({ data: { user }, error: null }) },
+      from: (table: string) => builder(table),
+    };
   },
 }));
 
@@ -43,6 +47,7 @@ beforeEach(() => {
   calls = [];
   results = {};
   clientThrows = false;
+  user = { id: "u1" };
   errorSpy.mockClear();
 });
 afterEach(() => vi.clearAllMocks());
@@ -113,5 +118,32 @@ describe("loadHome", () => {
     const out = await loadHome(NOW);
     expect(out.kind === "ok" && out.data.churchPosts[0]).toMatchObject({ id: "c1", ministry: "Church-wide" });
     expect(out.kind === "ok" && out.data.ministryPosts[0]).toMatchObject({ id: "m1", ministry: "Youth" });
+  });
+
+  it("reads the event's Manifest priority", async () => {
+    await loadHome(NOW);
+    const select = calls.find((c) => c.table === "events" && c.op === "select");
+    expect(String(select?.args[0])).toContain("priority");
+  });
+
+  it("greets by the person's first name from their own profile", async () => {
+    results = { profiles: { data: { full_name: "Grace Thompson" }, error: null } };
+    const out = await loadHome(NOW);
+    expect(calls).toContainEqual({ table: "profiles", op: "eq", args: ["id", "u1"] });
+    expect(out.kind === "ok" && out.data.greeting).toBe("Good morning, Grace");
+  });
+
+  it("drops the name, without failing the page, when the profile read errors", async () => {
+    results = { profiles: { data: null, error: { code: "42501" } } };
+    const out = await loadHome(NOW);
+    expect(out.kind === "ok" && out.data.greeting).toBe("Good morning");
+    expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it("greets without a name when there's no user", async () => {
+    user = null;
+    const out = await loadHome(NOW);
+    expect(out.kind === "ok" && out.data.greeting).toBe("Good morning");
+    expect(calls.some((c) => c.table === "profiles")).toBe(false);
   });
 });

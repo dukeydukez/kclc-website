@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { CalendarFeedSection } from "@/components/portal/account/CalendarFeedSection";
 import { ProfileForm } from "@/components/portal/account/ProfileForm";
+import { SignOutButton } from "@/components/portal/SignOutButton";
 import { TextLink } from "@/components/portal/auth/fields";
 import { type AccountView, loadAccount } from "@/lib/portal/account/load";
 
@@ -50,11 +51,11 @@ export default async function AccountPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-burgundy">Staff Portal</p>
+      <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal</p>
       <h1 className="mb-8 mt-2 font-[family-name:var(--font-display)] text-3xl text-navy">My account</h1>
       {loaded.kind === "error" ? (
         <p role="alert" className="rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
-          We couldn't load your account. Please refresh the page or try again later.
+          We couldn’t load your account. Please refresh the page or try again later.
         </p>
       ) : (
         <>
@@ -79,6 +80,12 @@ export default async function AccountPage() {
           </Section>
         </>
       )}
+      <Section id="sign-out" title="Sign out">
+        <p className="mb-4 text-sm text-subtext">On a shared or church device, sign out when you’re done.</p>
+        <div className="max-w-xs">
+          <SignOutButton />
+        </div>
+      </Section>
     </main>
   );
 }

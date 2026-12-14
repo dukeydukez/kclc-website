@@ -15,6 +15,26 @@ import {
   weekWindow,
 } from "./select";
 
+type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
+
+/** The signed-in person's own name for the greeting. Cosmetic: any failure means no name. */
+async function readOwnName(supabase: PortalClient): Promise<string | null> {
+  try {
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth?.user?.id;
+    if (!uid) return null;
+    const { data, error } = await supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle();
+    if (error) {
+      logFailure("home name read", error);
+      return null;
+    }
+    return data?.full_name ?? null;
+  } catch (err) {
+    logFailure("home name read", err);
+    return null;
+  }
+}
+
 export type HomeLoad = { kind: "ok"; data: HomeData } | { kind: "error" };
 
 /** Seeded in 20261214000200_portal_content.sql; looked up by name, never by id. */
@@ -23,7 +43,7 @@ export const BRAND_FOLDER_NAME = "Brand & Media";
 const EVENT_SERIES_LIMIT = 500;
 
 const EVENT_COLUMNS =
-  "id, title, starts_at, ends_at, all_day, recurrence, recurrence_until, status, visibility, ministry_id, support_teams";
+  "id, title, starts_at, ends_at, all_day, recurrence, recurrence_until, status, visibility, ministry_id, support_teams, priority";
 const POST_COLUMNS = "id, title, body, ministry_id, created_at";
 
 /**
@@ -34,7 +54,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
   try {
     const supabase = await createPortalServerClient();
     const { from, to } = weekWindow(now);
-    const [events, churchPosts, ministryPosts, keyDates, ministries, folders] = await Promise.all([
+    const [events, churchPosts, ministryPosts, keyDates, ministries, folders, fullName] = await Promise.all([
       supabase
         .from("events")
         .select(EVENT_COLUMNS)
@@ -62,6 +82,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
         .limit(KEY_DATE_LIMIT),
       supabase.from("ministries").select("id, name"),
       supabase.from("folders").select("id").eq("name", BRAND_FOLDER_NAME).is("ministry_id", null).limit(1),
+      readOwnName(supabase),
     ]);
 
     const failed = [events, churchPosts, ministryPosts, keyDates, ministries, folders].find((r) => r.error);
@@ -77,6 +98,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
       keyDates: (keyDates.data ?? []) as RawKeyDate[],
       ministries: ministries.data ?? [],
       brandFolderId: folders.data?.[0]?.id ?? null,
+      fullName,
     };
     return { kind: "ok", data: buildHome(raw, now, PLANNING_FORM_URL) };
   } catch (err) {

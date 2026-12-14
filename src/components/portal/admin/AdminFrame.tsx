@@ -16,7 +16,7 @@ type Load = { kind: "ok" } | { kind: "forbidden" } | { kind: "error" };
 export function AdminFrame({ title, current, load, children }: { title: string; current: string; load: Load; children: ReactNode }) {
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-burgundy">Staff Portal · Admin</p>
+      <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal · Admin</p>
       <h1 className="mb-4 mt-2 font-[family-name:var(--font-display)] text-3xl text-navy">{title}</h1>
       <nav aria-label="Admin" className="mb-8 flex flex-wrap gap-x-5 gap-y-2 border-b border-silver pb-3 text-sm">
         {LINKS.map((l) => (

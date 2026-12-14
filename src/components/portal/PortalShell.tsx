@@ -24,7 +24,7 @@ function Wordmark() {
       <Image src="/logo-shield.png" alt="" width={40} height={40} className="h-10 w-10" />
       <span className="leading-tight">
         <span className="block font-[family-name:var(--font-display)] text-lg text-white">Kingsway</span>
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">Staff Portal</span>
+        <span className="block text-tab font-semibold uppercase tracking-eyebrow text-gold">Staff Portal</span>
       </span>
     </Link>
   );
@@ -61,13 +61,13 @@ export function PortalShell({ isAdmin, children, currentPath }: Props) {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[15px] ${FOCUS_ON_NAVY} ${
+                    className={`group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-nav ${FOCUS_ON_NAVY} ${
                       active ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:text-white"
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`absolute inset-y-2 left-0 w-1 origin-center rounded-full bg-gold transition-transform duration-200 ${
+                      className={`absolute inset-y-2 left-0 w-1 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard ${
                         active ? "scale-y-100" : "scale-y-0"
                       }`}
                     />
@@ -87,15 +87,12 @@ export function PortalShell({ isAdmin, children, currentPath }: Props) {
         </div>
       </aside>
 
-      {/* Mobile top bar */}
+      {/* Mobile top bar. Sign out lives on the Account page (and the desktop sidebar). */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-navy px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
         <Wordmark />
-        <div className="flex items-center">
-          <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-2 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>
-            Account
-          </Link>
-          <SignOutButton look="onNavy" />
-        </div>
+        <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-2 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>
+          Account
+        </Link>
       </header>
 
       <div id="portal-content" tabIndex={-1} className="pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none lg:pb-0 lg:pl-64">
@@ -115,13 +112,13 @@ export function PortalShell({ isAdmin, children, currentPath }: Props) {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${FOCUS} ${
+                  className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-tab ${FOCUS} ${
                     active ? "font-semibold text-burgundy" : "text-subtext"
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-x-4 top-0 h-0.5 origin-center rounded-full bg-gold transition-transform duration-200 ${
+                    className={`absolute inset-x-4 top-0 h-0.5 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard ${
                       active ? "scale-x-100" : "scale-x-0"
                     }`}
                   />

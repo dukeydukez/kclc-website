@@ -19,7 +19,7 @@ export function quickLinks({
   return [
     { label: "Announcement request", description: "Ask for a Sunday or social announcement", href: "/announcements", external: false },
     { label: "Email signature", description: "Build your Kingsway signature", href: "/signature", external: false },
-    ...(plan ? [{ label: "2027 planning form", description: "Send your ministry's 2027 plan", href: plan, external: true }] : []),
+    ...(plan ? [{ label: "2027 planning form", description: "Send your ministry’s 2027 plan", href: plan, external: true }] : []),
     ...(brandFolderId
       ? [{ label: "Brand & Media folder", description: "Logos, colours and templates", href: `/portal/files/${brandFolderId}`, external: false }]
       : []),

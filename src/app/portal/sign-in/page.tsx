@@ -9,11 +9,11 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 
 function noticeFor(params: Record<string, string | string[] | undefined>): string | null {
   if (first(params.blocked) === "1") {
-    return "Your account isn't active. If you think this is a mistake, please speak with the church office.";
+    return "Your account isn’t active. If you think this is a mistake, please speak with the church office.";
   }
   if (first(params.idle) === "1") return "You were signed out after a period of inactivity. Sign in again to continue.";
   if (first(params.error) === "1") {
-    return "We couldn't complete that request. The link may have expired. Please sign in or request a new link.";
+    return "We couldn’t complete that request. The link may have expired. Please sign in or request a new link.";
   }
   return null;
 }
