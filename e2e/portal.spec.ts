@@ -237,12 +237,12 @@ test.afterAll(async () => {
   await leadContext?.close();
 });
 
-/** The admin People table row for one person. */
-// One waiting person's card on the Approvals queue, picked out by its data-person-id.
+/** One waiting person's card on the Approvals queue, picked out by its data-person-id. */
 function queueCard(admin: Page, name: string) {
   return admin.locator("li[data-person-id]").filter({ has: admin.getByText(name, { exact: true }) });
 }
 
+/** The admin People table row for one person. */
 function peopleRow(admin: Page, name: string) {
   return admin.locator("tr").filter({ hasText: name });
 }
