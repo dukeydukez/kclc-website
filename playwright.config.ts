@@ -28,6 +28,8 @@ export default defineConfig({
   ],
   webServer: {
     command: `npx next dev -p ${PORT}`,
+    // The public /events page renders its filled fixtures under `next dev` only.
+    env: { PORTAL_PREVIEW_FIXTURES: "1" },
     url: `http://localhost:${PORT}/portal/sign-in`,
     reuseExistingServer: false,
     timeout: 180_000,

@@ -13,4 +13,9 @@ describe("Footer", () => {
     render(<Footer />);
     expect(screen.getByRole("link", { name: "Staff Portal" }).getAttribute("href")).toBe("/portal");
   });
+
+  it("links Events to /events", () => {
+    render(<Footer />);
+    expect(screen.getByRole("link", { name: "Events" }).getAttribute("href")).toBe("/events");
+  });
 });

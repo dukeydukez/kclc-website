@@ -5,6 +5,7 @@ import SubscribeForm from "./SubscribeForm";
 const quickLinks = [
   { label: "About", href: "/about" },
   { label: "Visit", href: "/visit" },
+  { label: "Events", href: "/events" },
   { label: "Watch", href: "/watch" },
   { label: "Give", href: "/give" },
   { label: "Connect", href: "/connect" },

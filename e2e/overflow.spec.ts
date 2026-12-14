@@ -62,6 +62,8 @@ const ROUTES = [
   "/portal/preview/admin/digest?state=aal1",
   "/portal/preview/admin/digest?state=test",
   "/portal/preview/admin/digest?state=empty&as=staff",
+  // Public site: /events with the dev fixtures (PORTAL_PREVIEW_FIXTURES in playwright.config.ts).
+  "/events",
 ];
 
 const WIDTHS = [390, 1440];
@@ -71,6 +73,7 @@ type Clip = { text: string; reason: string };
 /**
  * Text whose box leaves the viewport horizontally, or leaves an ancestor that
  * clips its overflow. Screen-reader-only text is clipped on purpose and skipped,
+ * as is text inside a box collapsed to zero height (hidden, not clipped),
  * as is decoration marked data-clip-ok (aria-hidden separators cut off at a line start).
  */
 async function clippedText(page: Page): Promise<Clip[]> {
@@ -95,6 +98,9 @@ async function clippedText(page: Page): Promise<Clip[]> {
           const cs = getComputedStyle(a);
           if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
           const box = a.getBoundingClientRect();
+          // A box collapsed to zero height hides its text outright (the site nav's
+          // countdown before scrolling); that's hidden, not clipped.
+          if (box.height === 0) break;
           const outside =
             r.left < box.left - SLACK ||
             r.right > box.right + SLACK ||
@@ -116,6 +122,7 @@ test("the guard itself catches clipped and overflowing text", async ({ page }) =
   await page.setContent(`<body style="margin:0">
     <div style="width:80px;overflow:hidden;white-space:nowrap">A title far too long for its box</div>
     <p style="white-space:nowrap;margin-left:300px">Runs past the right edge of a phone screen</p>
+    <div style="height:0;overflow:hidden"><span>Collapsed on purpose, so hidden</span></div>
   </body>`);
   const clips = await clippedText(page);
   expect(clips.map((c) => c.text)).toEqual([
