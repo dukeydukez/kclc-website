@@ -40,6 +40,19 @@ const thread: WhatsNewItem = {
 };
 
 describe("WhatsNew", () => {
+  it("shows the search box when there are items and when caught up", () => {
+    const { unmount } = render(<WhatsNew items={[post]} more={0} now={NOW} />);
+    const box = screen.getByRole("searchbox", { name: "Search the portal" }) as HTMLInputElement;
+    expect(box.placeholder).toBe("Search the portal");
+    expect(box.name).toBe("q");
+    expect(box.closest("form")?.getAttribute("action")).toBe("/portal/search");
+    expect(box.closest("form")?.getAttribute("method")).toBe("get");
+    unmount();
+    render(<WhatsNew items={[]} more={0} now={NOW} />);
+    expect(screen.getByText("You’re all caught up.")).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Search the portal" })).toBeTruthy();
+  });
+
   it("lists items with their section label and link", () => {
     render(<WhatsNew items={[event, post, thread]} more={0} now={NOW} />);
     expect(screen.getByRole("heading", { name: "New since your last visit" })).toBeTruthy();
@@ -53,7 +66,7 @@ describe("WhatsNew", () => {
   it("shows \"You're all caught up.\" and no button when empty", () => {
     render(<WhatsNew items={[]} more={0} now={NOW} />);
     expect(screen.getByText("You’re all caught up.")).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark all as seen" })).toBeNull();
   });
 
   it("shows \"and 4 more\" when more is 4", () => {
@@ -77,7 +90,7 @@ describe("WhatsNew", () => {
     await waitFor(() => expect(screen.getByText("You’re all caught up.")).toBeTruthy());
     expect(markAllSeen).toHaveBeenCalledTimes(1);
     expect(heard).toEqual([{ sections: ["updates", "calendar", "forum"] }]);
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark all as seen" })).toBeNull();
     window.removeEventListener(SEEN_EVENT, on);
   });
 

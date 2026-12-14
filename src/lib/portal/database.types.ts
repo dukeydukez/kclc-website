@@ -292,6 +292,16 @@ export type Database = {
         Returns: string
       }
       search_forum: { Args: { p_q: string }; Returns: string[] }
+      search_portal: {
+        Args: { p_q: string; p_per_section?: number }
+        Returns: {
+          at: string
+          id: string
+          rank: number
+          section: Database["public"]["Enums"]["portal_section"]
+          title: string
+        }[]
+      }
       session_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_own_avatar: { Args: { p_path: string | null }; Returns: string | null }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -392,6 +402,7 @@ export type Database = {
           public_summary: string | null
           recurrence: Database["public"]["Enums"]["event_recurrence"]
           recurrence_until: string | null
+          search: unknown
           starts_at: string
           status: Database["public"]["Enums"]["event_status"]
           support_teams: Database["public"]["Enums"]["support_team"][]
@@ -416,6 +427,7 @@ export type Database = {
           public_summary?: string | null
           recurrence?: Database["public"]["Enums"]["event_recurrence"]
           recurrence_until?: string | null
+          search?: never
           starts_at: string
           status?: Database["public"]["Enums"]["event_status"]
           support_teams?: Database["public"]["Enums"]["support_team"][]
@@ -439,6 +451,7 @@ export type Database = {
           public_summary?: string | null
           recurrence?: Database["public"]["Enums"]["event_recurrence"]
           recurrence_until?: string | null
+          search?: never
           starts_at?: string
           status?: Database["public"]["Enums"]["event_status"]
           support_teams?: Database["public"]["Enums"]["support_team"][]
@@ -930,6 +943,7 @@ export type Database = {
           ministry_id: string | null
           pinned: boolean
           priority: Database["public"]["Enums"]["manifest_priority"] | null
+          search: unknown
           title: string
         }
         ComputedFields: never
@@ -942,6 +956,7 @@ export type Database = {
           ministry_id?: string | null
           pinned?: boolean
           priority?: Database["public"]["Enums"]["manifest_priority"] | null
+          search?: never
           title: string
         }
         Update: {
@@ -953,6 +968,7 @@ export type Database = {
           ministry_id?: string | null
           pinned?: boolean
           priority?: Database["public"]["Enums"]["manifest_priority"] | null
+          search?: never
           title?: string
         }
         Relationships: [

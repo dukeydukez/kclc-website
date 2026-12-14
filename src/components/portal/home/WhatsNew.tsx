@@ -6,6 +6,7 @@ import { markAllSeen } from "@/lib/portal/seen/actions";
 import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
 import { formatWhatsNewStamp } from "@/lib/portal/seen/format";
 import { SECTIONS, type Section, type WhatsNewItem } from "@/lib/portal/seen/sections";
+import { SearchBox } from "../search/SearchBox";
 import { Button, Card, EmptyState } from "../ui";
 
 const LABELS: Readonly<Record<Section, string>> = { updates: "Update", calendar: "Event", forum: "Thread" };
@@ -47,6 +48,7 @@ export function WhatsNew({ items, more, now }: Props) {
         )
       }
     >
+      <SearchBox className="mb-4" />
       {empty ? (
         <EmptyState title="You’re all caught up." />
       ) : (
