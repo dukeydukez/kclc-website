@@ -126,11 +126,13 @@ export default function Navigation() {
         Service countdown bar, revealed with the glass nav: positioned under it, so
         nothing reflows, and moved and faded only by transform and opacity. Inert
         while hidden, so its links (Sunday's "Watch Now") can't take focus unseen.
+        It carries its own blur and the shadow (globals.css drops the fill's shadow
+        while a countdown renders), so no seam shows between the two.
       */}
       <div
         data-countdown-bar=""
         inert={!isScrolled}
-        className={`absolute left-0 right-0 top-full -z-20 transition-[opacity,transform] duration-300 ease-standard ${
+        className={`absolute left-0 right-0 top-full -z-20 backdrop-blur-md transition-[opacity,transform] duration-300 ease-standard [&:has(>*)]:shadow-[0_4px_20px_rgb(0_0_0/0.3)] ${
           isScrolled ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
         }`}
       >

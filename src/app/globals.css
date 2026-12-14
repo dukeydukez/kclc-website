@@ -58,6 +58,12 @@ body:has([data-solid-nav]) [data-nav-fill] {
   opacity: 1 !important;
 }
 
+/* While a countdown renders under the site nav, the bar carries the shadow;
+   the fill's own shadow would fall on the bar and leave a seam between them. */
+nav:has([data-countdown-bar] > *) [data-nav-fill] {
+  box-shadow: none;
+}
+
 /* Below lg the portal's tab bar (56px + 1px border + the safe area) is fixed
    to the bottom. Scroll padding keeps a focused control, or a scrolled-to
    anchor, 16px clear of it (WCAG 2.4.11). PortalShell nudges a control that

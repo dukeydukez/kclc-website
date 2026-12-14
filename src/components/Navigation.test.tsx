@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -50,5 +52,16 @@ describe("Navigation", () => {
     expect(bar.className).toMatch(/\bopacity-100\b/);
     expect(bar.className).toMatch(/\btranslate-y-0\b/);
     expect(fill.className).toMatch(/\bopacity-100\b/);
+  });
+
+  it("gives the countdown bar its own glass and shadow, so no seam shows between it and the nav", () => {
+    const { container } = render(<Navigation />);
+    const bar = container.querySelector("[data-countdown-bar]") as HTMLElement;
+    expect(bar.className).toMatch(/\bbackdrop-blur-md\b/);
+    // The shadow only when the bar has content (some pages render no countdown).
+    expect(bar.className).toMatch(/\[&:has\(>\*\)\]:shadow-\[0_4px_20px_rgb\(0_0_0\/0\.3\)\]/);
+    // ...and the nav fill drops its own shadow while a countdown sits under it.
+    const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
+    expect(css).toMatch(/nav:has\(\[data-countdown-bar\] > \*\) \[data-nav-fill\]\s*\{\s*box-shadow:\s*none;/);
   });
 });
