@@ -32,6 +32,9 @@ export function themes2027(): readonly MonthTheme[] {
 /** The three Manifest priorities every month's theme is planned against. */
 export const MANIFEST_PRIORITIES = ["Manifest Growth", "Manifest Provision", "Manifest Impact"] as const;
 
+/** The three priorities as one line, worded exactly as home prints them. */
+export const MANIFEST_LINE = MANIFEST_PRIORITIES.join(" · ");
+
 /** The theme for a "YYYY-MM" calendar month, or null outside 2027. */
 export function themeForMonth(month: string): MonthTheme | null {
   const match = /^(\d{4})-(\d{2})$/.exec(month);

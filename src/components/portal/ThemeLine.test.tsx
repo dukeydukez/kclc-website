@@ -13,7 +13,9 @@ describe("ThemeLine", () => {
 
   it("falls back to the Manifest tag outside 2027", () => {
     render(<ThemeLine date={new Date("2026-12-14T15:00:00Z")} />);
-    expect(screen.getByText("Manifest Growth · Provision · Impact")).toBeTruthy();
+    const line = screen.getByText("Manifest Growth · Manifest Provision · Manifest Impact");
+    // Breaks only before a separator, so no line ends with "·".
+    expect(line.textContent).toBe("Manifest\u00a0Growth ·\u00a0Manifest\u00a0Provision ·\u00a0Manifest\u00a0Impact");
   });
 
   it("uses gold on navy bands and burgundy elsewhere", () => {

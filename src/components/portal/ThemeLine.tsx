@@ -1,11 +1,17 @@
-import { MANIFEST_PRIORITIES, type MonthTheme, themeFor } from "@/lib/portal/calendar/themes";
+import { MANIFEST_LINE, MANIFEST_PRIORITIES, type MonthTheme, themeFor } from "@/lib/portal/calendar/themes";
 import { Badge } from "./ui";
 
 /** "March theme: Life Management". */
-export const themeLabel = (theme: MonthTheme) => `${theme.month} theme: ${theme.theme}`;
+/**
+ * MANIFEST_LINE with non-breaking spaces inside each priority and after each
+ * separator, so a "·" always travels with the priority after it and never
+ * ends a line. The text reads exactly as MANIFEST_LINE.
+ */
+const MANIFEST_UNBROKEN = MANIFEST_LINE.split(" · ")
+  .map((p) => p.replace(/ /g, "\u00a0"))
+  .join(" ·\u00a0");
 
-/** Outside 2027 there's no month theme, so the cue falls back to the three priorities. */
-const MANIFEST_TAG = "Manifest Growth · Provision · Impact";
+export const themeLabel = (theme: MonthTheme) => `${theme.month} theme: ${theme.theme}`;
 
 const TONE = {
   light: "text-burgundy",
@@ -20,7 +26,8 @@ export function ThemeLine({ date = new Date(), tone = "light", className = "" }:
   const theme = themeFor(date);
   return (
     <p className={`text-sm font-semibold ${TONE[tone]} ${className}`.trim()}>
-      {theme ? themeLabel(theme) : MANIFEST_TAG}
+      {/* Outside 2027 there's no month theme, so the cue falls back to the three priorities. */}
+      {theme ? themeLabel(theme) : MANIFEST_UNBROKEN}
     </p>
   );
 }

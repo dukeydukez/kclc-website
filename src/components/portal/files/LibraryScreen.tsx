@@ -10,10 +10,16 @@ const INPUT =
 const CARD_LINK =
   "group flex h-full min-h-28 flex-col justify-between gap-4 rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5 hover:ring-navy/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-type Props = { basePath: string; data?: LibraryData; error?: string };
+type Props = {
+  basePath: string;
+  data?: LibraryData;
+  error?: string;
+  /** The date the theme line reads; the preview passes one to show a 2027 month. */
+  themeDate?: Date;
+};
 
 /** The library home: search by file name and every folder the person can see. */
-export function LibraryScreen({ basePath, data, error }: Props) {
+export function LibraryScreen({ basePath, data, error, themeDate }: Props) {
   const query = data?.query ?? "";
   return (
     <div className={pageClass()}>
@@ -21,7 +27,7 @@ export function LibraryScreen({ basePath, data, error }: Props) {
         <div>
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">File library</p>
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Files</h1>
-          <ThemeLine className="mt-1" />
+          <ThemeLine date={themeDate} className="mt-1" />
           <p className="mt-2 max-w-[56ch] text-subtext">
             Forms, templates, policies and ministry files. Everything here is private to the portal, and every download is a
             short-lived link.
