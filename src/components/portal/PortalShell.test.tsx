@@ -5,12 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 let pathname = "/portal";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("@/lib/portal/auth/actions", () => ({ signOut: vi.fn() }));
-const NONE = { admin: false, plans: false };
+const NONE = { admin: false, plans: false, unread: { updates: false, calendar: false, forum: false } };
 const shellAccess = vi.fn(async () => NONE);
 vi.mock("@/lib/portal/shell/actions", () => ({ shellAccess: () => shellAccess() }));
 
 const { PortalShell } = await import("./PortalShell");
 const { PortalFrame } = await import("./PortalFrame");
+const { SEEN_EVENT } = await import("@/lib/portal/seen/events");
+const FORUM_UNREAD = { updates: false, calendar: false, forum: true };
 
 afterEach(cleanup);
 
@@ -300,6 +302,40 @@ describe("PortalShell", () => {
   });
 });
 
+
+describe("PortalShell unread dots", () => {
+  it("shows a dot and \"Forum, new items\" when forum is unread", () => {
+    render(<PortalShell isAdmin={false} unread={FORUM_UNREAD}><p>body</p></PortalShell>);
+    const links = screen.getAllByRole("link", { name: /^Forum\s*, new items$/ });
+    expect(links.length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Updates" }).length).toBeGreaterThan(0);
+    expect(document.querySelectorAll("[data-unread-dot]").length).toBeGreaterThan(0);
+    for (const dot of document.querySelectorAll("[data-unread-dot]")) {
+      expect(dot.className).toMatch(/\bbg-gold\b/);
+      expect(dot.className).not.toMatch(/animate|transition/);
+    }
+  });
+
+  it("shows no dot when nothing is unread", () => {
+    render(<PortalShell isAdmin={false} unread={NONE.unread}><p>body</p></PortalShell>);
+    expect(document.querySelectorAll("[data-unread-dot]")).toHaveLength(0);
+    expect(screen.queryByText(/new items/)).toBeNull();
+  });
+
+  it("puts a dot on More when only Forum is unread on mobile", () => {
+    render(<PortalShell isAdmin={false} unread={FORUM_UNREAD}><p>body</p></PortalShell>);
+    const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
+    const more = within(bar).getByRole("button", { name: /^More\s*, new items$/ });
+    expect(more.querySelector("[data-unread-dot]")).not.toBeNull();
+  });
+
+  it("leaves More plain when the unread section is a tab, not under More", () => {
+    render(<PortalShell isAdmin={false} unread={{ updates: true, calendar: false, forum: false }}><p>body</p></PortalShell>);
+    const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
+    expect(within(bar).getByRole("button", { name: "More" })).toBeTruthy();
+  });
+});
+
 describe("PortalFrame", () => {
   it("wraps signed-in screens in the shell", () => {
     pathname = "/portal";
@@ -318,12 +354,12 @@ describe("PortalFrame", () => {
     pathname = "/portal";
     shellAccess.mockReset();
     shellAccess.mockResolvedValue(NONE);
-    const view = render(<PortalFrame viewer={{ admin: true, plans: false }}><p>body</p></PortalFrame>);
+    const view = render(<PortalFrame viewer={{ ...NONE, admin: true }}><p>body</p></PortalFrame>);
     expect(shellAccess).not.toHaveBeenCalled();
     expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(1);
 
     pathname = "/portal/calendar";
-    await act(async () => view.rerender(<PortalFrame viewer={{ admin: true, plans: false }}><p>body</p></PortalFrame>));
+    await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, admin: true }}><p>body</p></PortalFrame>));
     await waitFor(() => expect(screen.queryAllByRole("link", { name: "Admin" })).toHaveLength(0));
     expect(shellAccess).toHaveBeenCalledTimes(1);
   });
@@ -331,7 +367,7 @@ describe("PortalFrame", () => {
   it("shows the Admin tab once access is granted mid-session", async () => {
     pathname = "/portal";
     shellAccess.mockReset();
-    shellAccess.mockResolvedValue({ admin: true, plans: false });
+    shellAccess.mockResolvedValue({ ...NONE, admin: true });
     const view = render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
     pathname = "/portal/files";
     await act(async () => view.rerender(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>));
@@ -341,7 +377,7 @@ describe("PortalFrame", () => {
   it("shows the Plans tab once the server says the viewer leads a ministry", async () => {
     pathname = "/portal";
     shellAccess.mockReset();
-    shellAccess.mockResolvedValue({ admin: false, plans: true });
+    shellAccess.mockResolvedValue({ ...NONE, plans: true });
     const view = render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
     expect(screen.queryAllByRole("link", { name: "Plans" })).toHaveLength(0);
     pathname = "/portal/files";
@@ -353,10 +389,88 @@ describe("PortalFrame", () => {
     pathname = "/portal";
     shellAccess.mockReset();
     shellAccess.mockRejectedValue(new Error("network"));
-    const view = render(<PortalFrame viewer={{ admin: true, plans: false }}><p>body</p></PortalFrame>);
+    const view = render(<PortalFrame viewer={{ ...NONE, admin: true }}><p>body</p></PortalFrame>);
     expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(1);
     pathname = "/portal/updates";
-    await act(async () => view.rerender(<PortalFrame viewer={{ admin: true, plans: false }}><p>body</p></PortalFrame>));
+    await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, admin: true }}><p>body</p></PortalFrame>));
     await waitFor(() => expect(screen.queryAllByRole("link", { name: "Admin" })).toHaveLength(0));
+  });
+
+  describe("unread dots", () => {
+    const seen = (sections: string[]) => window.dispatchEvent(new CustomEvent(SEEN_EVENT, { detail: { sections } }));
+    const dotted = () => screen.queryAllByText(/new items/).length;
+    const deferred = <T,>() => {
+      let resolve!: (v: T) => void;
+      const promise = new Promise<T>((r) => (resolve = r));
+      return { promise, resolve };
+    };
+
+    it("clears the forum dot when portal:seen arrives", () => {
+      pathname = "/portal/forum";
+      render(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>);
+      expect(dotted()).toBeGreaterThan(0);
+      act(() => seen(["forum"]));
+      expect(dotted()).toBe(0);
+    });
+
+    it("only clears the sections named in the event", () => {
+      pathname = "/portal/forum";
+      render(<PortalFrame viewer={{ ...NONE, unread: { updates: true, calendar: false, forum: true } }}><p>body</p></PortalFrame>);
+      act(() => seen(["forum"]));
+      expect(screen.getAllByRole("link", { name: /^Updates\s*, new items$/ }).length).toBeGreaterThan(0);
+      expect(screen.queryAllByRole("link", { name: /^Forum\s*, new items$/ })).toHaveLength(0);
+    });
+
+    it("keeps the dot cleared when a refresh that started before the event resolves after it", async () => {
+      pathname = "/portal";
+      shellAccess.mockReset();
+      const slow = deferred<typeof NONE>();
+      shellAccess.mockReturnValue(slow.promise);
+      const view = render(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>);
+      pathname = "/portal/forum";
+      await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>));
+      expect(shellAccess).toHaveBeenCalledTimes(1);
+      act(() => seen(["forum"]));
+      expect(dotted()).toBe(0);
+      await act(async () => slow.resolve({ ...NONE, unread: FORUM_UNREAD }));
+      expect(dotted()).toBe(0);
+    });
+
+    it("still takes the stale refresh's other fields, such as Admin", async () => {
+      pathname = "/portal";
+      shellAccess.mockReset();
+      const slow = deferred<typeof NONE>();
+      shellAccess.mockReturnValue(slow.promise);
+      const view = render(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>);
+      pathname = "/portal/forum";
+      await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>));
+      act(() => seen(["forum"]));
+      await act(async () => slow.resolve({ admin: true, plans: false, unread: FORUM_UNREAD }));
+      expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(1);
+      expect(dotted()).toBe(0);
+    });
+
+    it("lets a later navigation's fresh read light the dot again for genuinely new content", async () => {
+      pathname = "/portal";
+      shellAccess.mockReset();
+      shellAccess.mockResolvedValue(NONE);
+      const view = render(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>);
+      pathname = "/portal/forum";
+      await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>));
+      act(() => seen(["forum"]));
+      expect(dotted()).toBe(0);
+      shellAccess.mockResolvedValue({ ...NONE, unread: FORUM_UNREAD });
+      pathname = "/portal/files";
+      await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>));
+      await waitFor(() => expect(dotted()).toBeGreaterThan(0));
+    });
+
+    it("resets to the layout's unread flags when they change", () => {
+      pathname = "/portal";
+      const view = render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
+      expect(dotted()).toBe(0);
+      view.rerender(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>);
+      expect(dotted()).toBeGreaterThan(0);
+    });
   });
 });

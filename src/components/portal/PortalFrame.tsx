@@ -2,14 +2,22 @@
 
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
+import { NO_UNREAD, SECTIONS, type Section, type UnreadFlags } from "@/lib/portal/seen/sections";
 import { shellAccess } from "@/lib/portal/shell/actions";
 import { type ShellViewer, showsPortalShell } from "@/lib/portal/shell/nav";
 import { PortalShell } from "./PortalShell";
 
-const NONE: ShellViewer = { admin: false, plans: false };
+const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD };
+
+const sameUnread = (a: UnreadFlags, b: UnreadFlags) => SECTIONS.every((s) => a[s] === b[s]);
+
+function withCleared(flags: UnreadFlags, sections: readonly Section[]): UnreadFlags {
+  return { ...flags, ...Object.fromEntries(sections.map((s) => [s, false])) };
+}
 
 /**
- * Keeps the Admin and Plans tabs true to current access. The layout's value is
+ * Keeps the Admin and Plans tabs true to current access, and the unread dots true to what's been seen. The layout's value is
  * fresh on a full load, but layouts don't re-render on client navigation, so
  * each later navigation asks the server again.
  */
@@ -17,21 +25,40 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
   const [viewer, setViewer] = useState(initial);
   const [seen, setSeen] = useState(initial);
   const firstPath = useRef(pathname);
+  // Counts SEEN_EVENTs and remembers when each section was last cleared. A refresh
+  // that started before a clear must not re-light that section when it resolves
+  // late: markSeen can still be writing when shellAccess() reads.
+  const clock = useRef(0);
+  const clearedAt = useRef<Partial<Record<Section, number>>>({});
 
   // Compare by value: the layout sends a new object on every render. A new
   // layout value resets the viewer during render, not in an effect.
-  if (initial.admin !== seen.admin || initial.plans !== seen.plans) {
+  if (initial.admin !== seen.admin || initial.plans !== seen.plans || !sameUnread(initial.unread, seen.unread)) {
     setSeen(initial);
     setViewer(initial);
   }
 
   useEffect(() => {
+    const onSeen = (e: Event) => {
+      const { sections } = (e as CustomEvent<SeenDetail>).detail;
+      clock.current += 1;
+      for (const s of sections) clearedAt.current[s] = clock.current;
+      setViewer((v) => ({ ...v, unread: withCleared(v.unread, sections) }));
+    };
+    window.addEventListener(SEEN_EVENT, onSeen);
+    return () => window.removeEventListener(SEEN_EVENT, onSeen);
+  }, []);
+
+  useEffect(() => {
     if (!inShell || pathname === firstPath.current) return;
     firstPath.current = null;
     let live = true;
+    const startedAt = clock.current;
     shellAccess()
       .then((next) => {
-        if (live) setViewer(next);
+        if (!live) return;
+        const clearedSince = SECTIONS.filter((s) => (clearedAt.current[s] ?? 0) > startedAt);
+        setViewer({ ...next, unread: withCleared(next.unread, clearedSince) });
       })
       .catch(() => {
         if (live) setViewer(NONE);
@@ -51,7 +78,7 @@ export function PortalFrame({ viewer, children }: { viewer: ShellViewer; childre
   const current = useShellViewer(viewer, pathname, inShell);
   if (!inShell) return <>{children}</>;
   return (
-    <PortalShell isAdmin={current.admin} plans={current.plans}>
+    <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
       {children}
     </PortalShell>
   );

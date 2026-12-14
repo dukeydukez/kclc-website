@@ -12,6 +12,11 @@ vi.mock("@/lib/portal/calendar/session", () => ({
   calendarCaller: () => calendarCaller(),
 }));
 
+const loadUnread = vi.fn();
+vi.mock("@/lib/portal/seen/load", () => ({ loadUnread: () => loadUnread() }));
+
+const NO_UNREAD = { updates: false, calendar: false, forum: false };
+
 const { loadShellViewer } = await import("./load");
 const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
@@ -28,6 +33,8 @@ function caller(leadership: boolean, leadRows: unknown[] | null, error: unknown 
 beforeEach(() => {
   requireAdmin.mockReset();
   calendarCaller.mockReset();
+  loadUnread.mockReset();
+  loadUnread.mockResolvedValue(NO_UNREAD);
   errorSpy.mockClear();
 });
 
@@ -44,7 +51,7 @@ describe("loadShellViewer", () => {
     requireAdmin.mockResolvedValue(null);
     const c = caller(true, []);
     calendarCaller.mockResolvedValue(c);
-    expect(await loadShellViewer()).toEqual({ admin: false, plans: true });
+    expect(await loadShellViewer()).toEqual({ admin: false, plans: true, unread: NO_UNREAD });
     expect(c.supabase.from).not.toHaveBeenCalled();
   });
 
@@ -59,14 +66,20 @@ describe("loadShellViewer", () => {
   it("plans is false when signed out or not approved", async () => {
     requireAdmin.mockResolvedValue(null);
     calendarCaller.mockResolvedValue(null);
-    expect(await loadShellViewer()).toEqual({ admin: false, plans: false });
+    expect(await loadShellViewer()).toEqual({ admin: false, plans: false, unread: NO_UNREAD });
   });
 
   it("fails closed and logs when a lookup throws or errors", async () => {
     requireAdmin.mockRejectedValue(new Error("boom"));
     calendarCaller.mockResolvedValue(caller(false, null, { code: "42501" }));
-    expect(await loadShellViewer()).toEqual({ admin: false, plans: false });
+    expect(await loadShellViewer()).toEqual({ admin: false, plans: false, unread: NO_UNREAD });
     expect(errorSpy).toHaveBeenCalledWith("[portal] shell admin check failed", "Error");
     expect(errorSpy).toHaveBeenCalledWith("[portal] shell plans check failed", "42501");
+  });
+
+  it("carries the unread flags from loadUnread", async () => {
+    const unread = { updates: true, calendar: false, forum: true };
+    loadUnread.mockResolvedValue(unread);
+    expect((await loadShellViewer()).unread).toEqual(unread);
   });
 });

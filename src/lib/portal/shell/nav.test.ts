@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isNavActive, mobileTabs, navItems, showsPortalShell } from "./nav";
+import { NO_UNREAD } from "../seen/sections";
+import { hasUnread, isNavActive, mobileTabs, navItems, showsPortalShell, type NavKey } from "./nav";
 
 describe("navItems", () => {
   const labels = (v: { admin: boolean; plans: boolean }) => navItems(v).map((i) => i.label);
@@ -80,5 +81,23 @@ describe("showsPortalShell", () => {
   it("is false outside the portal and for a missing path", () => {
     expect(showsPortalShell("/about")).toBe(false);
     expect(showsPortalShell(null)).toBe(false);
+  });
+});
+
+describe("hasUnread", () => {
+  const all = { updates: true, calendar: true, forum: true };
+
+  it("is true for updates, calendar and forum only when their own flag is set", () => {
+    expect(hasUnread("forum", { ...NO_UNREAD, forum: true })).toBe(true);
+    expect(hasUnread("forum", { ...all, forum: false })).toBe(false);
+    expect(hasUnread("updates", { ...NO_UNREAD, updates: true })).toBe(true);
+    expect(hasUnread("calendar", { ...NO_UNREAD, calendar: true })).toBe(true);
+    expect(hasUnread("calendar", NO_UNREAD)).toBe(false);
+  });
+
+  it("is false for home, files, plans, directory and admin whatever the flags say", () => {
+    for (const key of ["home", "files", "plans", "directory", "admin"] as NavKey[]) {
+      expect(hasUnread(key, all)).toBe(false);
+    }
   });
 });

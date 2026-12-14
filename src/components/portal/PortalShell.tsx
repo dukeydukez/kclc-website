@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
-import { type NavItem, isNavActive, mobileTabs, navItems } from "@/lib/portal/shell/nav";
+import { NO_UNREAD, type UnreadFlags } from "@/lib/portal/seen/sections";
+import { type NavItem, hasUnread, isNavActive, mobileTabs, navItems } from "@/lib/portal/shell/nav";
 import { hasMoreBelow } from "@/lib/portal/shell/scroll";
 import { FollowKingsway } from "./FollowKingsway";
 import { NavIcon } from "./NavIcon";
@@ -17,10 +18,32 @@ type Props = {
   isAdmin: boolean;
   /** Shows the Plans tab: leadership-or-above, or a ministry lead. */
   plans?: boolean;
+  /** Which sections have something new; each gets a gold dot on its icon. */
+  unread?: UnreadFlags;
   children: ReactNode;
   /** Overrides the router path for aria-current (the fixture preview uses it). */
   currentPath?: string;
 };
+
+/**
+ * A gold dot on the corner of an icon. The ring matches the bar behind it so the
+ * dot reads on navy and on white. Static, and decorative: the link's hidden text speaks.
+ */
+function UnreadDot({ ring }: { ring: "ring-navy" | "ring-white" }) {
+  return <span aria-hidden="true" data-unread-dot="" className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-gold ring-2 ${ring}`} />;
+}
+
+/** An icon with its unread dot; the hidden text adds ", new items" to the accessible name. */
+function NavGlyph({ item, unread, className, ring }: { item: NavItem; unread: boolean; className: string; ring: "ring-navy" | "ring-white" }) {
+  return (
+    <span className="relative inline-flex shrink-0">
+      <NavIcon name={item.key} className={className} />
+      {unread ? <UnreadDot ring={ring} /> : null}
+    </span>
+  );
+}
+
+const NEW_ITEMS = <span className="sr-only">, new items</span>;
 
 function Wordmark() {
   return (
@@ -120,7 +143,7 @@ function TabMark({ active }: { active: boolean }) {
  * focus to its first item. Escape, a tap on the backdrop and choosing an item
  * close it and return focus to the button. A route change closes it too.
  */
-function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
+function MoreTab({ items, path, unread }: { items: readonly NavItem[]; path: string; unread: UnreadFlags }) {
   // Remembers the path the sheet was opened on. Any navigation clears it during
   // render, so coming Back to that path doesn't reopen the sheet.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -130,6 +153,7 @@ function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
   const button = useRef<HTMLButtonElement>(null);
   const firstItem = useRef<HTMLAnchorElement>(null);
   const current = items.some((i) => isNavActive(i.href, path));
+  const moreUnread = items.some((i) => hasUnread(i.key, unread));
 
   const close = useCallback(() => {
     setOpenOn(null);
@@ -159,8 +183,12 @@ function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
         className={`${TAB} ${FOCUS} ${current || open ? "font-semibold text-burgundy" : "text-subtext"}`}
       >
         <TabMark active={current} />
-        <NavIcon name="more" className="h-6 w-6" />
+        <span className="relative inline-flex">
+          <NavIcon name="more" className="h-6 w-6" />
+          {moreUnread ? <UnreadDot ring="ring-white" /> : null}
+        </span>
         More
+        {moreUnread ? NEW_ITEMS : null}
       </button>
       {open ? (
         <>
@@ -185,8 +213,9 @@ function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
                         active ? "bg-offwhite font-semibold text-burgundy" : "text-navy"
                       }`}
                     >
-                      <NavIcon name={item.key} className="h-6 w-6 shrink-0" />
+                      <NavGlyph item={item} unread={hasUnread(item.key, unread)} className="h-6 w-6" ring="ring-white" />
                       {item.label}
+                      {hasUnread(item.key, unread) ? NEW_ITEMS : null}
                     </Link>
                   </li>
                 );
@@ -207,7 +236,7 @@ function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
  * bottom tab bar below it. The bar holds four tabs; the rest sit under More.
  * Admin shows only for admins, Plans only for leadership and ministry leads.
  */
-export function PortalShell({ isAdmin, plans = false, children, currentPath }: Props) {
+export function PortalShell({ isAdmin, plans = false, unread = NO_UNREAD, children, currentPath }: Props) {
   const routerPath = usePathname();
   const path = currentPath ?? routerPath ?? "";
   // Fixture previews (dev only) show Sign out but never call the server.
@@ -260,8 +289,9 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
                             active ? "scale-y-100" : "scale-y-0"
                           }`}
                         />
-                        <NavIcon name={item.key} className="h-5 w-5 shrink-0" />
+                        <NavGlyph item={item} unread={hasUnread(item.key, unread)} className="h-5 w-5" ring="ring-navy" />
                         {item.label}
+                        {hasUnread(item.key, unread) ? NEW_ITEMS : null}
                       </Link>
                     </li>
                   );
@@ -325,13 +355,14 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
                   className={`${TAB} ${FOCUS} ${active ? "font-semibold text-burgundy" : "text-subtext"}`}
                 >
                   <TabMark active={active} />
-                  <NavIcon name={item.key} className="h-6 w-6" />
+                  <NavGlyph item={item} unread={hasUnread(item.key, unread)} className="h-6 w-6" ring="ring-white" />
                   {item.label}
+                  {hasUnread(item.key, unread) ? NEW_ITEMS : null}
                 </Link>
               </li>
             );
           })}
-          <MoreTab items={more} path={path} />
+          <MoreTab items={more} path={path} unread={unread} />
         </ul>
       </nav>
     </div>

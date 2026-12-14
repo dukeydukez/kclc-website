@@ -1,13 +1,17 @@
 // Pure navigation rules for the signed-in portal shell.
 import { DEV_PREVIEW_PATH, isPublicPortalPath } from "../access";
+import type { Section, UnreadFlags } from "../seen/sections";
 
 export type NavKey = "home" | "updates" | "calendar" | "files" | "forum" | "plans" | "directory" | "admin";
 export type NavItem = { key: NavKey; href: string; label: string };
 
 const HOME = "/portal";
 
-/** What the shell may show: Admin when can_administer(), Plans for leadership-or-above or any ministry lead. */
-export type ShellViewer = { admin: boolean; plans: boolean };
+/**
+ * What the shell may show: Admin when can_administer(), Plans for leadership-or-above
+ * or any ministry lead, and which sections have something new since the last visit.
+ */
+export type ShellViewer = { admin: boolean; plans: boolean; unread: UnreadFlags };
 
 const HEAD_ITEMS: readonly NavItem[] = [
   { key: "home", href: HOME, label: "Home" },
@@ -35,8 +39,15 @@ function under(path: string, prefix: string): boolean {
  * The sections in order: Home, Updates, Calendar, Files, Forum, Plans (when
  * `plans`), Directory, Admin (when `admin`). Navigation only; pages check again.
  */
-export function navItems({ admin, plans }: ShellViewer): readonly NavItem[] {
+export function navItems({ admin, plans }: Pick<ShellViewer, "admin" | "plans">): readonly NavItem[] {
   return [...HEAD_ITEMS, ...(plans ? [PLANS_ITEM] : []), DIRECTORY_ITEM, ...(admin ? [ADMIN_ITEM] : [])];
+}
+
+const UNREAD_SECTIONS: ReadonlySet<NavKey> = new Set<Section>(["updates", "calendar", "forum"]);
+
+/** Whether a nav item shows its "new items" dot: only the three tracked sections can. */
+export function hasUnread(key: NavKey, unread: UnreadFlags): boolean {
+  return UNREAD_SECTIONS.has(key) && unread[key as Section];
 }
 
 /** The mobile tab bar keeps the first four; the rest go in the More sheet. */

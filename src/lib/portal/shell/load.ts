@@ -2,6 +2,7 @@ import "server-only";
 import { requireAdmin } from "../admin/guard";
 import { calendarCaller } from "../calendar/session";
 import { logPortalFailure } from "../log";
+import { loadUnread } from "../seen/load";
 import type { ShellViewer } from "./nav";
 
 /** portal.can_administer() for this session. Fails closed. */
@@ -35,10 +36,10 @@ async function loadPlans(): Promise<boolean> {
 }
 
 /**
- * Which optional tabs the shell shows: Admin and Plans. Navigation only; every
- * admin and plans page and action checks again.
+ * Which optional tabs the shell shows (Admin and Plans) and which sections have
+ * something new. Navigation only; every admin and plans page and action checks again.
  */
 export async function loadShellViewer(): Promise<ShellViewer> {
-  const [admin, plans] = await Promise.all([loadAdmin(), loadPlans()]);
-  return { admin, plans };
+  const [admin, plans, unread] = await Promise.all([loadAdmin(), loadPlans(), loadUnread()]);
+  return { admin, plans, unread };
 }
