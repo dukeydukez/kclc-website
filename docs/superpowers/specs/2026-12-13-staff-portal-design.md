@@ -150,7 +150,7 @@ Success on January 1, 2027: an approved leader can sign in, see what's happening
   - ChurchSuite's files open to anyone with the link, with no sign-in. We deliberately don't do that.
 - **Who can do what (my call):**
   - Ministry members upload to their ministry's folder. Leads and admins delete.
-  - Church-wide folders accept uploads only from Leadership and Admin.
+  - Church-wide folders accept uploads from Leadership, Admin and ministry leads (December 14, 2026). Leadership-only folders stay with Leadership and Admin.
 - Search by file name.
 
 ### 6.7 Forum (Phase 2, first week of January)
@@ -268,7 +268,7 @@ Nothing goes live or gets announced without Dwayne's go-ahead. Pushes to main fo
 - A path (/portal), not a subdomain.
 - Two-layer roles: church-wide plus per ministry.
 - Any member of a ministry can propose that ministry's events. Leads edit them. Leadership and Admin approve.
-- Church-wide folders accept uploads only from Leadership and Admin.
+- Church-wide folders accept uploads from Leadership, Admin and ministry leads (December 14, 2026). Leadership-only folders stay with Leadership and Admin.
 - Manifest priority is tagged by hand on events, not inferred from the month.
 - Idle sign-out after 12 hours, or 30 days on trusted devices.
 - The 21-day lead-time flag.

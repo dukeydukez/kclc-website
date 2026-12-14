@@ -64,6 +64,15 @@ describe("loadFolder", () => {
     expect(await loadFolder(FOLDER)).toMatchObject({ kind: "ok", data: { canDelete: true, deleteNote: null } });
   });
 
+  it("church-wide folder: canUpload is the database's answer, so a ministry lead with no leadership role gets the form", async () => {
+    role = "staff";
+    results["folders.select"] = [folderRow(null), folderRow(null)];
+    rights.can_upload_to = true;
+    expect(await loadFolder(FOLDER)).toMatchObject({ kind: "ok", data: { canUpload: true, canDelete: false } });
+    rights.can_upload_to = false;
+    expect(await loadFolder(FOLDER)).toMatchObject({ kind: "ok", data: { canUpload: false } });
+  });
+
   it("ministry folder follows can_manage_folder", async () => {
     results["folders.select"] = [folderRow("7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d")];
     rights.can_manage_folder = false;

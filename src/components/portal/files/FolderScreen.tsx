@@ -63,7 +63,7 @@ function FolderBody({ data, uploadPreview }: { data: FolderData; uploadPreview?:
           ) : (
             <p className="text-sm text-subtext">
               {folder.churchWide
-                ? "Leadership and admins add files to church-wide folders. Ask one of them to upload it for you."
+                ? "Leadership, admins and ministry leads add files to church-wide folders. Ask one of them to upload it for you."
                 : "Members of this ministry add files here."}
             </p>
           )}

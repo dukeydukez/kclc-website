@@ -241,6 +241,75 @@ describe("portal content schema", () => {
     expect(await readableObjects(await asUser(db, staff), path)).toBe(1);
   });
 
+  it("a ministry lead uploads to a church-wide all-staff folder; a plain team member and a leadership folder stay closed", async () => {
+    const youth = await ministry("youth", "Youth");
+    const worship = await ministry("worship", "Worship");
+    const lead = await person("lead@example.com", "approved");
+    const team = await person("team@example.com", "approved");
+    const leader = await person("leader@example.com", "approved", "leadership");
+    const admin = await person("admin@example.com", "approved", "admin");
+    await join(youth, lead, "lead");
+    await join(worship, team, "team");
+    const templates = await seededFolder("Templates & Forms");
+    const minutes = await seededFolder("Meeting Notes");
+
+    const open = `${templates}/5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d-form.pdf`;
+    const leadQ = await asUser(db, lead);
+    await uploadObject(leadQ, open);
+    await leadQ(
+      `insert into public.files (folder_id, storage_path, name, size_bytes, mime, uploaded_by)
+       values ($1, $2, 'form.pdf', 1024, 'application/pdf', $3)`,
+      [templates, open, lead],
+    );
+    expect(await readableObjects(await asUser(db, team), open)).toBe(1);
+
+    // A member who isn't a lead of any ministry is still refused.
+    const refused = `${templates}/6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e-form.pdf`;
+    const teamQ = await asUser(db, team);
+    await expect(uploadObject(teamQ, refused)).rejects.toThrow(RLS_OBJECTS);
+    await expect(
+      teamQ(
+        `insert into public.files (folder_id, storage_path, name, size_bytes, mime, uploaded_by)
+         values ($1, $2, 'form.pdf', 1024, 'application/pdf', $3)`,
+        [templates, refused, team],
+      ),
+    ).rejects.toThrow(RLS_FILES);
+    expect(await leadQ<{ ok: boolean }>("select portal.can_upload_to($1) as ok", [templates])).toEqual([{ ok: true }]);
+    expect(await teamQ<{ ok: boolean }>("select portal.can_upload_to($1) as ok", [templates])).toEqual([{ ok: false }]);
+
+    // A lead still can't write into a leadership-only folder.
+    const hidden = `${minutes}/7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0a-notes.pdf`;
+    await expect(uploadObject(leadQ, hidden)).rejects.toThrow(RLS_OBJECTS);
+    await expect(
+      leadQ(
+        `insert into public.files (folder_id, storage_path, name, size_bytes, mime, uploaded_by)
+         values ($1, $2, 'notes.pdf', 1024, 'application/pdf', $3)`,
+        [minutes, hidden, lead],
+      ),
+    ).rejects.toThrow(RLS_FILES);
+    expect(await leadQ<{ ok: boolean }>("select portal.can_upload_to($1) as ok", [minutes])).toEqual([{ ok: false }]);
+
+    // Leadership and admins are unchanged: both kinds of church-wide folder.
+    for (const [who, folder] of [[leader, minutes], [admin, minutes], [leader, templates], [admin, templates]] as const) {
+      const q = await asUser(db, who);
+      expect(await q<{ ok: boolean }>("select portal.can_upload_to($1) as ok", [folder])).toEqual([{ ok: true }]);
+    }
+
+    // A lead's own rights elsewhere don't widen: another ministry's folder stays closed.
+    const worshipFolder = await ministryFolder(worship, "Worship files");
+    expect(await leadQ<{ ok: boolean }>("select portal.can_upload_to($1) as ok", [worshipFolder])).toEqual([{ ok: false }]);
+  });
+
+  it("a suspended lead can't upload to a church-wide folder", async () => {
+    const youth = await ministry("youth", "Youth");
+    const lead = await person("lead@example.com", "approved");
+    await join(youth, lead, "lead");
+    const templates = await seededFolder("Templates & Forms");
+    await db.query("update public.profiles set status = 'suspended' where id = $1", [lead]);
+    const q = await asUser(db, lead);
+    expect(await q<{ ok: boolean }>("select portal.can_upload_to($1) as ok", [templates])).toEqual([{ ok: false }]);
+  });
+
   it("team member cannot post church-wide; lead can post in own ministry only", async () => {
     const youth = await ministry("youth", "Youth");
     const worship = await ministry("worship", "Worship");

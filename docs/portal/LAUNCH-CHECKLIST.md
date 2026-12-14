@@ -93,7 +93,7 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
 
 ### Gates from Task 0 (each needs Dwayne)
 
-- [ ] **Push gate.** Only after Task 14, only once Phase 1 is live on kclcministries.org, and only with Dwayne's OK in writing: `npx supabase db push` to `kclc-portal`, then confirm all twelve Phase 2 and pictures migrations applied, in this order (checked against `supabase/migrations/` on December 14, 2026; there is no 20261215000800):
+- [ ] **Push gate.** Only after Task 14, only once Phase 1 is live on kclcministries.org, and only with Dwayne's OK in writing: `npx supabase db push` to `kclc-portal`, then confirm all thirteen Phase 2 and pictures migrations applied, in this order (checked against `supabase/migrations/` on December 14, 2026; there is no 20261215000800):
   1. `20261215000100_portal_forum.sql`
   2. `20261215000200_portal_plans.sql`
   3. `20261215000300_portal_digest.sql`
@@ -106,6 +106,7 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
   10. `20261215001100_portal_ministry_delete_and_audit_targets.sql`
   11. `20261215001200_portal_storage_sweep_listing.sql`
   12. `20261215001300_portal_offboard_refuses_pending.sql`
+  13. `20261215001400_portal_leads_upload_church_wide.sql` (ministry leads may upload into church-wide "all" folders; leadership-only folders stay closed to them)
 
   Then `npm run gen:types`, diff against the hand-written types and fix any drift, and commit `chore(portal): regenerate types after Phase 2 push`. The migrations go live before the Phase 2 code deploys.
 - [ ] **Digest switch.** A separate OK from Dwayne: set `PORTAL_DIGEST_ENABLED=true` in Production only. On the first Monday after, check the Vercel cron log and the Resend dashboard.
