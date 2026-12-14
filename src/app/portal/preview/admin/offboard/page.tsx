@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { AdminFrame } from "@/components/portal/admin/AdminFrame";
 import { OffboardScreen } from "@/components/portal/admin/OffboardScreen";
 import { PortalShell } from "@/components/portal/PortalShell";
+import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { type OffboardPreviewState, previewOffboard } from "./fixtures";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
@@ -16,8 +17,8 @@ export default async function OffboardPreviewPage({ searchParams }: { searchPara
   const raw = (await searchParams).state;
   const state = STATES.find((s) => s === raw) ?? "confirm";
   return (
-    <PortalShell isAdmin currentPath="/portal/admin">
-      <AdminFrame title="Offboard Marsha Brown" current="/portal/admin/people" load={{ kind: "ok" }}>
+    <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/admin">
+      <AdminFrame title="Offboard Odette Fraser" current="/portal/admin/people" load={{ kind: "ok" }}>
         <OffboardScreen data={previewOffboard(state)} />
       </AdminFrame>
     </PortalShell>

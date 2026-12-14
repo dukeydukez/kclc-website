@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ForumScreen } from "@/components/portal/forum/ForumScreen";
 import { PortalShell } from "@/components/portal/PortalShell";
+import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { categoryBySlug } from "@/lib/portal/forum/categories";
 import { previewList } from "./fixtures";
 
@@ -19,7 +20,7 @@ export default async function ForumPreviewPage({ searchParams }: { searchParams:
   const admin = params.as === "admin";
   const error = params.state === "error";
   return (
-    <PortalShell isAdmin={admin} plans={admin} currentPath="/portal/forum">
+    <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/forum">
       <ForumScreen
         basePath={BASE}
         data={error ? undefined : previewList(category, { admin, empty: params.state === "empty" })}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { pageClass } from "../ui";
 
 const LINKS = [
   { href: "/portal/admin", label: "Approvals" },
@@ -15,7 +16,7 @@ type Load = { kind: "ok" } | { kind: "forbidden" } | { kind: "error" };
 /** Admin page frame inside the portal shell, with the admin sub-navigation. Shows a refusal or load error in place of the content. */
 export function AdminFrame({ title, current, load, children }: { title: string; current: string; load: Load; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className={pageClass()}>
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal · Admin</p>
       <h1 className="mb-4 mt-2 font-[family-name:var(--font-display)] text-3xl text-navy">{title}</h1>
       <nav aria-label="Admin" className="mb-8 flex flex-wrap gap-x-5 gap-y-2 border-b border-silver pb-3 text-sm">

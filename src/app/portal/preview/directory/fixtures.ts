@@ -1,7 +1,12 @@
 import type { DirectoryData } from "@/lib/portal/directory/load";
 import { directoryCards } from "@/lib/portal/directory/view";
+import { PREVIEW_VIEWER as VIEWER } from "../viewer";
 
 // Fictional people for the dev-only directory preview. Example.test addresses only.
+// The preview cast is invented. Each person keeps one role on every preview
+// screen: Pastor Marcus Reid (Executive Pastor), Odette Fraser (Operations
+// Coordinator), Keisha Campbell-Richards (Youth Pastor), Samuel Osei (Worship
+// Leader), Jordan Clarke (Media Lead).
 const M = {
   youth: { ministryId: "m-youth", ministryName: "Youth" },
   worship: { ministryId: "m-worship", ministryName: "Worship" },
@@ -10,27 +15,31 @@ const M = {
   hospitality: { ministryId: "m-hospitality", ministryName: "Hospitality and Welcome Team" },
 };
 
-export const PREVIEW_VIEWER = "p-dwayne";
+const PREVIEW_VIEWER = VIEWER.id;
+/** The person the contact-dialog states open on: the longest name, never the viewer. */
+export const PREVIEW_CONTACT = "p-grace";
 
 export function previewDirectory(empty = false): DirectoryData {
   if (empty) return { cards: [], ministries: [], viewerId: PREVIEW_VIEWER };
   const cards = directoryCards(
     [
-      { id: "p-ada", fullName: "Ada Brown", roleTitle: "Youth Pastor", showEmail: true, showPhone: true, email: "ada.brown@example.test", phone: "416-555-0142" },
-      { id: "p-bo", fullName: "Bo Chen", roleTitle: "Media Director", showEmail: true, showPhone: false, email: "bo.chen.media.department@example.test", phone: null },
+      { id: PREVIEW_VIEWER, fullName: VIEWER.fullName, roleTitle: VIEWER.roleTitle, showEmail: true, showPhone: true, email: "keisha.campbell-richards@example.test", phone: "416-555-0142" },
+      { id: "p-marcus", fullName: "Marcus Reid", roleTitle: "Executive Pastor", showEmail: true, showPhone: false, email: "marcus.reid@example.test", phone: null },
+      { id: "p-odette", fullName: "Odette Fraser", roleTitle: "Operations Coordinator", showEmail: false, showPhone: true, phone: "416-555-0187" },
+      { id: "p-bo", fullName: "Bo Chen", roleTitle: "Camera Operator", showEmail: true, showPhone: false, email: "bo.chen.media.department@example.test", phone: null },
       { id: "p-chloe", fullName: "Chloé Dubois", roleTitle: null, showEmail: false, showPhone: false },
-      { id: PREVIEW_VIEWER, fullName: "Dwayne Holness", roleTitle: "Media Lead", showEmail: false, showPhone: true, phone: "705-555-0199" },
-      { id: "p-grace", fullName: "Grace Adeyemi-Williamson", roleTitle: "Children’s Ministry Coordinator and Volunteer Trainer", showEmail: false, showPhone: false },
+      { id: "p-jordan", fullName: "Jordan Clarke", roleTitle: "Media Lead", showEmail: false, showPhone: true, phone: "705-555-0199" },
+      { id: "p-grace", fullName: "Grace Adeyemi-Williamson", roleTitle: "Children’s Ministry Coordinator and Curriculum Lead", showEmail: false, showPhone: false },
       { id: "p-sam", fullName: "Samuel Osei", roleTitle: "Worship Leader", showEmail: false, showPhone: true, phone: "647-555-0110" },
     ],
     [
-      { profileId: "p-ada", role: "lead", ...M.youth },
-      { profileId: "p-ada", role: "team", ...M.worship },
-      { profileId: "p-bo", role: "lead", ...M.media },
+      { profileId: PREVIEW_VIEWER, role: "lead", ...M.youth },
+      { profileId: PREVIEW_VIEWER, role: "team", ...M.worship },
+      { profileId: "p-bo", role: "team", ...M.media },
       { profileId: "p-chloe", role: "team", ...M.youth },
       { profileId: "p-chloe", role: "team", ...M.hospitality },
-      { profileId: PREVIEW_VIEWER, role: "team", ...M.youth },
-      { profileId: PREVIEW_VIEWER, role: "lead", ...M.media },
+      { profileId: "p-jordan", role: "team", ...M.youth },
+      { profileId: "p-jordan", role: "lead", ...M.media },
       { profileId: "p-grace", role: "lead", ...M.children },
       { profileId: "p-grace", role: "team", ...M.hospitality },
       { profileId: "p-sam", role: "lead", ...M.worship },

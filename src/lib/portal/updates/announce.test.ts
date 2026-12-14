@@ -41,7 +41,7 @@ vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient }));
 
 const { announceChurchWide } = await import("./announce");
 
-const post = { id: "11111111-1111-4111-8111-111111111111", title: "Watch Night", body: "**Join us** at 10 PM.", authorName: "Pastor Holness" };
+const post = { id: "11111111-1111-4111-8111-111111111111", title: "Watch Night", body: "**Join us** at 10 PM.", authorName: "Pastor Reid" };
 const people = (n: number) => Array.from({ length: n }, (_, i) => ({ email: `p${i}@example.com` }));
 
 describe("announceChurchWide", () => {

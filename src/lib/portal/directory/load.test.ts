@@ -15,7 +15,7 @@ const profile = (id: string, name: string, flags: Partial<{ e: boolean; p: boole
 describe("assembleDirectory", () => {
   const data = assembleDirectory(
     "me",
-    [profile("b", "Bo Chen"), profile("a", "Ada Brown", { e: true })],
+    [profile("b", "Bo Chen"), profile("a", "Ada Nwosu", { e: true })],
     [
       { id: "y", name: "Youth", archived: false },
       { id: "old", name: "Old choir", archived: true },
@@ -45,7 +45,7 @@ describe("assembleDirectory", () => {
   it("offers only ministries that an approved card belongs to", () => {
     const out = assembleDirectory(
       "me",
-      [profile("a", "Ada Brown")],
+      [profile("a", "Ada Nwosu")],
       [
         { id: "y", name: "Youth", archived: false },
         { id: "w", name: "Worship", archived: false },

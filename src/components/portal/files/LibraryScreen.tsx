@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { LibraryData } from "@/lib/portal/files/load";
 import type { FolderCard } from "@/lib/portal/files/view";
-import { Alert, Badge, Button, Card, EmptyState } from "../ui";
+import { ThemeLine } from "../ThemeLine";
+import { Alert, Badge, Button, Card, EmptyState, pageClass } from "../ui";
 import { FileList } from "./FileList";
 
 const INPUT =
@@ -9,18 +10,25 @@ const INPUT =
 const CARD_LINK =
   "group flex h-full min-h-28 flex-col justify-between gap-4 rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5 hover:ring-navy/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-type Props = { basePath: string; data?: LibraryData; error?: string };
+type Props = {
+  basePath: string;
+  data?: LibraryData;
+  error?: string;
+  /** The date the theme line reads; the preview passes one to show a 2027 month. */
+  themeDate?: Date;
+};
 
 /** The library home: search by file name and every folder the person can see. */
-export function LibraryScreen({ basePath, data, error }: Props) {
+export function LibraryScreen({ basePath, data, error, themeDate }: Props) {
   const query = data?.query ?? "";
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass()}>
       <header className="mb-6 space-y-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">File library</p>
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Files</h1>
-          <p className="mt-2 max-w-2xl text-subtext">
+          <ThemeLine date={themeDate} className="mt-1" />
+          <p className="mt-2 max-w-[56ch] text-subtext">
             Forms, templates, policies and ministry files. Everything here is private to the portal, and every download is a
             short-lived link.
           </p>
@@ -101,7 +109,7 @@ function FolderGrid({ folders, href, searching }: { folders: FolderCard[]; href:
 
 function FolderMark({ churchWide }: { churchWide: boolean }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={`mt-0.5 h-6 w-6 shrink-0 ${churchWide ? "text-gold-dark" : "text-burgundy"}`}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`mt-0.5 h-6 w-6 shrink-0 ${churchWide ? "text-gold-deep" : "text-burgundy"}`}>
       <path fill="currentColor" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.38a1.5 1.5 0 0 1 1.06.44L11.5 7h8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z" />
     </svg>
   );

@@ -74,7 +74,11 @@ describe("HomeView", () => {
   it("shows Propose an event once switched on", () => {
     render(<HomeView data={base} proposeEnabled />);
     const week = screen.getByRole("region", { name: "This week" });
-    expect(within(week).getByRole("link", { name: "Propose an event" }).getAttribute("href")).toBe("/portal/calendar/new");
+    // One copy in the header from sm, one under the list on phones; CSS shows exactly one.
+    const links = within(week).getAllByRole("link", { name: "Propose an event" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/portal/calendar/new", "/portal/calendar/new"]);
+    expect(links[0].parentElement?.className).toBe("hidden sm:inline-flex");
+    expect(links[1].parentElement?.className).toMatch(/\bsm:hidden\b/);
   });
 
   it("marks blackout key dates Reserved, the calendar's word, without repeating the date", () => {
@@ -179,24 +183,29 @@ describe("HomeView", () => {
     expect(container.textContent).not.toContain("—");
   });
 
-  it("never starts a wrapped priorities line with a middot: each separator ends the label before it", () => {
+  it("keeps each priorities middot with the item after it, never at a line end", () => {
     render(<HomeView data={base} />);
     const hero = screen.getByRole("region", { name: "Consecration" });
     const items = within(hero).getAllByRole("listitem");
-    expect(items.map((li) => li.textContent?.trim().startsWith("·"))).toEqual([false, false, false]);
-    expect(items[0].textContent?.trim().endsWith("·")).toBe(true);
-    expect(items[2].textContent).not.toContain("·");
+    expect(items.map((li) => li.textContent?.trim().endsWith("·"))).toEqual([false, false, false]);
+    expect(items.map((li) => li.textContent?.trim().startsWith("·"))).toEqual([false, true, true]);
   });
 
-  it("stacks the priorities below sm and hides the middots until they sit in a row", () => {
+  it("wraps the priorities in a row inside a clipping box, so a line-leading middot is cut off", () => {
+    // A row at every width keeps the 390 fold short enough for "This week".
     render(<HomeView data={base} />);
     const hero = screen.getByRole("region", { name: "Consecration" });
     const list = within(hero).getByRole("list");
-    expect(list.className).toMatch(/(^| )flex-col( |$)/);
-    expect(list.className).toContain("sm:flex-row");
+    expect(list.className).toMatch(/(^| )flex-row( |$)/);
+    expect(list.className).toMatch(/(^| )flex-wrap( |$)/);
+    expect(list.className).toMatch(/(^| )-ml-4( |$)/);
+    expect(list.parentElement?.className).toMatch(/\boverflow-hidden\b/);
     const dots = Array.from(list.querySelectorAll("[aria-hidden='true']"));
     expect(dots.length).toBe(2);
-    for (const dot of dots) expect(dot.className).toMatch(/(^| )hidden( |$).*sm:inline|sm:inline.*(^| )hidden( |$)/);
+    for (const dot of dots) {
+      expect(dot.parentElement?.className).toMatch(/\bwhitespace-nowrap\b/);
+      expect(dot.parentElement?.className).toMatch(/\bpl-4\b/);
+    }
   });
 
   it("lets a supplied KJV verse replace the planning instruction", () => {
@@ -220,7 +229,11 @@ describe("HomeView", () => {
   it("shows Propose an event by default now the form exists", () => {
     render(<HomeView data={base} />);
     const week = screen.getByRole("region", { name: "This week" });
-    expect(within(week).getByRole("link", { name: "Propose an event" }).getAttribute("href")).toBe("/portal/calendar/new");
+    // One copy in the header from sm, one under the list on phones; CSS shows exactly one.
+    const links = within(week).getAllByRole("link", { name: "Propose an event" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/portal/calendar/new", "/portal/calendar/new"]);
+    expect(links[0].parentElement?.className).toBe("hidden sm:inline-flex");
+    expect(links[1].parentElement?.className).toMatch(/\bsm:hidden\b/);
   });
 });
 

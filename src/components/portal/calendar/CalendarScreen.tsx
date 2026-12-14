@@ -1,6 +1,8 @@
+import { countPriorities } from "@/lib/portal/calendar/priorities";
 import type { MonthScreen, QueueEntry } from "@/lib/portal/calendar/screen";
+import { themeForMonth } from "@/lib/portal/calendar/themes";
 import { monthLabel, shiftMonth } from "@/lib/portal/calendar/view";
-import { Alert } from "../ui";
+import { Alert, pageClass } from "../ui";
 import { CalendarHeader, type CalendarTab } from "./CalendarHeader";
 import { CalendarView } from "./CalendarView";
 import { QueueList } from "./QueueList";
@@ -27,7 +29,7 @@ const neighbour = (month: string, by: number) => {
 /** The calendar page body, shared by the live page and the dev preview. */
 export function CalendarScreen({ basePath, proposeHref, tab, month, leadership, queueCount, screen, queue, error }: Props) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass()}>
       <CalendarHeader
         basePath={basePath}
         tab={tab}
@@ -38,6 +40,8 @@ export function CalendarScreen({ basePath, proposeHref, tab, month, leadership, 
         leadership={leadership}
         queueCount={queueCount}
         proposeHref={proposeHref}
+        // Counts only for a 2027 month that loaded: the chips are the 2027 priorities, and a failed load never shows "· 0".
+        priorityCounts={screen && themeForMonth(month) ? countPriorities(screen.items, month) : undefined}
       />
       {error ? <Alert>{error}</Alert> : null}
       {tab === "queue" && queue ? <QueueList entries={queue} /> : null}

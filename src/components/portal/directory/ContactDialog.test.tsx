@@ -24,7 +24,7 @@ beforeAll(() => {
   };
 });
 
-const ANA = { id: "11111111-1111-4111-8111-111111111111", name: "Ana Brown" };
+const ANA = { id: "11111111-1111-4111-8111-111111111111", name: "Ana Nwosu" };
 const BEN = { id: "22222222-2222-4222-8222-222222222222", name: "Ben Clarke" };
 const MESSAGE = "Could we meet after service on Sunday to plan the food drive?";
 

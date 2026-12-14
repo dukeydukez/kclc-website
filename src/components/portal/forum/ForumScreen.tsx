@@ -2,7 +2,7 @@ import Link from "next/link";
 import { categoryInfo } from "@/lib/portal/forum/categories";
 import type { ForumListPage } from "@/lib/portal/forum/load";
 import type { ThreadListEntry } from "@/lib/portal/forum/view";
-import { Alert, Badge, ButtonLink, EmptyState, buttonClass } from "../ui";
+import { Alert, Badge, ButtonLink, EmptyState, buttonClass, pageClass } from "../ui";
 import { CategoryGuidance, CategoryTabs, forumListHref } from "./CategoryTabs";
 
 const TITLE_LINK =
@@ -75,7 +75,7 @@ export function ForumScreen({ basePath, data, error, threadHref }: Props) {
   const hrefOf = threadHref ?? ((id: string) => `${basePath}/${id}`);
   const newHref = data?.category ? `${basePath}/new?category=${categoryInfo(data.category).slug}` : `${basePath}/new`;
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass("4xl")}>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff conversation</p>

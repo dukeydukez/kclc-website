@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ThreadDetail } from "@/lib/portal/forum/load";
 import type { ReplyEntry, ThreadEntry } from "@/lib/portal/forum/view";
-import { Badge } from "../ui";
+import { Badge, pageClass } from "../ui";
 import { ForumAttachments } from "./ForumAttachments";
 import { ModerationBar } from "./ModerationBar";
 import { ReplyForm } from "./ReplyForm";
@@ -157,7 +157,7 @@ export function ThreadView({ data, basePath, listHref, preview }: Props) {
   const shared: Shared = { basePath, listHref: back, inert: Boolean(preview), canModerate: thread.canModerate };
   const count = replies.length === 1 ? "1 reply" : `${replies.length} replies`;
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass("4xl")}>
       <Link href={back} className={BACK}>
         <span aria-hidden="true">←</span> All threads
       </Link>

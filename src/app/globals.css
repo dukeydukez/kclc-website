@@ -6,13 +6,20 @@
   --color-burgundy: #6B2640;
   --color-gold: #E8B820;
   --color-gold-dark: #C99E1A;
+  /* Gold for graphics on light surfaces (WCAG 1.4.11 needs 3:1). #E8B820 is
+     1.86:1 on white, so it stays on navy only (9.50:1). Measured for #9A7A0E:
+     4.07:1 on white, 3.72:1 on offwhite #F5F5F0, 3.40:1 on the reserved-day
+     tint (burgundy 10% on white, #F0E9EC). */
+  --color-gold-deep: #9A7A0E;
   --color-silver: #CCCCCC;
   --color-line: #7C7D8F; /* form control borders, 4:1 on white */
   --color-offwhite: #F5F5F0;
   --color-darktext: #1A1A2E;
   --color-subtext: #555566;
   --font-display: "Georgia", "Times New Roman", serif;
-  --font-body: "Calibri", "Segoe UI", system-ui, sans-serif;
+  /* Calibri where it's installed (Windows, Office); Carlito, its metric-compatible
+     open-licence twin, everywhere else (iPhone, Mac, Android), so lines break the same. */
+  --font-body: "Calibri", var(--font-carlito), "Segoe UI", system-ui, sans-serif;
 
   /* Type and motion tokens: tracking-eyebrow, tracking-label, text-tab, text-nav, ease-standard */
   --tracking-eyebrow: 0.2em;
@@ -44,6 +51,34 @@ body {
   }
 }
 
+/* A page with no dark hero (the 404) carries data-solid-nav. The site nav is
+   solid navy from the server render on, with or without JavaScript; !important
+   beats the nav's inline transparent background. */
+body:has([data-solid-nav]) nav.fixed {
+  background-color: rgb(19 21 55 / 0.88) !important;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.3) !important;
+}
+
+/* Below lg the portal's tab bar (56px + 1px border + the safe area) is fixed
+   to the bottom. Scroll padding keeps a focused control, or a scrolled-to
+   anchor, 16px clear of it (WCAG 2.4.11). */
+@media (width < 64rem) {
+  html:has([data-portal-shell]) {
+    scroll-padding-bottom: calc(3.5rem + 1px + 1rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Portal type: headings, buttons and link labels balance their lines; prose
+   avoids a lone last word. In the base layer, so a text-wrap utility still wins. */
+@layer base {
+  [data-portal] :is(h1, h2, h3, h4, h5, h6, button, a, label, legend, figcaption) {
+    text-wrap: balance;
+  }
+  [data-portal] :is(p, li, dd, blockquote) {
+    text-wrap: pretty;
+  }
+}
+
 /* Image hover zoom for cards */
 .img-hover-zoom {
   overflow: hidden;
@@ -65,6 +100,13 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  /* Dialog backdrops: a flat tint, no blur. */
+  ::backdrop {
+    backdrop-filter: none !important;
   }
   /* Scroll fade-ins (FadeIn) render in place, with no fade or slide. */
   [data-fade] {

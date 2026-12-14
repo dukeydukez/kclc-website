@@ -18,7 +18,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   await connection();
   const viewer = await loadShellViewer();
   return (
-    <div className="min-h-screen bg-offwhite text-navy">
+    <div data-portal="" className="min-h-screen bg-offwhite text-navy">
       <PortalFrame viewer={viewer}>{children}</PortalFrame>
     </div>
   );

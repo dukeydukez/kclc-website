@@ -3,7 +3,7 @@ import type { Occurrence } from "../calendar/types";
 import { type DigestData, type DigestRecipient, buildDigest } from "./build";
 
 const SITE = "https://kclcministries.org/";
-const staff: DigestRecipient = { email: "staff@example.com", name: "Marsha", leadership: false };
+const staff: DigestRecipient = { email: "staff@example.com", name: "Odette", leadership: false };
 const leader: DigestRecipient = { email: "lead@example.com", name: "Pastor Holness", leadership: true };
 
 type DigestEvent = Occurrence & { ministryName: string | null };
@@ -215,7 +215,7 @@ describe("buildDigest", () => {
       updates: [{ id: "u1", title: `<img src=x onerror=1>`, ministryName: null, createdAt: new Date("2027-03-14T12:00:00Z") }],
       threads: [{ id: "t1", title: `<b onclick="x">hi</b>`, category: "general", createdAt: new Date("2027-03-14T12:00:00Z") }],
     });
-    const email = buildDigest(d, { ...staff, name: `<i>Marsha</i>` }, SITE)!;
+    const email = buildDigest(d, { ...staff, name: `<i>Odette</i>` }, SITE)!;
     expect(email.html).not.toContain("<script>");
     expect(email.html).toContain("&lt;script&gt;alert(&quot;e&quot;)&lt;/script&gt;");
     expect(email.html).not.toContain("<img src=x");
@@ -223,7 +223,7 @@ describe("buildDigest", () => {
     expect(email.html).not.toContain(`<b onclick`);
     expect(email.html).toContain("&lt;b onclick=&quot;x&quot;&gt;hi&lt;/b&gt;");
     expect(email.html).toContain("A &amp; B");
-    expect(email.html).not.toContain("<i>Marsha</i>");
+    expect(email.html).not.toContain("<i>Odette</i>");
   });
 
   it("text part carries the /portal/account link and no em dash", () => {

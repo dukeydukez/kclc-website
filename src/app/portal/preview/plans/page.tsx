@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { PortalShell } from "@/components/portal/PortalShell";
+import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { PlansScreen } from "@/components/portal/plans/PlanBoard";
 import { previewBoard } from "./fixtures";
 
@@ -16,7 +17,7 @@ export default async function PlansPreviewPage({ searchParams }: { searchParams:
   const as = params.as === "lead" ? "lead" : "leadership";
   const error = params.state === "error";
   return (
-    <PortalShell isAdmin={false} plans currentPath="/portal/plans">
+    <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/plans">
       <PlansScreen
         board={error ? undefined : previewBoard({ as, form: params.form !== "none" })}
         error={error ? "We couldn’t load the plans. Please refresh or try again later." : undefined}

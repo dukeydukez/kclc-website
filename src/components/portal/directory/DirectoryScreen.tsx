@@ -5,13 +5,14 @@ import { useMemo, useRef, useState } from "react";
 import type { DirectoryData } from "@/lib/portal/directory/load";
 import { type DirectoryCard, ROLE_LABEL, filterCards } from "@/lib/portal/directory/view";
 import { INPUT } from "../calendar/FormControls";
-import { Badge, Button, EmptyState } from "../ui";
+import { ThemeLine } from "../ThemeLine";
+import { Badge, Button, EmptyState, pageClass } from "../ui";
 import { ContactDialog, type ContactPreview, type ContactTarget } from "./ContactDialog";
 
 type Props = {
   data: DirectoryData;
-  /** Dev preview only: open the form for this person on load, in this state. */
-  preview?: { openFor?: string; contact?: ContactPreview };
+  /** Dev preview only: open the form for this person on load, in this state, and the day the theme line reads as. */
+  preview?: { openFor?: string; contact?: ContactPreview; themeDate?: Date };
 };
 
 /** Lets a long address wrap after the @ before it breaks mid-word. */
@@ -26,6 +27,10 @@ function EmailText({ email }: { email: string }) {
     </>
   );
 }
+
+/** A 44px-tall hit area for each contact link (WCAG 2.5.8 asks for 24). */
+const CONTACT_LINK =
+  "inline-flex min-h-11 items-center rounded text-navy underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: boolean; onContact: (el: HTMLButtonElement) => void }) {
   return (
@@ -44,22 +49,22 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
         </ul>
       ) : null}
       {card.email || card.phone ? (
-        <dl className="mt-4 space-y-1 text-sm">
+        <dl className="mt-3 text-sm">
           {card.email ? (
-            <div className="flex min-w-0 gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <dt className="font-semibold text-burgundy">Email</dt>
               <dd className="min-w-0 [overflow-wrap:anywhere]">
-                <a href={`mailto:${card.email}`} className="text-navy underline underline-offset-2">
+                <a href={`mailto:${card.email}`} className={CONTACT_LINK}>
                   <EmailText email={card.email} />
                 </a>
               </dd>
             </div>
           ) : null}
           {card.phone ? (
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <dt className="font-semibold text-burgundy">Phone</dt>
               <dd>
-                <a href={`tel:${card.phone.replace(/[^\d+]/g, "")}`} className="text-navy underline underline-offset-2">
+                <a href={`tel:${card.phone.replace(/[^\d+]/g, "")}`} className={CONTACT_LINK}>
                   {card.phone}
                 </a>
               </dd>
@@ -77,8 +82,9 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
             .
           </p>
         ) : (
-          <Button variant="secondary" onClick={(e) => onContact(e.currentTarget)} aria-label={`Contact ${card.name}`}>
-            Contact me
+          <Button variant="secondary" onClick={(e) => onContact(e.currentTarget)}>
+            {/* The accessible name starts with the visible label (WCAG 2.5.3): "Contact me: Name". */}
+            Contact me<span className="sr-only">: {card.name}</span>
           </Button>
         )}
       </div>
@@ -96,11 +102,12 @@ export function DirectoryScreen({ data, preview }: Props) {
   const people = cards.length === 1 ? "1 person" : `${cards.length} people`;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass()}>
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Who leads what</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Directory</h1>
-        <p className="mt-2 max-w-2xl text-subtext">
+        <ThemeLine date={preview?.themeDate} className="mt-1" />
+        <p className="mt-2 max-w-[56ch] text-subtext">
           Contact details show only when someone chooses to share them. Contact me sends your message by email without
           showing you their address.
         </p>

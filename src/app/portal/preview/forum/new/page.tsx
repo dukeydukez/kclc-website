@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { NewThreadScreen } from "@/components/portal/forum/ThreadForm";
 import { PortalShell } from "@/components/portal/PortalShell";
+import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { categoryBySlug } from "@/lib/portal/forum/categories";
 
 // Dev-only fixture screen. Production 404s. ?category=<slug>, ?state=error.
@@ -18,7 +19,7 @@ export default async function NewThreadPreviewPage({ searchParams }: { searchPar
   const params = await searchParams;
   const category = (typeof params.category === "string" && categoryBySlug(params.category)) || "general";
   return (
-    <PortalShell isAdmin={false} currentPath="/portal/forum">
+    <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/forum">
       <NewThreadScreen
         key={`${category}-${String(params.state)}`}
         basePath="/portal/preview/forum"

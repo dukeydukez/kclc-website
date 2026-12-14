@@ -34,7 +34,7 @@ export function Control({
         {optional ? <span className="font-normal text-subtext"> (optional)</span> : null}
       </label>
       {hint ? (
-        <p id={hintId} className="mb-1 text-xs text-subtext">
+        <p id={hintId} className="mb-1 max-w-[56ch] text-xs text-subtext">
           {hint}
         </p>
       ) : null}
@@ -60,7 +60,7 @@ export function FieldGroup({ legend, hint, error, id, children }: { legend: stri
     <fieldset id={id} aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined} className="min-w-0">
       <legend className="mb-1 text-sm font-semibold text-navy">{legend}</legend>
       {hint ? (
-        <p id={hintId} className="mb-2 text-xs text-subtext">
+        <p id={hintId} className="mb-2 max-w-[56ch] text-xs text-subtext">
           {hint}
         </p>
       ) : null}

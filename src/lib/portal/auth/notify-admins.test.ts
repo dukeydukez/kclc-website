@@ -42,7 +42,7 @@ describe("notifyAdminsOfSignup", () => {
     sendPortalEmail.mockReset().mockResolvedValue(true);
     results = {
       "profiles:single": {
-        data: { full_name: "Marsha", email: "m@example.com", phone: null, role_title: null, requested_ministries: ["Youth"] },
+        data: { full_name: "Odette", email: "m@example.com", phone: null, role_title: null, requested_ministries: ["Youth"] },
         error: null,
       },
       "profiles:list": { data: [{ email: "a1@example.com", full_name: "A" }, { email: "a2@example.com", full_name: "B" }], error: null },

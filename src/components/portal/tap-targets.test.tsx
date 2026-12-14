@@ -3,12 +3,16 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buttonClass } from "./ui";
-import { TextField, TextLink } from "./auth/fields";
+import { Checkbox, TextField, TextLink } from "./auth/fields";
+import { DirectoryScreen } from "./directory/DirectoryScreen";
+import { previewDirectory } from "@/app/portal/preview/directory/fixtures";
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
   return { default: ({ href, ...rest }: { href: string }) => createElement("a", { href, ...rest }) };
 });
+
+vi.mock("@/lib/portal/directory/actions", () => ({ contactPerson: vi.fn() }));
 
 afterEach(cleanup);
 
@@ -27,4 +31,30 @@ describe("tap targets", () => {
     render(<TextField id="email" name="email" label="Email" required />);
     expect(screen.getByLabelText("Email").className).toMatch(/\bmin-h-11\b/);
   });
+
+  it("the checkbox row is a 44 px label that toggles the box", () => {
+    render(<Checkbox name="keepSignedIn" label="Keep me signed in on this device" />);
+    const box = screen.getByLabelText("Keep me signed in on this device") as HTMLInputElement;
+    const row = box.closest("label") as HTMLElement;
+    expect(row.className).toMatch(/\bmin-h-11\b/);
+    row.click();
+    expect(box.checked).toBe(true);
+  });
+
+  it("directory email and phone links are at least 44 px tall", () => {
+    render(<DirectoryScreen data={previewDirectory()} />);
+    const links = screen.getAllByRole("link").filter((a) => /^(mailto|tel):/.test(a.getAttribute("href") ?? ""));
+    expect(links.length).toBeGreaterThan(0);
+    for (const a of links) expect(a.className).toMatch(/\bmin-h-11\b/);
+  });
+
+  it("Contact me buttons keep the visible label at the start of their name (WCAG 2.5.3)", () => {
+    render(<DirectoryScreen data={previewDirectory()} />);
+    // jsdom spaces the hidden span as a block ("Contact me : Name"); browsers read "Contact me: Name".
+    const buttons = screen.getAllByRole("button", { name: /^Contact me\b/ });
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /^Contact me ?: Samuel Osei$/ })).toBeTruthy();
+    for (const b of buttons) expect(b.getAttribute("aria-label")).toBeNull();
+  });
+;
 });

@@ -35,8 +35,8 @@ function form(values: Record<string, string>): FormData {
 }
 
 const signUpFields = {
-  fullName: "Marsha Brown",
-  email: "marsha@example.com",
+  fullName: "Odette Fraser",
+  email: "odette@example.com",
   phone: "",
   roleTitle: "Youth Pastor",
   ministries: "Youth, Media",
@@ -68,12 +68,12 @@ describe("portal auth actions", () => {
       const result = await signUp(form(signUpFields));
       expect(result.ok).toBe(true);
       expect(auth.signUp).toHaveBeenCalledWith({
-        email: "marsha@example.com",
+        email: "odette@example.com",
         password: "a-long-pass",
         options: {
           emailRedirectTo: "https://kclcministries.org/portal/auth/confirm",
           data: {
-            full_name: "Marsha Brown",
+            full_name: "Odette Fraser",
             phone: null,
             role_title: "Youth Pastor",
             requested_ministries: ["Youth", "Media"],

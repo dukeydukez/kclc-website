@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { ThreadView } from "@/components/portal/forum/ThreadView";
 import { loadThread } from "@/lib/portal/forum/load";
-import { Alert } from "@/components/portal/ui";
+import { Alert, pageClass } from "@/components/portal/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   if (load.kind === "not_found") notFound();
   if (load.kind === "error") {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+      <div className={pageClass("4xl")}>
         <Alert>{LOAD_ERROR}</Alert>
       </div>
     );

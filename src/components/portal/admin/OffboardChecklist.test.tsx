@@ -26,7 +26,7 @@ const names = { ministries: { [YOUTH]: "Youth" }, events: { [EASTER]: "Easter re
 
 describe("OffboardChecklist", () => {
   it("shows “Nothing left to hand over” when there are no ministries or events to fix", () => {
-    render(<OffboardChecklist name="Marsha Brown" summary={empty} names={names} banned />);
+    render(<OffboardChecklist name="Odette Fraser" summary={empty} names={names} banned />);
     expect(screen.getByText("Nothing left to hand over.")).toBeTruthy();
     expect(screen.getByText("Collect any church keys, fobs or access cards.")).toBeTruthy();
     expect(screen.getByText("They’re blocked from signing in.")).toBeTruthy();
@@ -36,7 +36,7 @@ describe("OffboardChecklist", () => {
   it("links each ministry and event to fix, with 44 px tap targets", () => {
     render(
       <OffboardChecklist
-        name="Marsha Brown"
+        name="Odette Fraser"
         summary={{ ...empty, ministriesWithoutLead: [YOUTH], eventsUnowned: [EASTER] }}
         names={names}
         banned
@@ -51,19 +51,19 @@ describe("OffboardChecklist", () => {
   });
 
   it("puts a failed sign-in block at the top as an alert", () => {
-    render(<OffboardChecklist name="Marsha Brown" summary={empty} names={names} banned={false} />);
+    render(<OffboardChecklist name="Odette Fraser" summary={empty} names={names} banned={false} />);
     expect(screen.getByRole("alert").textContent).toContain("We couldn’t block their sign-in. Select Offboard again to retry.");
   });
 
   it("shows an unknown sign-in block as an alert too", () => {
-    render(<OffboardChecklist name="Marsha Brown" summary={empty} names={names} banned={null} />);
+    render(<OffboardChecklist name="Odette Fraser" summary={empty} names={names} banned={null} />);
     expect(screen.getByRole("alert").textContent).toContain("Their sign-in may not be blocked yet.");
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
   it("has no em dash anywhere", () => {
     const { container } = render(
-      <OffboardChecklist name="Marsha Brown" summary={{ ...empty, ministriesWithoutLead: [YOUTH] }} names={names} banned={false} />,
+      <OffboardChecklist name="Odette Fraser" summary={{ ...empty, ministriesWithoutLead: [YOUTH] }} names={names} banned={false} />,
     );
     expect(container.textContent).not.toMatch(/\u2014/);
   });

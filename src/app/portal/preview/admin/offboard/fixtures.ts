@@ -1,7 +1,7 @@
 // Fixture data for the dev-only offboard preview: before, after, and after a failed sign-in block.
 import type { OffboardPageData } from "@/lib/portal/admin/offboard-load";
 
-const MARSHA = "33333333-3333-4333-8333-333333333333";
+const ODETTE = "33333333-3333-4333-8333-333333333333";
 const GRACE = "44444444-4444-4444-8444-444444444444";
 const YOUTH = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const WORSHIP = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -11,7 +11,7 @@ const PICNIC = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 export type OffboardPreviewState = "confirm" | "done" | "retry" | "unknown" | "clear";
 
 const before: OffboardPageData = {
-  person: { id: MARSHA, fullName: "Marsha Brown", status: "approved" },
+  person: { id: ODETTE, fullName: "Odette Fraser", status: "approved" },
   isSelf: false,
   memberships: [
     { ministryId: YOUTH, name: "Youth", role: "lead" },
@@ -36,7 +36,7 @@ const names = {
 
 export function previewOffboard(state: OffboardPreviewState): OffboardPageData {
   if (state === "confirm") return before;
-  const after = { ...before, person: { id: MARSHA, fullName: "Marsha Brown", status: "suspended" as const }, memberships: [], events: [] };
+  const after = { ...before, person: { id: ODETTE, fullName: "Odette Fraser", status: "suspended" as const }, memberships: [], events: [] };
   if (state === "clear") {
     return {
       ...after,

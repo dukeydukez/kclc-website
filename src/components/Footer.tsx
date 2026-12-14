@@ -53,7 +53,7 @@ export default function Footer() {
             <h3 className="text-sm font-semibold uppercase tracking-widest text-gold">
               Stay Connected
             </h3>
-            <p className="mt-2 text-sm text-white/60">
+            <p className="mt-2 text-balance text-sm text-white/60">
               Get updates on events, services, and everything happening at Kingsway.
             </p>
             <div className="mt-4">
@@ -152,7 +152,7 @@ export default function Footer() {
                 </a>
               </p>
               {/* Social Icons */}
-              <div className="flex gap-4 pt-2">
+              <div className="-ml-3 flex pt-1">
                 {socialLinks.map((social) => (
                   <a
                     key={social.label}
@@ -160,7 +160,7 @@ export default function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.label}
-                    className="text-white/60 transition-colors hover:text-gold"
+                    className="inline-flex h-11 w-11 items-center justify-center text-white/60 transition-colors hover:text-gold"
                   >
                     {social.icon}
                   </a>
@@ -171,7 +171,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-12 border-t border-white/10 pt-8 text-center text-xs text-white/40">
+        <div className="mt-12 border-t border-white/10 pt-8 text-center text-xs text-white/60">
           <p>
             &copy; {new Date().getFullYear()} Kingsway Community Life Centre.
             All rights reserved.
@@ -182,7 +182,7 @@ export default function Footer() {
               href="https://corexcreative.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-gold/60 transition-colors hover:text-gold"
+              className="text-gold/80 transition-colors hover:text-gold"
             >
               Corex Creative
             </a>

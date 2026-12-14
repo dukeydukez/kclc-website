@@ -15,7 +15,7 @@ const CHANNEL_LINK =
 function PostBody({ html }: { html: string }) {
   return (
     <div
-      className="mt-3 space-y-3 text-darktext [overflow-wrap:anywhere] [&_a]:font-semibold [&_a]:text-burgundy [&_a]:underline [&_a]:underline-offset-4 [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
+      className="mt-3 max-w-[60ch] space-y-3 text-darktext [overflow-wrap:anywhere] [&_a]:font-semibold [&_a]:text-burgundy [&_a]:underline [&_a]:underline-offset-4 [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -82,7 +82,7 @@ export function PostCard({ post, headingLevel = 2, showChannel = true }: Props) 
     <article
       id={`post-${post.id}`}
       aria-labelledby={headingId}
-      className={`min-w-0 scroll-mt-6 rounded-lg bg-white p-6 shadow-sm ring-1 target:ring-2 target:ring-gold sm:p-7 ${post.pinned ? "ring-gold/60" : "ring-navy/5"}`}
+      className={`min-w-0 scroll-mt-6 rounded-lg bg-white p-6 shadow-sm ring-1 target:ring-2 target:ring-gold-deep sm:p-7 ${post.pinned ? "ring-gold/60" : "ring-navy/5"}`}
     >
       {post.pinned || post.churchWide || post.priority ? (
         <div className="mb-3 flex flex-wrap items-center gap-2">

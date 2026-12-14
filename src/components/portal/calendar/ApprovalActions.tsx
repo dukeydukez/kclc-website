@@ -40,7 +40,7 @@ export function ApprovalActions({ eventId, canApprove, canDecline, title }: { ev
           <label htmlFor={reasonId} className="block text-sm font-semibold text-navy">
             Reason for declining <span className="font-normal text-subtext">(optional)</span>
           </label>
-          <p id={hintId} className="text-xs text-subtext">
+          <p id={hintId} className="max-w-[56ch] text-xs text-subtext">
             We include it in the email to the person who proposed it.
           </p>
           <textarea

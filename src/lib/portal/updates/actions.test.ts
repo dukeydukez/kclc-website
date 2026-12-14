@@ -62,7 +62,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("createPost", () => {
   it("inserts as the caller and emails a church-wide update only after the insert succeeds", async () => {
     results["posts.insert"] = [{ data: { id: POST, ministry_id: null }, error: null }];
-    results["profiles.select"] = [{ data: { full_name: "Pastor Holness" }, error: null }];
+    results["profiles.select"] = [{ data: { full_name: "Pastor Reid" }, error: null }];
     const out = await createPost(post);
     expect(out).toEqual({ ok: true, id: POST, message: "Posted. Email sent to 42 people." });
     expect(ops("posts", "insert")[0].args[0]).toEqual({
@@ -74,7 +74,7 @@ describe("createPost", () => {
     });
     // Church-wide is decided from the caller's role: the generated RPC type takes a uuid only.
     expect(rpc).not.toHaveBeenCalledWith("can_post_to", expect.anything());
-    expect(announceChurchWide).toHaveBeenCalledWith({ id: POST, title: post.title, body: post.body, authorName: "Pastor Holness" });
+    expect(announceChurchWide).toHaveBeenCalledWith({ id: POST, title: post.title, body: post.body, authorName: "Pastor Reid" });
   });
 
   it("says one person, not one people", async () => {

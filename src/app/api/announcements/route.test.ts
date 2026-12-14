@@ -18,8 +18,8 @@ const file = {
 };
 
 const valid = {
-  name: "Marsha Brown",
-  email: "marsha@example.com",
+  name: "Odette Fraser",
+  email: "odette@example.com",
   ministry: "Youth",
   title: "Winter Retreat",
   description: "A weekend away.",
@@ -104,8 +104,8 @@ describe("POST /api/announcements", () => {
     expect(send).toHaveBeenCalledTimes(2);
     const [media, confirm] = send.mock.calls.map((c) => c[0]);
     expect(media.to).toEqual(["dholness@kclcministries.org"]);
-    expect(media.replyTo).toBe("marsha@example.com");
-    expect(confirm.to).toEqual(["marsha@example.com"]);
+    expect(media.replyTo).toBe("odette@example.com");
+    expect(confirm.to).toEqual(["odette@example.com"]);
     expect(confirm.replyTo).toBe("dholness@kclcministries.org");
   });
 

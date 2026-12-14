@@ -35,12 +35,15 @@ function Wordmark() {
 const TAB =
   "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-tab";
 
-/** The gold bar over the current tab. Decorative: aria-current and the bold label carry the state. */
+/**
+ * The bar over the current tab. Burgundy, not gold: gold is 1.86:1 on this
+ * white bar. Decorative: aria-current and the bold label carry the state.
+ */
 function TabMark({ active }: { active: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`absolute inset-x-4 top-0 h-0.5 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard motion-reduce:transition-none ${
+      className={`absolute inset-x-4 top-0 h-0.5 origin-center rounded-full bg-burgundy transition-transform duration-200 ease-standard motion-reduce:transition-none ${
         active ? "scale-x-100" : "scale-x-0"
       }`}
     />
@@ -144,7 +147,7 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
   const { tabs, more } = mobileTabs(items);
 
   return (
-    <div className="min-h-screen bg-offwhite text-darktext">
+    <div data-portal-shell="" className="min-h-screen bg-offwhite text-darktext">
       <a
         href="#portal-content"
         className="sr-only z-50 rounded bg-gold px-4 py-2 font-semibold text-navy focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -200,7 +203,7 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
       </header>
 
       {/* The page's one main landmark: portal screens render without their own. */}
-      <main id="portal-content" tabIndex={-1} className="pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none lg:pb-0 lg:pl-64">
+      <main id="portal-content" tabIndex={-1} className="pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none lg:pb-0 lg:pl-64">
         {children}
       </main>
 

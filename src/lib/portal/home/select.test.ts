@@ -226,7 +226,7 @@ describe("greetingFor", () => {
   });
 
   it("uses only the first name", () => {
-    expect(greetingFor(at("2027-01-04T15:00:00Z"), "  Mary Anne   Brown ")).toBe("Good morning, Mary");
+    expect(greetingFor(at("2027-01-04T15:00:00Z"), "  Mary Anne   Fraser ")).toBe("Good morning, Mary");
   });
 
   it("drops the name when it's missing", () => {

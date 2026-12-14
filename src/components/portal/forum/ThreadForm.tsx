@@ -10,7 +10,7 @@ import { type ForumResult, createThread, editThread } from "@/lib/portal/forum/a
 import { FORUM_CATEGORIES, FORUM_CATEGORY_KEYS } from "@/lib/portal/forum/categories";
 import { BODY_MAX, TITLE_MAX, TITLE_MIN } from "@/lib/portal/forum/schema";
 import { Control } from "../calendar/FormControls";
-import { Alert, Button, buttonClass } from "../ui";
+import { Alert, Button, buttonClass, pageClass } from "../ui";
 import { CategoryGuidance } from "./CategoryTabs";
 
 export const FORMAT_HINT = "Leave a blank line between paragraphs. **bold**, *italic*, lines starting with - for a list, and [link text](https://…).";
@@ -118,7 +118,7 @@ const BACK =
 /** The New thread page: back link, heading and the form in a card. */
 export function NewThreadScreen({ basePath, category, preview }: { basePath: string; category: ForumCategory; preview?: FormPreview }) {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass("3xl")}>
       <Link href={basePath} className={BACK}>
         <span aria-hidden="true">←</span> All threads
       </Link>

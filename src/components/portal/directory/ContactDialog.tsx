@@ -98,7 +98,8 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
     >
       <div className="border-t-4 border-gold p-6 sm:p-7">
         <h2 id={titleId} className="font-[family-name:var(--font-display)] text-2xl text-navy">
-          {target ? `Contact ${target.name}` : "Contact"}
+          {/* The name wraps as one unit, so a long surname never sits alone. */}
+          Contact{target ? <> <span className="inline-block">{target.name}</span></> : null}
         </h2>
         {done ? (
           <div className="mt-4 space-y-5">
@@ -138,7 +139,7 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
                   {fieldError}
                 </p>
               ) : null}
-              <p id={hintId} className="text-xs text-subtext">
+              <p id={hintId} className="max-w-[56ch] text-xs text-subtext">
                 {MESSAGE_MIN} to {count.format(MESSAGE_MAX)} characters. {count.format(length)} used.
               </p>
             </div>

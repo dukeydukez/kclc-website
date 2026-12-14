@@ -89,7 +89,7 @@ describe("postEntry", () => {
   const ctx = {
     viewer: viewer(),
     ministries: new Map([[YOUTH, { name: "Youth", slug: "youth" }]]),
-    people: new Map([[OTHER, "Marsha Brown"]]),
+    people: new Map([[OTHER, "Odette Fraser"]]),
     attachments: new Map([[id(1), [{ id: id(501), post_id: id(1), name: "Permission form.pdf", size_bytes: 48_128, mime: "application/pdf" }]]]),
     attach: new Map<string, { folderId: string; folderName: string }>(),
   };
@@ -101,7 +101,7 @@ describe("postEntry", () => {
       channel: "Youth",
       ministrySlug: "youth",
       churchWide: false,
-      author: "Marsha Brown",
+      author: "Odette Fraser",
       postedOn: "December 10, 2026",
       edited: true,
       pinned: true,

@@ -41,7 +41,8 @@ type Clip = { text: string; reason: string };
 
 /**
  * Text whose box leaves the viewport horizontally, or leaves an ancestor that
- * clips its overflow. Screen-reader-only text is clipped on purpose and skipped.
+ * clips its overflow. Screen-reader-only text is clipped on purpose and skipped,
+ * as is decoration marked data-clip-ok (aria-hidden separators cut off at a line start).
  */
 async function clippedText(page: Page): Promise<Clip[]> {
   return page.evaluate(() => {
@@ -52,7 +53,7 @@ async function clippedText(page: Page): Promise<Clip[]> {
       const node = walker.currentNode;
       const text = (node.textContent ?? "").trim();
       const el = node.parentElement;
-      if (!text || !el || el.closest(".sr-only")) continue;
+      if (!text || !el || el.closest(".sr-only, [aria-hidden='true'][data-clip-ok]")) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       for (const r of Array.from(range.getClientRects())) {
@@ -110,3 +111,112 @@ for (const width of WIDTHS) {
     });
   }
 }
+
+// WCAG 2.3.3: with reduced motion asked for, scrolling is instant, transitions
+// are effectively off and the dialog backdrop is a flat tint.
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("turns off smooth scroll, transitions and the backdrop blur", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/portal/preview/directory?state=contact", { waitUntil: "networkidle" });
+    const motion = await page.evaluate(() => {
+      const dialog = document.querySelector("dialog") as HTMLDialogElement;
+      const button = document.querySelector("button") as HTMLButtonElement;
+      return {
+        scroll: getComputedStyle(document.documentElement).scrollBehavior,
+        transition: parseFloat(getComputedStyle(button).transitionDuration),
+        dialogOpen: dialog.open,
+        backdrop: getComputedStyle(dialog, "::backdrop").backdropFilter,
+      };
+    });
+    expect(motion.scroll).toBe("auto");
+    expect(motion.transition).toBeLessThan(0.001);
+    expect(motion.dialogOpen).toBe(true);
+    expect(motion.backdrop).toBe("none");
+  });
+});
+
+// The 404 has no dark hero, so the site nav starts solid and its countdown shows in full.
+test("the 404 shows a solid nav and an unclipped countdown", async ({ page }) => {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 844 });
+    const response = await page.goto("/this-page-does-not-exist", { waitUntil: "networkidle" });
+    expect(response?.status()).toBe(404);
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("nav.fixed") as HTMLElement).backgroundColor)).toBe("rgba(19, 21, 55, 0.88)");
+    await expect.poll(async () => (await clippedText(page)).filter((c) => /Next Service|\d+[dhms]/.test(c.text))).toEqual([]);
+  }
+});
+
+// Before hydration, or with JavaScript off, the 404's nav must still read:
+// the solid background comes from CSS, not from an effect.
+test.describe("404 without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the nav is solid navy and its logo and links are visible", async ({ page }) => {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/this-page-does-not-exist");
+      const nav = page.locator("nav.fixed");
+      expect(await nav.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(19, 21, 55, 0.88)");
+      await expect(nav.getByRole("img", { name: "Kingsway Community Life Centre" })).toBeVisible();
+      if (width >= 1024) {
+        for (const label of ["About", "Visit", "Watch", "Give", "Connect"]) {
+          await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
+        }
+      } else {
+        await expect(nav.getByRole("button", { name: "Open menu" })).toBeVisible();
+      }
+    }
+  });
+});
+
+// WCAG 2.4.11: at 390 the fixed tab bar must never cover the focused control.
+test("tabbing through the directory at 390 never hides focus under the tab bar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/portal/preview/directory", { waitUntil: "networkidle" });
+  let checked = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    // Wait for any focus scroll (smooth scrolling) to settle.
+    await page.waitForFunction(
+      () =>
+        new Promise((done) => {
+          let last = scrollY;
+          let still = 0;
+          const tick = () => {
+            if (scrollY === last) still++;
+            else [still, last] = [0, scrollY];
+            if (still > 5) done(true);
+            else requestAnimationFrame(tick);
+          };
+          tick();
+        }),
+    );
+    const focus = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
+      if (!el || !el.closest("#portal-content")) return null;
+      return { name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim(), bottom: el.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top };
+    });
+    if (!focus) continue;
+    checked++;
+    expect(focus.bottom, `"${focus.name}" must sit above the tab bar`).toBeLessThanOrEqual(focus.barTop);
+  }
+  expect(checked).toBeGreaterThan(10);
+});
+
+// Church Center's giving modal belongs to the public site; portal pages never fetch it.
+test("only public pages load the Church Center giving script", async ({ page }) => {
+  const fetched: string[] = [];
+  await page.route("https://js.churchcenter.com/**", (route) => {
+    fetched.push(new URL(page.url()).pathname);
+    return route.fulfill({ contentType: "text/javascript", body: "" });
+  });
+  for (const path of ["/portal/preview", "/portal/preview/directory", "/portal/sign-in"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+  }
+  expect(fetched, "portal pages fetched the Church Center script").toEqual([]);
+  await page.goto("/give", { waitUntil: "networkidle" });
+  expect(fetched).toEqual(["/give"]);
+});

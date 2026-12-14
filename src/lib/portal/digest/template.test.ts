@@ -6,7 +6,7 @@ const SITE = "https://kclcministries.org/";
 function view(over: Partial<DigestView> = {}): DigestView {
   return {
     weekStart: "2027-03-15",
-    name: "Marsha",
+    name: "Odette",
     events: [],
     moreEvents: 0,
     keyDates: [],
@@ -47,8 +47,8 @@ describe("renderDigest", () => {
   });
 
   it("greets the person by name and keeps new lines out of the subject", () => {
-    const email = renderDigest(view({ name: "Marsha\r\nBcc: x@y.z" }), SITE);
-    expect(email.text.startsWith("Hi Marsha")).toBe(true);
+    const email = renderDigest(view({ name: "Odette\r\nBcc: x@y.z" }), SITE);
+    expect(email.text.startsWith("Hi Odette")).toBe(true);
     expect(email.subject).toBe("This week at Kingsway: March 15, 2027");
   });
 });

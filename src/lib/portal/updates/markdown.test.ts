@@ -119,3 +119,17 @@ describe("renderPostMarkdown runs in linear time", () => {
     });
   }
 });
+
+describe("renderPostMarkdown scripture references", () => {
+  it("binds a citation so it never breaks across lines", () => {
+    expect(renderPostMarkdown("“Behold, I will do a new thing.” Isaiah 43:19 (KJV)")).toBe(
+      "<p>“Behold, I will do a new thing.” Isaiah 43:19 (KJV)</p>",
+    );
+  });
+
+  it("binds a citation inside bold text and a link label", () => {
+    expect(renderPostMarkdown("**John 3:16** and [Psalm 23:1](https://example.org)")).toBe(
+      '<p><strong>John 3:16</strong> and <a href="https://example.org" rel="noopener noreferrer" target="_blank">Psalm 23:1</a></p>',
+    );
+  });
+});

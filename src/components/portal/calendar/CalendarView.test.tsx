@@ -19,7 +19,7 @@ describe("CalendarView month grid", () => {
     render(<CalendarView screen={previewMonth()} view="month" />);
     const key = screen.getByRole("list", { name: "Calendar key" });
     const items = within(key).getAllByRole("listitem").map((li) => li.textContent);
-    expect(items).toEqual(["Approved event", "Proposed event", "Reserved date"]);
+    expect(items).toEqual(["Approved event", "Proposed event", "Reserved date", "Chosen day"]);
     const reserved = screen.getByRole("gridcell", { name: /Sunday, March 28, 2027/ });
     expect(reserved.className).toMatch(/\bbg-burgundy\/10\b/);
   });
@@ -42,6 +42,54 @@ describe("CalendarView month grid", () => {
     fireEvent.change(screen.getByLabelText("Ministry"), { target: { value: screen.getByRole("option", { name: "Youth" }).getAttribute("value") } });
     expect(screen.queryByText("Sunday service")).toBeNull();
     expect(screen.getAllByText("Youth Night").length).toBeGreaterThan(0);
+  });
+});
+
+describe("CalendarView proposed and chosen markers", () => {
+  it("tells proposed from approved by shape and in words, not colour alone", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    const grid = screen.getByRole("grid");
+    const proposedCell = within(grid)
+      .getAllByRole("gridcell")
+      .find((c) => /proposed/.test(c.getAttribute("aria-label") ?? ""));
+    expect(proposedCell?.getAttribute("aria-label")).toMatch(/\d+ proposed/);
+    // Phone dot: a hollow ring. Desktop bar: dashed.
+    expect(proposedCell?.querySelector(".border-gold-deep.bg-transparent")).toBeTruthy();
+    expect(proposedCell?.querySelector(".border-dashed.border-gold-deep")).toBeTruthy();
+    expect(grid.querySelector(".bg-gold, .border-gold, .ring-gold")).toBeNull();
+  });
+
+  it("marks the chosen day with a heavier navy ring and a fill", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    const chosen = screen.getAllByRole("gridcell").find((c) => c.getAttribute("aria-selected") === "true") as HTMLElement;
+    expect(chosen.className).toMatch(/ring-\[3px\]/);
+    expect(chosen.className).toMatch(/\bring-navy\b/);
+    expect(chosen.className).toMatch(/bg-gold\/15/);
+  });
+});
+
+describe("CalendarView filters disclosure", () => {
+  it("hides the four selects behind one Filters button below lg", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    const button = screen.getByRole("button", { name: /^Filters/ });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.className).toMatch(/\bmin-h-11\b/);
+    expect(button.className).toMatch(/\blg:hidden\b/);
+    const panel = document.getElementById(button.getAttribute("aria-controls") ?? "") as HTMLElement;
+    expect(panel.className).toMatch(/(^|\s)hidden(\s|$)/);
+    expect(panel.className).toMatch(/\blg:grid\b/);
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(panel.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+  });
+
+  it("shows how many filters are active", () => {
+    render(<CalendarView screen={previewMonth()} view="agenda" />);
+    const button = screen.getByRole("button", { name: /^Filters/ });
+    expect(button.textContent).not.toMatch(/\d/);
+    fireEvent.change(screen.getByLabelText("Ministry"), { target: { value: screen.getByRole("option", { name: "Youth" }).getAttribute("value") } });
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "confirmed" } });
+    expect(button.textContent).toMatch(/2 active/);
   });
 });
 

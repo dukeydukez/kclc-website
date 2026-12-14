@@ -1,5 +1,6 @@
 // Fixture rows for the dev-only preview. Run through the same buildHome as the real page.
 import { type HomeData, type HomeRaw, buildHome } from "@/lib/portal/home/select";
+import { PREVIEW_VIEWER } from "./viewer";
 
 /** Monday, January 4, 2027, 10:00 AM in Toronto. */
 export const PREVIEW_NOW = new Date("2027-01-04T15:00:00Z");
@@ -42,7 +43,7 @@ const FULL: HomeRaw = {
   ],
   ministryPosts: [
     { id: "m1", title: "Choir rehearsal moves to Thursdays", body: "Starting this week we rehearse Thursdays at 7:00 PM in the main church area.", ministry_id: "worship", created_at: "2027-01-03T20:00:00Z" },
-    { id: "m2", title: "Games night volunteers needed", body: "We need four adults to help with snacks and supervision on Saturday.", ministry_id: "youth", created_at: "2027-01-02T22:00:00Z" },
+    { id: "m2", title: "Games night needs four staff on Saturday", body: "We need four staff to help with snacks and supervision on Saturday.", ministry_id: "youth", created_at: "2027-01-02T22:00:00Z" },
     { id: "m3", title: "Food bank partners for 2027", body: "Two new partners join us this year. Sorting shifts are on the calendar.", ministry_id: "outreach", created_at: "2027-01-02T15:00:00Z" },
     { id: "m4", title: "Children’s church curriculum is in", body: "The January lessons follow the Consecration theme.", ministry_id: "children", created_at: "2026-12-30T17:00:00Z" },
   ],
@@ -54,7 +55,7 @@ const FULL: HomeRaw = {
     { id: "k4", date: "2027-10-31", label: "All-staff meeting (proposed)", is_blackout: true },
   ],
   brandFolderId: "preview-brand-folder",
-  fullName: "Grace Thompson",
+  fullName: PREVIEW_VIEWER.fullName,
 };
 
 const EMPTY: HomeRaw = { ministries: [], events: [], churchPosts: [], ministryPosts: [], keyDates: [], brandFolderId: null, fullName: null };

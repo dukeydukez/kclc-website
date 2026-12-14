@@ -1,5 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { PriorityCount } from "@/lib/portal/calendar/priorities";
+import { themeForMonth } from "@/lib/portal/calendar/themes";
+import { themeLabel, YearPriorities } from "../ThemeLine";
 import { ButtonLink } from "../ui";
 
 export type CalendarTab = "month" | "agenda" | "queue";
@@ -19,12 +22,15 @@ type Props = {
   leadership: boolean;
   queueCount?: number;
   proposeHref: string;
+  /** This month's events per Manifest priority. Left out outside 2027 and when the month didn't load. */
+  priorityCounts?: readonly PriorityCount[];
 };
 
 /** Title, the propose action, view tabs and, for month views, month navigation. */
-export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, leadership, queueCount, proposeHref }: Props) {
+export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, leadership, queueCount, proposeHref, priorityCounts }: Props) {
   const href = (view: CalendarTab, m = month) => `${basePath}?view=${view}&month=${m}`;
   const count = queueCount ? ` (${queueCount})` : "";
+  const theme = tab === "queue" ? null : themeForMonth(month);
   const tabs: { key: CalendarTab; label: ReactNode }[] = [
     { key: "month", label: "Month" },
     { key: "agenda", label: "Agenda" },
@@ -51,6 +57,13 @@ export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, l
           <h1 id="month-heading" className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">
             {tab === "queue" ? "Waiting for approval" : monthLabel}
           </h1>
+          {/* The month's theme from the home page's data, and the year's three priorities. */}
+          {theme ? <p className="mt-1 font-semibold text-burgundy">{themeLabel(theme)}</p> : null}
+          {tab === "queue" ? null : (
+            <div className="mt-2">
+              <YearPriorities counts={priorityCounts} />
+            </div>
+          )}
         </div>
         <ButtonLink href={proposeHref} variant="primary">
           Propose an event

@@ -18,6 +18,17 @@ const VARIANTS: Record<ButtonVariant, string> = {
   quiet: "text-burgundy underline-offset-4 hover:underline focus-visible:outline-navy",
 };
 
+/**
+ * Every portal screen's outer column. One width and one padding, so content
+ * starts at the same x on every route (312px at 1440: the 256px sidebar, the
+ * centring margin of the 72rem column, then 40px padding). Reading-width
+ * screens narrow their children, not the column, so the left edge holds.
+ */
+export function pageClass(reading?: "3xl" | "4xl"): string {
+  const narrow = reading === "3xl" ? " *:max-w-3xl" : reading === "4xl" ? " *:max-w-4xl" : "";
+  return `mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12${narrow}`;
+}
+
 /** The one source of button styling for the portal, auth forms included. */
 export function buttonClass(variant: ButtonVariant, extra = ""): string {
   const shape = variant === "quiet" ? "min-w-11 px-1 py-2" : "rounded px-4 py-2.5";
@@ -134,7 +145,7 @@ export function Field({
       </label>
       {control}
       {hint ? (
-        <p id={hintId} className="text-xs text-subtext">
+        <p id={hintId} className="max-w-[56ch] text-xs text-subtext">
           {hint}
         </p>
       ) : null}

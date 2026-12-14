@@ -4,7 +4,7 @@
 import type { PlanStatus } from "@/lib/portal/database.aliases";
 import { PLAN_STATUSES, planStatusLabel } from "@/lib/portal/plans/statuses";
 import { type PlanBoard as Board, type PlanRow, lastChangeLabel, planSummary } from "@/lib/portal/plans/view";
-import { Alert, Badge, EmptyState, buttonClass } from "../ui";
+import { Alert, Badge, EmptyState, buttonClass, pageClass } from "../ui";
 import { PlanFileButton, PlanRowEditor } from "./PlanRowEditor";
 
 const TONE: Record<PlanStatus, "neutral" | "burgundy" | "gold" | "navy"> = {
@@ -98,7 +98,7 @@ export function PlanBoard({ board, preview }: { board: Board; preview?: boolean 
 /** The page frame around the board, shared by the real page and the preview. */
 export function PlansScreen({ board, error, preview }: { board?: Board; error?: string; preview?: boolean }) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass("4xl")}>
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">2027 planning</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-balance text-navy sm:text-4xl">Ministry plans</h1>

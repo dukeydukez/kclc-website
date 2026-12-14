@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { fieldErrorsOf, parseMinistries, signUpSchema } from "./schema";
 
 const valid = {
-  fullName: "Marsha Brown",
-  email: "marsha@example.com",
+  fullName: "Odette Fraser",
+  email: "odette@example.com",
   phone: "",
   roleTitle: "",
   ministries: "",
@@ -41,15 +41,15 @@ describe("signUpSchema", () => {
   it("trims and caps fields", () => {
     const ok = signUpSchema.safeParse({
       ...valid,
-      fullName: "  Marsha Brown  ",
-      email: "  Marsha@Example.com ",
+      fullName: "  Odette Fraser  ",
+      email: "  Odette@Example.com ",
       roleTitle: "  Youth Pastor ",
       ministries: " Youth, Media ",
     });
     expect(ok.success).toBe(true);
     if (ok.success) {
-      expect(ok.data.fullName).toBe("Marsha Brown");
-      expect(ok.data.email).toBe("marsha@example.com");
+      expect(ok.data.fullName).toBe("Odette Fraser");
+      expect(ok.data.email).toBe("odette@example.com");
       expect(ok.data.roleTitle).toBe("Youth Pastor");
       expect(ok.data.ministries).toBe("Youth, Media");
       expect(ok.data.phone).toBeUndefined();

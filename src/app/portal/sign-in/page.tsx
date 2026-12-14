@@ -1,37 +1,7 @@
-import { AuthCard } from "@/components/portal/AuthCard";
-import { SignInForm } from "@/components/portal/auth/SignInForm";
-import { Notice, TextLink } from "@/components/portal/auth/fields";
-import { safePortalNext } from "@/lib/portal/access";
+import { SignInCard, type SignInParams } from "@/components/portal/auth/SignInCard";
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
-
-function noticeFor(params: Record<string, string | string[] | undefined>): string | null {
-  if (first(params.blocked) === "1") {
-    return "Your account isn’t active. If you think this is a mistake, please speak with the church office.";
-  }
-  if (first(params.idle) === "1") return "You were signed out after a period of inactivity. Sign in again to continue.";
-  if (first(params.error) === "1") {
-    return "We couldn’t complete that request. The link may have expired. Please sign in or request a new link.";
-  }
-  return null;
-}
+type SearchParams = Promise<SignInParams>;
 
 export default async function SignInPage({ searchParams }: { searchParams: SearchParams }) {
-  const params = await searchParams;
-  const notice = noticeFor(params);
-  return (
-    <AuthCard
-      title="Sign in"
-      footer={
-        <>
-          New here? <TextLink href="/portal/sign-up">Request access</TextLink>
-        </>
-      }
-    >
-      {notice ? <Notice>{notice}</Notice> : null}
-      <SignInForm next={safePortalNext(first(params.next))} />
-    </AuthCard>
-  );
+  return <SignInCard params={await searchParams} />;
 }

@@ -46,7 +46,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
 const { loadOffboard } = await import("./offboard-load");
 
 const ME = "11111111-1111-4111-8111-111111111111";
-const MARSHA = "33333333-3333-4333-8333-333333333333";
+const ODETTE = "33333333-3333-4333-8333-333333333333";
 const YOUTH = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const EASTER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
@@ -65,12 +65,12 @@ const secondRun = {
   events_unowned: [],
   already_suspended: true,
 };
-const audit = (action: string, detail: Row, at: string): Row => ({ action, target_id: MARSHA, detail, created_at: at });
+const audit = (action: string, detail: Row, at: string): Row => ({ action, target_id: ODETTE, detail, created_at: at });
 
 beforeEach(() => {
   tables = {
     profiles: [
-      { id: MARSHA, full_name: "Marsha Brown", status: "suspended" },
+      { id: ODETTE, full_name: "Odette Fraser", status: "suspended" },
       { id: ME, full_name: "Admin Person", status: "approved" },
     ],
     ministry_members: [],
@@ -81,7 +81,7 @@ beforeEach(() => {
 });
 
 async function checklist() {
-  const load = await loadOffboard(MARSHA);
+  const load = await loadOffboard(ODETTE);
   if (load.kind !== "ok") throw new Error(`load ${load.kind}`);
   return load.data.checklist;
 }

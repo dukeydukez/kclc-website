@@ -114,7 +114,7 @@ test("a new person signs up and waits on the pending page", async ({ browser }) 
   await personPage.goto("/portal/sign-up");
   await personPage.getByLabel("Full name").fill(PERSON.name);
   await personPage.getByLabel("Email").fill(PERSON.email);
-  await personPage.getByLabel("Role or title").fill("Media Volunteer");
+  await personPage.getByLabel("Role or title").fill("Media Coordinator");
   await personPage.getByLabel("Ministries you serve in").fill("Media");
   await personPage.getByLabel("Password").fill(PERSON.password);
   await personPage.getByRole("button", { name: "Request access" }).click();
