@@ -22,7 +22,7 @@ afterEach(cleanup);
 
 const base: HomeData = {
   todayLabel: "Monday, January 4, 2027",
-  greeting: "Good morning, Grace",
+  greeting: "Good morning, Keisha",
   theme: { month: "January", theme: "Consecration" },
   events: [
     { key: "a", title: "Prayer meeting", when: "Tuesday, January 5, 2027, 7:00 PM – 8:30 PM", ministry: "Church-wide", proposed: false, priority: "Manifest Growth" },
@@ -54,7 +54,7 @@ describe("HomeView", () => {
 
   it("greets the person as the page heading", () => {
     render(<HomeView data={base} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Good morning, Grace" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Good morning, Keisha" })).toBeTruthy();
   });
 
   it("shows a Manifest priority chip on events that have one", () => {
