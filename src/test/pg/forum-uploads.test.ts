@@ -149,4 +149,27 @@ describe("attachment rows checked against the stored object", () => {
       expect(await sqlState(q(ATTACH, [thread, p, `x.${ext}`, 10, "application/octet-stream", author]))).toBe("23514");
     }
   });
+
+  // Migration 20261215000700: Windows drops trailing dots and spaces when it
+  // saves a download, so "x.html." would land on disk as "x.html".
+  it("refuses a runnable extension hidden behind trailing dots or spaces (23514)", async () => {
+    const author = await person("s@kclc.test");
+    const thread = await seedThread(author);
+    const q = await asUser(db, author);
+    const stored = `forum/${thread}/notes.txt`;
+    await storeObject(stored, author, { size: 10, mimetype: "text/plain" });
+
+    for (const name of ["Sign in again.html.", "Sign in again.html ", "Sign in again.HTML. . ", "run.exe\t"]) {
+      expect(await sqlState(q(ATTACH, [thread, stored, name, 10, "text/plain", author])), JSON.stringify(name)).toBe("23514");
+    }
+  });
+
+  it("still accepts an ordinary name that ends in a dot", async () => {
+    const author = await person("s@kclc.test");
+    const thread = await seedThread(author);
+    const q = await asUser(db, author);
+    const stored = `forum/${thread}/notes.txt`;
+    await storeObject(stored, author, { size: 10, mimetype: "text/plain" });
+    await q(ATTACH, [thread, stored, "Notes for Sunday.", 10, "text/plain", author]);
+  });
 });
