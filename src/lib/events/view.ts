@@ -175,9 +175,12 @@ const seriesKey = (o: PublicOccurrence) =>
  * one-off occurrences, still sorted.
  */
 export function splitWeekly(items: PublicOccurrence[]): { weekly: WeeklySeries[]; dated: PublicOccurrence[] } {
-  const counts = items.reduce((m, o) => m.set(seriesKey(o), (m.get(seriesKey(o)) ?? 0) + 1), new Map<string, number>());
-  const inSeries = (o: PublicOccurrence) => (counts.get(seriesKey(o)) ?? 0) >= SERIES_MIN;
-  const firsts = items.filter((o, i) => inSeries(o) && items.findIndex((p) => seriesKey(p) === seriesKey(o)) === i);
+  // Each key once (it makes Intl calls), then one pass to count and one to pick each series' first occurrence.
+  const keys = items.map(seriesKey);
+  const counts = keys.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>());
+  const inSeries = (i: number) => (counts.get(keys[i]) ?? 0) >= SERIES_MIN;
+  const firstAt = keys.reduce((m, k, i) => (m.has(k) ? m : m.set(k, i)), new Map<string, number>());
+  const firsts = items.filter((_, i) => inSeries(i) && firstAt.get(keys[i]) === i);
   const weekly = [...firsts]
     .sort((a, b) => {
       const x = torontoSlot(a);
@@ -194,7 +197,7 @@ export function splitWeekly(items: PublicOccurrence[]): { weekly: WeeklySeries[]
         summary: o.summary,
       };
     });
-  return { weekly, dated: items.filter((o) => !inSeries(o)) };
+  return { weekly, dated: items.filter((_, i) => !inSeries(i)) };
 }
 
 /** An occurrence's date and time without the year, which the month heading already carries. */
