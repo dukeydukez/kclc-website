@@ -70,14 +70,16 @@ const MONTHS = "January|February|March|April|May|June|July|August|September|Octo
 /**
  * Escaped text with a no-break space between a month and its day, between a
  * clock time and its AM or PM, and on both sides of a range's en dash, so
- * "March / 15", "7:00 / AM" and "7:00 PM – / 9:30 PM" never split. Escaped
+ * "March / 15", "7:00 / AM" and "7:00 PM – / 9:30 PM" never split. Browsers
+ * may still break after an en dash when a no-break space follows it (UAX #14,
+ * class BA), so the dash and its trailing space sit in a nowrap span. Escaped
  * first, then the entities go in, so they're never escaped themselves.
  */
 const unbroken = (value: string) =>
   escapeHtml(value)
     .replace(new RegExp(`\\b(${MONTHS}) (\\d)`, "g"), "$1&nbsp;$2")
     .replace(/(\d) (AM|PM)\b/g, "$1&nbsp;$2")
-    .replace(/ – /g, "&nbsp;–&nbsp;");
+    .replace(/ – /g, `&nbsp;<span style="white-space:nowrap">–&nbsp;</span>`);
 /** Escaped text with its last two words joined, so a wrapped line never holds one word alone. */
 const keepLastPair = (value: string) => escapeHtml(value.trim()).replace(/ (\S+)$/, "&nbsp;$1");
 
