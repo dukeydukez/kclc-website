@@ -90,7 +90,7 @@ type Layout = "card" | "table";
 type RowProps = { person: PersonEntry; isSelf: boolean; preview?: boolean };
 
 const NAME_LINK =
-  "inline-flex min-h-11 items-center rounded underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+  "inline-flex min-h-11 items-center rounded leading-snug underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 /** The name, linked to the person's page (picture, two-step reset, offboarding). */
 function NameLink({ person, isSelf }: { person: PersonEntry; isSelf: boolean }) {
@@ -106,7 +106,7 @@ function NameLink({ person, isSelf }: { person: PersonEntry; isSelf: boolean }) 
 
 /** Suspend or Reinstate, the one account action kept in the list. Rarer ones live on the person page. */
 function AccountAction({ person, isSelf, preview }: { person: PersonEntry; isSelf: boolean; preview: boolean }) {
-  if (isSelf) return <p className="text-xs text-subtext">Another admin manages your account.</p>;
+  if (isSelf) return <p className="text-xs text-subtext">Managed by another admin.</p>;
   return person.status === "suspended" ? (
     <ActionButton label="Reinstate" confirm={`Let ${person.fullName} sign in again?`} action={() => reinstatePerson(person.id)} preview={preview} />
   ) : (

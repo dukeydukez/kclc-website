@@ -97,6 +97,19 @@ describe("PeopleScreen layouts", () => {
     expect(cell.className).toMatch(/\btext-balance\b/);
   });
 
+  it("tells an admin who manages their own account in words that don't strand a single word in the narrow column", () => {
+    people();
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Managed by another admin.")).toBeTruthy();
+    expect(screen.queryByText("Another admin manages your account.")).toBeNull();
+  });
+
+  it("sets the name link at a 22px line so a two-line name stays inside the 44px tap height", () => {
+    people();
+    const link = within(screen.getByRole("table")).getByRole("link", { name: "Grace Adeyemi‑Williamson" });
+    expect(link.className).toMatch(/\bleading-snug\b/);
+  });
+
   it("gives every control a unique id across the two layouts", () => {
     const { container } = people();
     const ids = [...container.querySelectorAll("[id]")].map((e) => e.id);
