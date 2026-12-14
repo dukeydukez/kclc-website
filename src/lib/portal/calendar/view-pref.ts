@@ -28,7 +28,16 @@ export function chooseCalendarTab(input: { requested: unknown; saved: unknown; p
   return asTab(input.requested) ?? asSaved(input.saved) ?? (input.phone ? "agenda" : "month");
 }
 
-/** The Set-Cookie value that remembers a Month or Agenda choice. Holds no personal data. */
-export function viewCookie(view: SavedView): string {
-  return `${CALENDAR_VIEW_COOKIE}=${view}; Path=/portal/calendar; Max-Age=${ONE_YEAR_SECONDS}; SameSite=Lax; Secure`;
+/**
+ * The tab to remember: only one the link named and the page then showed. A
+ * non-leader asking for the queue sees Month, so nothing is saved, and the
+ * queue itself never is.
+ */
+export function rememberableView(requested: unknown, shown: CalendarTabName): SavedView | undefined {
+  return requested === shown ? asSaved(shown) : undefined;
+}
+
+/** The cookie that remembers a Month or Agenda choice. Holds no personal data. Secure only over HTTPS, so dev over http still saves it. */
+export function viewCookie(view: SavedView, secure: boolean): string {
+  return `${CALENDAR_VIEW_COOKIE}=${view}; Path=/portal/calendar; Max-Age=${ONE_YEAR_SECONDS}; SameSite=Lax${secure ? "; Secure" : ""}`;
 }

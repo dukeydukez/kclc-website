@@ -5,7 +5,7 @@ import { CalendarScreen } from "@/components/portal/calendar/CalendarScreen";
 import { RememberView } from "@/components/portal/calendar/RememberView";
 import { loadMonth, loadQueue } from "@/lib/portal/calendar/load";
 import { parseMonth } from "@/lib/portal/calendar/view";
-import { CALENDAR_VIEW_COOKIE, chooseCalendarTab, isPhone } from "@/lib/portal/calendar/view-pref";
+import { CALENDAR_VIEW_COOKIE, chooseCalendarTab, isPhone, rememberableView } from "@/lib/portal/calendar/view-pref";
 import { loadNewEvents } from "@/lib/portal/seen/load";
 
 export const dynamic = "force-dynamic";
@@ -45,12 +45,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   }
   // Read what's new on the server, before MarkSeen (a client effect) stamps this visit.
   const [screen, newEvents] = await Promise.all([loadMonth(month, now), loadNewEvents(now)]);
+  const remember = rememberableView(params.view, tab);
   if (screen.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(BASE)}`);
   return (
     <>
       {screen.kind === "ok" && <MarkSeen section="calendar" />}
-      {/* Only a tab someone picked is remembered, never the phone default. */}
-      {params.view === tab ? <RememberView view={tab} /> : null}
+      {/* A tab named in the link (a tab, the month arrows, a shared link) is remembered; the phone default alone is not. */}
+      {remember ? <RememberView view={remember} /> : null}
       <CalendarScreen
         {...common}
         tab={tab}

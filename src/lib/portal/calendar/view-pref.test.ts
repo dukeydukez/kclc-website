@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseCalendarTab, isPhone, viewCookie } from "./view-pref";
+import { chooseCalendarTab, isPhone, rememberableView, viewCookie } from "./view-pref";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
@@ -52,6 +52,25 @@ describe("chooseCalendarTab", () => {
 
 describe("viewCookie", () => {
   it("is scoped to the calendar, kept a year, and never sent cross-site", () => {
-    expect(viewCookie("agenda")).toBe("kclc_calendar_view=agenda; Path=/portal/calendar; Max-Age=31536000; SameSite=Lax; Secure");
+    expect(viewCookie("agenda", true)).toBe("kclc_calendar_view=agenda; Path=/portal/calendar; Max-Age=31536000; SameSite=Lax; Secure");
+  });
+
+  it("leaves Secure off over plain http so local testing still saves the choice", () => {
+    expect(viewCookie("month", false)).toBe("kclc_calendar_view=month; Path=/portal/calendar; Max-Age=31536000; SameSite=Lax");
+  });
+});
+
+describe("rememberableView", () => {
+  it("remembers a Month or Agenda tab the link named and the page showed", () => {
+    expect(rememberableView("agenda", "agenda")).toBe("agenda");
+    expect(rememberableView("month", "month")).toBe("month");
+  });
+
+  it("saves nothing for the phone default, the queue, a non-leader's queue fallback or odd values", () => {
+    expect(rememberableView(undefined, "agenda")).toBeUndefined();
+    expect(rememberableView("queue", "queue")).toBeUndefined();
+    expect(rememberableView("queue", "month")).toBeUndefined();
+    expect(rememberableView(["agenda"], "agenda")).toBeUndefined();
+    expect(rememberableView("week", "month")).toBeUndefined();
   });
 });
