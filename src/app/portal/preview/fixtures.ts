@@ -1,5 +1,6 @@
 // Fixture rows for the dev-only preview. Run through the same buildHome as the real page.
 import { type HomeData, type HomeRaw, buildHome } from "@/lib/portal/home/select";
+import { PREVIEW_VIEWER } from "./viewer";
 
 /** Monday, January 4, 2027, 10:00 AM in Toronto. */
 export const PREVIEW_NOW = new Date("2027-01-04T15:00:00Z");
@@ -54,7 +55,7 @@ const FULL: HomeRaw = {
     { id: "k4", date: "2027-10-31", label: "All-staff meeting (proposed)", is_blackout: true },
   ],
   brandFolderId: "preview-brand-folder",
-  fullName: "Keisha Campbell-Richards",
+  fullName: PREVIEW_VIEWER.fullName,
 };
 
 const EMPTY: HomeRaw = { ministries: [], events: [], churchPosts: [], ministryPosts: [], keyDates: [], brandFolderId: null, fullName: null };

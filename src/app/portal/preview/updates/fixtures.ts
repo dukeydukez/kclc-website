@@ -7,6 +7,7 @@ import { type FileRow, fileEntry, folderCard } from "@/lib/portal/files/view";
 import type { FeedData, MinistryData, PostFormData } from "@/lib/portal/updates/load";
 import { CHURCH_WIDE_VALUE } from "@/lib/portal/updates/schema";
 import { type AttachmentRow, type MinistryRef, type PostRow, type Viewer, postEntry, sortPosts } from "@/lib/portal/updates/view";
+import { PREVIEW_VIEWER } from "../viewer";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -25,11 +26,11 @@ const ME = id(903);
 const PEOPLE = new Map([
   [id(901), "Odette Fraser"],
   [id(902), "Pastor Marcus Reid"],
-  [ME, "Keisha Campbell-Richards"],
+  [ME, PREVIEW_VIEWER.fullName],
   [id(904), "Samuel Osei"],
 ]);
-/** The preview viewer leads Youth and holds leadership. */
-const VIEWER: Viewer = { uid: ME, admin: false, leadership: true, leadOf: new Set([YOUTH]) };
+/** The shared preview viewer leads Youth and holds leadership. */
+const VIEWER: Viewer = { uid: ME, admin: PREVIEW_VIEWER.isAdmin, leadership: true, leadOf: new Set([YOUTH]) };
 const YOUTH_FOLDER = { folderId: id(307), folderName: "Youth" };
 
 const post = (n: number, over: Partial<PostRow>): PostRow => ({
@@ -161,7 +162,7 @@ export function previewMinistry(): MinistryData {
     { ministries: new Map([[YOUTH, "Youth"]]), locations: new Map([[id(201), { name: "Main church area", bookable: true }], [id(203), { name: "Online", bookable: false }]]) },
     PREVIEW_NOW,
   ).slice(0, 10);
-  const people = new Map([[ME, "Keisha Campbell-Richards"]]);
+  const people = new Map([[ME, PREVIEW_VIEWER.fullName]]);
   const folder: FolderData = {
     folder: folderCard({ id: id(307), name: "Youth", ministry_id: YOUTH, visibility: "ministry", sort_order: 0 }, new Map([[YOUTH, "Youth"]])),
     files: [

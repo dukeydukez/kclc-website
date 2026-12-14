@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { PostFormScreen } from "@/components/portal/updates/PostFormScreen";
 import { previewEditForm, previewForm } from "../fixtures";
+import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 
 // Dev-only fixture screen. Production 404s. ?state=error | done | edit | none.
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function NewUpdatePreviewPage({ searchParams }: { searchPar
   const preview = state === "error" ? ERROR : state === "done" ? DONE : {};
   const data = state === "edit" ? previewEditForm() : state === "none" ? { ...previewForm(), channels: [] } : previewForm();
   return (
-    <PortalShell isAdmin={false} currentPath="/portal/updates">
+    <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} currentPath="/portal/updates">
       <PostFormScreen
         key={String(state)}
         basePath="/portal/preview/updates"

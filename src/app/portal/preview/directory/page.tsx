@@ -3,6 +3,7 @@ import { DirectoryScreen } from "@/components/portal/directory/DirectoryScreen";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { CONTACT_LIMIT_MESSAGE } from "@/lib/portal/directory/schema";
 import { PREVIEW_CONTACT, previewDirectory } from "./fixtures";
+import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
 // ?state=empty | contact (form open) | limit (form open, rate-limit message) | sent.
@@ -22,7 +23,7 @@ export default async function DirectoryPreviewPage({ searchParams }: { searchPar
   if (process.env.NODE_ENV === "production") notFound();
   const { state } = await searchParams;
   return (
-    <PortalShell isAdmin={false} currentPath="/portal/directory">
+    <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} currentPath="/portal/directory">
       <DirectoryScreen data={previewDirectory(state === "empty")} preview={contactState(state)} />
     </PortalShell>
   );
