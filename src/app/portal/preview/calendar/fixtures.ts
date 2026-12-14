@@ -106,13 +106,15 @@ export function previewDetail(): EventDetail {
   return buildDetail(raw, { uid: id(950), leadership: true, admin: true, leads: [] }, PREVIEW_NOW);
 }
 
-export function previewFormSetup(filled: boolean): FormSetup {
+/** A lead's form by default; as leadership, Public is offered and already chosen, with its summary. */
+export function previewFormSetup(filled: boolean, as: "lead" | "leadership" = "lead"): FormSetup {
+  const leadership = as === "leadership";
   return {
     eventId: null,
-    ministries: [MINISTRIES[0], MINISTRIES[1]],
-    allowChurchWide: false,
-    allowLeadershipVisibility: false,
-    allowPublic: false,
+    ministries: leadership ? MINISTRIES : [MINISTRIES[0], MINISTRIES[1]],
+    allowChurchWide: leadership,
+    allowLeadershipVisibility: leadership,
+    allowPublic: leadership,
     currentVisibility: null,
     locations: LOCATIONS.map(({ id: lid, name }) => ({ id: lid, name })),
     resetsApproval: false,
@@ -129,8 +131,8 @@ export function previewFormSetup(filled: boolean): FormSetup {
       ministryId: YOUTH,
       priority: filled ? "growth" : "",
       supportTeams: filled ? ["media", "events"] : [],
-      visibility: "staff",
-      publicSummary: "",
+      visibility: leadership ? "public" : "staff",
+      publicSummary: leadership ? "Worship, games and a short talk for youth aged 12 to 18. Everyone is welcome." : "",
       notes: "",
     },
   };

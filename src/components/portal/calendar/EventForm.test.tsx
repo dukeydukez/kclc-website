@@ -24,6 +24,13 @@ beforeEach(() => {
 const WARN_ONLY = { ...PREVIEW_WARNINGS.check, blackout: null };
 
 describe("EventForm", () => {
+  it("the leadership preview offers Public, already chosen, with its website summary", () => {
+    render(<EventForm setup={previewFormSetup(true, "leadership")} />);
+    const publicChoice = screen.getByLabelText("Public (on kclcministries.org once confirmed)") as HTMLInputElement;
+    expect(publicChoice.checked).toBe(true);
+    expect((screen.getByRole("textbox", { name: /summary/i }) as HTMLTextAreaElement).value.length).toBeGreaterThan(0);
+  });
+
   it("ties the blackout refusal to the repeat field and keeps the plain submit label", () => {
     render(<EventForm setup={previewFormSetup(true)} preview={PREVIEW_WARNINGS} />);
     const until = screen.getByLabelText("Repeat until");
