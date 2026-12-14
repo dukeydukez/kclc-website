@@ -83,6 +83,8 @@ type Clip = { text: string; reason: string };
  * clips its overflow. Screen-reader-only text is clipped on purpose and skipped,
  * as is text inside a box collapsed to zero height (hidden, not clipped),
  * as is decoration marked data-clip-ok (aria-hidden separators cut off at a line start).
+ * A box that scrolls vertically (overflow-y auto or scroll) only clips sideways:
+ * text below its fold is a scroll away, not cut off.
  */
 async function clippedText(page: Page): Promise<Clip[]> {
   return page.evaluate(() => {
@@ -110,11 +112,11 @@ async function clippedText(page: Page): Promise<Clip[]> {
           // (the site nav's countdown before scrolling); that's hidden, not clipped.
           // A box that collapses to zero height by accident is still reported.
           if (box.height === 0 && cs.maxHeight === "0px") break;
+          const scrollsDown = cs.overflowY === "auto" || cs.overflowY === "scroll";
           const outside =
             r.left < box.left - SLACK ||
             r.right > box.right + SLACK ||
-            r.top < box.top - SLACK ||
-            r.bottom > box.bottom + SLACK;
+            (!scrollsDown && (r.top < box.top - SLACK || r.bottom > box.bottom + SLACK));
           if (outside) {
             out.push({ text: text.slice(0, 60), reason: `clipped by <${a.tagName.toLowerCase()} class="${a.className}">` });
             break;
@@ -133,12 +135,15 @@ test("the guard itself catches clipped and overflowing text", async ({ page }) =
     <p style="white-space:nowrap;margin-left:300px">Runs past the right edge of a phone screen</p>
     <div style="max-height:0;overflow:hidden"><span>Collapsed on purpose, so hidden</span></div>
     <div style="height:0;overflow:hidden"><span>Collapsed by accident, so reported</span></div>
+    <div style="height:20px;overflow-y:auto"><p style="margin-top:40px">Below a scroll fold, so reachable</p></div>
+    <div style="width:80px;overflow-y:auto;white-space:nowrap">Cut sideways in a scroll box</div>
   </body>`);
   const clips = await clippedText(page);
   expect(clips.map((c) => c.text)).toEqual([
     "A title far too long for its box",
     "Runs past the right edge of a phone screen",
     "Collapsed by accident, so reported",
+    "Cut sideways in a scroll box",
   ]);
 });
 
@@ -158,6 +163,57 @@ for (const width of WIDTHS) {
     });
   }
 }
+
+// A short desktop window (1440x600): the shell's sidebar runs taller than the
+// window once Follow Kingsway is in, so it must scroll, never cut off Sign out,
+// and keep every focus ring (2px outline, 2px offset) inside its scroll box.
+test("the portal sidebar scrolls on a short desktop window, with focus rings unclipped", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 600 });
+  for (const route of ["/portal/preview", "/portal/preview/forum?as=admin"]) {
+    const response = await page.goto(route, { waitUntil: "networkidle" });
+    expect(response?.status(), `${route} should load`).toBe(200);
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(scrollWidth, "page must not scroll sideways").toBeLessThanOrEqual(innerWidth);
+    expect(await clippedText(page)).toEqual([]);
+
+    const aside = page.locator("aside");
+    const box = await aside.evaluate((a) => ({
+      scrolls: a.scrollHeight > a.clientHeight,
+      sideways: a.scrollWidth > a.clientWidth,
+    }));
+    expect(box.scrolls, "sidebar should be taller than a 600px window").toBe(true);
+    expect(box.sideways, "sidebar must not scroll sideways").toBe(false);
+
+    const signOut = aside.getByRole("button", { name: /sign out/i });
+    await signOut.scrollIntoViewIfNeeded();
+    await expect(signOut).toBeInViewport({ ratio: 1 });
+
+    // Every focusable in the sidebar, grown by its 4px ring, fits inside the
+    // scroll box's sides; the first and last fit its top and bottom at each end.
+    const RING = 4;
+    const outside = await aside.evaluate((a, ring) => {
+      const bad: string[] = [];
+      const all = Array.from(a.querySelectorAll<HTMLElement>("a, button"));
+      const name = (el: HTMLElement) => el.textContent || el.getAttribute("aria-label");
+      const edge = () => a.getBoundingClientRect();
+      for (const el of all) {
+        const r = el.getBoundingClientRect();
+        if (r.left - ring < edge().left || r.right + ring > edge().right) bad.push(`${name(el)}: side`);
+      }
+      a.scrollTop = 0;
+      const first = all[0].getBoundingClientRect();
+      if (first.top - ring < edge().top) bad.push(`${name(all[0])}: top`);
+      a.scrollTop = a.scrollHeight;
+      const last = all[all.length - 1].getBoundingClientRect();
+      if (last.bottom + ring > edge().bottom) bad.push(`${name(all[all.length - 1])}: bottom`);
+      return bad;
+    }, RING);
+    expect(outside).toEqual([]);
+  }
+});
 
 // WCAG 2.3.3: with reduced motion asked for, scrolling is instant, transitions
 // are effectively off and the dialog backdrop is a flat tint.

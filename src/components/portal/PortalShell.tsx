@@ -198,8 +198,8 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
         Skip to content
       </a>
 
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-navy px-5 py-6 lg:flex">
+      {/* Desktop sidebar. Scrolls on short windows; the padding keeps the gold focus ring inside the scroll box. */}
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto bg-navy px-5 py-6 lg:flex">
         <Wordmark />
         <div className="mt-6 h-px bg-linear-to-r from-gold via-gold/40 to-transparent" aria-hidden="true" />
         <nav aria-label="Portal" className="mt-6 flex-1">

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { SocialIcon, socialLinks } from "@/lib/social";
 
 const TONES = {
@@ -14,10 +15,11 @@ const TONES = {
 /** Kingsway's public social accounts, as icon links. `onNavy` is the sidebar; `light` is the More sheet. */
 export function FollowKingsway({ tone }: { tone: keyof typeof TONES }) {
   const t = TONES[tone];
+  const headingId = useId();
   return (
     <div>
-      <p className={`text-tab font-semibold uppercase tracking-eyebrow ${t.heading}`}>Follow Kingsway</p>
-      <ul className="-ml-3 mt-1 flex">
+      <p id={headingId} className={`text-tab font-semibold uppercase tracking-eyebrow ${t.heading}`}>Follow Kingsway</p>
+      <ul aria-labelledby={headingId} className="-ml-3 mt-1 flex">
         {socialLinks.map(({ id, label, href }) => (
           <li key={id}>
             <a

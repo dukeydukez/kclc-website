@@ -93,7 +93,7 @@ describe("PortalShell", () => {
     fireEvent.click(more);
     expect(more.getAttribute("aria-expanded")).toBe("true");
     const sheet = screen.getByRole("region", { name: "More sections" });
-    const sectionLinks = within(sheet).getAllByRole("link").filter((a) => a.getAttribute("target") !== "_blank");
+    const sectionLinks = within(sheet).getAllByRole("link").filter((a) => !/^Kingsway on /.test(a.getAttribute("aria-label") ?? ""));
     expect(sectionLinks.map((a) => a.textContent)).toEqual(["Forum", "Plans", "Directory", "Admin"]);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
@@ -112,6 +112,14 @@ describe("PortalShell", () => {
     const sheet = screen.getByRole("region", { name: "More sections" });
     expect(within(sheet).getByText("Follow Kingsway")).toBeTruthy();
     expect(within(sheet).getAllByRole("link", { name: /^Kingsway on / })).toHaveLength(3);
+  });
+
+  it("lets the desktop sidebar scroll on short windows, with room for the gold focus ring", () => {
+    render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    const classes = (document.querySelector("aside") as HTMLElement).className.split(" ");
+    expect(classes).toContain("overflow-y-auto");
+    // The scroll box clips at its padding edge; px-5 and py-6 keep a 4px outline inside it.
+    expect(classes).toEqual(expect.arrayContaining(["px-5", "py-6"]));
   });
 
   it("opening More toggles aria-expanded and moves focus to the first sheet item", () => {

@@ -17,6 +17,20 @@ describe("FollowKingsway", () => {
     ]);
   });
 
+  it("names the list by its heading, uniquely per copy", () => {
+    render(
+      <>
+        <FollowKingsway tone="onNavy" />
+        <FollowKingsway tone="light" />
+      </>,
+    );
+    const lists = screen.getAllByRole("list", { name: "Follow Kingsway" });
+    expect(lists).toHaveLength(2);
+    const ids = lists.map((ul) => ul.getAttribute("aria-labelledby"));
+    expect(new Set(ids).size).toBe(2);
+    for (const id of ids) expect(document.getElementById(id as string)?.textContent).toBe("Follow Kingsway");
+  });
+
   it("opens each link in a new tab without leaking the opener", () => {
     render(<FollowKingsway tone="light" />);
     for (const a of screen.getAllByRole("link")) {
