@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { buttonClass } from "../ui";
@@ -93,9 +93,13 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   const [clicked, setClicked] = useState(false);
-  useEffect(() => {
+  // Clear the flag when a submission ends: adjust state during render on the
+  // pending change, not in an effect.
+  const [wasPending, setWasPending] = useState(pending);
+  if (pending !== wasPending) {
+    setWasPending(pending);
     if (!pending) setClicked(false);
-  }, [pending]);
+  }
   const busy = pending && clicked;
   const look = variant === "quiet" ? buttonClass("quiet", "w-full underline underline-offset-2") : buttonClass(variant, "w-full text-base");
   return (
