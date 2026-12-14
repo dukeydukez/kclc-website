@@ -45,13 +45,14 @@ function SectionHeading({ eyebrow, lead, accent }: { eyebrow: string; lead: stri
   );
 }
 
-function GuideLink({ label = "Open the fast guide" }: { label?: string }) {
+function GuideLink({ label = "Open the fast guide", tone = "dark" }: { label?: string; tone?: "dark" | "light" }) {
+  const ring = tone === "light" ? "focus-visible:outline-navy" : "focus-visible:outline-gold";
   return (
     <a
       href={GUIDE_PDF}
       target="_blank"
       rel="noopener"
-      className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold inline-block w-full rounded-lg bg-gold px-8 py-3.5 text-center text-sm font-semibold text-navy transition-colors hover:bg-gold-dark sm:w-auto"
+      className={`focus-visible:outline-2 focus-visible:outline-offset-2 ${ring} inline-block w-full rounded-lg bg-gold px-8 py-3.5 text-center text-sm font-semibold text-navy transition-colors hover:bg-gold-dark sm:w-auto`}
     >
       {label} (PDF, {GUIDE_PDF_SIZE})
     </a>
@@ -260,7 +261,7 @@ export default function FastPage() {
             ))}
           </ol>
           <FadeIn className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
-            <GuideLink label="Get the recipes and meal plan" />
+            <GuideLink label="Get the recipes and meal plan" tone="light" />
             <p className="text-sm text-subtext">{GUIDE_PAGES} pages, with a shopping list.</p>
           </FadeIn>
         </div>

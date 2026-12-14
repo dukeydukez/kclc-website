@@ -107,6 +107,9 @@ export function SubmitButton({
       type="submit"
       formAction={formAction}
       onClick={() => setClicked(true)}
+      onBlur={() => {
+        if (!pending) setClicked(false);
+      }}
       disabled={pending}
       aria-disabled={pending}
       className={look}
