@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { isSixDigitCode, mfaErrorMessage } from "@/lib/portal/security/factors";
 import { createPortalBrowserClient } from "@/lib/portal/supabase/browser";
+import { buttonClass } from "./ui";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
@@ -64,7 +65,7 @@ export function TotpCodeForm({ factorId, next, submitLabel }: Props) {
         type="submit"
         disabled={busy}
         aria-disabled={busy}
-        className={`w-full rounded bg-gold px-4 py-2.5 font-semibold text-navy hover:bg-gold-dark disabled:opacity-60 ${FOCUS}`}
+        className={buttonClass("primary", "w-full text-base")}
       >
         {busy ? "Checking…" : submitLabel}
       </button>

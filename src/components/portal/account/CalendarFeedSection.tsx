@@ -4,9 +4,11 @@ import { useState, useTransition } from "react";
 import { rotateCalendarFeedToken, setFeedMinistries } from "@/lib/portal/account/actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { FormMessage } from "../auth/fields";
+import { buttonClass } from "../ui";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
-const PRIMARY = `rounded bg-gold px-4 py-2.5 font-semibold text-navy hover:bg-gold-dark disabled:opacity-60 ${FOCUS}`;
+// The portal's navy primary: gold fills are for navy surfaces only.
+const PRIMARY = buttonClass("primary");
 const SECONDARY = `rounded border border-navy bg-white px-4 py-2.5 font-semibold text-navy hover:bg-offwhite disabled:opacity-60 ${FOCUS}`;
 
 type Ministry = { id: string; name: string };
