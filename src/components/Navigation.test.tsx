@@ -65,3 +65,19 @@ describe("Navigation", () => {
     expect(css).toMatch(/nav:has\(\[data-countdown-bar\] > \*\) \[data-nav-fill\]\s*\{\s*box-shadow:\s*none;/);
   });
 });
+
+describe("Navigation focus", () => {
+  const GOLD = ["focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-gold"];
+
+  it("gives the logo the footer's 2px gold outline at a 2px offset, since the header is navy or a dark hero", () => {
+    render(<Navigation />);
+    const logo = screen.getByRole("link", { name: "Kingsway Community Life Centre" });
+    expect(logo.className.split(" ")).toEqual(expect.arrayContaining(GOLD));
+  });
+
+  it("gives Open menu the gold outline and a 44px target", () => {
+    render(<Navigation />);
+    const menu = screen.getByRole("button", { name: "Open menu" });
+    expect(menu.className.split(" ")).toEqual(expect.arrayContaining([...GOLD, "h-11", "w-11"]));
+  });
+});

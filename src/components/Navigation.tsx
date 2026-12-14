@@ -65,7 +65,7 @@ export default function Navigation() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="relative z-10 flex-shrink-0">
+          <Link href="/" className="relative z-10 flex-shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
             <Image
               src="/logo-shield.png"
               alt="Kingsway Community Life Centre"
@@ -98,7 +98,7 @@ export default function Navigation() {
           {/* Mobile Hamburger */}
           <button
             onClick={() => setIsMobileOpen(!isMobileOpen)}
-            className="relative z-10 flex h-10 w-10 items-center justify-center lg:hidden"
+            className="relative z-10 flex h-11 w-11 items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold lg:hidden"
             aria-label={isMobileOpen ? "Close menu" : "Open menu"}
           >
             <div className="flex w-6 flex-col gap-1.5">
