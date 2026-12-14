@@ -49,15 +49,19 @@ export default function Navigation() {
   }, [isMobileOpen]);
 
   return (
-    <nav
-      className="fixed top-0 left-0 right-0 z-50 transition-all duration-500"
-      style={{
-        backgroundColor: isScrolled ? "rgba(19, 21, 55, 0.88)" : "transparent",
-        backdropFilter: isScrolled ? "blur(12px)" : "none",
-        WebkitBackdropFilter: isScrolled ? "blur(12px)" : "none",
-        boxShadow: isScrolled ? "0 4px 20px rgba(0,0,0,0.3)" : "none",
-      }}
-    >
+    <nav className="fixed top-0 left-0 right-0 z-50">
+      {/*
+        The glass fill, faded as one opacity layer rather than by transitioning
+        background, blur and shadow. globals.css shows it from the first paint on
+        a page marked data-solid-nav (the 404).
+      */}
+      <div
+        aria-hidden="true"
+        data-nav-fill=""
+        className={`absolute inset-0 -z-10 bg-navy/88 shadow-[0_4px_20px_rgb(0_0_0/0.3)] backdrop-blur-md transition-opacity duration-500 ease-standard ${
+          isScrolled ? "opacity-100" : "opacity-0"
+        }`}
+      />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
@@ -85,7 +89,7 @@ export default function Navigation() {
             ))}
             <a
               href="https://kclcministries.churchcenter.com/giving?open-in-church-center-modal=true"
-              className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-navy transition-all hover:bg-gold-dark hover:shadow-lg"
+              className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-navy transition-colors hover:bg-gold-dark hover:shadow-lg"
             >
               Give Now
             </a>
@@ -99,17 +103,17 @@ export default function Navigation() {
           >
             <div className="flex w-6 flex-col gap-1.5">
               <span
-                className={`h-0.5 w-full bg-white transition-all duration-300 ${
+                className={`h-0.5 w-full bg-white transition-[opacity,transform] duration-300 ${
                   isMobileOpen ? "translate-y-2 rotate-45" : ""
                 }`}
               />
               <span
-                className={`h-0.5 w-full bg-white transition-all duration-300 ${
+                className={`h-0.5 w-full bg-white transition-[opacity,transform] duration-300 ${
                   isMobileOpen ? "opacity-0" : ""
                 }`}
               />
               <span
-                className={`h-0.5 w-full bg-white transition-all duration-300 ${
+                className={`h-0.5 w-full bg-white transition-[opacity,transform] duration-300 ${
                   isMobileOpen ? "-translate-y-2 -rotate-45" : ""
                 }`}
               />
@@ -118,13 +122,17 @@ export default function Navigation() {
         </div>
       </div>
 
-      {/* Service Countdown Bar — reveals with glass nav */}
+      {/*
+        Service countdown bar, revealed with the glass nav: positioned under it, so
+        nothing reflows, and moved and faded only by transform and opacity. Inert
+        while hidden, so its links (Sunday's "Watch Now") can't take focus unseen.
+      */}
       <div
-        className="transition-all duration-500 overflow-hidden"
-        style={{
-          maxHeight: isScrolled ? "60px" : "0px",
-          opacity: isScrolled ? 1 : 0,
-        }}
+        data-countdown-bar=""
+        inert={!isScrolled}
+        className={`absolute left-0 right-0 top-full -z-20 transition-[opacity,transform] duration-300 ease-standard ${
+          isScrolled ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
+        }`}
       >
         <ServiceCountdown />
       </div>
@@ -164,7 +172,7 @@ export default function Navigation() {
                 <a
                   href="https://kclcministries.churchcenter.com/giving?open-in-church-center-modal=true"
                   onClick={() => setIsMobileOpen(false)}
-                  className="mt-4 inline-block rounded-full bg-gold px-8 py-3 text-lg font-semibold text-navy transition-all hover:bg-gold-dark"
+                  className="mt-4 inline-block rounded-full bg-gold px-8 py-3 text-lg font-semibold text-navy transition-colors hover:bg-gold-dark"
                 >
                   Give Now
                 </a>

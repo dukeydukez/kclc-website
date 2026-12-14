@@ -51,12 +51,11 @@ body {
   }
 }
 
-/* A page with no dark hero (the 404) carries data-solid-nav. The site nav is
-   solid navy from the server render on, with or without JavaScript; !important
-   beats the nav's inline transparent background. */
-body:has([data-solid-nav]) nav.fixed {
-  background-color: rgb(19 21 55 / 0.88) !important;
-  box-shadow: 0 4px 20px rgb(0 0 0 / 0.3) !important;
+/* A page with no dark hero (the 404) carries data-solid-nav. The site nav's
+   fill layer shows from the server render on, with or without JavaScript;
+   !important beats its opacity-0 class. */
+body:has([data-solid-nav]) [data-nav-fill] {
+  opacity: 1 !important;
 }
 
 /* Below lg the portal's tab bar (56px + 1px border + the safe area) is fixed
