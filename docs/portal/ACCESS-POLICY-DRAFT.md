@@ -29,6 +29,10 @@ A prayer request about someone else needs their permission first. Share only wha
 
 If you're not sure whether something belongs, ask before you post it. If you see something that shouldn't be there, tell an admin and they'll take it down.
 
+## Profile pictures
+
+A profile picture is a clear photo of you. No children, no group shots, no logos. Admins can remove a picture that doesn't fit.
+
 ## When someone steps down or leaves
 
 When a person steps down from a role or leaves the church, we suspend their portal account within a week. A suspended person can't sign in or see anything. Their past posts and files stay where they are so the team keeps its history.

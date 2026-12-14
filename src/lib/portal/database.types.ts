@@ -157,6 +157,11 @@ export type Database = {
           requested_ministries: string[]
         }[]
       }
+      admin_set_avatar: {
+        Args: { p_path: string | null; p_profile: string }
+        Returns: undefined
+      }
+      avatar_path_owner: { Args: { name: string }; Returns: string | null }
       blackout_label: {
         Args: { ends: string; starts: string }
         Returns: string
@@ -277,6 +282,8 @@ export type Database = {
         Returns: string
       }
       session_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
+      set_own_avatar: { Args: { p_path: string | null }; Returns: undefined }
+      sweep_avatar_orphans: { Args: Record<PropertyKey, never>; Returns: number }
       sweep_forum_orphans: { Args: Record<PropertyKey, never>; Returns: number }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
       upload_hourly_cap: { Args: Record<PropertyKey, never>; Returns: number }
@@ -954,6 +961,7 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          avatar_path: string | null
           church_role: Database["public"]["Enums"]["church_role"]
           created_at: string
           directory_show_email: boolean
@@ -975,6 +983,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          avatar_path?: string | null
           church_role?: Database["public"]["Enums"]["church_role"]
           created_at?: string
           directory_show_email?: boolean
@@ -995,6 +1004,7 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          avatar_path?: string | null
           church_role?: Database["public"]["Enums"]["church_role"]
           created_at?: string
           directory_show_email?: boolean
