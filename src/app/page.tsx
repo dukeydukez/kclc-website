@@ -106,7 +106,7 @@ export default function HomePage() {
             <div className="mt-10">
               <Link
                 href="/about"
-                className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-navy transition-colors hover:text-gold-dark"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-navy transition-colors hover:text-gold-dark"
               >
                 Learn More About Us
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -146,7 +146,7 @@ export default function HomePage() {
             </p>
             <Link
               href="/watch"
-              className="mt-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-gold transition-colors hover:text-gold-dark"
+              className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold mt-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-gold transition-colors hover:text-gold-dark"
             >
               Watch More Sermons
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -175,7 +175,7 @@ export default function HomePage() {
               <FadeIn key={card.title} delay={i * 0.1}>
               <Link
                 href={card.href}
-                className="group flex h-full flex-col rounded-2xl border border-silver/30 bg-white p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy group flex h-full flex-col rounded-2xl border border-silver/30 bg-white p-8 shadow-sm transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg"
               >
                 <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-navy text-gold transition-colors group-hover:bg-gold group-hover:text-navy">
                   {card.icon}
@@ -283,7 +283,7 @@ export default function HomePage() {
               <div className="mt-8">
                 <Link
                   href="/visit"
-                  className="inline-block rounded-full bg-gold px-8 py-3.5 text-sm font-semibold text-navy transition-all hover:bg-gold-dark hover:shadow-lg"
+                  className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy inline-block rounded-full bg-gold px-8 py-3.5 text-sm font-semibold text-navy transition-[background-color,box-shadow] hover:bg-gold-dark hover:shadow-lg"
                 >
                   Plan Your Visit
                 </Link>
@@ -333,7 +333,7 @@ export default function HomePage() {
             <div className="mt-8">
               <Link
                 href="/visit"
-                className="inline-block rounded-full bg-navy px-8 py-3.5 text-sm font-semibold text-white transition-all hover:bg-navy-light hover:shadow-lg"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy inline-block rounded-full bg-navy px-8 py-3.5 text-sm font-semibold text-white transition-[background-color,box-shadow] hover:bg-navy-light hover:shadow-lg"
               >
                 Plan Your Visit
               </Link>

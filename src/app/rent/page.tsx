@@ -190,13 +190,13 @@ export default function RentPage() {
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Link
                 href={BOOKING_HREF}
-                className="w-full rounded-lg bg-gold px-8 py-3.5 text-sm font-semibold text-navy transition-colors hover:bg-gold-dark sm:w-auto"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold w-full rounded-lg bg-gold px-8 py-3.5 text-sm font-semibold text-navy transition-colors hover:bg-gold-dark sm:w-auto"
               >
                 Request a Tour
               </Link>
               <a
                 href="tel:+14165100700"
-                className="w-full rounded-lg border border-white/30 px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:border-gold hover:text-gold sm:w-auto"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold w-full rounded-lg border border-white/30 px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:border-gold hover:text-gold sm:w-auto"
               >
                 Call (416) 510-0700
               </a>
@@ -205,7 +205,7 @@ export default function RentPage() {
               Prefer email?{" "}
               <a
                 href={`mailto:${FACILITIES_EMAIL}?subject=${encodeURIComponent("Event space enquiry")}`}
-                className="text-gold hover:underline"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold text-gold hover:underline"
               >
                 {FACILITIES_EMAIL}
               </a>

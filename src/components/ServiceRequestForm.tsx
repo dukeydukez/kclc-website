@@ -184,7 +184,7 @@ export default function ServiceRequestForm() {
             key={service.id}
             type="button"
             onClick={() => toggle(service.id)}
-            className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all ${
+            className={`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy flex items-start gap-3 rounded-xl border p-4 text-left transition-[background-color,border-color,box-shadow] ${
               selected.includes(service.id)
                 ? "border-gold bg-gold/5 shadow-sm"
                 : "border-silver/40 bg-white hover:border-gold/50"
@@ -230,7 +230,7 @@ export default function ServiceRequestForm() {
                     href={form.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-white px-4 py-2.5 text-sm font-semibold text-navy transition-colors hover:border-gold hover:bg-gold/5"
+                    className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-white px-4 py-2.5 text-sm font-semibold text-navy transition-colors hover:border-gold hover:bg-gold/5"
                   >
                     <svg className="h-4 w-4 text-gold" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
@@ -307,7 +307,7 @@ export default function ServiceRequestForm() {
                     key={id}
                     href={form.url}
                     download
-                    className="inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-white px-4 py-2.5 text-sm font-semibold text-navy transition-colors hover:border-gold hover:bg-gold/5"
+                    className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-white px-4 py-2.5 text-sm font-semibold text-navy transition-colors hover:border-gold hover:bg-gold/5"
                   >
                     <svg className="h-4 w-4 text-gold" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -360,7 +360,7 @@ export default function ServiceRequestForm() {
           <button
             type="submit"
             disabled={sending}
-            className="rounded-lg bg-gold px-8 py-3.5 text-sm font-semibold text-navy transition-all hover:bg-gold-dark hover:shadow-lg disabled:opacity-50"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy rounded-lg bg-gold px-8 py-3.5 text-sm font-semibold text-navy transition-[background-color,box-shadow] hover:bg-gold-dark hover:shadow-lg disabled:opacity-50"
           >
             {sending ? "Sending..." : "Submit Request"}
           </button>

@@ -82,14 +82,14 @@ export default function Navigation() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-sm font-medium tracking-wide text-white/80 transition-colors hover:text-gold"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold text-sm font-medium tracking-wide text-white/80 transition-colors hover:text-gold"
               >
                 {link.label}
               </Link>
             ))}
             <a
               href="https://kclcministries.churchcenter.com/giving?open-in-church-center-modal=true"
-              className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-navy transition-colors hover:bg-gold-dark hover:shadow-lg"
+              className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-navy transition-colors hover:bg-gold-dark hover:shadow-lg"
             >
               Give Now
             </a>
@@ -160,7 +160,7 @@ export default function Navigation() {
                   <Link
                     href={link.href}
                     onClick={() => setIsMobileOpen(false)}
-                    className="font-display text-2xl text-white transition-colors hover:text-gold"
+                    className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold font-display text-2xl text-white transition-colors hover:text-gold"
                   >
                     {link.label}
                   </Link>
@@ -174,7 +174,7 @@ export default function Navigation() {
                 <a
                   href="https://kclcministries.churchcenter.com/giving?open-in-church-center-modal=true"
                   onClick={() => setIsMobileOpen(false)}
-                  className="mt-4 inline-block rounded-full bg-gold px-8 py-3 text-lg font-semibold text-navy transition-colors hover:bg-gold-dark"
+                  className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold mt-4 inline-block rounded-full bg-gold px-8 py-3 text-lg font-semibold text-navy transition-colors hover:bg-gold-dark"
                 >
                   Give Now
                 </a>

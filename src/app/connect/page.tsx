@@ -165,7 +165,7 @@ export default function ConnectPage() {
           <FadeIn>
             <Link
               href="/rent"
-              className="group grid overflow-hidden rounded-2xl bg-navy md:grid-cols-5"
+              className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy group grid overflow-hidden rounded-2xl bg-navy md:grid-cols-5"
             >
               <div className="relative aspect-[16/9] md:col-span-2 md:aspect-auto">
                 <Image
@@ -203,7 +203,7 @@ export default function ConnectPage() {
           <FadeIn>
             <Link
               href="/announcements"
-              className="group flex flex-col gap-4 rounded-2xl border border-gold/40 bg-gold/5 p-8 md:flex-row md:items-center md:justify-between md:p-10"
+              className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy group flex flex-col gap-4 rounded-2xl border border-gold/40 bg-gold/5 p-8 md:flex-row md:items-center md:justify-between md:p-10"
             >
               <div>
                 <p className="text-xs font-semibold uppercase tracking-widest text-burgundy">
@@ -348,7 +348,7 @@ export default function ConnectPage() {
                     <button
                       type="submit"
                       disabled={sending}
-                      className="w-full rounded-lg bg-gold px-6 py-3.5 text-sm font-semibold text-navy transition-all hover:bg-gold-dark hover:shadow-lg disabled:opacity-50 sm:w-auto"
+                      className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy w-full rounded-lg bg-gold px-6 py-3.5 text-sm font-semibold text-navy transition-[background-color,box-shadow] hover:bg-gold-dark hover:shadow-lg disabled:opacity-50 sm:w-auto"
                     >
                       {sending ? "Sending..." : "Send Message"}
                     </button>
@@ -394,7 +394,7 @@ export default function ConnectPage() {
                       <h4 className="text-sm font-semibold text-navy">Phone</h4>
                       <a
                         href="tel:4165100700"
-                        className="mt-1 block text-sm text-subtext hover:text-gold transition-colors"
+                        className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy mt-1 block text-sm text-subtext hover:text-gold transition-colors"
                       >
                         (416) 510-0700
                       </a>
@@ -412,7 +412,7 @@ export default function ConnectPage() {
                       <h4 className="text-sm font-semibold text-navy">Email</h4>
                       <a
                         href="mailto:admin@kclcministries.org"
-                        className="mt-1 block text-sm text-subtext hover:text-gold transition-colors"
+                        className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy mt-1 block text-sm text-subtext hover:text-gold transition-colors"
                       >
                         admin@kclcministries.org
                       </a>
@@ -429,7 +429,7 @@ export default function ConnectPage() {
                           href={social.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-3 text-sm text-subtext transition-colors hover:text-gold"
+                          className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy flex items-center gap-3 text-sm text-subtext transition-colors hover:text-gold"
                         >
                           <span className="text-navy/60">{social.icon}</span>
                           <span>{social.handle}</span>

@@ -51,7 +51,7 @@ export default function EventsList({ items }: { items: PublicOccurrence[] }) {
     return (
       <p className="text-pretty text-lg leading-relaxed text-subtext">
         <span className="block">No public events are on the calendar right now.</span>
-        <Link href="/visit" className="mt-2 inline-block font-semibold text-burgundy underline underline-offset-4 hover:text-navy">
+        <Link href="/visit" className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy mt-2 inline-block font-semibold text-burgundy underline underline-offset-4 hover:text-navy">
           Plan your visit
         </Link>
       </p>

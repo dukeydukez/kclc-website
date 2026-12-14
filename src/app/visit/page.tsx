@@ -207,13 +207,13 @@ export default function VisitPage() {
             <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
               <a
                 href="tel:4165100700"
-                className="rounded-full bg-gold px-8 py-3.5 text-sm font-semibold text-navy transition-all hover:bg-gold-dark hover:shadow-lg"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold rounded-full bg-gold px-8 py-3.5 text-sm font-semibold text-navy transition-[background-color,box-shadow] hover:bg-gold-dark hover:shadow-lg"
               >
                 Call (416) 510-0700
               </a>
               <Link
                 href="/connect"
-                className="rounded-full border-2 border-white/30 px-8 py-3.5 text-sm font-semibold text-white transition-all hover:border-gold hover:text-gold"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold rounded-full border-2 border-white/30 px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:border-gold hover:text-gold"
               >
                 Send a Message
               </Link>

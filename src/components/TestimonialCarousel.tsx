@@ -96,7 +96,7 @@ export default function TestimonialCarousel() {
               key={i}
               onClick={() => setCurrent(i)}
               aria-label={`Go to testimonial ${i + 1}`}
-              className={`h-2.5 rounded-full transition-all duration-300 ${
+              className={`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy h-2.5 rounded-full transition-colors duration-300 ${
                 i === current
                   ? "w-8 bg-gold"
                   : "w-2.5 bg-silver/50 hover:bg-silver"

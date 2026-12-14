@@ -80,7 +80,7 @@ export default function SpaceGallery({ photos }: SpaceGalleryProps) {
             type="button"
             onClick={close}
             aria-label="Close"
-            className="absolute right-4 top-4 rounded-full p-2 text-3xl leading-none text-white/80 hover:text-gold"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold absolute right-4 top-4 rounded-full p-2 text-3xl leading-none text-white/80 hover:text-gold"
           >
             &times;
           </button>
@@ -91,7 +91,7 @@ export default function SpaceGallery({ photos }: SpaceGalleryProps) {
               step(-1);
             }}
             aria-label="Previous photo"
-            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full p-3 text-4xl text-white/80 hover:text-gold md:left-6"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold absolute left-2 top-1/2 -translate-y-1/2 rounded-full p-3 text-4xl text-white/80 hover:text-gold md:left-6"
           >
             &lsaquo;
           </button>
@@ -102,7 +102,7 @@ export default function SpaceGallery({ photos }: SpaceGalleryProps) {
               step(1);
             }}
             aria-label="Next photo"
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-3 text-4xl text-white/80 hover:text-gold md:right-6"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-3 text-4xl text-white/80 hover:text-gold md:right-6"
           >
             &rsaquo;
           </button>

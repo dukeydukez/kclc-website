@@ -66,13 +66,13 @@ export default function HeroSection() {
         >
           <Link
             href="/visit"
-            className="w-full rounded-full bg-gold px-8 py-3.5 text-center text-sm font-semibold text-navy transition-all duration-300 hover:bg-gold-dark hover:shadow-lg hover:-translate-y-0.5 sm:w-auto"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold w-full rounded-full bg-gold px-8 py-3.5 text-center text-sm font-semibold text-navy transition-[transform,background-color,box-shadow] duration-300 hover:bg-gold-dark hover:shadow-lg hover:-translate-y-0.5 sm:w-auto"
           >
             Plan Your Visit
           </Link>
           <Link
             href="/watch"
-            className="w-full rounded-full border-2 border-white/40 px-8 py-3.5 text-center text-sm font-semibold text-white transition-all duration-300 hover:border-white hover:bg-white/10 hover:-translate-y-0.5 sm:w-auto"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold w-full rounded-full border-2 border-white/40 px-8 py-3.5 text-center text-sm font-semibold text-white transition-[transform,background-color,border-color] duration-300 hover:border-white hover:bg-white/10 hover:-translate-y-0.5 sm:w-auto"
           >
             Watch Online
           </Link>

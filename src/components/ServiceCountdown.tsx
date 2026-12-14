@@ -117,7 +117,7 @@ export default function ServiceCountdown() {
               router.push("/#live");
             }
           }}
-          className="ml-2 rounded-full bg-gold px-4 py-1 text-xs font-semibold text-navy transition-colors hover:bg-gold-dark"
+          className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ml-2 rounded-full bg-gold px-4 py-1 text-xs font-semibold text-navy transition-colors hover:bg-gold-dark"
         >
           Watch Now
         </button>

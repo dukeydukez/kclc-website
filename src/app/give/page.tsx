@@ -180,7 +180,7 @@ export default function GivePage() {
                   {method.scrollTo && (
                     <a
                       href={`#${method.scrollTo}`}
-                      className="mt-4 inline-block rounded-lg bg-gold px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gold-dark"
+                      className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy mt-4 inline-block rounded-lg bg-gold px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gold-dark"
                     >
                       Give Now
                     </a>
@@ -239,7 +239,7 @@ export default function GivePage() {
             <div className="mt-10">
               <a
                 href="https://kclcministries.churchcenter.com/giving?open-in-church-center-modal=true"
-                className="inline-block rounded-full bg-navy px-12 py-4 text-lg font-semibold text-white transition-all hover:bg-navy-light hover:shadow-lg"
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy inline-block rounded-full bg-navy px-12 py-4 text-lg font-semibold text-white transition-[background-color,box-shadow] hover:bg-navy-light hover:shadow-lg"
               >
                 Give Now
               </a>

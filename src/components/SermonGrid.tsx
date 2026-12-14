@@ -38,7 +38,7 @@ export default function SermonGrid({ channelId, perPage }: SermonGridProps) {
             href={`https://www.youtube.com/channel/${channelId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-navy underline hover:text-gold-dark"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy font-semibold text-navy underline hover:text-gold-dark"
           >
             YouTube channel
           </a>{" "}
@@ -57,7 +57,7 @@ export default function SermonGrid({ channelId, perPage }: SermonGridProps) {
             href={`https://youtu.be/${video.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="group block overflow-hidden rounded-xl bg-white shadow-sm transition-shadow hover:shadow-md"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy group block overflow-hidden rounded-xl bg-white shadow-sm transition-shadow hover:shadow-md"
           >
             <div className="relative aspect-video overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -102,7 +102,7 @@ export default function SermonGrid({ channelId, perPage }: SermonGridProps) {
           <button
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="rounded-full border border-silver/50 px-5 py-2 text-sm font-semibold text-navy transition-all hover:border-gold hover:text-gold-dark disabled:opacity-30 disabled:hover:border-silver/50 disabled:hover:text-navy"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy rounded-full border border-silver/50 px-5 py-2 text-sm font-semibold text-navy transition-colors hover:border-gold hover:text-gold-dark disabled:opacity-30 disabled:hover:border-silver/50 disabled:hover:text-navy"
           >
             Previous
           </button>
@@ -112,7 +112,7 @@ export default function SermonGrid({ channelId, perPage }: SermonGridProps) {
           <button
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
             disabled={page === totalPages - 1}
-            className="rounded-full border border-silver/50 px-5 py-2 text-sm font-semibold text-navy transition-all hover:border-gold hover:text-gold-dark disabled:opacity-30 disabled:hover:border-silver/50 disabled:hover:text-navy"
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy rounded-full border border-silver/50 px-5 py-2 text-sm font-semibold text-navy transition-colors hover:border-gold hover:text-gold-dark disabled:opacity-30 disabled:hover:border-silver/50 disabled:hover:text-navy"
           >
             Next
           </button>

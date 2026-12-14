@@ -51,7 +51,7 @@ function GuideLink({ label = "Open the fast guide" }: { label?: string }) {
       href={GUIDE_PDF}
       target="_blank"
       rel="noopener"
-      className="inline-block w-full rounded-lg bg-gold px-8 py-3.5 text-center text-sm font-semibold text-navy transition-colors hover:bg-gold-dark sm:w-auto"
+      className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold inline-block w-full rounded-lg bg-gold px-8 py-3.5 text-center text-sm font-semibold text-navy transition-colors hover:bg-gold-dark sm:w-auto"
     >
       {label} (PDF, {GUIDE_PDF_SIZE})
     </a>
