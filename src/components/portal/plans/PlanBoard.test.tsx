@@ -102,6 +102,32 @@ describe("PlanBoard", () => {
     expect(updatePlan).toHaveBeenCalledWith({ ministryId: MINISTRY, status: "final", fileId: FILE, updatedAt: "2026-12-14T15:00:00Z" });
   });
 
+  it("after a refresh, a stale edit sends the token it loaded with, so the save is refused instead of undoing the newer change", async () => {
+    const OTHER = "66666666-6666-4666-8666-666666666666";
+    const choices = [{ id: FILE, name: "Youth plan.pdf" }, { id: OTHER, name: "Youth plan v2.pdf" }];
+    updatePlan.mockResolvedValueOnce({ ok: false, error: "Someone else just changed this plan. Refresh to see it." });
+    const { rerender } = render(<PlanBoard board={board({ rows: [row({ fileChoices: choices })] })} />);
+    // Someone else moves the status on; the board refreshes (another row saved).
+    rerender(<PlanBoard board={board({ rows: [row({ fileChoices: choices, status: "final", updatedAt: "2026-12-14T16:00:00Z" })] })} />);
+    fireEvent.change(screen.getByLabelText("Plan file"), { target: { value: OTHER } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Youth plan" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Someone else just changed this plan"));
+    expect(updatePlan).toHaveBeenCalledWith({ ministryId: MINISTRY, status: "initial", fileId: OTHER, updatedAt: "2026-12-14T15:00:00Z" });
+  });
+
+  it("after its own save, the editor takes the refreshed row, so a second save isn't refused", async () => {
+    updatePlan.mockResolvedValue({ ok: true, message: "Plan saved." });
+    const { rerender } = render(<PlanBoard board={board()} />);
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "revised" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Youth plan" }));
+    await waitFor(() => expect(screen.getByText("Plan saved.")).toBeTruthy());
+    rerender(<PlanBoard board={board({ rows: [row({ status: "revised", updatedAt: "2026-12-14T16:00:00Z" })] })} />);
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "final" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Youth plan" }));
+    await waitFor(() => expect(updatePlan).toHaveBeenCalledTimes(2));
+    expect(updatePlan).toHaveBeenLastCalledWith({ ministryId: MINISTRY, status: "final", fileId: FILE, updatedAt: "2026-12-14T16:00:00Z" });
+  });
+
   it("an editable card shows its file once: an Open link beside the picker, no static Plan file line", () => {
     render(<PlanBoard board={board()} />);
     expect(screen.queryByText("Plan file:")).toBeNull();

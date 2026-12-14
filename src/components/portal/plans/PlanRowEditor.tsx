@@ -59,6 +59,19 @@ export function PlanRowEditor({ row, preview }: { row: PlanRow; preview?: boolea
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<PlanStatus>(row.status);
   const [fileId, setFileId] = useState(row.file?.id ?? NO_FILE);
+  // The concurrency token belongs to the same snapshot as status and fileId.
+  // A board refresh (someone saved another row) brings a newer row.updatedAt
+  // without re-seeding these, so sending the prop would let a stale edit match
+  // and quietly undo the newer change. Only after this editor's own save does
+  // it take the refreshed row: status, file and token together.
+  const [seenAt, setSeenAt] = useState(row.updatedAt);
+  const [awaitingOwnSave, setAwaitingOwnSave] = useState(false);
+  if (awaitingOwnSave && row.updatedAt !== seenAt) {
+    setAwaitingOwnSave(false);
+    setSeenAt(row.updatedAt);
+    setStatus(row.status);
+    setFileId(row.file?.id ?? NO_FILE);
+  }
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const statusId = `plan-status-${row.ministryId}`;
@@ -72,9 +85,10 @@ export function PlanRowEditor({ row, preview }: { row: PlanRow; preview?: boolea
     setError(null);
     setMessage(null);
     startTransition(async () => {
-      const out = await updatePlan({ ministryId: row.ministryId, status, fileId: fileId || null, updatedAt: row.updatedAt });
+      const out = await updatePlan({ ministryId: row.ministryId, status, fileId: fileId || null, updatedAt: seenAt });
       if (!out.ok) return setError(out.error);
       setMessage(out.message ?? null);
+      setAwaitingOwnSave(true);
       router.refresh();
     });
   }
