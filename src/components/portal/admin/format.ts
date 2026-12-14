@@ -1,0 +1,33 @@
+// Display helpers for the admin pages. Dates read Month Day, Year in America/Toronto.
+
+const dayFormat = new Intl.DateTimeFormat("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const stampFormat = new Intl.DateTimeFormat("en-CA", {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "America/Toronto",
+});
+
+/** "2027-01-31" -> "January 31, 2027". Date-only values are read as UTC so they never shift a day. */
+export function formatDay(day: string): string {
+  return dayFormat.format(new Date(`${day.slice(0, 10)}T00:00:00Z`));
+}
+
+/** A timestamptz in Toronto time, e.g. "December 13, 2026, 5:40 p.m.". */
+export function formatStamp(iso: string): string {
+  return stampFormat.format(new Date(iso));
+}
+
+export const ROLE_LABELS = { admin: "Admin", leadership: "Leadership", staff: "Staff", member: "Member" } as const;
+export const STATUS_LABELS = { pending: "Waiting", approved: "Approved", declined: "Declined", suspended: "Suspended" } as const;
+export const VISIBILITY_LABELS = { all: "All staff", leadership: "Leadership only", ministry: "Ministry members" } as const;
+
+export const INPUT =
+  "rounded border border-line bg-white px-2 py-1.5 text-sm text-darktext focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+export const BUTTON =
+  "rounded px-3 py-1.5 text-sm font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+export const PRIMARY = `${BUTTON} bg-gold text-navy hover:bg-gold-dark`;
+export const SECONDARY = `${BUTTON} border border-navy bg-white text-navy hover:bg-offwhite`;
+export const DANGER = `${BUTTON} border border-burgundy bg-white text-burgundy hover:bg-burgundy/5`;

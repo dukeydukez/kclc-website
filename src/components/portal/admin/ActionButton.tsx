@@ -1,0 +1,58 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import type { ActionResult } from "@/lib/portal/auth/schema";
+import { FormMessage } from "../auth/fields";
+import { DANGER, SECONDARY } from "./format";
+
+type Props = {
+  label: string;
+  action: () => Promise<ActionResult>;
+  /** When set, the first click asks this question and shows Confirm and Cancel. */
+  confirm?: string;
+  tone?: "danger" | "plain";
+};
+
+/** Runs one admin action and shows its outcome. Destructive actions take a confirm step. */
+export function ActionButton({ label, action, confirm, tone = "plain" }: Props) {
+  const [asking, setAsking] = useState(false);
+  const [result, setResult] = useState<ActionResult | null>(null);
+  const [pending, startTransition] = useTransition();
+  const look = tone === "danger" ? DANGER : SECONDARY;
+
+  const go = () =>
+    startTransition(async () => {
+      setAsking(false);
+      setResult(await action());
+    });
+
+  return (
+    <div className="inline-block align-top">
+      {asking ? (
+        <span role="group" aria-label={label} className="inline-flex flex-wrap items-center gap-2">
+          <span className="text-sm text-darktext">{confirm}</span>
+          <button type="button" className={look} onClick={go} disabled={pending}>
+            Confirm
+          </button>
+          <button type="button" className={SECONDARY} onClick={() => setAsking(false)}>
+            Cancel
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={look}
+          disabled={pending}
+          onClick={() => (confirm ? setAsking(true) : go())}
+        >
+          {pending ? "Please wait…" : label}
+        </button>
+      )}
+      {result ? (
+        <div className="mt-2 max-w-sm">
+          <FormMessage result={result} />
+        </div>
+      ) : null}
+    </div>
+  );
+}

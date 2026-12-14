@@ -1,0 +1,59 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+const LINKS = [
+  { href: "/portal/admin", label: "Approvals" },
+  { href: "/portal/admin/people", label: "People" },
+  { href: "/portal/admin/ministries", label: "Ministries" },
+  { href: "/portal/admin/folders", label: "Folders" },
+  { href: "/portal/admin/key-dates", label: "Key dates" },
+  { href: "/portal/admin/audit", label: "Audit log" },
+] as const;
+
+type Load = { kind: "ok" } | { kind: "forbidden" } | { kind: "error" };
+
+/** Plain admin layout until the portal shell arrives. Shows a refusal or load error in place of the content. */
+export function AdminFrame({ title, current, load, children }: { title: string; current: string; load: Load; children: ReactNode }) {
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-10">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-burgundy">Staff Portal · Admin</p>
+      <h1 className="mb-4 mt-2 font-[family-name:var(--font-display)] text-3xl text-navy">{title}</h1>
+      <nav aria-label="Admin" className="mb-8 flex flex-wrap gap-x-5 gap-y-2 border-b border-silver pb-3 text-sm">
+        {LINKS.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            aria-current={l.href === current ? "page" : undefined}
+            className={l.href === current ? "font-semibold text-burgundy underline underline-offset-4" : "text-navy hover:text-burgundy"}
+          >
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+      {load.kind === "forbidden" ? (
+        <p role="alert" className="rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
+          This area is for portal admins. If you're an admin, finish two-step sign-in and try again.
+        </p>
+      ) : load.kind === "error" ? (
+        <p role="alert" className="rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
+          We couldn't load this page. Please refresh or try again later.
+        </p>
+      ) : (
+        children
+      )}
+    </main>
+  );
+}
+
+export function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mb-6 rounded-lg bg-white p-6 shadow-sm">
+      <h2 className="mb-4 font-[family-name:var(--font-display)] text-xl text-navy">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="text-sm text-subtext">{children}</p>;
+}

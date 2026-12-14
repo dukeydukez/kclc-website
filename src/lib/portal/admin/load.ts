@@ -1,0 +1,242 @@
+import "server-only";
+import type { AccountStatus, ChurchRole, FolderVisibility, Json, MinistryRole } from "../database.types";
+import { type AdminSession, logFailure, requireAdmin } from "./guard";
+
+export type AdminLoad<T> = { kind: "ok"; data: T } | { kind: "forbidden" } | { kind: "error" };
+
+type Outcome = { error: unknown };
+
+/** Gate on portal.can_administer(), run the reads as the admin, and fail closed. */
+async function adminLoad<T>(
+  where: string,
+  read: (session: AdminSession) => Promise<{ results: Outcome[]; build: () => T }>,
+): Promise<AdminLoad<T>> {
+  try {
+    const session = await requireAdmin();
+    if (!session) return { kind: "forbidden" };
+    const { results, build } = await read(session);
+    const failed = results.find((r) => r.error);
+    if (failed) {
+      logFailure(`${where} load`, failed.error);
+      return { kind: "error" };
+    }
+    return { kind: "ok", data: build() };
+  } catch (err) {
+    logFailure(`${where} load`, err);
+    return { kind: "error" };
+  }
+}
+
+export type MinistryOption = { id: string; name: string };
+export type QueueEntry = {
+  id: string;
+  fullName: string;
+  email: string;
+  roleTitle: string | null;
+  requested: string[];
+  createdAt: string;
+};
+
+const activeMinistries = (s: AdminSession) =>
+  s.supabase.from("ministries").select("id, name").eq("archived", false).order("sort_order").order("name");
+
+/** Pending people who confirmed their email, oldest first. */
+export function loadQueue(): Promise<AdminLoad<{ queue: QueueEntry[]; ministries: MinistryOption[] }>> {
+  return adminLoad("queue", async (s) => {
+    const [people, ministries] = await Promise.all([
+      s.supabase
+        .from("profiles")
+        .select("id, full_name, role_title, requested_ministries, created_at")
+        .eq("status", "pending")
+        .eq("email_confirmed", true)
+        .order("created_at", { ascending: true })
+        .limit(200),
+      activeMinistries(s),
+    ]);
+    const rows = people.data ?? [];
+    const contacts = await Promise.all(
+      rows.map((p) => s.supabase.schema("portal").rpc("profile_contact", { p_profile: p.id })),
+    );
+    return {
+      results: [people, ministries, ...contacts],
+      build: () => ({
+        queue: rows.map((p, i) => ({
+          id: p.id,
+          fullName: p.full_name,
+          email: contacts[i].data?.[0]?.email ?? "",
+          roleTitle: p.role_title,
+          requested: p.requested_ministries ?? [],
+          createdAt: p.created_at,
+        })),
+        ministries: ministries.data ?? [],
+      }),
+    };
+  });
+}
+
+export type PersonEntry = {
+  id: string;
+  fullName: string;
+  roleTitle: string | null;
+  status: AccountStatus;
+  churchRole: ChurchRole;
+  mfaRequiredFrom: string | null;
+  ministries: string[];
+};
+
+/** Everyone past the queue: approved, suspended and declined. */
+export function loadPeople(): Promise<AdminLoad<{ people: PersonEntry[]; selfId: string }>> {
+  return adminLoad("people", async (s) => {
+    const [people, members, ministries] = await Promise.all([
+      s.supabase
+        .from("profiles")
+        .select("id, full_name, role_title, status, church_role, mfa_required_from")
+        .neq("status", "pending")
+        .order("full_name"),
+      s.supabase.from("ministry_members").select("ministry_id, profile_id, role"),
+      s.supabase.from("ministries").select("id, name"),
+    ]);
+    return {
+      results: [people, members, ministries],
+      build: () => {
+        const names = new Map((ministries.data ?? []).map((m) => [m.id, m.name]));
+        return {
+          selfId: s.uid,
+          people: (people.data ?? []).map((p) => ({
+            id: p.id,
+            fullName: p.full_name,
+            roleTitle: p.role_title,
+            status: p.status,
+            churchRole: p.church_role,
+            mfaRequiredFrom: p.mfa_required_from,
+            ministries: (members.data ?? [])
+              .filter((m) => m.profile_id === p.id)
+              .map((m) => `${names.get(m.ministry_id) ?? "Unknown"}${m.role === "lead" ? " (lead)" : ""}`),
+          })),
+        };
+      },
+    };
+  });
+}
+
+export type MinistryEntry = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  archived: boolean;
+  members: { profileId: string; fullName: string; role: MinistryRole }[];
+};
+
+export function loadMinistries(): Promise<AdminLoad<{ ministries: MinistryEntry[]; people: MinistryOption[] }>> {
+  return adminLoad("ministries", async (s) => {
+    const [ministries, members, people] = await Promise.all([
+      s.supabase.from("ministries").select("id, slug, name, description, sort_order, archived").order("sort_order").order("name"),
+      s.supabase.from("ministry_members").select("ministry_id, profile_id, role"),
+      s.supabase.from("profiles").select("id, full_name").eq("status", "approved").order("full_name"),
+    ]);
+    return {
+      results: [ministries, members, people],
+      build: () => {
+        const names = new Map((people.data ?? []).map((p) => [p.id, p.full_name]));
+        return {
+          people: (people.data ?? []).map((p) => ({ id: p.id, name: p.full_name })),
+          ministries: (ministries.data ?? []).map((m) => ({
+            id: m.id,
+            slug: m.slug,
+            name: m.name,
+            description: m.description,
+            sortOrder: m.sort_order,
+            archived: m.archived,
+            members: (members.data ?? [])
+              .filter((x) => x.ministry_id === m.id && names.has(x.profile_id))
+              .map((x) => ({ profileId: x.profile_id, fullName: names.get(x.profile_id) ?? "", role: x.role }))
+              .sort((a, b) => a.fullName.localeCompare(b.fullName)),
+          })),
+        };
+      },
+    };
+  });
+}
+
+export type FolderEntry = {
+  id: string;
+  name: string;
+  visibility: FolderVisibility;
+  ministryId: string | null;
+  sortOrder: number;
+};
+
+export function loadFolders(): Promise<AdminLoad<{ folders: FolderEntry[]; ministries: MinistryOption[] }>> {
+  return adminLoad("folders", async (s) => {
+    const [folders, ministries] = await Promise.all([
+      s.supabase.from("folders").select("id, name, visibility, ministry_id, sort_order").order("sort_order").order("name"),
+      activeMinistries(s),
+    ]);
+    return {
+      results: [folders, ministries],
+      build: () => ({
+        folders: (folders.data ?? []).map((f) => ({
+          id: f.id,
+          name: f.name,
+          visibility: f.visibility,
+          ministryId: f.ministry_id,
+          sortOrder: f.sort_order,
+        })),
+        ministries: ministries.data ?? [],
+      }),
+    };
+  });
+}
+
+export type KeyDateEntry = { id: string; date: string; label: string; isBlackout: boolean };
+
+export function loadKeyDates(): Promise<AdminLoad<KeyDateEntry[]>> {
+  return adminLoad("key dates", async (s) => {
+    const dates = await s.supabase.from("key_dates").select("id, date, label, is_blackout").order("date").order("label");
+    return {
+      results: [dates],
+      build: () => (dates.data ?? []).map((d) => ({ id: d.id, date: d.date, label: d.label, isBlackout: d.is_blackout })),
+    };
+  });
+}
+
+export type AuditEntry = {
+  id: number;
+  actor: string;
+  action: string;
+  target: string;
+  detail: Json;
+  createdAt: string;
+};
+
+export const AUDIT_LIMIT = 200;
+
+export function loadAudit(): Promise<AdminLoad<AuditEntry[]>> {
+  return adminLoad("audit", async (s) => {
+    const [log, people] = await Promise.all([
+      s.supabase
+        .from("audit_log")
+        .select("id, actor_id, action, target_type, target_id, detail, created_at")
+        .order("created_at", { ascending: false })
+        .limit(AUDIT_LIMIT),
+      s.supabase.from("profiles").select("id, full_name"),
+    ]);
+    return {
+      results: [log, people],
+      build: () => {
+        const names = new Map((people.data ?? []).map((p) => [p.id, p.full_name]));
+        const who = (id: string | null, fallback: string) => (id ? (names.get(id) ?? fallback) : fallback);
+        return (log.data ?? []).map((r) => ({
+          id: r.id,
+          actor: who(r.actor_id, "System"),
+          action: r.action,
+          target: r.target_type === "profile" ? who(r.target_id, "Removed person") : `${r.target_type}`,
+          detail: r.detail,
+          createdAt: r.created_at,
+        }));
+      },
+    };
+  });
+}

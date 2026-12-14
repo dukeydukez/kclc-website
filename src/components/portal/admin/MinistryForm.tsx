@@ -1,0 +1,53 @@
+"use client";
+
+import { useState } from "react";
+import { createMinistry, updateMinistry } from "@/lib/portal/admin/content-actions";
+import type { MinistryEntry } from "@/lib/portal/admin/load";
+import { FormMessage } from "../auth/fields";
+import { Field } from "./Field";
+import { INPUT, PRIMARY } from "./format";
+import { useAdminRun } from "./useAdminRun";
+
+/** Adds a ministry, or edits one when `ministry` is given. */
+export function MinistryForm({ ministry }: { ministry?: MinistryEntry }) {
+  const key = ministry?.id ?? "new";
+  const [name, setName] = useState(ministry?.name ?? "");
+  const [slug, setSlug] = useState(ministry?.slug ?? "");
+  const [description, setDescription] = useState(ministry?.description ?? "");
+  const [sortOrder, setSortOrder] = useState(String(ministry?.sortOrder ?? 0));
+  const { result, pending, run } = useAdminRun();
+
+  const save = () => {
+    const input = { name, slug, description, sortOrder };
+    if (ministry) return run(() => updateMinistry({ ...input, id: ministry.id }));
+    return run(() => createMinistry(input), () => {
+      setName("");
+      setSlug("");
+      setDescription("");
+      setSortOrder("0");
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      <FormMessage result={result} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Name" htmlFor={`m-name-${key}`}>
+          <input id={`m-name-${key}`} className={INPUT} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label="Short name (for links)" htmlFor={`m-slug-${key}`}>
+          <input id={`m-slug-${key}`} className={INPUT} maxLength={60} placeholder="youth-ministry" value={slug} onChange={(e) => setSlug(e.target.value)} />
+        </Field>
+        <Field label="Order" htmlFor={`m-order-${key}`}>
+          <input id={`m-order-${key}`} type="number" min={0} max={9999} className={INPUT} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
+        </Field>
+      </div>
+      <Field label="Description (optional)" htmlFor={`m-desc-${key}`}>
+        <textarea id={`m-desc-${key}`} rows={2} maxLength={2000} className={INPUT} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </Field>
+      <button type="button" className={PRIMARY} disabled={pending} onClick={save}>
+        {pending ? "Please wait…" : ministry ? "Save ministry" : "Add ministry"}
+      </button>
+    </div>
+  );
+}
