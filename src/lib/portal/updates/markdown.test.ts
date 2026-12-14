@@ -64,10 +64,15 @@ describe("renderPostMarkdown", () => {
     });
 
     it("never lets a quote break out of the href", () => {
+      // Parens in the URL stop it parsing as a link: it stays inert, escaped text.
       const html = renderPostMarkdown('[x](https://a.ca/"onmouseover="alert(1))');
       expect(html).not.toMatch(/<a /);
-      expect(html).not.toMatch(/onmouseover/i);
       expect(html).not.toMatch(/href/i);
+      expect(html).not.toContain('"onmouseover');
+      expect(html).toContain("&quot;onmouseover=&quot;alert(1))");
+      // Without parens it reaches the link path, and the quote gets the URL dropped.
+      const parsed = renderPostMarkdown('[x](https://a.ca/"onmouseover="alert)');
+      expect(parsed).toBe("<p>x</p>");
       // Quotes that do reach the page as text stay escaped.
       expect(renderPostMarkdown('"a" [b](https://a.ca/x") c')).toBe("<p>&quot;a&quot; b c</p>");
     });
@@ -80,4 +85,37 @@ describe("renderPostMarkdown", () => {
       expect(renderPostMarkdown("[a](https://a.ca/?x=1&y=2)")).toContain('href="https://a.ca/?x=1&amp;y=2"');
     });
   });
+});
+
+describe("renderPostMarkdown runs in linear time", () => {
+  const N = 20_000;
+  const INPUTS: Record<string, string> = {
+    "[": "[".repeat(N),
+    "*": "*".repeat(N),
+    _: "_".repeat(N),
+    "(": "(".repeat(N),
+    "[a](": "[a](".repeat(N / 4),
+    "[a](b": `[a](${"b".repeat(N - 4)}`,
+    "[a": `[${"a".repeat(N - 1)}`,
+    "](": "](".repeat(N / 2),
+    "**a": "**a".repeat(Math.floor(N / 3)),
+    " _a": " _a".repeat(Math.floor(N / 3)),
+    "*a ": "*a ".repeat(Math.floor(N / 3)),
+    "**+a": `**${"a".repeat(N - 2)}`,
+    "spaces": " ".repeat(N),
+    "- spaces": `-${" ".repeat(N - 1)}`,
+    "1. digits": "1".repeat(N),
+    mixed: "[*_(]".repeat(N / 5),
+  };
+
+  for (const [name, input] of Object.entries(INPUTS)) {
+    it(`renders 20k of ${JSON.stringify(name)} in under 50ms`, () => {
+      expect(input.length).toBeGreaterThanOrEqual(N - 3);
+      renderPostMarkdown(input.slice(0, 100)); // warm up
+      const start = performance.now();
+      renderPostMarkdown(input);
+      const ms = performance.now() - start;
+      expect(ms).toBeLessThan(50);
+    });
+  }
 });

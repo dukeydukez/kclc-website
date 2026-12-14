@@ -76,8 +76,9 @@ export async function announceChurchWide(post: AnnouncedPost): Promise<AnnounceO
 /** What the poster sees once a church-wide update is in. */
 export function announcementMessage(outcome: AnnounceOutcome): string {
   if (outcome.kind === "none") return "Posted. Nobody has announcement emails turned on.";
-  if (outcome.kind === "failed") return "Posted. Email didn’t go out; an admin has been notified.";
+  // Failures are logged server-side (console.error) for an admin to find; nobody is emailed.
+  if (outcome.kind === "failed") return "Posted. The email didn’t go out. We’ve logged it for an admin.";
   const people = outcome.sent === 1 ? "1 person" : `${outcome.sent} people`;
-  const partial = outcome.failed > 0 ? " Some emails didn’t go out; an admin has been notified." : "";
+  const partial = outcome.failed > 0 ? " Some emails didn’t go out. We’ve logged it for an admin." : "";
   return `Posted. Email sent to ${people}.${partial}`;
 }

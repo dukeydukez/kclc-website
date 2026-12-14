@@ -54,7 +54,7 @@ async function announce(caller: UpdatesCaller, post: { id: string; title: string
   }
 }
 
-/** Posts an update. Church-wide updates email opted-in people once the insert succeeds. */
+/** Posts an update. A row stored as church-wide emails opted-in people once the insert succeeds. */
 export async function createPost(input: PostFields): Promise<PostResult> {
   const parsed = postSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: FIX_FIELDS, fieldErrors: fieldErrorsOf(parsed.error) };
@@ -62,6 +62,7 @@ export async function createPost(input: PostFields): Promise<PostResult> {
 
   let caller: UpdatesCaller | null;
   let id: string;
+  let churchWide: boolean;
   try {
     caller = await updatesCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
@@ -72,20 +73,22 @@ export async function createPost(input: PostFields): Promise<PostResult> {
     const { data, error } = await caller.supabase
       .from("posts")
       .insert({ author_id: caller.uid, ministry_id: v.ministryId, title: v.title, body: v.body, priority: v.priority ?? null })
-      .select("id")
+      .select("id, ministry_id")
       .single();
     if (error || !data) {
       if (error) logUpdatesFailure("post insert", error);
       return error?.code === "42501" ? refusedChannel(v.ministryId) : { ok: false, error: GENERIC };
     }
     id = data.id;
+    // Announce on what the database stored, not on what the form asked for.
+    churchWide = data.ministry_id === null;
   } catch (err) {
     logUpdatesFailure("post create", err);
     return { ok: false, error: GENERIC };
   }
 
   revalidateUpdates();
-  const message = v.ministryId === null ? await announce(caller, { id, title: v.title, body: v.body }) : "Posted.";
+  const message = churchWide ? await announce(caller, { id, title: v.title, body: v.body }) : "Posted.";
   return { ok: true, id, message };
 }
 

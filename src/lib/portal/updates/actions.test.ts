@@ -61,7 +61,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("createPost", () => {
   it("inserts as the caller and emails a church-wide update only after the insert succeeds", async () => {
-    results["posts.insert"] = [{ data: { id: POST }, error: null }];
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: null }, error: null }];
     results["profiles.select"] = [{ data: { full_name: "Pastor Holness" }, error: null }];
     const out = await createPost(post);
     expect(out).toEqual({ ok: true, id: POST, message: "Posted. Email sent to 42 people." });
@@ -77,43 +77,51 @@ describe("createPost", () => {
   });
 
   it("says one person, not one people", async () => {
-    results["posts.insert"] = [{ data: { id: POST }, error: null }];
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: null }, error: null }];
     announceChurchWide.mockResolvedValue({ kind: "sent", sent: 1, failed: 0 });
     expect(await createPost(post)).toMatchObject({ message: "Posted. Email sent to 1 person." });
   });
 
-  it("still succeeds when the email fails, and says an admin has been notified", async () => {
-    results["posts.insert"] = [{ data: { id: POST }, error: null }];
+  it("still succeeds when the email fails, and says it was logged for an admin", async () => {
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: null }, error: null }];
     announceChurchWide.mockResolvedValue({ kind: "failed" });
-    expect(await createPost(post)).toEqual({ ok: true, id: POST, message: "Posted. Email didn’t go out; an admin has been notified." });
+    expect(await createPost(post)).toEqual({ ok: true, id: POST, message: "Posted. The email didn’t go out. We’ve logged it for an admin." });
   });
 
   it("still succeeds when the email step throws", async () => {
-    results["posts.insert"] = [{ data: { id: POST }, error: null }];
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: null }, error: null }];
     announceChurchWide.mockRejectedValue(new Error("boom"));
-    expect(await createPost(post)).toMatchObject({ ok: true, id: POST, message: "Posted. Email didn’t go out; an admin has been notified." });
+    expect(await createPost(post)).toMatchObject({ ok: true, id: POST, message: "Posted. The email didn’t go out. We’ve logged it for an admin." });
     expect(console.error).toHaveBeenCalled();
   });
 
   it("reports a partial send", async () => {
-    results["posts.insert"] = [{ data: { id: POST }, error: null }];
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: null }, error: null }];
     announceChurchWide.mockResolvedValue({ kind: "sent", sent: 70, failed: 50 });
     expect(await createPost(post)).toMatchObject({
-      message: "Posted. Email sent to 70 people. Some emails didn’t go out; an admin has been notified.",
+      message: "Posted. Email sent to 70 people. Some emails didn’t go out. We’ve logged it for an admin.",
     });
   });
 
   it("says so when nobody has announcement emails on", async () => {
-    results["posts.insert"] = [{ data: { id: POST }, error: null }];
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: null }, error: null }];
     announceChurchWide.mockResolvedValue({ kind: "none" });
     expect(await createPost(post)).toMatchObject({ message: "Posted. Nobody has announcement emails turned on." });
   });
 
   it("never emails for a ministry update", async () => {
-    results["posts.insert"] = [{ data: { id: POST }, error: null }];
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: YOUTH }, error: null }];
     expect(await createPost({ ...post, ministryId: YOUTH, priority: "impact" })).toEqual({ ok: true, id: POST, message: "Posted." });
     expect(announceChurchWide).not.toHaveBeenCalled();
     expect(ops("posts", "insert")[0].args[0]).toMatchObject({ ministry_id: YOUTH, priority: "impact" });
+  });
+
+  it("selects the stored ministry_id and announces only when the row is church-wide", async () => {
+    // Input said church-wide, but the stored row isn't: no email.
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: YOUTH }, error: null }];
+    expect(await createPost(post)).toEqual({ ok: true, id: POST, message: "Posted." });
+    expect(announceChurchWide).not.toHaveBeenCalled();
+    expect(ops("posts", "select")[0].args).toEqual(["id, ministry_id"]);
   });
 
   it("refuses a channel the caller can't post to before inserting, with a field error", async () => {

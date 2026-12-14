@@ -15,7 +15,11 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
 }
 
-const LINK = /\[([^\]\n]+)\]\(([^)\n]*)\)/g;
+// Bounded and non-nesting: a label can't contain "[" or "]" and a URL can't
+// contain "(", ")" or whitespace, so each "[" scans at most 500 + 2048
+// characters and stops at the next bracket. The old `[^\]\n]+` let "[" back
+// in and went quadratic on a run of "[".
+const LINK = /\[([^\[\]\n]{1,500})\]\(([^()\s]{0,2048})\)/g;
 const UNSAFE_URL_CHAR = /[\s"'<>\\`\u0000-\u001f\u007f]/;
 const HTTPS = /^https:\/\/[a-z0-9]/i;
 const MAILTO = /^mailto:[^@]+@[^@]+$/i;
