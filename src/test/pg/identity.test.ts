@@ -261,6 +261,14 @@ describe("portal identity schema", () => {
         detail: { from: "staff", to: "leadership" },
       },
       {
+        // Promotion to leadership fills in a two-step date (portal.guard_mfa_date, migration 0400).
+        actor_id: admin,
+        action: "profile.mfa_required_from",
+        target_type: "profile",
+        target_id: pending,
+        detail: { from: null, to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
+      },
+      {
         actor_id: admin,
         action: "profile.status",
         target_type: "profile",

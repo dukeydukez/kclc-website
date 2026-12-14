@@ -141,7 +141,7 @@ describe("audit triggers added for admin work", () => {
 
   it("records a two-factor date change", async () => {
     const admin = await person("admin@example.com", "approved", "admin");
-    const lead = await person("l@example.com", "approved", "leadership");
+    const lead = await person("l@example.com", "approved", "leadership", "2099-01-01");
     const q = await asUser(db, admin);
 
     await q("update public.profiles set mfa_required_from = '2027-01-08' where id = $1", [lead]);
@@ -153,7 +153,7 @@ describe("audit triggers added for admin work", () => {
         action: "profile.mfa_required_from",
         target_type: "profile",
         target_id: lead,
-        detail: { from: null, to: "2027-01-08" },
+        detail: { from: "2099-01-01", to: "2027-01-08" },
       },
     ]);
   });
@@ -222,5 +222,94 @@ describe("last approved admin guard", () => {
     const admin = await person("admin@example.com", "approved", "admin");
     const q = await asUser(db, admin);
     await q("update public.profiles set full_name = 'Renamed' where id = $1", [admin]);
+  });
+});
+
+describe("two-step date rules in the database", () => {
+  const FORWARD = /can only be brought forward/;
+  const today7 = async () =>
+    (await db.query<{ d: string }>("select ((now() at time zone 'America/Toronto')::date + 7)::text as d")).rows[0].d;
+  const dateOf = async (id: string) =>
+    (await db.query<{ d: string | null }>("select mfa_required_from::text as d from public.profiles where id = $1", [id]))
+      .rows[0].d;
+
+  it("refuses an admin changing their own date, even within the rules", async () => {
+    const admin = await person("admin@example.com", "approved", "admin", "2099-01-01");
+    await person("b@example.com", "approved", "admin");
+    const q = await asUser(db, admin);
+    await expect(q("update public.profiles set mfa_required_from = null where id = $1", [admin])).rejects.toThrow(/your own/);
+    await expect(q("update public.profiles set mfa_required_from = '2020-01-01' where id = $1", [admin])).rejects.toThrow(/your own/);
+    expect(await dateOf(admin)).toBe("2099-01-01");
+  });
+
+  it("refuses clearing another admin's date", async () => {
+    const admin = await person("admin@example.com", "approved", "admin");
+    const other = await person("b@example.com", "approved", "admin", "2026-01-05");
+    const q = await asUser(db, admin);
+    await expect(q("update public.profiles set mfa_required_from = null where id = $1", [other])).rejects.toThrow(FORWARD);
+    expect(await dateOf(other)).toBe("2026-01-05");
+  });
+
+  it("refuses pushing a leader's date past the later of their date and today + 7", async () => {
+    const admin = await person("admin@example.com", "approved", "admin");
+    const lead = await person("l@example.com", "approved", "leadership", "2026-01-05");
+    const q = await asUser(db, admin);
+    await expect(q("update public.profiles set mfa_required_from = '2099-01-01' where id = $1", [lead])).rejects.toThrow(FORWARD);
+    // Exactly today + 7 is the cap when their date has already passed.
+    await q("update public.profiles set mfa_required_from = $2::date where id = $1", [lead, await today7()]);
+    expect(await dateOf(lead)).toBe(await today7());
+  });
+
+  it("allows bringing a leader's date earlier", async () => {
+    const admin = await person("admin@example.com", "approved", "admin");
+    const lead = await person("l@example.com", "approved", "leadership", "2099-01-01");
+    const q = await asUser(db, admin);
+    await q("update public.profiles set mfa_required_from = '2098-06-01' where id = $1", [lead]);
+    expect(await dateOf(lead)).toBe("2098-06-01");
+  });
+
+  it("lets staff dates be set far out or cleared", async () => {
+    const admin = await person("admin@example.com", "approved", "admin");
+    const staff = await person("s@example.com", "approved", "staff", "2026-01-05");
+    const q = await asUser(db, admin);
+    await q("update public.profiles set mfa_required_from = '2099-01-01' where id = $1", [staff]);
+    await q("update public.profiles set mfa_required_from = null where id = $1", [staff]);
+    expect(await dateOf(staff)).toBeNull();
+  });
+
+  it("refuses promoting with a far-off date in the same statement", async () => {
+    const admin = await person("admin@example.com", "approved", "admin");
+    const staff = await person("s@example.com", "approved", "staff", "2026-01-05");
+    const q = await asUser(db, admin);
+    await expect(
+      q("update public.profiles set church_role = 'leadership', mfa_required_from = '2099-01-01' where id = $1", [staff]),
+    ).rejects.toThrow(FORWARD);
+    // Clearing an existing date while promoting is refused too.
+    await expect(
+      q("update public.profiles set church_role = 'admin', mfa_required_from = null where id = $1", [staff]),
+    ).rejects.toThrow(FORWARD);
+    const { rows } = await db.query<{ church_role: string }>("select church_role from public.profiles where id = $1", [staff]);
+    expect(rows[0].church_role).toBe("staff");
+  });
+
+  it("caps a date set while staff when they're promoted later (2099-then-promote)", async () => {
+    const admin = await person("admin@example.com", "approved", "admin");
+    const staff = await person("s@example.com", "approved", "staff");
+    const q = await asUser(db, admin);
+    await q("update public.profiles set mfa_required_from = '2099-01-01' where id = $1", [staff]);
+    await q("update public.profiles set church_role = 'leadership' where id = $1", [staff]);
+    expect(await dateOf(staff)).toBe(await today7());
+
+    const fresh = await person("f@example.com", "approved", "staff");
+    await q("update public.profiles set church_role = 'admin' where id = $1", [fresh]);
+    expect(await dateOf(fresh)).toBe(await today7());
+  });
+
+  it("leaves service_role free", async () => {
+    const admin = await person("admin@example.com", "approved", "admin", "2026-01-05");
+    const svc = await asService(db);
+    await svc("update public.profiles set mfa_required_from = null where id = $1", [admin]);
+    await svc("update public.profiles set mfa_required_from = '2099-01-01' where id = $1", [admin]);
+    expect(await dateOf(admin)).toBe("2099-01-01");
   });
 });

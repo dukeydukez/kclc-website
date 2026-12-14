@@ -36,6 +36,7 @@ import {
 
 const STALE = "That person's details just changed. Refresh the page and try again.";
 const LAST_ADMIN = "You're the last admin. Make someone else an admin first.";
+const MFA_FORWARD_ONLY = "Two-step sign-in dates can only be brought forward for admin and leadership.";
 const BLOCKED = "This person's sign-in is still blocked from an earlier suspension. Ask the portal developer to lift it before approving them.";
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
@@ -87,6 +88,8 @@ async function updateProfile(ctx: Ctx, patch: TablesUpdate<"profiles">): Promise
     .select("id");
   // 23514 from portal.guard_last_admin: the database refused to leave zero admins.
   if (error?.code === "23514") return fail(LAST_ADMIN);
+  // 22023 from portal.guard_mfa_date: a two-step date moved later or cleared for admin or leadership.
+  if (error?.code === "22023") return fail(MFA_FORWARD_ONLY);
   if (error) {
     logFailure("profile update", error);
     return fail(GENERIC);

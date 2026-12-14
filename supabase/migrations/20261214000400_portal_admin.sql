@@ -12,6 +12,7 @@
 --   * portal.session_aal2(): service-role actions also need the caller's own
 --     session at aal2, even during their two-step notice period.
 --   * A guard so no UPDATE leaves zero approved admins.
+--   * Two-step date rules for API callers (portal.guard_mfa_date).
 --   * Audit triggers for ministry membership changes and for
 --     profiles.mfa_required_from (Task 2 deferred items).
 
@@ -64,6 +65,60 @@ $$;
 create trigger guard_last_admin
   before update of status, church_role on public.profiles
   for each row execute function portal.guard_last_admin();
+
+-- Two-step dates for API callers (authenticated/anon). service_role and
+-- migrations stay free, like portal.guard_profile_update. Runs as the caller
+-- (no security definer) so current_user tells them apart.
+--   * Nobody changes their own date.
+--   * For a row that ends up admin or leadership, the date can't be null and
+--     can't be later than the cap: greatest(old date, Toronto today + 7) when
+--     the row was already admin or leadership, otherwise Toronto today + 7 (an
+--     earlier date set while they were staff doesn't count).
+--   * A promotion that doesn't touch the date gets the cap filled in when the
+--     date is missing or later than the cap, so a date set far out while they
+--     were staff can't follow them into the role.
+create function portal.guard_mfa_date()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  soonest date := (now() at time zone 'America/Toronto')::date + 7;
+  was_required boolean := old.church_role in ('admin', 'leadership');
+  cap date;
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return new;
+  end if;
+
+  if new.mfa_required_from is distinct from old.mfa_required_from and new.id = (select auth.uid()) then
+    raise exception 'You can''t change your own two-step sign-in date.' using errcode = '42501';
+  end if;
+
+  if new.church_role not in ('admin', 'leadership') then
+    return new;
+  end if;
+
+  cap := case when was_required then greatest(old.mfa_required_from, soonest) else soonest end;
+
+  if new.mfa_required_from is not distinct from old.mfa_required_from then
+    if not was_required and (new.mfa_required_from is null or new.mfa_required_from > cap) then
+      new.mfa_required_from := cap;
+    end if;
+    return new;
+  end if;
+
+  if new.mfa_required_from is null or new.mfa_required_from > cap then
+    raise exception 'Two-step sign-in dates can only be brought forward for admin and leadership.'
+      using errcode = '22023';
+  end if;
+  return new;
+end
+$$;
+
+create trigger guard_mfa_date
+  before update of mfa_required_from, church_role on public.profiles
+  for each row execute function portal.guard_mfa_date();
 
 create function portal.log_admin_action(p_action text, p_target uuid, p_detail jsonb)
 returns bigint
@@ -170,6 +225,7 @@ revoke all on function
   portal.can_administer(),
   portal.session_aal2(),
   portal.guard_last_admin(),
+  portal.guard_mfa_date(),
   portal.log_admin_action(text, uuid, jsonb),
   portal.audit_ministry_member_change(),
   portal.audit_profile_change()

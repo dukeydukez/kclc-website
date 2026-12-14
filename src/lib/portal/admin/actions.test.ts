@@ -446,3 +446,22 @@ describe("status transitions", () => {
     expect(JSON.stringify(result)).toMatch(/last admin/i);
   });
 });
+
+describe("database two-step date refusal", () => {
+  it("shows plain copy, never the raw database text", async () => {
+    queueProfiles(target({ church_role: "staff" }));
+    results["profiles.update"] = [
+      { data: null, error: { code: "22023", message: "Two-step sign-in dates can only be brought forward for admin and leadership." } },
+    ];
+    expect(await setMfaRequiredFrom(OTHER, "2027-01-08")).toEqual({
+      ok: false,
+      error: "Two-step sign-in dates can only be brought forward for admin and leadership.",
+    });
+  });
+
+  it("treats a refused own-row change as a generic failure", async () => {
+    queueProfiles(target());
+    results["profiles.update"] = [{ data: null, error: { code: "42501", message: "You can't change your own two-step sign-in date." } }];
+    expect(await setChurchRole(OTHER, "member")).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+  });
+});
