@@ -27,6 +27,12 @@ export type AvatarTarget = { mode: "own" } | { mode: "admin"; profileId: string;
 export type AvatarEditorProps = AvatarTarget & {
   /** A signed link to the current picture, or null. */
   current: string | null;
+  /**
+   * A picture is stored (avatar_path is set), whether or not its link signed
+   * or loads. Drives Remove, so a broken picture can still be cleared.
+   * Defaults to `current !== null`.
+   */
+  hasPicture?: boolean;
   /** Dev preview only: never calls an action. */
   preview?: boolean;
   /** Dev preview only: open the crop step on a placeholder image. */
@@ -48,6 +54,7 @@ function Placeholder() {
 
 export function AvatarEditor(props: AvatarEditorProps) {
   const { current, preview = false, previewCrop = false } = props;
+  const hasPicture = props.hasPicture ?? current !== null;
   const admin = props.mode === "admin" ? props : null;
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -56,6 +63,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
   // The confirm step swaps the buttons out, so focus moves once they're back.
   const refocus = useRef<"pick" | "remove" | null>(null);
   const [shown, setShown] = useState<string | null>(current);
+  const [stored, setStored] = useState(hasPicture);
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [box, setBox] = useState<CropBox>({ x: 0, y: 0, size: 1 });
   const [error, setError] = useState<string | null>(null);
@@ -66,11 +74,18 @@ export function AvatarEditor(props: AvatarEditorProps) {
   const blobUrl = useRef<string | null>(null);
 
   // A fresh signed link from the server (after router.refresh) replaces what's shown.
-  const [lastCurrent, setLastCurrent] = useState(current);
-  if (current !== lastCurrent) {
-    setLastCurrent(current);
+  const [last, setLast] = useState({ current, hasPicture });
+  if (current !== last.current || hasPicture !== last.hasPicture) {
+    setLast({ current, hasPicture });
     setShown(current);
+    setStored(hasPicture);
   }
+  // The local preview from a save is done with once the signed link replaces it.
+  useEffect(() => {
+    if (!blobUrl.current || blobUrl.current === current) return;
+    URL.revokeObjectURL(blobUrl.current);
+    blobUrl.current = null;
+  }, [current]);
   useEffect(() => {
     if (!refocus.current) return;
     (refocus.current === "remove" ? removeButton : pickButton).current?.focus();
@@ -112,6 +127,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
     e.currentTarget.value = "";
     if (!file) return;
     setError(null);
+    setDialogError(null);
     setMessage("");
     if (file.size > MAX_INPUT_BYTES) return setError(AVATAR_COPY.tooBig);
     if (!(INPUT_TYPES as readonly string[]).includes(file.type)) return setError(AVATAR_COPY.unsupported);
@@ -141,6 +157,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
       const failed = preview ? null : await upload(blob, ext);
       if (failed) return setDialogError(failed);
       showBlob(blob);
+      setStored(true);
       setMessage(AVATAR_COPY.saved);
       closeCrop();
       if (!preview) router.refresh();
@@ -159,6 +176,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
       const out = preview ? { ok: true as const } : admin ? await removeAdminAvatar(admin.profileId) : await removeOwnAvatar();
       if (!out.ok) return setError(out.error);
       showBlob(null);
+      setStored(false);
       setConfirming(false);
       setMessage(AVATAR_COPY.removed);
       refocus.current = "pick";
@@ -219,14 +237,14 @@ export function AvatarEditor(props: AvatarEditorProps) {
             <button
               ref={pickButton}
               type="button"
-              className={buttonClass(shown ? "secondary" : "primary")}
+              className={buttonClass(stored || shown ? "secondary" : "primary")}
               disabled={busy}
               onClick={() => input.current?.click()}
             >
-              {shown ? "Replace picture" : "Add a picture"}
+              {stored || shown ? "Replace picture" : "Add a picture"}
               {forName}
             </button>
-            {shown ? (
+            {stored || shown ? (
               <button ref={removeButton} type="button" className={buttonClass("secondary")} disabled={busy} onClick={() => setConfirming(true)}>
                 Remove picture{forName}
               </button>

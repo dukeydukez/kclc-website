@@ -12,25 +12,53 @@ export const OUTPUT_SIDE = 512;
 const QUALITY = 0.85;
 
 /**
+ * Decodes upright. Browsers that reject ImageBitmapOptions (older WebKit) or
+ * return nothing get a plain retry; current engines apply EXIF orientation by
+ * default. Throws when neither call decodes.
+ */
+async function decodeUpright(file: File): Promise<ImageBitmap> {
+  try {
+    const oriented = await createImageBitmap(file, { imageOrientation: "from-image" });
+    if (oriented) return oriented;
+  } catch {
+    // Fall through to the plain decode.
+  }
+  const plain = await createImageBitmap(file);
+  if (!plain) throw new Error("decode failed");
+  return plain;
+}
+
+/**
+ * Draws onto a canvas at most 2048 px on its long side, which every engine
+ * supports (unlike createImageBitmap's resize options). Always frees `full`
+ * unless it's returned as is. Null when the canvas can't draw.
+ */
+async function downscale(full: ImageBitmap): Promise<ImageBitmap | null> {
+  const long = Math.max(full.width, full.height);
+  if (long <= MAX_DECODE_SIDE) return full;
+  try {
+    const scale = MAX_DECODE_SIDE / long;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(full.width * scale);
+    canvas.height = Math.round(full.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(full, 0, 0, canvas.width, canvas.height);
+    return await createImageBitmap(canvas);
+  } finally {
+    full.close();
+  }
+}
+
+/**
  * The photo as an upright bitmap at most 2048 px on its long side, or null
  * when it isn't JPEG, PNG or WebP, is over 10 MB, or won't decode.
  */
 export async function decodeForCrop(file: File): Promise<ImageBitmap | null> {
   if (!(INPUT_TYPES as readonly string[]).includes(file.type) || file.size > MAX_INPUT_BYTES) return null;
   try {
-    const full = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const long = Math.max(full.width, full.height);
-    if (long <= MAX_DECODE_SIDE) return full;
-    const scale = MAX_DECODE_SIDE / long;
-    try {
-      return await createImageBitmap(full, {
-        resizeWidth: Math.round(full.width * scale),
-        resizeHeight: Math.round(full.height * scale),
-        resizeQuality: "high",
-      });
-    } finally {
-      full.close();
-    }
+    return await downscale(await decodeUpright(file));
   } catch {
     return null;
   }

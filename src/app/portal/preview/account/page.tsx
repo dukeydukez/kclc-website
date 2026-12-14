@@ -25,6 +25,7 @@ function previewAccount(digest: boolean, avatar: boolean): AccountView {
     mfaRequiredFrom: "2027-03-01",
     hasTotp: true,
     avatarUrl: avatar ? PLACEHOLDER_PICTURE : null,
+    hasPicture: avatar,
     profile: {
       fullName: PREVIEW_VIEWER.fullName,
       phone: "416-555-0142",

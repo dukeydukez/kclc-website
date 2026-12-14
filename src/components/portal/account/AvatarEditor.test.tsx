@@ -42,7 +42,18 @@ beforeAll(() => {
   };
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
   URL.createObjectURL = () => "blob:preview";
-  URL.revokeObjectURL = () => undefined;
+  URL.revokeObjectURL = vi.fn();
+  // jsdom has no PointerEvent, so pointer coordinates would be dropped.
+  if (!("PointerEvent" in window)) {
+    class TestPointerEvent extends MouseEvent {
+      pointerId: number;
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 0;
+      }
+    }
+    Object.assign(window, { PointerEvent: TestPointerEvent });
+  }
 });
 
 const OTHER = "33333333-3333-4333-8333-333333333333";
@@ -214,6 +225,67 @@ describe("AvatarEditor", () => {
     for (const a of Object.values(actions)) expect(a).not.toHaveBeenCalled();
     expect(uploadToSignedUrl).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toBe("Picture removed.");
+  });
+
+  it("moves the photo by pointer drag, in source pixels", async () => {
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    const stage = screen.getByRole("group", { name: "Photo position" });
+    // 40 CSS px right on a 320 px stage showing 3000 source px moves the crop 375 px left.
+    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 140, clientY: 100 });
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 140, clientY: 100 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 300, clientY: 100 });
+    await click("Save picture");
+    expect(encodeAvatar).toHaveBeenLastCalledWith(bitmap, { x: 125, y: 0, size: 3000 });
+  });
+
+  it("zooms in 5% steps from the keyboard", async () => {
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    expect(screen.getByLabelText("Zoom").getAttribute("step")).toBe("0.05");
+  });
+
+  it("can't be cancelled while a save is running, and a stale error never comes back", async () => {
+    let finish: (v: { data: unknown; error: unknown }) => void = () => undefined;
+    uploadToSignedUrl.mockImplementation(() => new Promise((done) => (finish = done)));
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    await click("Save picture");
+    expect((screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(true);
+    const cancel = new Event("cancel", { cancelable: true });
+    dialog().dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    await act(async () => finish({ data: null, error: { message: "network" } }));
+    expect(screen.getByRole("alert").textContent).toBe(AVATAR_COPY.uploadFailed);
+    await click("Cancel");
+    await pick();
+    expect(dialog().open).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("offers Remove whenever a picture is stored, even with no working link", async () => {
+    render(<AvatarEditor mode="own" current={null} hasPicture />);
+    expect(screen.getByRole("button", { name: "Replace picture" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove picture" })).toBeTruthy();
+    cleanup();
+    render(<AvatarEditor mode="own" current="https://x.test/expired.webp" hasPicture />);
+    fireEvent.error(screen.getByRole("img", { name: "Your profile picture" }));
+    expect(screen.queryByRole("img", { name: "Your profile picture" })).toBeNull();
+    await click("Remove picture");
+    await click("Yes, remove");
+    expect(actions.removeOwnAvatar).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Remove picture" })).toBeNull();
+  });
+
+  it("frees the local preview once the server's signed link arrives", async () => {
+    const view = render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    await click("Save picture");
+    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith("blob:preview");
+    view.rerender(<AvatarEditor mode="own" current="https://x.test/new.webp" hasPicture />);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
+    expect((screen.getByRole("img", { name: "Your profile picture" }) as HTMLImageElement).src).toBe("https://x.test/new.webp");
   });
 
   it("uses the navy primary and 44 px controls", async () => {

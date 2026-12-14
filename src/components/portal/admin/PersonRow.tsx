@@ -16,6 +16,9 @@ import { ActionButton } from "./ActionButton";
 import { useAdminRun } from "./useAdminRun";
 import { INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay } from "./format";
 
+const PERSON_LINK =
+  "inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+
 function RoleControl({ person }: { person: PersonEntry }) {
   const [role, setRole] = useState<ChurchRole>(person.churchRole);
   const { result, pending, run } = useAdminRun();
@@ -86,6 +89,11 @@ export function PersonRow({ person, isSelf }: { person: PersonEntry; isSelf: boo
       <td className="py-3 pr-4 text-sm">{person.ministries.length ? person.ministries.join(", ") : "None"}</td>
       <td className="py-3 pr-4">{isSelf ? <MfaSummary person={person} /> : <MfaControl person={person} />}</td>
       <td className="space-y-2 py-3">
+        <div>
+          <Link href={`/portal/admin/people/${person.id}`} className={`${PERSON_LINK} text-navy hover:text-burgundy`}>
+            Picture<span className="sr-only"> for {person.fullName}</span>
+          </Link>
+        </div>
         {isSelf ? null : person.status === "suspended" ? (
           <ActionButton label="Reinstate" confirm={`Let ${person.fullName} sign in again?`} action={() => reinstatePerson(person.id)} />
         ) : (
@@ -98,10 +106,7 @@ export function PersonRow({ person, isSelf }: { person: PersonEntry; isSelf: boo
         )}
         {!isSelf && person.status === "approved" ? (
           <div>
-            <Link
-              href={`/portal/admin/people/${person.id}/offboard`}
-              className="inline-flex min-h-11 items-center text-sm font-semibold text-burgundy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
-            >
+            <Link href={`/portal/admin/people/${person.id}/offboard`} className={`${PERSON_LINK} font-semibold text-burgundy`}>
               Offboard<span className="sr-only"> {person.fullName}</span>
             </Link>
           </div>

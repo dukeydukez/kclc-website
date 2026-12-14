@@ -47,15 +47,55 @@ describe("decodeForCrop", () => {
     expect(create).toHaveBeenCalledWith(f, { imageOrientation: "from-image" });
   });
 
-  it("scales an 8000 × 6000 source to 2048 × 1536 and frees the full-size decode", async () => {
+  it("retries without options when the browser rejects them (older WebKit), and when it returns nothing", async () => {
+    const f = file("image/jpeg");
+    const plain = bitmap(1200, 900);
+    const rejects = vi.fn(async (_src: unknown, opts?: unknown) => {
+      if (opts) throw new TypeError("options not supported");
+      return plain;
+    });
+    vi.stubGlobal("createImageBitmap", rejects);
+    expect(await decodeForCrop(f)).toBe(plain);
+    expect(rejects.mock.calls).toEqual([[f, { imageOrientation: "from-image" }], [f]]);
+
+    const empty = vi.fn(async (_src: unknown, opts?: unknown) => (opts ? null : plain));
+    vi.stubGlobal("createImageBitmap", empty);
+    expect(await decodeForCrop(f)).toBe(plain);
+    expect(empty).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns null when the retry without options fails too", async () => {
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => Promise.reject(new TypeError("no"))));
+    expect(await decodeForCrop(file("image/jpeg"))).toBeNull();
+  });
+
+  it("scales an 8000 × 6000 source to 2048 × 1536 on a canvas and frees the full-size decode", async () => {
     const full = bitmap(8000, 6000);
     const scaled = bitmap(2048, 1536);
-    const create = vi.fn(async (_src: unknown, _opts: unknown) => (_src === full ? scaled : full));
+    const drawImage = vi.fn();
+    const canvas = { width: 0, height: 0, getContext: vi.fn(() => ({ drawImage, imageSmoothingQuality: "low" })) };
+    const real = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(((tag: string) =>
+      tag === "canvas" ? canvas : real(tag)) as typeof document.createElement);
+    const create = vi.fn(async (src: unknown, _opts?: unknown) => (src === canvas ? scaled : full));
     vi.stubGlobal("createImageBitmap", create);
     const f = file("image/webp");
     expect(await decodeForCrop(f)).toBe(scaled);
     expect(create.mock.calls[0]).toEqual([f, { imageOrientation: "from-image" }]);
-    expect(create.mock.calls[1]).toEqual([full, { resizeWidth: 2048, resizeHeight: 1536, resizeQuality: "high" }]);
+    expect(create.mock.calls[1]).toEqual([canvas]);
+    expect([canvas.width, canvas.height]).toEqual([2048, 1536]);
+    expect(drawImage).toHaveBeenCalledWith(full, 0, 0, 2048, 1536);
+    expect(full.close).toHaveBeenCalled();
+  });
+
+  it("returns null and frees the decode when the downscale canvas can't draw", async () => {
+    const full = bitmap(8000, 6000);
+    const canvas = { width: 0, height: 0, getContext: vi.fn(() => null) };
+    const real = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(((tag: string) =>
+      tag === "canvas" ? canvas : real(tag)) as typeof document.createElement);
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => full));
+    expect(await decodeForCrop(file("image/jpeg"))).toBeNull();
     expect(full.close).toHaveBeenCalled();
   });
 });

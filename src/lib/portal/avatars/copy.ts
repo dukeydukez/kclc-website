@@ -4,7 +4,7 @@ export const AVATAR_COPY = {
   tooBig: "This photo is over 10 MB. Try a smaller one.",
   notSaved: "We couldn’t save the picture. Please try again.",
   notRemoved: "We couldn’t remove the picture. Please try again.",
-  notAllowed: "Only approved staff can change a profile picture.",
+  notAllowed: "You don’t have access to change this picture. If you’re signed in, confirm your two-step code and try again.",
   notStarted: "We couldn’t start the upload. Please try again.",
   uploadFailed: "The upload didn’t finish. Check your connection and try again.",
   saved: "Picture saved.",

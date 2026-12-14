@@ -25,6 +25,7 @@ import { MinistryForm } from "./admin/MinistryForm";
 import { MinistryMembers } from "./admin/MinistryMembers";
 import { OffboardForm } from "./admin/OffboardForm";
 import { OffboardScreen } from "./admin/OffboardScreen";
+import { PersonScreen } from "./admin/PersonScreen";
 import { ForumAttachments } from "./forum/ForumAttachments";
 import { ModerationBar } from "./forum/ModerationBar";
 import { ReplyForm } from "./forum/ReplyForm";
@@ -259,11 +260,11 @@ const CASES: Case[] = [
     },
   },
   {
-    name: "OffboardScreen passes preview to the picture editor",
+    name: "PersonScreen passes preview to the picture editor",
     actions: () => [avatarActions.removeAdminAvatar as Mock],
     run: async (preview) => {
-      const data = previewOffboard("confirm");
-      render(<OffboardScreen data={{ ...data, person: data.person && { ...data.person, avatarUrl: "data:image/gif;base64,R0lGODlhAQABAAAAACw=" } }} preview={preview} />);
+      const person = { id: "p-j", fullName: "Jordan Clarke", status: "approved" as const, avatarUrl: null, hasPicture: true };
+      render(<PersonScreen data={{ person, isSelf: false }} preview={preview} />);
       await click(/^Remove picture/);
       await click("Yes, remove");
     },

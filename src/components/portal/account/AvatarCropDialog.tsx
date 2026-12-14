@@ -120,6 +120,10 @@ export function AvatarCropDialog({ bitmap, box, onBox, title, error, busy, onSav
       aria-labelledby={`${ids}-title`}
       aria-describedby={`${ids}-hint`}
       onClose={onClose}
+      // Escape can't close it mid-save: the result would land after the person left.
+      onCancel={(e) => {
+        if (busy) e.preventDefault();
+      }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-white p-0 text-navy shadow-xl backdrop:bg-navy/90 backdrop:backdrop-blur-sm"
     >
       <div className="space-y-4 border-t-4 border-gold p-6 sm:p-7">
@@ -154,7 +158,7 @@ export function AvatarCropDialog({ bitmap, box, onBox, title, error, busy, onSav
             type="range"
             min={1}
             max={maxZoom}
-            step={0.01}
+            step={0.05}
             value={zoom}
             aria-valuetext={`${Math.round(zoom * 100)}%`}
             onChange={(e) => onBox(zoomCrop(box, Number(e.currentTarget.value) / zoom, bitmap.width, bitmap.height))}
@@ -162,7 +166,7 @@ export function AvatarCropDialog({ bitmap, box, onBox, title, error, busy, onSav
           />
         </div>
         <div className="flex flex-wrap justify-end gap-3">
-          <Button variant="secondary" onClick={() => ref.current?.close()}>
+          <Button variant="secondary" disabled={busy} onClick={() => ref.current?.close()}>
             Cancel
           </Button>
           <Button onClick={onSave} disabled={busy}>

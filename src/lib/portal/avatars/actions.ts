@@ -41,11 +41,12 @@ async function removeObject(session: Session, path: string, what: string): Promi
  * After a setter ran: on failure, clean up the new upload (if any) and map the
  * code; on success, remove the picture it replaced unless it's the same one.
  */
-async function settle(session: Session, out: Setter, path: string | null, notAllowed: string, failed: string): Promise<AvatarResult> {
+async function settle(session: Session, out: Setter, path: string | null, failed: string): Promise<AvatarResult> {
   if (out.error) {
     if (out.error.code !== "22023" && out.error.code !== "42501") logPortalFailure("avatars save", out.error);
     if (path) await removeObject(session, path, "failed upload");
-    return fail(out.error.code === "42501" ? notAllowed : failed);
+    // 42501 covers both a missing right and an unmet two-step gate.
+    return fail(out.error.code === "42501" ? AVATAR_COPY.notAllowed : failed);
   }
   const old = out.data;
   if (old && old !== path) await removeObject(session, old, "replaced picture");
@@ -85,14 +86,18 @@ export async function beginOwnAvatarUpload(ext: AvatarExt): Promise<BeginResult>
 export async function saveOwnAvatar(path: string): Promise<AvatarResult> {
   const parsed = pathSchema.safeParse(path);
   if (!parsed.success) return fail(AVATAR_COPY.notSaved);
+  // Set once the path is checked, so a thrown setter call still cleans up the upload.
+  let uploaded: Session | null = null;
   try {
     const session = await ownSession();
     if (!session) return fail(AVATAR_COPY.notAllowed);
     if (!isAvatarPathFor(session.uid, parsed.data)) return fail(AVATAR_COPY.notSaved);
+    uploaded = session;
     const out = await session.supabase.schema("portal").rpc("set_own_avatar", { p_path: parsed.data });
-    return await settle(session, out, parsed.data, AVATAR_COPY.notAllowed, AVATAR_COPY.notSaved);
+    return await settle(session, out, parsed.data, AVATAR_COPY.notSaved);
   } catch (err) {
     logPortalFailure("avatars save", err);
+    if (uploaded) await removeObject(uploaded, parsed.data, "failed upload");
     return fail(AVATAR_COPY.notSaved);
   }
 }
@@ -102,7 +107,7 @@ export async function removeOwnAvatar(): Promise<AvatarResult> {
     const session = await ownSession();
     if (!session) return fail(AVATAR_COPY.notAllowed);
     const out = await session.supabase.schema("portal").rpc("set_own_avatar", { p_path: null });
-    return await settle(session, out, null, AVATAR_COPY.notAllowed, AVATAR_COPY.notRemoved);
+    return await settle(session, out, null, AVATAR_COPY.notRemoved);
   } catch (err) {
     logPortalFailure("avatars remove", err);
     return fail(AVATAR_COPY.notRemoved);
@@ -125,15 +130,18 @@ export async function beginAdminAvatarUpload(profileId: string, ext: AvatarExt):
 export async function saveAdminAvatar(profileId: string, path: string): Promise<AvatarResult> {
   const parsed = pathSchema.safeParse(path);
   if (!parsed.success) return fail(AVATAR_COPY.notSaved);
+  let uploaded: Session | null = null;
   try {
     const gate = await adminSession(profileId);
     if ("error" in gate) return fail(gate.error);
     if (!isAvatarPathFor(gate.id, parsed.data)) return fail(AVATAR_COPY.notSaved);
+    uploaded = gate.session;
     // admin_set_avatar audits the change itself.
     const out = await gate.session.supabase.schema("portal").rpc("admin_set_avatar", { p_profile: gate.id, p_path: parsed.data });
-    return await settle(gate.session, out, parsed.data, NOT_ADMIN, AVATAR_COPY.notSaved);
+    return await settle(gate.session, out, parsed.data, AVATAR_COPY.notSaved);
   } catch (err) {
     logPortalFailure("avatars admin save", err);
+    if (uploaded) await removeObject(uploaded, parsed.data, "failed upload");
     return fail(AVATAR_COPY.notSaved);
   }
 }
@@ -143,7 +151,7 @@ export async function removeAdminAvatar(profileId: string): Promise<AvatarResult
     const gate = await adminSession(profileId);
     if ("error" in gate) return fail(gate.error === AVATAR_COPY.notSaved ? AVATAR_COPY.notRemoved : gate.error);
     const out = await gate.session.supabase.schema("portal").rpc("admin_set_avatar", { p_profile: gate.id, p_path: null });
-    return await settle(gate.session, out, null, NOT_ADMIN, AVATAR_COPY.notRemoved);
+    return await settle(gate.session, out, null, AVATAR_COPY.notRemoved);
   } catch (err) {
     logPortalFailure("avatars admin remove", err);
     return fail(AVATAR_COPY.notRemoved);

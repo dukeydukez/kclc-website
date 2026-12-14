@@ -71,7 +71,13 @@ export function AccountScreen({
             <TwoStepStatus view={loaded.view} />
           </Section>
           <Section id="picture" title="Profile picture">
-            <AvatarEditor mode="own" current={loaded.view.avatarUrl} preview={preview} previewCrop={previewCrop} />
+            <AvatarEditor
+              mode="own"
+              current={loaded.view.avatarUrl}
+              hasPicture={loaded.view.hasPicture}
+              preview={preview}
+              previewCrop={previewCrop}
+            />
           </Section>
           <Section id="profile" title="Profile">
             {loaded.view.email ? (

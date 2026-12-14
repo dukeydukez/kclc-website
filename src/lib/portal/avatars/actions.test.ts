@@ -117,6 +117,21 @@ describe("saveOwnAvatar", () => {
     expect(remove).toHaveBeenCalledWith([pic(ME, 2)]);
   });
 
+  it("names both causes of a 42501 (access or the two-step code) in Canadian English", () => {
+    expect(AVATAR_COPY.notAllowed).toBe(
+      "You don’t have access to change this picture. If you’re signed in, confirm your two-step code and try again.",
+    );
+  });
+
+  it("still removes the uploaded object when the setter call throws", async () => {
+    rpcResults = { my_access: [approved()] };
+    rpc.mockImplementationOnce(async () => approved()).mockImplementationOnce(async () => {
+      throw new TypeError("fetch failed");
+    });
+    expect(await saveOwnAvatar(pic(ME, 2))).toEqual({ ok: false, error: AVATAR_COPY.notSaved });
+    expect(remove).toHaveBeenCalledWith([pic(ME, 2)]);
+  });
+
   it("succeeds and logs when removing the old picture fails; the sweep catches it", async () => {
     rpcResults = { my_access: [approved()], set_own_avatar: [{ data: pic(ME, 1), error: null }] };
     removeResult.mockReturnValueOnce({ data: null, error: { message: "boom" } });
@@ -188,8 +203,23 @@ describe("admin avatar actions", () => {
 
   it("saveAdminAvatar maps 42501 to the not-allowed copy and removes the upload", async () => {
     rpcResults = { ...admin(true), admin_set_avatar: [{ data: null, error: { code: "42501" } }] };
-    expect(await saveAdminAvatar(OTHER, pic(OTHER, 2))).toEqual({ ok: false, error: "Only an approved admin can do that." });
+    expect(await saveAdminAvatar(OTHER, pic(OTHER, 2))).toEqual({ ok: false, error: AVATAR_COPY.notAllowed });
     expect(remove).toHaveBeenCalledWith([pic(OTHER, 2)]);
+  });
+
+  it("saveAdminAvatar still removes the upload when the setter call throws", async () => {
+    rpcResults = admin(true);
+    const real = rpc.getMockImplementation();
+    rpc.mockImplementation(async (schema: string, fn: string, args?: unknown) => {
+      if (fn === "admin_set_avatar") throw new TypeError("fetch failed");
+      return real!(schema, fn, args);
+    });
+    try {
+      expect(await saveAdminAvatar(OTHER, pic(OTHER, 2))).toEqual({ ok: false, error: AVATAR_COPY.notSaved });
+      expect(remove).toHaveBeenCalledWith([pic(OTHER, 2)]);
+    } finally {
+      rpc.mockImplementation(real!);
+    }
   });
 
   it("saveAdminAvatar refuses a path in someone else's folder", async () => {

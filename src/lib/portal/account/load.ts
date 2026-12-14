@@ -12,6 +12,8 @@ export type AccountView = {
   hasTotp: boolean;
   /** A one-hour signed link to their own picture, or null. */
   avatarUrl: string | null;
+  /** A picture is stored, whether or not its link signed. */
+  hasPicture: boolean;
   profile: {
     fullName: string;
     phone: string;
@@ -67,6 +69,7 @@ export async function loadAccount(): Promise<AccountLoad> {
         mfaRequiredFrom: own.mfa_required_from,
         hasTotp: planTotpSetup(factors.data?.all ?? []).verifiedId !== null,
         avatarUrl,
+        hasPicture: p.avatar_path !== null,
         profile: {
           fullName: p.full_name,
           phone: c?.phone ?? "",

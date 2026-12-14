@@ -16,9 +16,6 @@ vi.mock("next/link", async () => {
 });
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/portal/admin/offboard", () => ({ offboardPerson: vi.fn(), retryOffboardBan: vi.fn() }));
-// The offboard page also holds the person's picture editor.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/lib/portal/avatars/actions", () => ({}));
 vi.mock("@/lib/portal/admin/content-actions", () => ({
   createMinistry: vi.fn(),
   updateMinistry: vi.fn(),
