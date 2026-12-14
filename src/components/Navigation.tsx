@@ -24,14 +24,16 @@ export default function Navigation() {
   const shortHeader = pathname === "/announcements";
 
   useEffect(() => {
+    // A page with no dark hero (the 404) marks itself, and the bar starts solid.
+    const solid = document.querySelector("[data-solid-nav]") !== null;
     const handleScroll = () => {
       const threshold = shortHeader ? 24 : window.innerHeight * 0.85;
-      setIsScrolled(window.scrollY > threshold);
+      setIsScrolled(solid || window.scrollY > threshold);
     };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [shortHeader]);
+  }, [shortHeader, pathname]);
 
   useEffect(() => {
     if (isMobileOpen) {
