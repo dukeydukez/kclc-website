@@ -20,7 +20,7 @@ export function BetaBadge({ tone, show = PORTAL_IS_BETA }: Props) {
     <>
       {" "}
       <span
-        className={`ml-0.5 inline-block rounded-sm border px-1 align-middle text-[0.5625rem] font-semibold uppercase leading-[0.875rem] tracking-label ${TONES[tone]}`}
+        className={`ml-0.5 inline-block rounded-sm border px-1 align-middle text-[0.625rem] font-semibold uppercase leading-3 tracking-label ${TONES[tone]}`}
       >
         Beta
       </span>

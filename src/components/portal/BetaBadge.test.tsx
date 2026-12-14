@@ -14,12 +14,8 @@ const { PORTAL_IS_BETA } = await import("@/lib/portal/beta");
 afterEach(cleanup);
 
 describe("BetaBadge", () => {
-  it("is on until v1 launches", () => {
-    expect(PORTAL_IS_BETA).toBe(true);
-  });
-
   it("reads as Beta", () => {
-    render(<BetaBadge tone="navy" />);
+    render(<BetaBadge tone="navy" show />);
     expect(screen.getByText("Beta")).toBeTruthy();
   });
 
@@ -28,14 +24,15 @@ describe("BetaBadge", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("sits next to Staff Portal in the shell wordmark (sidebar and mobile header)", () => {
+  // These follow the flag, so turning beta off at launch needs no test edits.
+  it("follows the flag in the shell wordmark (sidebar and mobile header)", () => {
     render(<PortalShell isAdmin={false}><p>Body</p></PortalShell>);
-    expect(screen.getAllByText("Beta").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryAllByText("Beta").length >= 2).toBe(PORTAL_IS_BETA);
   });
 
-  it("shows on the sign-in card", () => {
+  it("follows the flag on the sign-in card", () => {
     render(<AuthCard title="Sign in">form</AuthCard>);
-    expect(screen.getByText("Beta")).toBeTruthy();
-    expect(screen.getByText(/Staff Portal/).textContent?.replace(/\s+/g, " ").trim()).toBe("Staff Portal Beta");
+    const label = screen.getByText(/Staff Portal/).textContent?.replace(/\s+/g, " ").trim();
+    expect(label).toBe(PORTAL_IS_BETA ? "Staff Portal Beta" : "Staff Portal");
   });
 });
