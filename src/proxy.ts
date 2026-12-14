@@ -7,6 +7,7 @@ import {
   apiDenial,
   decidePortalAccess,
   isCalendarFeedPath,
+  isDigestRoutePath,
   isPortalApiPath,
   parseLastActivity,
   parseSessionMode,
@@ -62,7 +63,7 @@ function finish(
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
-  if (isCalendarFeedPath(pathname)) return NextResponse.next();
+  if (isCalendarFeedPath(pathname) || isDigestRoutePath(pathname)) return NextResponse.next();
 
   const nowMs = Date.now();
   const base = { path: pathname, search, today: torontoDate(nowMs), nowMs, nodeEnv: process.env.NODE_ENV };

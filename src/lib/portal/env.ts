@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logPortalNotice } from "./log";
 
 export type PortalEnv = {
@@ -79,6 +80,38 @@ export function planningFormUrl(): string | null {
     logPortalNotice("PORTAL_PLANNING_FORM_URL is set but isn’t an https URL; the planning form link stays hidden");
   }
   return null;
+}
+
+/** The weekly digest's master switch: on only when PORTAL_DIGEST_ENABLED is exactly "true". */
+export function digestEnabled(): boolean {
+  return process.env.PORTAL_DIGEST_ENABLED === "true";
+}
+
+/** Shortest CRON_SECRET the digest route accepts; anything shorter counts as unset. */
+export const CRON_SECRET_MIN_LENGTH = 32;
+
+/** CRON_SECRET, trimmed, or null when unset or too short (the digest route then refuses every call). */
+export function cronSecret(): string | null {
+  const value = clean(process.env.CRON_SECRET);
+  return value && value.length >= CRON_SECRET_MIN_LENGTH ? value : null;
+}
+
+const emailSchema = z.email();
+
+/** A trimmed, valid email address from `name`, or null. There is never a default. */
+function envEmail(name: string): string | null {
+  const value = clean(process.env[name]);
+  return value && emailSchema.safeParse(value).success ? value : null;
+}
+
+/** Where a failed or missed digest is reported (PORTAL_DIGEST_ALERT_EMAIL), or null for no alerts. */
+export function digestAlertEmail(): string | null {
+  return envEmail("PORTAL_DIGEST_ALERT_EMAIL");
+}
+
+/** Test mode (PORTAL_DIGEST_ONLY_TO): the digest goes to this one address only, or null for everyone. */
+export function digestOnlyTo(): string | null {
+  return envEmail("PORTAL_DIGEST_ONLY_TO");
 }
 
 /** Full server-side configuration. Throws PortalEnvError listing every missing required key. */

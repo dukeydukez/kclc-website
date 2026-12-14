@@ -8,6 +8,7 @@ import {
   apiDenial,
   decidePortalAccess,
   isCalendarFeedPath,
+  isDigestRoutePath,
   parseLastActivity,
   parseSessionMode,
   safePortalNext,
@@ -399,6 +400,18 @@ describe("API paths", () => {
 
   it("calendar feed routes are allowed signed out (token auth handles them)", () => {
     expect(decidePortalAccess(signedOut("/api/portal/calendar/abc.ics")).kind).toBe("allow");
+  });
+
+  it("recognizes only the digest schedule route", () => {
+    expect(isDigestRoutePath("/api/portal/digest")).toBe(true);
+    expect(isDigestRoutePath("/api/portal/digestx")).toBe(false);
+    expect(isDigestRoutePath("/api/portal/digest/extra")).toBe(false);
+    expect(isDigestRoutePath("/api/portal/other")).toBe(false);
+  });
+
+  it("decidePortalAccess lets /api/portal/digest through with no session; /api/portal/other still needs one", () => {
+    expect(decidePortalAccess(signedOut("/api/portal/digest")).kind).toBe("allow");
+    expect(decidePortalAccess(signedOut("/api/portal/other")).kind).toBe("redirect");
   });
 
   it("other portal API routes get the same decision", () => {

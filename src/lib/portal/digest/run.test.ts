@@ -169,4 +169,50 @@ describe("runWeeklyDigest", () => {
     const d = deps({ finish: vi.fn(async () => Promise.reject(new Error("db down"))) });
     expect(await runWeeklyDigest(MONDAY_7AM, d)).toEqual({ status: "sent", sent: 2, failed: 0, skipped: 1 });
   });
+
+  describe("test mode (onlyTo)", () => {
+    it("sends one message to the onlyTo address with portal-digest-test/<weekStart>, and never claims or finishes", async () => {
+      const d = deps({ onlyTo: "c@example.com" });
+      const outcome = await runWeeklyDigest(MONDAY_7AM, d);
+      expect(outcome).toEqual({ status: "sent", sent: 1, failed: 0, skipped: 0, test: true });
+      expect(d.claim).not.toHaveBeenCalled();
+      expect(d.finish).not.toHaveBeenCalled();
+      expect(d.sendBatch).toHaveBeenCalledTimes(1);
+      const [messages, key] = d.sendBatch.mock.calls[0] as unknown as [{ to: string; html: string }[], string];
+      expect(key).toBe("portal-digest-test/2027-03-15");
+      expect(messages.map((m) => m.to)).toEqual(["c@example.com"]);
+      expect(messages[0].html).toContain("Hi C,");
+    });
+
+    it("a matching portal person gets their own view, matched without regard to case", async () => {
+      // B is staff: the only event is leadership-only, so B's own view is empty.
+      const d = deps({ onlyTo: "B@Example.com" });
+      expect(await runWeeklyDigest(MONDAY_7AM, d)).toEqual({ status: "sent", sent: 0, failed: 0, skipped: 1, test: true });
+      expect(d.sendBatch).not.toHaveBeenCalled();
+    });
+
+    it("an address that isn't a portal person gets the leadership view", async () => {
+      const d = deps({ onlyTo: "dwayne@example.org" });
+      expect(await runWeeklyDigest(MONDAY_7AM, d)).toMatchObject({ status: "sent", sent: 1, test: true });
+      const [messages] = d.sendBatch.mock.calls[0] as unknown as [{ to: string; html: string }[], string];
+      expect(messages.map((m) => m.to)).toEqual(["dwayne@example.org"]);
+      expect(messages[0].html).toContain("Youth Night");
+    });
+
+    it("still respects the switch and the clock, and force skips only the clock", async () => {
+      expect(await runWeeklyDigest(MONDAY_7AM, deps({ onlyTo: "c@example.com", enabled: vi.fn(() => false) }))).toEqual({ status: "disabled" });
+      const d = deps({ onlyTo: "c@example.com" });
+      expect(await runWeeklyDigest(MONDAY_8AM, d)).toEqual({ status: "not-time" });
+      expect(await runWeeklyDigest(MONDAY_8AM, d, { force: true })).toMatchObject({ status: "sent", test: true });
+      expect(d.claim).not.toHaveBeenCalled();
+    });
+
+    it("leaves the real week unclaimed, so a run after test mode ends still sends to everyone", async () => {
+      const d = deps({ onlyTo: "c@example.com" });
+      await runWeeklyDigest(MONDAY_7AM, d);
+      const live = { ...d, onlyTo: null };
+      expect(await runWeeklyDigest(MONDAY_7AM, live)).toEqual({ status: "sent", sent: 2, failed: 0, skipped: 1 });
+      expect(d.sendBatch.mock.calls[1][1]).toBe("portal-digest/2027-03-15");
+    });
+  });
 });

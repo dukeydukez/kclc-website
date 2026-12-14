@@ -31,6 +31,7 @@ const MFA_SETUP = "/portal/security/setup";
 const MFA_VERIFY = "/portal/security/verify";
 const AUTH_LINKS = "/portal/auth";
 const CALENDAR_FEED_PREFIX = "/api/portal/calendar/";
+const DIGEST_ROUTE = "/api/portal/digest";
 /** Fixture-only screen for screenshots. Never public: see isDevPreview. */
 export const DEV_PREVIEW_PATH = "/portal/preview";
 const MFA_ROLES: readonly ChurchRole[] = ["admin", "leadership"];
@@ -103,6 +104,11 @@ export function isPortalApiPath(path: string): boolean {
 /** Calendar feeds use token auth (Task 11), so the session proxy skips them. */
 export function isCalendarFeedPath(path: string): boolean {
   return path.startsWith(CALENDAR_FEED_PREFIX);
+}
+
+/** The weekly digest's cron route uses its own bearer secret, so the session proxy skips it. */
+export function isDigestRoutePath(path: string): boolean {
+  return path === DIGEST_ROUTE;
 }
 
 /**
@@ -179,7 +185,7 @@ function approvedDecision(i: AccessInput): AccessDecision {
 }
 
 export function decidePortalAccess(i: AccessInput): AccessDecision {
-  if (isCalendarFeedPath(i.path)) return ALLOW;
+  if (isCalendarFeedPath(i.path) || isDigestRoutePath(i.path)) return ALLOW;
   if (isDevPreview(i.path, i.nodeEnv)) return ALLOW;
   if (!i.signedIn) return signedOutDecision(i);
 

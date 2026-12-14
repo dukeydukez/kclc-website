@@ -86,7 +86,7 @@ describe("admin controls", () => {
       </AdminFrame>,
     );
     const links = within(screen.getByRole("navigation", { name: "Admin" })).getAllByRole("link");
-    expect(links).toHaveLength(6);
+    expect(links).toHaveLength(7);
     for (const l of links) {
       expect(l.className).toMatch(/\bfocus-visible:outline-2\b/);
       expect(l.className).toMatch(/\bfocus-visible:outline-offset-2\b/);

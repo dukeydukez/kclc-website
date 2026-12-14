@@ -56,7 +56,7 @@ describe("tap targets", () => {
       </AdminFrame>,
     );
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(6);
+    expect(links).toHaveLength(7);
     for (const a of links) {
       expect(a.className).toMatch(/\bmin-h-11\b/);
       expect(a.className).toMatch(/\bmin-w-11\b/);

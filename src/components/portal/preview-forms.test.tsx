@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { previewOffboard } from "@/app/portal/preview/admin/offboard/fixtures";
 import * as accountActions from "@/lib/portal/account/actions";
 import * as contentActions from "@/lib/portal/admin/content-actions";
+import * as digestActions from "@/lib/portal/admin/digest-actions";
 import * as offboardActions from "@/lib/portal/admin/offboard";
 import * as authActions from "@/lib/portal/auth/actions";
 import * as fileActions from "@/lib/portal/files/actions";
@@ -16,6 +17,7 @@ import * as forumAttachments from "@/lib/portal/forum/attachments";
 import * as planActions from "@/lib/portal/plans/actions";
 import { CalendarFeedSection } from "./account/CalendarFeedSection";
 import { ProfileForm } from "./account/ProfileForm";
+import { DigestSendButton } from "./admin/DigestSendButton";
 import { MinistriesScreen } from "./admin/MinistriesScreen";
 import { MinistryForm } from "./admin/MinistryForm";
 import { MinistryMembers } from "./admin/MinistryMembers";
@@ -46,6 +48,7 @@ vi.mock("@/lib/portal/admin/content-actions", () => ({
   removeMinistryMember: vi.fn(async () => ({ ok: true, message: "Removed." })),
   setMinistryArchived: vi.fn(async () => ({ ok: true, message: "Archived." })),
 }));
+vi.mock("@/lib/portal/admin/digest-actions", () => ({ sendDigestNow: vi.fn(async () => ({ ok: true, message: "Sent." })) }));
 vi.mock("@/lib/portal/admin/offboard", () => ({
   offboardPerson: vi.fn(async () => ({ ok: true, banned: true, feedRevoked: true })),
   retryOffboardBan: vi.fn(async () => ({ ok: true, banned: true, feedRevoked: true })),
@@ -104,6 +107,16 @@ const click = async (name: string | RegExp) => {
 type Case = { name: string; actions: () => Mock[]; run: (preview: boolean) => Promise<void> };
 
 const CASES: Case[] = [
+  {
+    name: "DigestSendButton: send after confirm",
+    actions: () => [digestActions.sendDigestNow as Mock],
+    run: async (preview) => {
+      render(<DigestSendButton weekStart="2027-03-15" count={12} preview={preview} />);
+      await click("Send this week’s digest");
+      expect(screen.getByText("Send to 12 people now?")).toBeTruthy();
+      await click("Send now");
+    },
+  },
   {
     name: "ProfileForm",
     actions: () => [accountActions.updateProfile as Mock],

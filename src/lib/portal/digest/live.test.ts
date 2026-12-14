@@ -42,6 +42,7 @@ function from(table: string) {
     or: record("or"),
     order: record("order"),
     limit: record("limit"),
+    maybeSingle: () => Promise.resolve(results[`${table}:single`] ?? { data: null, error: null }),
     then: (resolve: (v: unknown) => unknown) => {
       const key = q.options ? `${table}:count` : table;
       return resolve(results[key] ?? { data: [], error: null });
@@ -55,6 +56,7 @@ function client() {
     from,
     schema(schema: string) {
       return {
+        from,
         rpc: async (fn: string, args: unknown) => {
           rpcs.push({ schema, fn, args });
           return results[`rpc:${fn}`] ?? { data: null, error: null };
@@ -66,7 +68,7 @@ function client() {
 const createPortalAdminClient = vi.fn(client);
 vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient }));
 
-const { liveDigestDeps } = await import("./live");
+const { liveDigestDeps, liveScheduleDeps } = await import("./live");
 
 const week = { weekStart: "2027-03-15", from: new Date("2027-03-15T04:00:00Z"), to: new Date("2027-03-22T04:00:00Z") };
 const has = (q: Query | undefined, ...f: Filter) => expect(q?.filters).toContainEqual(f);
@@ -208,5 +210,26 @@ describe("liveDigestDeps", () => {
   it("a claim error throws rather than reading as a claim", async () => {
     results = { "rpc:claim_digest_week": { data: null, error: { code: "PGRST" } } };
     await expect(liveDigestDeps().claim("2027-03-15")).rejects.toThrow();
+  });
+
+  it("passes test mode and the alert address through from the environment", () => {
+    expect(liveDigestDeps().onlyTo).toBeNull();
+    expect(liveScheduleDeps().alertTo).toBeNull();
+    vi.stubEnv("PORTAL_DIGEST_ONLY_TO", "dwayne@example.org");
+    vi.stubEnv("PORTAL_DIGEST_ALERT_EMAIL", "alerts@example.org");
+    expect(liveDigestDeps().onlyTo).toBe("dwayne@example.org");
+    expect(liveScheduleDeps().alertTo).toBe("alerts@example.org");
+  });
+
+  it("weekRun reads this week's ledger row, null when the week was never claimed", async () => {
+    expect(await liveScheduleDeps().weekRun("2027-03-15")).toBeNull();
+    const q = queries.find((x) => x.table === "digest_runs");
+    has(q, "eq", "week_start", "2027-03-15");
+
+    results = { "digest_runs:single": { data: { finished_at: null, sent: 0, failed: 0, skipped: 0 }, error: null } };
+    expect(await liveScheduleDeps().weekRun("2027-03-15")).toEqual({ finished: false, finishedAt: null, sent: 0, failed: 0, skipped: 0 });
+
+    results = { "digest_runs:single": { data: null, error: { code: "PGRST" } } };
+    await expect(liveScheduleDeps().weekRun("2027-03-15")).rejects.toThrow();
   });
 });

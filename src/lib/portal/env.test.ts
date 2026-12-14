@@ -76,3 +76,42 @@ describe("planningFormUrl", () => {
     expect(planningFormUrl()).toBe("https://forms.example/plan?id=2027");
   });
 });
+
+describe("digest switches", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("digestEnabled is true only for exactly \"true\"", async () => {
+    const { digestEnabled } = await import("./env");
+    for (const value of ["TRUE", "1", "", " true", "yes"]) {
+      vi.stubEnv("PORTAL_DIGEST_ENABLED", value);
+      expect(digestEnabled(), value).toBe(false);
+    }
+    vi.stubEnv("PORTAL_DIGEST_ENABLED", "true");
+    expect(digestEnabled()).toBe(true);
+  });
+
+  it("cronSecret is null when unset, blank or shorter than 32 characters", async () => {
+    const { cronSecret } = await import("./env");
+    vi.stubEnv("CRON_SECRET", "");
+    expect(cronSecret()).toBeNull();
+    vi.stubEnv("CRON_SECRET", "a".repeat(31));
+    expect(cronSecret()).toBeNull();
+    vi.stubEnv("CRON_SECRET", "b".repeat(32));
+    expect(cronSecret()).toBe("b".repeat(32));
+  });
+
+  it("digestAlertEmail and digestOnlyTo return a valid email or null, with no default address", async () => {
+    const { digestAlertEmail, digestOnlyTo } = await import("./env");
+    for (const [name, read] of [
+      ["PORTAL_DIGEST_ALERT_EMAIL", digestAlertEmail],
+      ["PORTAL_DIGEST_ONLY_TO", digestOnlyTo],
+    ] as const) {
+      vi.stubEnv(name, "");
+      expect(read()).toBeNull();
+      vi.stubEnv(name, "not an email");
+      expect(read()).toBeNull();
+      vi.stubEnv(name, " someone@example.org ");
+      expect(read()).toBe("someone@example.org");
+    }
+  });
+});

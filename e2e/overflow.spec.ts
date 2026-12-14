@@ -55,6 +55,13 @@ const ROUTES = [
   "/portal/preview/admin/ministries",
   "/portal/preview/account",
   "/portal/preview/calendar/new?as=leadership",
+  "/portal/preview/admin/digest",
+  "/portal/preview/admin/digest?as=staff",
+  "/portal/preview/admin/digest?state=off",
+  "/portal/preview/admin/digest?state=done",
+  "/portal/preview/admin/digest?state=aal1",
+  "/portal/preview/admin/digest?state=test",
+  "/portal/preview/admin/digest?state=empty&as=staff",
 ];
 
 const WIDTHS = [390, 1440];
@@ -213,6 +220,7 @@ const TAB_WALKS: [route: string, minStops: number][] = [
   ["/portal/preview/admin/offboard?state=clear", 7],
   ["/portal/preview/admin/ministries", 24],
   ["/portal/preview/account", 9],
+  ["/portal/preview/admin/digest", 8],
 ];
 const MAX_STOPS = 300;
 

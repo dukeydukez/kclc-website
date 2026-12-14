@@ -16,6 +16,7 @@ const ACTION_LABELS: Record<string, string> = {
   "auth.mfa_reset": "Two-step sign-in reset",
   "email.approved": "Approval email",
   "email.declined": "Decline email",
+  "digest.manual_send": "Digest sent by hand",
 };
 
 export default async function AuditPage() {

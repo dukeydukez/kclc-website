@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/portal/admin/ministries", label: "Ministries" },
   { href: "/portal/admin/folders", label: "Folders" },
   { href: "/portal/admin/key-dates", label: "Key dates" },
+  { href: "/portal/admin/digest", label: "Digest" },
   { href: "/portal/admin/audit", label: "Audit log" },
 ] as const;
 

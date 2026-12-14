@@ -6,11 +6,14 @@ import type { EventSeries } from "../calendar/types";
 import { DAY_MS, localDateString } from "../calendar/zone";
 import type { ChurchRole, Tables } from "../database.aliases";
 import { sendPortalBatch } from "../email/batch";
-import { portalEnv } from "../env";
+import { sendPortalEmail } from "../email/send";
+import { digestAlertEmail, digestEnabled, digestOnlyTo, portalEnv } from "../env";
 import { logPortalNotice } from "../log";
 import { createPortalAdminClient } from "../supabase/admin";
 import { type DigestData, type DigestEvent, type DigestRecipient, digestSince } from "./build";
+import type { DigestRunSummary } from "./preview";
 import type { DigestDeps } from "./run";
+import type { ScheduleDeps } from "./schedule";
 import type { DigestWeek } from "./week";
 
 // The digest's service-role reads. RLS doesn't filter these, so each query
@@ -159,6 +162,23 @@ async function finish(weekStart: string, o: { sent: number; failed: number; skip
   check("finish", { error });
 }
 
+/** This week's ledger row as the admin page shows it. */
+export type DigestWeekRun = DigestRunSummary;
+
+/** This week's digest_runs row, or null when the week was never claimed. Throws on a read error. */
+export async function weekRun(weekStart: string): Promise<DigestWeekRun | null> {
+  const result = await createPortalAdminClient()
+    .schema("portal")
+    .from("digest_runs")
+    .select("finished_at, sent, failed, skipped")
+    .eq("week_start", weekStart)
+    .maybeSingle();
+  check("week run", result);
+  const row = result.data;
+  if (!row) return null;
+  return { finished: row.finished_at !== null, finishedAt: row.finished_at, sent: row.sent, failed: row.failed, skipped: row.skipped };
+}
+
 /** The site URL, or "" when the portal environment is incomplete (every read then fails first). */
 function siteUrl(): string {
   try {
@@ -171,12 +191,18 @@ function siteUrl(): string {
 /** Live dependencies for runWeeklyDigest. Server-only: uses the service-role client. */
 export function liveDigestDeps(): DigestDeps {
   return {
-    enabled: () => process.env.PORTAL_DIGEST_ENABLED === "true",
+    enabled: digestEnabled,
     loadData,
     recipients,
     claim,
     finish,
     sendBatch: (messages, key) => sendPortalBatch(messages, key),
     siteUrl: siteUrl(),
+    onlyTo: digestOnlyTo(),
   };
+}
+
+/** Live dependencies for the cron route: the digest run, the ledger read and the alert email. */
+export function liveScheduleDeps(): ScheduleDeps {
+  return { ...liveDigestDeps(), weekRun, alertTo: digestAlertEmail(), sendAlert: sendPortalEmail };
 }

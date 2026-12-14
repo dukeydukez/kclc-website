@@ -119,19 +119,29 @@ describe("renderDigest", () => {
     const email = renderDigest(view({ events: [EVENT], keyDates: [{ date: "2027-03-21", label: "Palm Sunday", isBlackout: true }] }), SITE);
     expect(email.html).toContain("week of March&nbsp;15, 2027");
     expect(email.html).toContain("Friday, March&nbsp;19, 2027");
-    expect(email.html).toContain(`Sunday, March&nbsp;21, 2027: ${NOWRAP("Palm Sunday&nbsp;(blackout)")}`);
+    expect(email.html).toContain(`${NOWRAP("Sunday, March&nbsp;21, 2027:")} Palm Sunday&nbsp;(blackout)`);
     expect(email.html).not.toMatch(/(January|February|March|April|May|June|July|August|September|October|November|December) \d/);
     expect(email.text).toContain("Palm Sunday (blackout)");
   });
 
-  it("keeps a two-word key date name whole, and adds (blackout) only on a blackout date", () => {
+  it("keeps the key date whole, and adds (blackout) only on a blackout date", () => {
     const email = renderDigest(
       view({ keyDates: [{ date: "2027-03-21", label: "Palm Sunday", isBlackout: false }, { date: "2027-03-26", label: "Good Friday", isBlackout: true }] }),
       SITE,
     );
-    expect(email.html).toContain(`Sunday, March&nbsp;21, 2027: ${NOWRAP("Palm Sunday")}</li>`);
-    expect(email.html).toContain(`Friday, March&nbsp;26, 2027: ${NOWRAP("Good Friday&nbsp;(blackout)")}</li>`);
+    expect(email.html).toContain(`${NOWRAP("Sunday, March&nbsp;21, 2027:")} Palm Sunday</li>`);
+    expect(email.html).toContain(`${NOWRAP("Friday, March&nbsp;26, 2027:")} Good Friday&nbsp;(blackout)</li>`);
     expect(email.text).toContain("Sunday, March 21, 2027: Palm Sunday\n");
+  });
+
+  it("lets a long key date label wrap between its words, so it can't overflow at 390", () => {
+    const label = "Joint leadership and ministry volunteers planning retreat at the camp";
+    const email = renderDigest(view({ keyDates: [{ date: "2027-03-26", label, isBlackout: true }] }), SITE);
+    const item = /<li[^>]*>([\s\S]*?)<\/li>/.exec(email.html.slice(email.html.indexOf("Key dates")))?.[1] ?? "";
+    expect(item).toContain(`${label}&nbsp;(blackout)`);
+    // Only the date is held on one line; the label's own spaces stay breakable.
+    expect(item.match(/white-space:nowrap/g)).toHaveLength(1);
+    expect(item).toContain(NOWRAP("Friday, March&nbsp;26, 2027:"));
   });
 
   it("sets every item title bold and underlined", () => {

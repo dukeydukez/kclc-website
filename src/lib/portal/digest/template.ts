@@ -92,7 +92,10 @@ function sectionsHtml(v: DigestView, u: Urls): string {
     out.push(`<h2 style="${H2}">The week ahead</h2><ul style="padding-left:20px;margin:0;">${items.join("")}</ul>${more}`);
   }
   if (v.keyDates.length > 0) {
-    const items = v.keyDates.map((k) => `<li style="${LI}">${unbroken(formatTorontoDate(torontoMidnight(k.date)))}: ${nowrap(`${escapeHtml(k.label)}${k.isBlackout ? "&nbsp;(blackout)" : ""}`)}</li>`);
+    // The date holds together; a long label wraps between its words, and "(blackout)" stays on its last word's line.
+    const items = v.keyDates.map(
+      (k) => `<li style="${LI}">${nowrap(`${unbroken(formatTorontoDate(torontoMidnight(k.date)))}:`)} ${escapeHtml(k.label)}${k.isBlackout ? "&nbsp;(blackout)" : ""}</li>`,
+    );
     out.push(`<h2 style="${H2}">Key dates</h2><ul style="padding-left:20px;margin:0;">${items.join("")}</ul>`);
   }
   if (v.updates.length > 0) {
