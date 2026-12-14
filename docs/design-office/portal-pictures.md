@@ -1,6 +1,6 @@
 # Design Office evidence pack: KCLC staff portal, profile pictures (plus `/events` and the admin digest page)
 
-Status: Not yet reviewed by the Design Office after its round 1 fix wave. Round 1 (Murray, canon, screen and motion) returned REVISE with Craft at 3. Every portal capture and measurement below is now from HEAD 74df879 on branch feat/staff-portal-phase-2 (local, not pushed), on a production build. The real-build captures, the empty `/events` and Lighthouse ran at 844ea47; the one commit after it (74df879) changes only the People table row, which no real-build route renders. "Design Office round 1: fix wave" maps every reviewer defect to a commit or a ruling. The sections before it keep the history: the pack was first built at 27b542a and went to review at d664cea. The maker doesn't judge or approve.
+Status: Not yet reviewed by the Design Office after its round 2 fix wave. Round 2 returned SHIP from screen and motion (follow-ups A to C) and REVISE at Craft 3 from Murray and canon; the code review of the round 1 wave approved it with Minors. Every portal capture and measurement in "Design Office round 2: fix wave" is from HEAD 58ef7d4 on branch feat/staff-portal-phase-2 (local, not pushed), on production builds: the harness at fe07fdf plus 58ef7d4's two files, the real build at fe07fdf (58ef7d4 changes only the portal sidebar, which no real-build route renders). That section maps every round 2 item to a commit or a ruling. The sections before it keep the history: built at 27b542a, reviewed at d664cea (round 1) and aa19f6c (round 2). Canon #29, the real-phone check, is an open condition only Dwayne can clear. The maker doesn't judge or approve.
 
 ## Piece
 Three things in one round:
@@ -444,6 +444,54 @@ The filled `/events` exists only on the harness, which isn't the product build, 
 ### Run at a2ff19d
 `npm test`, `npx tsc --noEmit`, `npm run build` and `E2E_PORT=3177 npx playwright test --project=overflow`. Results in "How to reproduce".
 
+## Design Office round 2: fix wave
+Round 2 split. Screen and motion gave SHIP with three follow-ups, A to C (`reviews/pictures-screen-motion-r2.md`). Murray (`reviews/pictures-murray-r2.md`) and canon (`reviews/pictures-canon-r2.md`) each gave REVISE at Craft 3 on regressions the round 1 wave introduced. The code review of that wave (`.superpowers/sdd/2026-12-14-profile-pictures/do-r1-fix-review.md`) approved it with Minors M1 to M10. Eleven commits, aa19f6c..58ef7d4, plus this pack commit. Logic went test first: the role line, the consent and Account conditions, the fade's more-below test, the guard's scroll offsets, `oneLine`, and the fade's position.
+
+### Every item, and where it went
+
+| Seat and # | Defect | What changed | Commit or ruling |
+|---|---|---|---|
+| Murray 1, canon B | The former member's circle collapses to 0px in the forum list, so that title starts 32px left of the others | The `unknown` branch of `Avatar.tsx` was a bare inline span, so its `h-8 w-8` did nothing. It's now `inline-block` with `shrink-0`. Every place it renders was checked: forum list, thread, directory, People. Forum titles all start at x=380 at 1440 and x=80 at 390; the grey circle measures 32x32 | 2382c48 |
+| canon A | People avatars squash into ovals beside long names | `shrink-0` on the avatar wrapper in both the table row and the card. The other wrappers (directory, forum list, thread, person page, editor frame) were audited and measure square: 84 avatars and 4 editor frames across the harness routes, all within 1px of square | 6da8311 |
+| Murray 2, canon C | "(you)" is stranded on its own line after a long name | Ruling applied: the marker moves into the role line as "Youth Pastor · You" (`roleLine` in `admin/format.ts`, with a no-break space before the dot, and plain "You" when there's no role title). The `ml-1` is gone with it | 6da8311 |
+| canon #29 | No real-phone check | An open condition on the stamp, not a return to the maker. Dwayne's iPhone (Safari) and Android (Chrome) check of the pinned sidebar, the crop dialog, the People cards and `/events`, logged here before the Dec 28 pilot, clears it. It blocks the LEDGER SHIP line until it's logged. Still open | Ruling (Dwayne's to clear) |
+| Capture checks | Round 1's harness passed both regressions | `capture.mjs` gains SHAPES, run on every route: every initials circle, picture, picture frame and former-member circle must be at least 1px each way and within 1px of square, or the run fails. FORUM, run on the forum list: every thread title must start at the same x. Proved both ways: they pass on HEAD, and when the two bugs are put back into the live page (`inline-block` removed; wrapper `shrink-0` removed in a 120px cell) they report `0x0`, titles at 380 and 348, and `12x32`, `28.5x32`, `17x32`, `30.3x32` | this commit |
+| screen-motion A | Public footer: no visible focus, unnamed email field, h1 straight to h3 | Every footer link, the email field and Subscribe get a 2px gold outline at a 2px offset on navy (navy on the light band). The email field has a screen-reader-only "Email address" label. Footer sections are h2, so `/events` reads h1 "Events", then h2 Stay Connected, About KCLC, Quick Links, Service Times, Connect on the real build. Subscribe's `transition-all` became `transition-colors`. Keyboard walk on `/events`: every footer stop shows a 2px gold ring, 9.5:1 | 731b837 |
+| screen-motion B | Nothing shows the 600px sidebar scrolls | A 24px fade, navy to transparent, sticky at the bottom of the scrolling middle. It shows only while the middle overflows and there's more below, fades by opacity only (`transition-opacity`, 200ms), and hides at the end. `scroll-pb-10` keeps a focused link clear of it. The first build parked it 16px above the visible edge, inside the box's bottom padding (measured 475 to 499 against a 515 bottom); `-bottom-4` puts it at 491 to 515. Shots: `social-short-1440x600-top.png`, `sidebar-fade-mid-1440x600.png` | 63ec842, 58ef7d4 |
+| screen-motion C | Hero load priority | PageHero's Image gets `preload`, `fetchPriority="high"` and `sizes="100vw"` (Next 16 replaced `priority` with `preload`). The real `/events` hero renders `fetchpriority="high"` with no lazy loading | 18df383 |
+| M1 | Reset two-step sign-in offered for a pending applicant | The person page's Account section renders only when the person isn't pending and isn't you | 7b40e3d |
+| M2 | Consent line shows when an admin edits their own picture | `PersonScreen` passes `consent={!data.isSelf}` | 7b40e3d |
+| M3 | Overflow guard flags content scrolled past a scroller's top or left | The guard compares against `box.top - scrollTop` and `box.left - scrollLeft`. The self-test gains a scrolled-down aside and a scrolled-left box; its expected list is unchanged | 2619738 |
+| M4 | Seam between the countdown bar and the nav | The countdown bar carries its own `backdrop-blur-md` and, when it has content, the nav's shadow. `globals.css` drops the fill's shadow while a countdown renders. Real build, scrolled to the bottom of `/events` at 390 and 1440: fill shadow `none`, bar top 80 = nav bottom 80, no line between them (`events-scrolled-{390,1440}-fold.png`) | 54357ef |
+| M6 | `splitWeekly` recomputes each series key in an inner loop | Keys computed once, counted in one pass, first occurrence taken from a map | 6596cc1 |
+| M8 | People cards jump h1 to h3; the list lacks `role="list"` | Card names are h2; the `<ul>` has `role="list"` | 6da8311 |
+| M10 | Two `oneLine` copies; stale `leading` comment; find-in-page | `oneLine` lives in `names.ts` only, with a test, and the digest imports it. AdminFrame's comment names the offboarding page, the one that still uses `leading`. The trade-off is noted below | fe07fdf |
+| M5 | `transition-all` on public pages outside the nav | Parked, follow-up. 17 uses remain in 10 files, counted at 58ef7d4 (SubscribeForm's is gone): the home `page.tsx` (3), `HeroSection` (2), visit (2), watch (2), give, connect, `SermonGrid` (2), `TestimonialCarousel`, `LiveOrCountdown` and `ServiceRequestForm` (2). A sweep to `transition-colors`, or `transition-[transform,box-shadow]` where there's a hover lift | Follow-up |
+| M7 | "Every week" has no end date | Parked, follow-up. Spec-compliant today; add "until January 24" when the last occurrence falls inside the window | Follow-up |
+| M9 | Card and table each hold their own control state | Parked, follow-up. A role picked in the card doesn't carry across the xl breakpoint before a refresh. Accept, or lift the state into `PeopleScreen` keyed by id | Follow-up |
+
+**Find-in-page and U+2011 (M10).** Names render with non-breaking hyphens so "Adeyemi-Williamson" never splits. The cost: a browser's find-in-page with a typed ASCII hyphen ("Adeyemi-W") won't match the visible name. Searching a part without the hyphen ("Adeyemi" or "Williamson") still does, and screen readers, alt text and accessible names keep the stored ASCII name. Accepted.
+
+### Round 2 measurements (harness at fe07fdf plus 58ef7d4; real build at fe07fdf)
+- **Forum list:** 5 threads at 390 and 1440, every title at one x (80 and 380). Avatars all 32x32, the former member's grey circle included.
+- **People:** 8 avatars at 32x32 at 390, 1280, 1300 and 1440. Grace Adeyemi-Williamson's circle stays round beside her two-line name. The signed-in admin's row reads "Keisha Campbell-Richards", then "Youth Pastor · You".
+- **Everywhere else:** directory 8 at 64x64; thread 4 (6 as admin) at 40x40; account and person editors 96x96. `capture.mjs` failures: none on the harness (80 shots) or the real build (6 shots).
+- **Sidebar at 1440x600:** the middle scrolls 95px. The fade is at opacity 1 at the top and at 40px, and 0 at the end.
+- **Keyboard walk, `/events` at 390:** the footer stops all show the 2px gold ring at 9.5:1. The walk's lowest ring, 2.95, belongs to "Scroll to top" and the header logo, which still use the browser's default 1px ring. They sit outside this brief and are logged below. The email field has its label, but the walk's name reader prints `input ""` because it reads only aria-label and text.
+- **Not rerun:** Lighthouse. The round 1 `/events` accessibility 98 was the single `heading-order` audit, now fixed in the DOM as above. No new scores are claimed.
+
+### Harness proof (rebuilt for this round)
+- A fresh harness and pristine tree from `git archive` at fe07fdf, with 58ef7d4's two files copied into both. The 25 declared edits (22 preview guards, `src/proxy.ts`, the `events/public.ts` and forum fixture stubs) were carried over byte for byte; none of their sources changed this round. `diff -r` of pristine `src/` against harness `src/`: **25 files, 27 lines**. Pristine `src/` against the repo's `src/` at 58ef7d4: no differences.
+- `realroutes.mjs` and `diff.py` against the real build: **8 of 10 pixel-identical**. The two 404 frames differ by 0.01% and 0.02% in a 36x10px box, which is the countdown ticking, as in every round.
+
+### Still open
+- #29, the real-phone check. Dwayne's to clear before the pilot.
+- M5, M7 and M9, parked as above.
+- New, seen this round and outside the brief: the header logo link, the phone's "Open menu" and "Scroll to top" use the browser's default 1px focus ring (2.95:1 on "Scroll to top"). The footer's 17px-tall text links are also still under 44px. Both are public-site chrome.
+
+### Run at 58ef7d4
+`npm test` 177 files, 1,980 tests passed; `npx tsc --noEmit` exit 0; `npm run build` exit 0; `E2E_PORT=3177 npx playwright test --project=overflow` 162 passed. No flaky reruns were needed this round. Steps as in "How to reproduce".
+
 ## Facts and sources
 - Follow Kingsway: `docs/superpowers/specs/2026-12-14-portal-social-links-design.md` (approved by Dwayne, December 14, 2026); links and icons in `src/lib/social.tsx` (shared with the public footer), the row in `src/components/portal/FollowKingsway.tsx`.
 - Intent, goals, non-goals and policy line: `docs/superpowers/specs/2026-12-14-profile-pictures-design.md` (Dwayne picked approach A plus the admin upload, December 14, 2026).
@@ -483,5 +531,7 @@ From the repo root, with port 3231 free (`lsof -iTCP:3231 -sTCP:LISTEN` empty):
 8. `npm test`, `npx tsc --noEmit`, `npm run build`, `E2E_PORT=3177 npx playwright test --project=overflow`.
 
 At a2ff19d: `npm test` 174 files, 1,961 tests passed; `npx tsc --noEmit` exit 0; `npm run build` exit 0; e2e overflow suite 162 passed. During the wave the two known-flaky pglite tests (`digest.test.ts`, `plans.test.ts`) timed out once under load and passed alone (8 of 8, 13 of 13); the final full run passed clean. Repo-wide eslint still reports the 2 errors in the untouched `src/app/portal/admin/key-dates/page.tsx` that were there before the wave.
+
+At 58ef7d4 (round 2): `npm test` 177 files, 1,980 tests passed; `npx tsc --noEmit` exit 0; `npm run build` exit 0; e2e overflow suite 162 passed. `capture.mjs` now fails the run on any non-square or zero-size avatar and on forum titles that don't share one x.
 
 The d664cea supplementary scripts (`$SCRATCH/m/extra.mjs`, `events-check.mjs`) stayed in scratch; what they measured is now in `capture.mjs` (People and Events passes) and `social.mjs`.

@@ -179,6 +179,22 @@ const MEASURE = () => {
   return { sw: document.documentElement.scrollWidth, iw: vw, clipped, widows, widowsPara, strands, taps: taps.sort((a, b) => a.area - b.area).map((t) => t.entry), inline: inline.map((t) => t.entry), worst, avatars, h1: document.querySelectorAll("h1").length, main: document.querySelectorAll("main,[role=main]").length };
 };
 
+// SHAPES: every rendered Avatar (initials circle, picture, former-member circle) must be a real,
+// square box. MEASURE skips anything under 20px or non-square, which is how a 0px former-member
+// circle and squashed People avatars got through round 1; this one fails on them instead.
+// checkVisibility() drops copies inside display:none (the other breakpoint's list); size is not
+// part of it, so a 0-wide span still counts.
+const SHAPES = () => {
+  // The editor's picture is an img filling a rounded-full frame, so the frame is what's measured.
+  const sel = "img.rounded-full.object-cover, span.rounded-full.select-none, span.rounded-full.bg-silver[aria-hidden], .rounded-full:has(> img.object-cover)";
+  return [...document.querySelectorAll(sel)].filter((el) => el.checkVisibility({ visibilityProperty: true })).map((el) => {
+    const r = el.getBoundingClientRect();
+    return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, text: el.textContent.trim() || el.getAttribute("alt") || null };
+  });
+};
+// FORUM: every thread row's title starts at the same x, whatever the author's avatar is.
+const FORUM = () => [...document.querySelectorAll("li h3 a")].map((a) => ({ x: Math.round(a.getBoundingClientRect().left), title: a.textContent.trim().slice(0, 40) }));
+
 async function settle(page, url) {
   let resp; let settled = "networkidle";
   try { resp = await page.goto(url, { waitUntil: "networkidle", timeout: 30000 }); }
@@ -202,6 +218,14 @@ async function run(route, w, h, names) {
     if (frame) { try { m.iframe = await frame.evaluate(MEASURE); } catch (e) { m.iframe = { error: String(e).slice(0, 120) }; } }
     if (route.includes("/admin/people")) m.people = await page.evaluate(PEOPLE);
     if (route === "/events") m.events = await page.evaluate(EVENTS);
+    m.shapes = await page.evaluate(SHAPES);
+    for (const a of m.shapes) if (a.w < 1 || a.h < 1 || Math.abs(a.w - a.h) > 1) failures.push(`${route} @${w}: avatar ${a.w}x${a.h} (${a.text ?? "blank"})`);
+    if (route.endsWith("/forum")) {
+      m.forum = await page.evaluate(FORUM);
+      const xs = [...new Set(m.forum.map((t) => t.x))];
+      if (m.forum.length === 0) failures.push(`${route} @${w}: no thread titles found`);
+      if (xs.length > 1) failures.push(`${route} @${w}: thread titles start at ${xs.join(", ")}`);
+    }
     (results[route] ??= {})[w] = m;
     for (const [name, full] of names) await shot(page, name, full);
     if (m.status >= 400) failures.push(`${route} @${w}: HTTP ${m.status}`);
