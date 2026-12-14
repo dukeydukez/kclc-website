@@ -85,7 +85,7 @@ export async function loadUnread(now: Date = new Date()): Promise<UnreadFlags> {
         return (data?.length ?? 0) > 0;
       }),
     );
-    return { updates: flags[0], calendar: flags[1], forum: flags[2] };
+    return { updates: flags[0], calendar: flags[1], forum: flags[2], changes: false };
   } catch (err) {
     logPortalFailure("whats new unread", err);
     return NO_UNREAD;

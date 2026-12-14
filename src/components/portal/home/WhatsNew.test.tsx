@@ -107,7 +107,7 @@ describe("WhatsNew", () => {
     expect(screen.getByText("December 12")).toBeTruthy();
   });
 
-  it("Mark all as seen calls markAllSeen, then shows \"You're all caught up.\" and announces all three sections", async () => {
+  it("Mark all as seen calls markAllSeen, then shows \"You're all caught up.\" and announces every seen section", async () => {
     markAllSeen.mockResolvedValue({ ok: true });
     const heard: unknown[] = [];
     const on = (e: Event) => heard.push((e as CustomEvent).detail);
@@ -116,7 +116,7 @@ describe("WhatsNew", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark all as seen" }));
     await waitFor(() => expect(screen.getByText("You’re all caught up.")).toBeTruthy());
     expect(markAllSeen).toHaveBeenCalledTimes(1);
-    expect(heard).toEqual([{ sections: ["updates", "calendar", "forum"] }]);
+    expect(heard).toEqual([{ sections: ["updates", "calendar", "forum", "changes"] }]);
     expect(screen.queryByRole("button", { name: "Mark all as seen" })).toBeNull();
     window.removeEventListener(SEEN_EVENT, on);
   });

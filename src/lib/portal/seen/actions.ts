@@ -3,14 +3,14 @@
 import { z } from "zod";
 import { logPortalFailure } from "../log";
 import { createPortalServerClient } from "../supabase/server";
-import { SECTIONS, type Section } from "./sections";
+import { SEEN_SECTIONS, type SeenSection } from "./sections";
 
 type SeenResult = { ok: boolean };
 
-const sectionSchema = z.enum(SECTIONS);
+const sectionSchema = z.enum(SEEN_SECTIONS);
 
 // mark_seen errors on duplicate sections, so callers pass distinct ones.
-async function record(sections: Section[], where: string): Promise<SeenResult> {
+async function record(sections: SeenSection[], where: string): Promise<SeenResult> {
   try {
     const supabase = await createPortalServerClient();
     const { error } = await supabase.schema("portal").rpc("mark_seen", { p_sections: sections });
@@ -26,7 +26,7 @@ async function record(sections: Section[], where: string): Promise<SeenResult> {
 }
 
 /** Stamps one section as seen for the signed-in person. Never throws. */
-export async function markSeen(section: Section): Promise<SeenResult> {
+export async function markSeen(section: SeenSection): Promise<SeenResult> {
   const parsed = sectionSchema.safeParse(section);
   if (!parsed.success) return { ok: false };
   return record([parsed.data], "mark seen");
@@ -34,5 +34,5 @@ export async function markSeen(section: Section): Promise<SeenResult> {
 
 /** Stamps every section as seen. Never throws. */
 export async function markAllSeen(): Promise<SeenResult> {
-  return record([...SECTIONS], "mark all seen");
+  return record([...SEEN_SECTIONS], "mark all seen");
 }

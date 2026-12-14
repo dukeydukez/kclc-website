@@ -70,6 +70,14 @@ describe("section_visits", () => {
     expect(rows[0].ok).toBe(true);
   });
 
+  it("mark_seen accepts changes", async () => {
+    const a = await person("a@kclc.test");
+    const q = await asUser(db, a);
+    await q("select portal.mark_seen(array['changes']::public.portal_section[])");
+    const rows = await q<{ section: string }>("select section::text from public.section_visits");
+    expect(rows).toEqual([{ section: "changes" }]);
+  });
+
   it("calling it again moves seen_at forward and keeps one row", async () => {
     const a = await person("a@kclc.test");
     const q = await asUser(db, a);

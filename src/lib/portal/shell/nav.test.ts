@@ -85,7 +85,7 @@ describe("showsPortalShell", () => {
 });
 
 describe("hasUnread", () => {
-  const all = { updates: true, calendar: true, forum: true };
+  const all = { updates: true, calendar: true, forum: true, changes: true };
 
   it("is true for updates, calendar and forum only when their own flag is set", () => {
     expect(hasUnread("forum", { ...NO_UNREAD, forum: true })).toBe(true);

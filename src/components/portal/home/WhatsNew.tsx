@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { markAllSeen } from "@/lib/portal/seen/actions";
 import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
 import { formatWhatsNewStamp } from "@/lib/portal/seen/format";
-import { NO_MORE, SECTIONS, type MoreBySection, type Section, type WhatsNewItem } from "@/lib/portal/seen/sections";
+import { NO_MORE, SEEN_SECTIONS, SECTIONS, type MoreBySection, type Section, type WhatsNewItem } from "@/lib/portal/seen/sections";
 import { SearchBox } from "../search/SearchBox";
 import { Button, Card, EmptyState } from "../ui";
 
@@ -55,7 +55,7 @@ export function WhatsNew({ items, more, moreBySection = NO_MORE, now }: Props) {
         const res = await markAllSeen();
         if (!res.ok) return;
         setCleared(true);
-        const detail: SeenDetail = { sections: [...SECTIONS] };
+        const detail: SeenDetail = { sections: [...SEEN_SECTIONS] };
         window.dispatchEvent(new CustomEvent(SEEN_EVENT, { detail }));
       } catch {
         // The call itself failed (network, deploy skew). Stay quiet; the items stay.

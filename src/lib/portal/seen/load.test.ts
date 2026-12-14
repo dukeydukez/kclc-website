@@ -70,7 +70,7 @@ describe("loadUnread", () => {
 
   it("flags a section when a row exists", async () => {
     results = { posts: { data: [{ id: "p1" }], error: null } };
-    expect(await loadUnread(NOW)).toEqual({ updates: true, calendar: false, forum: false });
+    expect(await loadUnread(NOW)).toEqual({ updates: true, calendar: false, forum: false, changes: false });
   });
 
   it("treats only the failing section as read, and logs", async () => {
@@ -78,7 +78,7 @@ describe("loadUnread", () => {
       events: { data: null, error: { code: "42501" } },
       forum_threads: { data: [{ id: "t1" }], error: null },
     };
-    expect(await loadUnread(NOW)).toEqual({ updates: false, calendar: false, forum: true });
+    expect(await loadUnread(NOW)).toEqual({ updates: false, calendar: false, forum: true, changes: false });
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("whats new"), "42501");
   });
 

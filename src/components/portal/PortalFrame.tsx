@@ -3,16 +3,16 @@
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
-import { NO_UNREAD, SECTIONS, type Section, type UnreadFlags } from "@/lib/portal/seen/sections";
+import { NO_UNREAD, SEEN_SECTIONS, type SeenSection, type UnreadFlags } from "@/lib/portal/seen/sections";
 import { shellAccess } from "@/lib/portal/shell/actions";
 import { type ShellViewer, showsPortalShell } from "@/lib/portal/shell/nav";
 import { PortalShell } from "./PortalShell";
 
 const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD };
 
-const sameUnread = (a: UnreadFlags, b: UnreadFlags) => SECTIONS.every((s) => a[s] === b[s]);
+const sameUnread = (a: UnreadFlags, b: UnreadFlags) => SEEN_SECTIONS.every((s) => a[s] === b[s]);
 
-function withCleared(flags: UnreadFlags, sections: readonly Section[]): UnreadFlags {
+function withCleared(flags: UnreadFlags, sections: readonly SeenSection[]): UnreadFlags {
   return { ...flags, ...Object.fromEntries(sections.map((s) => [s, false])) };
 }
 
@@ -29,7 +29,7 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
   // that started before a clear must not re-light that section when it resolves
   // late: markSeen can still be writing when shellAccess() reads.
   const clock = useRef(0);
-  const clearedAt = useRef<Partial<Record<Section, number>>>({});
+  const clearedAt = useRef<Partial<Record<SeenSection, number>>>({});
 
   // Compare by value: the layout sends a new object on every render. A new
   // layout value resets the viewer during render, not in an effect.
@@ -57,7 +57,7 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
     shellAccess()
       .then((next) => {
         if (!live) return;
-        const clearedSince = SECTIONS.filter((s) => (clearedAt.current[s] ?? 0) > startedAt);
+        const clearedSince = SEEN_SECTIONS.filter((s) => (clearedAt.current[s] ?? 0) > startedAt);
         setViewer({ ...next, unread: withCleared(next.unread, clearedSince) });
       })
       .catch(() => {

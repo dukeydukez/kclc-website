@@ -29,6 +29,15 @@ describe("MarkSeen", () => {
     stop();
   });
 
+  it("marks changes and announces it", async () => {
+    markSeen.mockResolvedValue({ ok: true });
+    const { heard, stop } = listen();
+    render(<MarkSeen section="changes" />);
+    await waitFor(() => expect(heard).toEqual([{ sections: ["changes"] }]));
+    expect(markSeen).toHaveBeenCalledWith("changes");
+    stop();
+  });
+
   it("announces nothing when the action fails", async () => {
     markSeen.mockResolvedValue({ ok: false });
     const { heard, stop } = listen();

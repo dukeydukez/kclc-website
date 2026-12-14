@@ -3,8 +3,12 @@ import { DAY_MS } from "../calendar/zone";
 export const SECTIONS = ["updates", "calendar", "forum"] as const;
 export type Section = (typeof SECTIONS)[number];
 
-export type UnreadFlags = Readonly<Record<Section, boolean>>;
-export const NO_UNREAD: UnreadFlags = { updates: false, calendar: false, forum: false };
+/** Every section whose visits are tracked: the database-backed ones plus the What's new page. */
+export const SEEN_SECTIONS = ["updates", "calendar", "forum", "changes"] as const;
+export type SeenSection = (typeof SEEN_SECTIONS)[number];
+
+export type UnreadFlags = Readonly<Record<SeenSection, boolean>>;
+export const NO_UNREAD: UnreadFlags = { updates: false, calendar: false, forum: false, changes: false };
 
 export const FIRST_VISIT_LOOKBACK_MS = 14 * DAY_MS;
 export const WHATS_NEW_LIMIT = 8;
@@ -23,9 +27,9 @@ export type WhatsNewItem = {
 };
 
 /** When each section was last seen. A section with no visit row looks back 14 days. */
-export function seenSince(rows: { section: Section; seen_at: string }[], now: Date): Record<Section, Date> {
+export function seenSince(rows: { section: SeenSection; seen_at: string }[], now: Date): Record<SeenSection, Date> {
   const fallback = new Date(now.getTime() - FIRST_VISIT_LOOKBACK_MS);
-  const out: Record<Section, Date> = { updates: fallback, calendar: fallback, forum: fallback };
+  const out: Record<SeenSection, Date> = { updates: fallback, calendar: fallback, forum: fallback, changes: fallback };
   for (const row of rows) out[row.section] = new Date(row.seen_at);
   return out;
 }

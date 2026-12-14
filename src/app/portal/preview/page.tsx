@@ -17,7 +17,7 @@ export default async function PortalPreviewPage({ searchParams }: { searchParams
   const state = params.state === "empty" ? "empty" : "full";
   const whatsNew: WhatsNewState = params.whatsnew === "items" || params.whatsnew === "caught-up" ? params.whatsnew : "overflow";
   // ?unread=1 puts the gold unread dots on Updates, Calendar and Forum.
-  const unread = params.unread === "1" ? { updates: true, calendar: true, forum: true } : undefined;
+  const unread = params.unread === "1" ? { updates: true, calendar: true, forum: true, changes: true } : undefined;
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} unread={unread} currentPath="/portal">
       <HomeView data={previewHome(state, whatsNew)} />

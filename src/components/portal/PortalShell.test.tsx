@@ -5,14 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 let pathname = "/portal";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("@/lib/portal/auth/actions", () => ({ signOut: vi.fn() }));
-const NONE = { admin: false, plans: false, unread: { updates: false, calendar: false, forum: false } };
+const NONE = { admin: false, plans: false, unread: { updates: false, calendar: false, forum: false, changes: false } };
 const shellAccess = vi.fn(async () => NONE);
 vi.mock("@/lib/portal/shell/actions", () => ({ shellAccess: () => shellAccess() }));
 
 const { PortalShell } = await import("./PortalShell");
 const { PortalFrame } = await import("./PortalFrame");
 const { SEEN_EVENT } = await import("@/lib/portal/seen/events");
-const FORUM_UNREAD = { updates: false, calendar: false, forum: true };
+const FORUM_UNREAD = { updates: false, calendar: false, forum: true, changes: false };
 
 afterEach(cleanup);
 
@@ -322,7 +322,7 @@ describe("PortalShell unread dots", () => {
   });
 
   it("matches the sidebar dot's ring to the active row's fill", () => {
-    render(<PortalShell isAdmin={false} unread={{ updates: false, calendar: false, forum: true }} currentPath="/portal/forum"><p>body</p></PortalShell>);
+    render(<PortalShell isAdmin={false} unread={{ updates: false, calendar: false, forum: true, changes: false }} currentPath="/portal/forum"><p>body</p></PortalShell>);
     const side = document.querySelector("aside") as HTMLElement;
     const dot = side.querySelector("[data-unread-dot]") as HTMLElement;
     expect(dot.className).toContain("color-mix");
@@ -343,7 +343,7 @@ describe("PortalShell unread dots", () => {
   });
 
   it("leaves More plain when the unread section is a tab, not under More", () => {
-    render(<PortalShell isAdmin={false} unread={{ updates: true, calendar: false, forum: false }}><p>body</p></PortalShell>);
+    render(<PortalShell isAdmin={false} unread={{ updates: true, calendar: false, forum: false, changes: false }}><p>body</p></PortalShell>);
     const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
     expect(within(bar).getByRole("button", { name: "More" })).toBeTruthy();
   });
@@ -428,7 +428,7 @@ describe("PortalFrame", () => {
 
     it("only clears the sections named in the event", () => {
       pathname = "/portal/forum";
-      render(<PortalFrame viewer={{ ...NONE, unread: { updates: true, calendar: false, forum: true } }}><p>body</p></PortalFrame>);
+      render(<PortalFrame viewer={{ ...NONE, unread: { updates: true, calendar: false, forum: true, changes: false } }}><p>body</p></PortalFrame>);
       act(() => seen(["forum"]));
       expect(screen.getAllByRole("link", { name: /^Updates\s*, new items$/ }).length).toBeGreaterThan(0);
       expect(screen.queryAllByRole("link", { name: /^Forum\s*, new items$/ })).toHaveLength(0);

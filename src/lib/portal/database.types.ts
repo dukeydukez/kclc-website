@@ -1175,7 +1175,7 @@ export type Database = {
       manifest_priority: "growth" | "provision" | "impact"
       ministry_role: "lead" | "team"
       plan_status: "not_started" | "initial" | "revised" | "final"
-      portal_section: "updates" | "calendar" | "forum"
+      portal_section: "updates" | "calendar" | "forum" | "changes"
       support_team: "operations" | "events" | "media" | "administration"
     }
     CompositeTypes: {
@@ -1317,7 +1317,7 @@ export const Constants = {
       manifest_priority: ["growth", "provision", "impact"],
       ministry_role: ["lead", "team"],
       plan_status: ["not_started", "initial", "revised", "final"],
-      portal_section: ["updates", "calendar", "forum"],
+      portal_section: ["updates", "calendar", "forum", "changes"],
       support_team: ["operations", "events", "media", "administration"],
     },
   },

@@ -15,6 +15,12 @@ describe("seenSince", () => {
     expect(out.updates).toEqual(new Date(NOW.getTime() - 14 * DAY_MS));
     expect(out.calendar).toEqual(new Date(NOW.getTime() - 14 * DAY_MS));
   });
+
+  it("looks back 14 days for changes with no row, and uses the row when there is one", () => {
+    expect(seenSince([], NOW).changes).toEqual(new Date(NOW.getTime() - 14 * DAY_MS));
+    const out = seenSince([{ section: "changes", seen_at: "2027-01-02T08:00:00Z" }], NOW);
+    expect(out.changes).toEqual(new Date("2027-01-02T08:00:00Z"));
+  });
 });
 
 describe("mergeWhatsNew", () => {
