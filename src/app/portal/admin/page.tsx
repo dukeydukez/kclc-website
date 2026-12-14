@@ -15,7 +15,7 @@ export default async function ApprovalQueuePage() {
         ) : (
           <ol className="space-y-6">
             {load.data.queue.map((p) => (
-              <li key={p.id} className="rounded-lg bg-white p-6 shadow-sm">
+              <li key={p.id} data-person-id={p.id} className="rounded-lg bg-white p-6 shadow-sm">
                 <div className="mb-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                   <p className="font-[family-name:var(--font-display)] text-xl text-navy sm:col-span-2">{p.fullName || "No name given"}</p>
                   <p><span className="font-semibold text-burgundy">Email:</span> {p.email || "Not available"}</p>

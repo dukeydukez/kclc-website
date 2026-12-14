@@ -127,8 +127,8 @@ test("a new person signs up and waits on the pending page", async ({ browser }) 
 
 test("an admin approves them as staff in a ministry", async ({ browser }) => {
   await asAdmin(browser, async (admin) => {
-    await admin.goto("/portal/admin/people");
-    const card = admin.locator("li, article, section").filter({ hasText: PERSON.name }).last();
+    await admin.goto("/portal/admin");
+    const card = queueCard(admin, PERSON.name);
     await expect(card).toBeVisible();
     await card.getByLabel("Church role").selectOption("staff");
     await card.locator("select").nth(1).selectOption("team");
@@ -238,6 +238,11 @@ test.afterAll(async () => {
 });
 
 /** The admin People table row for one person. */
+// One waiting person's card on the Approvals queue, picked out by its data-person-id.
+function queueCard(admin: Page, name: string) {
+  return admin.locator("li[data-person-id]").filter({ has: admin.getByText(name, { exact: true }) });
+}
+
 function peopleRow(admin: Page, name: string) {
   return admin.locator("tr").filter({ hasText: name });
 }
@@ -282,8 +287,8 @@ test("a ministry lead signs up and an admin approves them as lead", async ({ bro
   await expect(leadPage.getByText(/Check your email/)).toBeVisible();
 
   await asAdmin(browser, async (admin) => {
-    await admin.goto("/portal/admin/people");
-    const card = admin.locator("li, article, section").filter({ hasText: LEAD.name }).last();
+    await admin.goto("/portal/admin");
+    const card = queueCard(admin, LEAD.name);
     await expect(card).toBeVisible();
     await card.getByLabel("Church role").selectOption("staff");
     const ministrySelect = card.locator('select[id^="min-"]').first();
