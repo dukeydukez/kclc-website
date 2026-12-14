@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
 import { type NavItem, isNavActive, mobileTabs, navItems } from "@/lib/portal/shell/nav";
+import { FollowKingsway } from "./FollowKingsway";
 import { NavIcon } from "./NavIcon";
 import { SignOutButton } from "./SignOutButton";
 
@@ -162,6 +163,9 @@ function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
                 );
               })}
             </ul>
+            <div className="mt-2 border-t border-silver px-3 pt-3">
+              <FollowKingsway tone="light" />
+            </div>
           </div>
         </>
       ) : null}
@@ -225,7 +229,10 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
             })}
           </ul>
         </nav>
-        <div className="flex items-center justify-between border-t border-white/10 pt-4">
+        <div className="border-t border-white/10 pt-4">
+          <FollowKingsway tone="onNavy" />
+        </div>
+        <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-4">
           <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-3 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>
             My account
           </Link>

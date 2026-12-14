@@ -93,9 +93,25 @@ describe("PortalShell", () => {
     fireEvent.click(more);
     expect(more.getAttribute("aria-expanded")).toBe("true");
     const sheet = screen.getByRole("region", { name: "More sections" });
-    expect(within(sheet).getAllByRole("link").map((a) => a.textContent)).toEqual(["Forum", "Plans", "Directory", "Admin"]);
+    const sectionLinks = within(sheet).getAllByRole("link").filter((a) => a.getAttribute("target") !== "_blank");
+    expect(sectionLinks.map((a) => a.textContent)).toEqual(["Forum", "Plans", "Directory", "Admin"]);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
+  });
+
+  it("shows Follow Kingsway in the sidebar above Sign out, and in the More sheet once opened", () => {
+    render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    const sidebar = document.querySelector("aside") as HTMLElement;
+    expect(within(sidebar).getByText("Follow Kingsway")).toBeTruthy();
+    expect(within(sidebar).getAllByRole("link", { name: /^Kingsway on / })).toHaveLength(3);
+    const follow = within(sidebar).getByText("Follow Kingsway");
+    const signOut = within(sidebar).getByRole("button", { name: /sign out/i });
+    expect(follow.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
+    fireEvent.click(within(navs()[1]).getByRole("button", { name: "More" }));
+    const sheet = screen.getByRole("region", { name: "More sections" });
+    expect(within(sheet).getByText("Follow Kingsway")).toBeTruthy();
+    expect(within(sheet).getAllByRole("link", { name: /^Kingsway on / })).toHaveLength(3);
   });
 
   it("opening More toggles aria-expanded and moves focus to the first sheet item", () => {

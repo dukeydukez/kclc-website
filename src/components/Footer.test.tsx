@@ -18,4 +18,19 @@ describe("Footer", () => {
     render(<Footer />);
     expect(screen.getByRole("link", { name: "Events" }).getAttribute("href")).toBe("/events");
   });
+
+  it("links the three social accounts, in a new tab", () => {
+    render(<Footer />);
+    const hrefs = ["Instagram", "Facebook", "YouTube"].map((name) => {
+      const a = screen.getByRole("link", { name });
+      expect(a.getAttribute("target")).toBe("_blank");
+      expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+      return a.getAttribute("href");
+    });
+    expect(hrefs).toEqual([
+      "https://instagram.com/kclcministries",
+      "https://facebook.com/kclcministries",
+      "https://youtube.com/@KingswayCommunityLifeCentre",
+    ]);
+  });
 });

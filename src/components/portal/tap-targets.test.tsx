@@ -7,6 +7,7 @@ import { Checkbox, TextField, TextLink } from "./auth/fields";
 import { DirectoryScreen } from "./directory/DirectoryScreen";
 import { previewDirectory } from "@/app/portal/preview/directory/fixtures";
 import { AdminFrame } from "./admin/AdminFrame";
+import { FollowKingsway } from "./FollowKingsway";
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
@@ -57,6 +58,16 @@ describe("tap targets", () => {
     );
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(7);
+    for (const a of links) {
+      expect(a.className).toMatch(/\bmin-h-11\b/);
+      expect(a.className).toMatch(/\bmin-w-11\b/);
+    }
+  });
+
+  it("Follow Kingsway links are at least 44 px tall and wide", () => {
+    render(<FollowKingsway tone="onNavy" />);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(3);
     for (const a of links) {
       expect(a.className).toMatch(/\bmin-h-11\b/);
       expect(a.className).toMatch(/\bmin-w-11\b/);
