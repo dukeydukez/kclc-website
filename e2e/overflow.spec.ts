@@ -41,7 +41,8 @@ type Clip = { text: string; reason: string };
 
 /**
  * Text whose box leaves the viewport horizontally, or leaves an ancestor that
- * clips its overflow. Screen-reader-only text is clipped on purpose and skipped.
+ * clips its overflow. Screen-reader-only text is clipped on purpose and skipped,
+ * as is decoration marked data-clip-ok (aria-hidden separators cut off at a line start).
  */
 async function clippedText(page: Page): Promise<Clip[]> {
   return page.evaluate(() => {
@@ -52,7 +53,7 @@ async function clippedText(page: Page): Promise<Clip[]> {
       const node = walker.currentNode;
       const text = (node.textContent ?? "").trim();
       const el = node.parentElement;
-      if (!text || !el || el.closest(".sr-only")) continue;
+      if (!text || !el || el.closest(".sr-only, [aria-hidden='true'][data-clip-ok]")) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       for (const r of Array.from(range.getClientRects())) {

@@ -42,7 +42,7 @@ export function ThemeCard({ theme }: { theme: MonthTheme | null }) {
           {PRIORITIES.map((p, i) => (
             <li key={p} className="relative whitespace-nowrap pl-4">
               {i > 0 ? (
-                <span aria-hidden="true" className="absolute left-[5px] text-gold">
+                <span aria-hidden="true" data-clip-ok="" className="absolute left-[5px] text-gold">
                   ·
                 </span>
               ) : null}
