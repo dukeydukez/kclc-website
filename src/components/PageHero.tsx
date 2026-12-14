@@ -26,7 +26,8 @@ export default function PageHero({ title, subtitle, image, imageAlt, imagePositi
           fill
           className="object-cover"
           style={{ objectPosition: imagePosition }}
-          priority
+          preload
+          fetchPriority="high"
           sizes="100vw"
         />
       </motion.div>
