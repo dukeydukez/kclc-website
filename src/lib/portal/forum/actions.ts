@@ -9,6 +9,7 @@ import { z } from "zod";
 import { fieldErrorsOf } from "../auth/schema";
 import { GENERIC } from "../calendar/errors";
 import { NOT_ALLOWED, mapForumError } from "./errors";
+import { type ReactionInput, reactionInputSchema } from "./reactions";
 import { type ReplyFields, type ThreadFields, replySchema, threadSchema } from "./schema";
 import { type ForumCaller, forumCaller, logForumFailure } from "./session";
 import { canModerate } from "./view";
@@ -188,4 +189,40 @@ export async function removeReply(id: string): Promise<ForumResult> {
 /** Admins only. */
 export async function restoreReply(id: string): Promise<ForumResult> {
   return setReplyRemoved(id, false);
+}
+
+export type ReactionResult = { ok: true } | { ok: false; error: string };
+
+const CANT_REACT = "You can’t react to this post.";
+const REACT_FAILED = "We couldn’t save your reaction. Please try again.";
+
+/**
+ * Turns one of the caller's reactions on or off. RLS decides: approved people,
+ * their own rows, live posts only. Adding one that's already there is done.
+ */
+export async function setReaction(input: ReactionInput): Promise<ReactionResult> {
+  const parsed = reactionInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: REACT_FAILED };
+  const { threadId, replyId, emoji, skinTone, on } = parsed.data;
+  try {
+    const caller = await forumCaller();
+    if (!caller) return { ok: false, error: SIGNED_OUT };
+    const table = caller.supabase.from("forum_reactions");
+    const { error } = on
+      ? await table.insert({ thread_id: replyId ? null : threadId, reply_id: replyId ?? null, user_id: caller.uid, emoji, skin_tone: skinTone })
+      : await table
+          .delete()
+          .eq("user_id", caller.uid)
+          .eq("emoji", emoji)
+          .eq(replyId ? "reply_id" : "thread_id", replyId ?? threadId);
+    if (error && !(on && (error as { code?: string }).code === "23505")) {
+      logForumFailure("reaction", error);
+      return { ok: false, error: (error as { code?: string }).code === "42501" ? CANT_REACT : REACT_FAILED };
+    }
+  } catch (err) {
+    logForumFailure("reaction", err);
+    return { ok: false, error: REACT_FAILED };
+  }
+  revalidatePath(`${FORUM}/${threadId}`);
+  return { ok: true };
 }

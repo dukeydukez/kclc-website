@@ -258,3 +258,48 @@ describe("loadThread", () => {
     expect(await loadThread("../x")).toEqual({ kind: "not_found" });
   });
 });
+
+describe("loadThread reactions", () => {
+  const REPLY = "44444444-4444-4444-8444-444444444444";
+  const THUMBS = "\u{1F44D}";
+  const HEART = "❤️";
+  const setup = () => {
+    results.forum_threads = { data: { ...row(THREAD), body: "Hello", forum_replies: undefined }, error: null };
+    results.forum_replies = {
+      data: [{ id: REPLY, thread_id: THREAD, author_id: OTHER, body: "Amen", created_at: "2026-12-11T00:00:00Z", edited_at: null, removed_at: null, removed_by: null }],
+      error: null,
+    };
+    results.forum_attachments = { data: [], error: null };
+  };
+
+  it("counts reactions per post by base emoji and marks the viewer's own", async () => {
+    setup();
+    results.forum_reactions = {
+      data: [
+        { id: "r1", thread_id: THREAD, reply_id: null, emoji: THUMBS, skin_tone: "\u{1F3FD}", user_id: UID },
+        { id: "r2", thread_id: THREAD, reply_id: null, emoji: THUMBS, skin_tone: null, user_id: OTHER },
+        { id: "r3", thread_id: null, reply_id: REPLY, emoji: HEART, skin_tone: null, user_id: OTHER },
+      ],
+      error: null,
+    };
+    const out = await loadThread(THREAD);
+    if (out.kind !== "ok") throw new Error("expected ok");
+    const thumbs = out.data.reactions?.thread.find((s) => s.emoji === THUMBS);
+    expect(thumbs).toMatchObject({ count: 2, mine: true });
+    expect(out.data.reactions?.thread.find((s) => s.emoji === HEART)?.count).toBe(0);
+    expect(out.data.reactions?.replies[REPLY]?.find((s) => s.emoji === HEART)).toMatchObject({ count: 1, mine: false });
+    // Opening-post reactions by thread id; reply reactions through the replies of this thread, in one request each.
+    expect(ops("forum_reactions", "eq").map((c) => c.args)).toEqual([
+      ["thread_id", THREAD],
+      ["forum_replies.thread_id", THREAD],
+    ]);
+  });
+
+  it("shows the thread with no reactions when the reactions read fails", async () => {
+    setup();
+    results.forum_reactions = { data: null, error: { code: "500" } };
+    const out = await loadThread(THREAD);
+    expect(out.kind).toBe("ok");
+    if (out.kind === "ok") expect(out.data.reactions?.thread.every((s) => s.count === 0)).toBe(true);
+  });
+});

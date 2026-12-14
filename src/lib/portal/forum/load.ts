@@ -8,6 +8,7 @@ import { z } from "zod";
 import { servedAvatarUrl, shownAvatarPath, signAvatarUrls } from "../avatars/sign";
 import type { AccountStatus, ForumCategory } from "../database.aliases";
 import { ReadFailed, must } from "../updates/entries";
+import { type ReactionRow, type ReactionSummary, summarize } from "./reactions";
 import { type ForumCaller, forumCaller, logForumFailure } from "./session";
 import {
   ATTACHMENT_COLUMNS,
@@ -41,7 +42,8 @@ export type ForumListPage = {
 };
 
 /** `moreReplies`: the thread has more than REPLY_LIMIT replies and only the first ones are shown. */
-export type ThreadDetail = { thread: ThreadEntry; replies: ReplyEntry[]; moreReplies?: boolean };
+export type ThreadReactions = { thread: ReactionSummary[]; replies: Record<string, ReactionSummary[]> };
+export type ThreadDetail = { thread: ThreadEntry; replies: ReplyEntry[]; moreReplies?: boolean; reactions?: ThreadReactions };
 
 export const PAGE_SIZE = 30;
 export const SEARCH_MIN = 2;
@@ -135,6 +137,36 @@ export function loadForumList({
   });
 }
 
+type StoredReaction = ReactionRow & { id: string; thread_id: string | null; reply_id: string | null };
+const REACTION_COLUMNS = "id, thread_id, reply_id, emoji, skin_tone, user_id";
+
+/**
+ * Reactions on the opening post and on this thread's replies, as the caller (RLS
+ * hides those on posts they can't see). Two requests, neither listing reply ids.
+ * Reactions never block the thread: a failed read shows none.
+ */
+async function threadReactions(caller: ForumCaller, threadId: string, replyIds: readonly string[]): Promise<ThreadReactions> {
+  let rows: StoredReaction[] = [];
+  try {
+    const [onThread, onReplies] = await Promise.all([
+      caller.supabase.from("forum_reactions").select(REACTION_COLUMNS).eq("thread_id", threadId).then(must<StoredReaction[]>),
+      caller.supabase
+        .from("forum_reactions")
+        .select(`${REACTION_COLUMNS}, forum_replies!inner(thread_id)`)
+        .eq("forum_replies.thread_id", threadId)
+        .then(must<StoredReaction[]>),
+    ]);
+    // Keyed by id, so a row can only count once.
+    rows = [...new Map([...(onThread ?? []), ...(onReplies ?? [])].map((r) => [r.id, r])).values()];
+  } catch (err) {
+    logForumFailure("reactions load", err instanceof ReadFailed ? err.cause : err);
+  }
+  const replies = Object.fromEntries(
+    replyIds.map((id) => [id, summarize(rows.filter((r) => r.reply_id === id), caller.uid)]),
+  );
+  return { thread: summarize(rows.filter((r) => r.thread_id === threadId), caller.uid), replies };
+}
+
 /** A thread with its replies oldest first and every attachment the caller can see. */
 export function loadThread(id: string): Promise<ForumLoad<ThreadDetail>> {
   if (!z.uuid().safeParse(id).success) return Promise.resolve({ kind: "not_found" });
@@ -160,12 +192,18 @@ export function loadThread(id: string): Promise<ForumLoad<ThreadDetail>> {
     ]);
     const moreReplies = (replies ?? []).length > REPLY_LIMIT;
     const shown = (replies ?? []).slice(0, REPLY_LIMIT);
-    const authors = await people(caller, [thread.author_id, ...shown.map((r) => r.author_id)]);
+    const [authors, reactions] = await Promise.all([
+      people(caller, [thread.author_id, ...shown.map((r) => r.author_id)]),
+      threadReactions(caller, id, shown.map((r) => r.id)),
+    ]);
     const attachments = (files ?? []).reduce((map, a) => {
       const key = a.reply_id ?? a.thread_id;
       return new Map(map).set(key, [...(map.get(key) ?? []), a]);
     }, new Map<string, AttachmentRow[]>());
     const ctx = { viewer, people: authors.names, avatars: authors.avatars, attachments };
-    return { kind: "ok", data: { thread: threadEntry(thread, ctx), replies: shown.map((r) => replyEntry(r, ctx)), moreReplies } };
+    return {
+      kind: "ok",
+      data: { thread: threadEntry(thread, ctx), replies: shown.map((r) => replyEntry(r, ctx)), moreReplies, reactions },
+    };
   });
 }

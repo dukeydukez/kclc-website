@@ -12,7 +12,7 @@ let results: Record<string, Result[]> = {};
 let role = "staff";
 let aal2 = true;
 let signedIn = true;
-const OPS = ["select", "insert", "update", "eq", "is", "in", "order", "range", "limit", "maybeSingle", "single"];
+const OPS = ["select", "insert", "update", "delete", "eq", "is", "in", "order", "range", "limit", "maybeSingle", "single"];
 
 function builder(table: string) {
   let key = "";
@@ -44,7 +44,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({ createPortalServerClient: () =>
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
 
-const { createReply, createThread, editReply, editThread, moderateThread, removeReply, restoreReply } = await import("./actions");
+const { createReply, createThread, editReply, editThread, moderateThread, removeReply, restoreReply, setReaction } = await import("./actions");
 
 const UID = "11111111-1111-4111-8111-111111111111";
 const THREAD = "33333333-3333-4333-8333-333333333333";
@@ -184,5 +184,71 @@ describe("moderation", () => {
   it("staff restoreReply is refused before any write", async () => {
     expect(await restoreReply(REPLY)).toEqual({ ok: false, error: "You can’t do that here." });
     expect(ops("forum_replies", "update")).toEqual([]);
+  });
+});
+
+describe("setReaction", () => {
+  const HEART = "\u2764\uFE0F";
+  const THUMBS = "\u{1F44D}";
+  const DARK = "\u{1F3FF}";
+
+  it("adds a reaction to the opening post as the caller, with the tone, and revalidates the thread", async () => {
+    results["forum_reactions.insert"] = [{ data: null, error: null }];
+    expect(await setReaction({ threadId: THREAD, emoji: THUMBS, skinTone: DARK, on: true })).toEqual({ ok: true });
+    expect(ops("forum_reactions", "insert")[0].args[0]).toEqual({ thread_id: THREAD, reply_id: null, user_id: UID, emoji: THUMBS, skin_tone: DARK });
+    expect(revalidatePath).toHaveBeenCalledWith(`/portal/forum/${THREAD}`);
+  });
+
+  it("adds a reaction to a reply by reply id only", async () => {
+    results["forum_reactions.insert"] = [{ data: null, error: null }];
+    expect(await setReaction({ threadId: THREAD, replyId: REPLY, emoji: HEART, skinTone: null, on: true })).toEqual({ ok: true });
+    expect(ops("forum_reactions", "insert")[0].args[0]).toMatchObject({ thread_id: null, reply_id: REPLY, skin_tone: null });
+  });
+
+  it("treats a reaction that's already there as done", async () => {
+    results["forum_reactions.insert"] = [{ data: null, error: { code: "23505" } }];
+    expect(await setReaction({ threadId: THREAD, emoji: HEART, skinTone: null, on: true })).toEqual({ ok: true });
+  });
+
+  it("removes only the caller's own reaction on that post", async () => {
+    results["forum_reactions.delete"] = [{ data: null, error: null }];
+    expect(await setReaction({ threadId: THREAD, replyId: REPLY, emoji: THUMBS, skinTone: null, on: false })).toEqual({ ok: true });
+    expect(ops("forum_reactions", "eq").map((c) => c.args)).toEqual([
+      ["user_id", UID],
+      ["emoji", THUMBS],
+      ["reply_id", REPLY],
+    ]);
+  });
+
+  it("removing from the opening post matches the thread and no reply", async () => {
+    results["forum_reactions.delete"] = [{ data: null, error: null }];
+    await setReaction({ threadId: THREAD, emoji: HEART, skinTone: null, on: false });
+    expect(ops("forum_reactions", "eq").map((c) => c.args)).toContainEqual(["thread_id", THREAD]);
+  });
+
+  it("rejects a tone on heart or laughing, a bad tone, or an unknown emoji, without touching Supabase", async () => {
+    for (const input of [
+      { threadId: THREAD, emoji: HEART, skinTone: DARK, on: true },
+      { threadId: THREAD, emoji: "\u{1F602}", skinTone: DARK, on: true },
+      { threadId: THREAD, emoji: THUMBS, skinTone: "dark", on: true },
+      { threadId: THREAD, emoji: "\u{1F525}", skinTone: null, on: true },
+    ]) {
+      expect((await setReaction(input as never)).ok).toBe(false);
+    }
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("says so when RLS refuses (a removed post), and doesn't revalidate", async () => {
+    results["forum_reactions.insert"] = [{ data: null, error: { code: "42501" } }];
+    expect(await setReaction({ threadId: THREAD, emoji: HEART, skinTone: null, on: true })).toEqual({
+      ok: false,
+      error: "You can’t react to this post.",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("refuses when signed out", async () => {
+    signedIn = false;
+    expect((await setReaction({ threadId: THREAD, emoji: HEART, skinTone: null, on: true })).ok).toBe(false);
   });
 });

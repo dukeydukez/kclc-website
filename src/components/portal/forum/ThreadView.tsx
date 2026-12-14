@@ -6,11 +6,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { ThreadDetail } from "@/lib/portal/forum/load";
+import { type ReactionSummary, summarize } from "@/lib/portal/forum/reactions";
 import type { ReplyEntry, ThreadEntry } from "@/lib/portal/forum/view";
 import { Avatar } from "../Avatar";
 import { Badge, pageClass } from "../ui";
 import { ForumAttachments } from "./ForumAttachments";
 import { ModerationBar } from "./ModerationBar";
+import { ReactionBar } from "./ReactionBar";
 import { MetaLine } from "./MetaLine";
 import { ReplyForm } from "./ReplyForm";
 import { type FormPreview, ThreadForm } from "./ThreadForm";
@@ -70,7 +72,9 @@ function Meta({ author, known, avatarUrl, postedOn, edited, prefix }: MetaProps)
 // may still reply there (portal_forum_insert), so a locked thread hides Attach.
 type Shared = { basePath: string; listHref: string; inert: boolean; canModerate: boolean; canReply: boolean };
 
-function ThreadPost({ thread, shared }: { thread: ThreadEntry; shared: Shared }) {
+const NO_REACTIONS = summarize([], "");
+
+function ThreadPost({ thread, shared, reactions }: { thread: ThreadEntry; shared: Shared; reactions: ReactionSummary[] }) {
   const [editing, setEditing] = useState(false);
   return (
     <article aria-labelledby="thread-title" className="min-w-0 rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7">
@@ -111,6 +115,9 @@ function ThreadPost({ thread, shared }: { thread: ThreadEntry; shared: Shared })
         <Body html={thread.html} />
       )}
       {thread.removed ? null : <ForumAttachments threadId={thread.id} attachments={thread.attachments} canAttach={thread.canAttach} preview={shared.inert} />}
+      {thread.removed || editing ? null : (
+        <ReactionBar threadId={thread.id} summary={reactions} label="Reactions to the opening post" inert={shared.inert} />
+      )}
       {editing ? null : (
         <ModerationBar
           kind="thread"
@@ -126,7 +133,7 @@ function ThreadPost({ thread, shared }: { thread: ThreadEntry; shared: Shared })
   );
 }
 
-function ReplyPost({ reply, shared }: { reply: ReplyEntry; shared: Shared }) {
+function ReplyPost({ reply, shared, reactions }: { reply: ReplyEntry; shared: Shared; reactions: ReactionSummary[] }) {
   const [editing, setEditing] = useState(false);
   return (
     <article aria-label={`Reply from ${reply.author}`} id={`reply-${reply.id}`} className="min-w-0 scroll-mt-6 rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5 sm:p-6">
@@ -148,6 +155,15 @@ function ReplyPost({ reply, shared }: { reply: ReplyEntry; shared: Shared }) {
       )}
       {reply.removed ? null : (
         <ForumAttachments threadId={reply.threadId} replyId={reply.id} attachments={reply.attachments} canAttach={reply.canAttach && shared.canReply} preview={shared.inert} />
+      )}
+      {reply.removed || editing ? null : (
+        <ReactionBar
+          threadId={reply.threadId}
+          replyId={reply.id}
+          summary={reactions}
+          label={`Reactions to ${reply.author}’s reply`}
+          inert={shared.inert}
+        />
       )}
       {editing ? null : (
         <ModerationBar
@@ -184,7 +200,7 @@ export function ThreadView({ data, basePath, listHref, preview }: Props) {
         <span aria-hidden="true">←</span> All threads
       </Link>
       <div className="mt-3 space-y-6">
-        <ThreadPost thread={thread} shared={shared} />
+        <ThreadPost thread={thread} shared={shared} reactions={data.reactions?.thread ?? NO_REACTIONS} />
         <section aria-labelledby="thread-replies" className="space-y-4">
           <h2 id="thread-replies" className="font-[family-name:var(--font-display)] text-2xl text-balance text-navy">
             {count}
@@ -193,7 +209,7 @@ export function ThreadView({ data, basePath, listHref, preview }: Props) {
             <ol className="space-y-4">
               {replies.map((r) => (
                 <li key={r.id}>
-                  <ReplyPost reply={r} shared={shared} />
+                  <ReplyPost reply={r} shared={shared} reactions={data.reactions?.replies[r.id] ?? NO_REACTIONS} />
                 </li>
               ))}
             </ol>

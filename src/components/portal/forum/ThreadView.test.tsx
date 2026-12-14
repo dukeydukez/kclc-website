@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ThreadDetail } from "@/lib/portal/forum/load";
+import { summarize } from "@/lib/portal/forum/reactions";
 import type { ReplyEntry, ThreadEntry } from "@/lib/portal/forum/view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
@@ -13,6 +14,7 @@ vi.mock("@/lib/portal/forum/actions", () => ({
   moderateThread: vi.fn(),
   removeReply: vi.fn(),
   restoreReply: vi.fn(),
+  setReaction: vi.fn(),
 }));
 vi.mock("@/lib/portal/forum/attachments", () => ({
   beginForumAttachment: vi.fn(),
@@ -246,5 +248,26 @@ describe("ThreadView", () => {
       expect(p.querySelector("[data-meta-text]")?.textContent).not.toContain("·");
       expect(p.className).not.toMatch(/before:content/);
     }
+  });
+});
+
+describe("ThreadView reactions", () => {
+  it("puts a reaction row under the opening post and each live reply, with the loaded counts", () => {
+    const t = thread();
+    const r = reply();
+    const counts = summarize([{ emoji: "\u{1F64F}", skin_tone: null, user_id: OTHER }], AUTHOR);
+    render(<ThreadView data={{ thread: t, replies: [r], reactions: { thread: counts, replies: {} } }} basePath="/portal/forum" />);
+    const opening = screen.getByRole("group", { name: "Reactions to the opening post" });
+    expect(within(opening).getByRole("button", { name: "React with praying hands (1)" })).toBeTruthy();
+    const onReply = screen.getByRole("group", { name: `Reactions to ${r.author}’s reply` });
+    expect(within(onReply).getByRole("button", { name: "React with praying hands (0)" })).toBeTruthy();
+  });
+
+  it("shows no reaction row on a removed post", () => {
+    view(thread({ canModerate: true }), [reply({ removed: true, removedBy: ADMIN, canRestore: true })]);
+    expect(screen.queryByRole("group", { name: /^Reactions to .*’s reply$/ })).toBeNull();
+    cleanup();
+    view(thread({ removed: true, removedBy: AUTHOR, canModerate: true, canReply: false }));
+    expect(screen.queryByRole("group", { name: "Reactions to the opening post" })).toBeNull();
   });
 });
