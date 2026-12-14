@@ -1,0 +1,43 @@
+import { redirect } from "next/navigation";
+import { CalendarScreen, parseTab } from "@/components/portal/calendar/CalendarScreen";
+import { loadMonth, loadQueue } from "@/lib/portal/calendar/load";
+import { parseMonth } from "@/lib/portal/calendar/view";
+
+export const dynamic = "force-dynamic";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const BASE = "/portal/calendar";
+const LOAD_ERROR = "We couldn’t load the calendar. Please refresh or try again later.";
+
+export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const now = new Date();
+  const month = parseMonth(typeof params.month === "string" ? params.month : undefined, now);
+  const requested = parseTab(params.view);
+  const common = { basePath: BASE, proposeHref: `${BASE}/new`, month };
+
+  const queue = await loadQueue(now);
+  if (queue.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(BASE)}`);
+  const leadership = queue.kind === "ok";
+  const queueCount = queue.kind === "ok" ? queue.data.length : undefined;
+  const tab = requested === "queue" && !leadership ? "month" : requested;
+
+  if (tab === "queue") {
+    return (
+      <CalendarScreen {...common} tab="queue" leadership queueCount={queueCount} queue={queue.kind === "ok" ? queue.data : []} />
+    );
+  }
+  const screen = await loadMonth(month, now);
+  if (screen.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(BASE)}`);
+  return (
+    <CalendarScreen
+      {...common}
+      tab={tab}
+      leadership={leadership}
+      queueCount={queueCount}
+      screen={screen.kind === "ok" ? screen.data : undefined}
+      error={screen.kind === "ok" ? undefined : LOAD_ERROR}
+    />
+  );
+}

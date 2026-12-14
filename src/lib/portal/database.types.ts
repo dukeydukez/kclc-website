@@ -562,6 +562,10 @@ export type Database = {
         Args: { p_action: string; p_target: string; p_detail: Json };
         Returns: number;
       };
+      event_owner_contact: {
+        Args: { p_event: string };
+        Returns: { full_name: string; email: string }[];
+      };
       profile_contact: {
         Args: { p_profile: string };
         Returns: {

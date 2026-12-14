@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvedEmail, declinedEmail, pendingSignupEmail } from "./templates";
+import { approvedEmail, declinedEmail, eventApprovedEmail, eventDeclinedEmail, pendingSignupEmail } from "./templates";
 
 const SITE = "https://kclcministries.org";
 
@@ -60,5 +60,48 @@ describe("copy rules", () => {
       declinedEmail("A B"),
     ];
     for (const e of all) expect(`${e.subject}${e.html}${e.text}`).not.toContain("—");
+  });
+});
+
+const EVENT = {
+  ownerName: "Marsha Brown",
+  title: "Youth <games> night",
+  when: "Sunday, March 14, 2027, 7:00 PM – 9:00 PM",
+  eventId: "evt-1",
+};
+
+describe("eventApprovedEmail", () => {
+  it("names the event, links to it and escapes the title", () => {
+    const email = eventApprovedEmail(EVENT, `${SITE}/`);
+    expect(email.subject).toBe("Approved: Youth <games> night");
+    expect(email.html).toContain("Youth &lt;games&gt; night");
+    expect(email.html).not.toContain("<games>");
+    expect(email.html).toContain(`href="${SITE}/portal/calendar/evt-1"`);
+    expect(email.text).toContain("Sunday, March 14, 2027, 7:00 PM – 9:00 PM");
+    expect(email.text).toContain(`${SITE}/portal/calendar/evt-1`);
+  });
+});
+
+describe("eventDeclinedEmail", () => {
+  it("includes the reason when given, escaped", () => {
+    const email = eventDeclinedEmail({ ...EVENT, reason: "Clashes with <b>Easter</b>" }, SITE);
+    expect(email.subject).toBe("Not approved: Youth <games> night");
+    expect(email.html).toContain("Clashes with &lt;b&gt;Easter&lt;/b&gt;");
+    expect(email.text).toContain("Reason: Clashes with <b>Easter</b>");
+  });
+
+  it("leaves the reason out when there isn't one", () => {
+    const email = eventDeclinedEmail({ ...EVENT, reason: null }, SITE);
+    expect(email.text).not.toContain("Reason:");
+  });
+
+  it("keeps new lines out of the subject", () => {
+    expect(eventDeclinedEmail({ ...EVENT, title: "A\r\nBcc: x@y.z", reason: null }, SITE).subject).not.toMatch(/[\r\n]/);
+  });
+
+  it("uses no em dashes", () => {
+    const a = eventApprovedEmail(EVENT, SITE);
+    const d = eventDeclinedEmail({ ...EVENT, reason: "x" }, SITE);
+    expect(`${a.html}${a.text}${d.html}${d.text}`).not.toContain("—");
   });
 });

@@ -90,3 +90,56 @@ export function declinedEmail(name: string): PortalEmail {
   const text = `Hi ${name},\n\nWe weren't able to approve your KCLC staff portal request. If you think this is a mistake, please speak with the church office.`;
   return { subject: "About your KCLC staff portal request", html, text };
 }
+
+export type EventNotice = {
+  ownerName: string;
+  title: string;
+  /** Already formatted in Toronto, e.g. "Sunday, March 14, 2027, 7:00 PM – 9:00 PM". */
+  when: string;
+  eventId: string;
+};
+
+export function eventApprovedEmail(notice: EventNotice, siteUrl: string): PortalEmail {
+  const eventUrl = `${origin(siteUrl)}/portal/calendar/${encodeURIComponent(notice.eventId)}`;
+  const html = layout(
+    "Your event is approved",
+    `<p>Hi ${escapeHtml(notice.ownerName)},</p>
+<p><strong>${escapeHtml(notice.title)}</strong> is confirmed on the staff calendar.</p>
+<p>${escapeHtml(notice.when)}</p>
+${button(eventUrl, "View the event")}`,
+  );
+  const text = [
+    `Hi ${notice.ownerName},`,
+    "",
+    `${notice.title} is confirmed on the staff calendar.`,
+    notice.when,
+    "",
+    `View the event: ${eventUrl}`,
+  ].join("\n");
+  return { subject: subjectSafe(`Approved: ${notice.title}`), html, text };
+}
+
+export function eventDeclinedEmail(notice: EventNotice & { reason: string | null }, siteUrl: string): PortalEmail {
+  const calendarUrl = `${origin(siteUrl)}/portal/calendar`;
+  const reason = notice.reason?.trim() || null;
+  const html = layout(
+    "Your event wasn’t approved",
+    `<p>Hi ${escapeHtml(notice.ownerName)},</p>
+<p><strong>${escapeHtml(notice.title)}</strong> wasn’t approved for the staff calendar.</p>
+<p>${escapeHtml(notice.when)}</p>
+${reason ? `<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ""}
+<p>You can propose it again with a different date or location.</p>
+${button(calendarUrl, "Open the calendar")}`,
+  );
+  const text = [
+    `Hi ${notice.ownerName},`,
+    "",
+    `${notice.title} wasn't approved for the staff calendar.`,
+    notice.when,
+    ...(reason ? ["", `Reason: ${reason}`] : []),
+    "",
+    "You can propose it again with a different date or location.",
+    `Open the calendar: ${calendarUrl}`,
+  ].join("\n");
+  return { subject: subjectSafe(`Not approved: ${notice.title}`), html, text };
+}

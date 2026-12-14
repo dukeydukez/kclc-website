@@ -1,0 +1,95 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { MonthScreen } from "@/lib/portal/calendar/screen";
+import { type CalendarFilters as Filters, type CalendarItem, dayLabel, filterItems } from "@/lib/portal/calendar/view";
+import { EmptyState } from "../ui";
+import { CalendarFilters } from "./CalendarFilters";
+import { EventRows } from "./EventList";
+import { MonthGrid } from "./MonthGrid";
+
+function byDay(items: CalendarItem[]): Map<string, CalendarItem[]> {
+  const map = new Map<string, CalendarItem[]>();
+  for (const item of items) {
+    for (const day of item.dayKeys) map.set(day, [...(map.get(day) ?? []), item]);
+  }
+  return map;
+}
+
+function firstSelected(screen: MonthScreen): string {
+  const days = screen.weeks.flat();
+  return (days.find((d) => d.isToday && d.inMonth) ?? days.find((d) => d.inMonth) ?? days[0]).date;
+}
+
+function DayPanel({ date, items, blackout }: { date: string; items: CalendarItem[]; blackout?: string }) {
+  return (
+    <section aria-labelledby="day-heading" aria-live="polite" className="mt-6 border-t border-silver/70 pt-5">
+      <h3 id="day-heading" className="font-[family-name:var(--font-display)] text-xl text-navy">
+        {dayLabel(date)}
+      </h3>
+      {blackout ? (
+        <p className="mt-2 text-sm font-semibold text-burgundy">Reserved for {blackout}. No other events can be proposed.</p>
+      ) : null}
+      <div className="mt-3">
+        {items.length === 0 ? <EmptyState title="Nothing on this day" /> : <EventRows items={items} />}
+      </div>
+    </section>
+  );
+}
+
+function Agenda({ screen, items }: { screen: MonthScreen; items: CalendarItem[] }) {
+  const inMonth = items.filter((i) => i.dayKeys.some((d) => d.startsWith(screen.month)));
+  const days = [...new Set(inMonth.flatMap((i) => i.dayKeys.filter((d) => d.startsWith(screen.month))))].sort();
+  if (days.length === 0) {
+    return <EmptyState title={`Nothing on the calendar in ${screen.label}`}>Try another month or clear the filters.</EmptyState>;
+  }
+  const grouped = byDay(inMonth);
+  return (
+    <div className="space-y-6">
+      {days.map((day) => (
+        <section key={day} aria-labelledby={`agenda-${day}`}>
+          <h3 id={`agenda-${day}`} className="mb-2 border-b border-silver/70 pb-1 text-xs font-semibold uppercase tracking-label text-burgundy">
+            {dayLabel(day)}
+            {screen.blackouts[day] ? <span className="ml-2 normal-case tracking-normal">· Reserved</span> : null}
+          </h3>
+          <EventRows items={grouped.get(day) ?? []} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Month grid or agenda with live filters. The server passes every item for the month. */
+export function CalendarView({ screen, view }: { screen: MonthScreen; view: "month" | "agenda" }) {
+  const [filters, setFilters] = useState<Filters>({});
+  const [selected, setSelected] = useState(() => firstSelected(screen));
+  const items = useMemo(() => filterItems(screen.items, filters), [screen.items, filters]);
+  const grouped = useMemo(() => byDay(items), [items]);
+
+  return (
+    <div className="space-y-6">
+      <CalendarFilters filters={filters} onChange={setFilters} ministries={screen.ministries} locations={screen.locations} />
+      <p className="sr-only" aria-live="polite">
+        {items.length === 1 ? "1 event shown" : `${items.length} events shown`}
+      </p>
+      {view === "month" ? (
+        <div>
+          <p id="grid-help" className="mb-3 text-xs text-subtext">
+            Choose a day to see its events. Use the arrow keys to move between days.
+          </p>
+          <MonthGrid
+            labelledBy="month-heading"
+            weeks={screen.weeks}
+            itemsByDay={grouped}
+            blackouts={screen.blackouts}
+            selected={selected}
+            onSelect={setSelected}
+          />
+          <DayPanel date={selected} items={grouped.get(selected) ?? []} blackout={screen.blackouts[selected]} />
+        </div>
+      ) : (
+        <Agenda screen={screen} items={items} />
+      )}
+    </div>
+  );
+}

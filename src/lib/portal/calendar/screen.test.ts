@@ -1,0 +1,124 @@
+import { describe, expect, it } from "vitest";
+import { eventSchema } from "./schema";
+import { buildDetail, buildMonthScreen, buildQueue, initialFields, lookupsOf } from "./screen";
+import type { CalendarEventRow } from "./view";
+
+const NOW = new Date("2027-03-01T15:00:00Z");
+const MAIN = "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f";
+const YOUTH = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d";
+const ministries = [{ id: YOUTH, name: "Youth" }];
+const locations = [{ id: MAIN, name: "Main church area", bookable: true }];
+
+const row = (over: Partial<CalendarEventRow> = {}): CalendarEventRow => ({
+  id: "e1",
+  title: "Youth games night",
+  notes: null,
+  starts_at: "2027-03-14T23:00:00Z",
+  ends_at: "2027-03-15T01:00:00Z",
+  all_day: false,
+  recurrence: "none",
+  recurrence_until: null,
+  status: "proposed",
+  visibility: "staff",
+  ministry_id: YOUTH,
+  location_id: MAIN,
+  support_teams: ["media"],
+  priority: "growth",
+  owner_id: "p1",
+  ...over,
+});
+
+// Sundays 6:30 to 8:30 PM in the main church area all spring.
+const youthNight = row({
+  id: "yn",
+  title: "Youth Night",
+  status: "confirmed",
+  starts_at: "2027-03-07T23:30:00Z",
+  ends_at: "2027-03-08T01:30:00Z",
+  recurrence: "weekly",
+  recurrence_until: "2027-06-30",
+});
+
+describe("buildQueue", () => {
+  it("lists proposed events soonest first with their clashes grouped by event", () => {
+    const later = row({ id: "later", title: "Spring concert", starts_at: "2027-05-02T23:00:00Z", ends_at: "2027-05-03T01:00:00Z" });
+    const queue = buildQueue([later, row(), youthNight, row({ id: "x", status: "declined" })], lookupsOf(ministries, locations), NOW);
+    expect(queue.map((q) => q.eventId)).toEqual(["e1", "later"]);
+    expect(queue[0].clashes).toEqual([{ eventId: "yn", title: "Youth Night", count: 1, first: "2027-03-14T22:30:00.000Z" }]);
+    expect(queue[0].supportTeams).toEqual(["Media"]);
+    expect(queue[0].priority).toBe("Manifest Growth");
+    expect(queue[0].leadTime).toBe(true);
+  });
+
+  it("a weekly proposal names a clash on every date it hits", () => {
+    const weekly = row({ id: "w", recurrence: "weekly", recurrence_until: "2027-04-04" });
+    const [entry] = buildQueue([weekly, youthNight], lookupsOf(ministries, locations), NOW);
+    expect(entry.clashes).toEqual([{ eventId: "yn", title: "Youth Night", count: 4, first: "2027-03-14T22:30:00.000Z" }]);
+  });
+});
+
+describe("buildDetail", () => {
+  const viewer = { uid: "me", leadership: false, admin: false, leads: [] as string[] };
+  const raw = { row: { ...row(), created_by: "someone" }, others: [youthNight], ownerName: "Marsha Brown", ministries, locations };
+
+  it("fills the theme from the Toronto date and lists clashes", () => {
+    const d = buildDetail(raw, viewer, NOW);
+    expect(d.theme).toBe("March 2027 theme: Life Management");
+    expect(d.when).toBe("Sunday, March 14, 2027, 7:00 PM – 9:00 PM");
+    expect(d.clashes.map((c) => c.title)).toEqual(["Youth Night"]);
+  });
+
+  it("an 11:30 PM January 31 event gets January's theme", () => {
+    const d = buildDetail({ ...raw, row: { ...raw.row, starts_at: "2027-02-01T04:30:00Z", ends_at: "2027-02-01T05:30:00Z" } }, viewer, NOW);
+    expect(d.theme).toBe("January 2027 theme: Consecration");
+  });
+
+  it("gives staff no approval, edit or delete on someone else's event", () => {
+    expect(buildDetail(raw, viewer, NOW)).toMatchObject({ canApprove: false, canDecline: false, canEdit: false, canDelete: false });
+  });
+
+  it("the creator can edit; the ministry lead can edit and delete; leadership approves", () => {
+    expect(buildDetail(raw, { ...viewer, uid: "someone" }, NOW).canEdit).toBe(true);
+    expect(buildDetail(raw, { ...viewer, leads: [YOUTH] }, NOW)).toMatchObject({ canEdit: true, canDelete: true });
+    expect(buildDetail(raw, { ...viewer, leadership: true }, NOW)).toMatchObject({ canApprove: true, canDecline: true, canDelete: false });
+    expect(buildDetail(raw, { ...viewer, leadership: true, admin: true }, NOW).canDelete).toBe(true);
+  });
+
+  it("a confirmed event can be declined but not approved again", () => {
+    const confirmed = { ...raw, row: { ...raw.row, status: "confirmed" as const } };
+    expect(buildDetail(confirmed, { ...viewer, leadership: true }, NOW)).toMatchObject({ canApprove: false, canDecline: true });
+  });
+});
+
+describe("initialFields", () => {
+  it("round-trips a stored timed event through the schema unchanged", () => {
+    const fields = initialFields(row({ recurrence: "weekly", recurrence_until: "2027-06-30" }), { locationId: "", ministryId: "" });
+    expect(fields).toMatchObject({ startDate: "2027-03-14", startTime: "19:00", endDate: "2027-03-14", endTime: "21:00" });
+    const parsed = eventSchema.parse(fields);
+    expect(parsed.startsAt.toISOString()).toBe("2027-03-14T23:00:00.000Z");
+    expect(parsed.endsAt.toISOString()).toBe("2027-03-15T01:00:00.000Z");
+  });
+
+  it("shows an all-day event's last day, not the exclusive midnight", () => {
+    const fields = initialFields(row({ all_day: true, starts_at: "2027-04-24T04:00:00Z", ends_at: "2027-04-26T04:00:00Z" }), { locationId: "", ministryId: "" });
+    expect(fields).toMatchObject({ allDay: true, startDate: "2027-04-24", endDate: "2027-04-25", startTime: "", endTime: "" });
+    expect(eventSchema.parse(fields).endsAt.toISOString()).toBe("2027-04-26T04:00:00.000Z");
+  });
+
+  it("starts a new event blank with the defaults", () => {
+    expect(initialFields(null, { locationId: MAIN, ministryId: YOUTH })).toMatchObject({ title: "", locationId: MAIN, ministryId: YOUTH, visibility: "staff" });
+  });
+});
+
+describe("buildMonthScreen", () => {
+  it("marks blackout dates in the grid and links neighbouring months", () => {
+    const screen = buildMonthScreen(
+      { events: [row()], ministries, locations, keyDates: [{ date: "2027-03-28", label: "Easter Sunday", is_blackout: true }, { date: "2027-05-01", label: "Off grid", is_blackout: true }], leadership: false },
+      "2027-03",
+      NOW,
+    );
+    expect(screen.blackouts).toEqual({ "2027-03-28": "Easter Sunday" });
+    expect([screen.prevMonth, screen.label, screen.nextMonth]).toEqual(["2027-02", "March 2027", "2027-04"]);
+    expect(screen.items).toHaveLength(1);
+  });
+});

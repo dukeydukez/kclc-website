@@ -1,0 +1,115 @@
+import { writeFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+type Row = Record<string, unknown>;
+let tables: Record<string, Row[]> = {};
+let eqCalls: { table: string; column: string; value: unknown }[] = [];
+
+// A tiny in-memory stand-in for the service-role client: eq filters rows,
+// everything else passes through.
+function builder(table: string) {
+  let rows = [...(tables[table] ?? [])];
+  const chain: Record<string, unknown> = {};
+  for (const op of ["select", "neq", "lt", "or", "order", "limit"]) chain[op] = () => chain;
+  chain.eq = (column: string, value: unknown) => {
+    eqCalls.push({ table, column, value });
+    rows = rows.filter((r) => r[column] === value);
+    return chain;
+  };
+  chain.maybeSingle = () => Promise.resolve({ data: rows[0] ?? null, error: null });
+  chain.then = (resolve: (r: unknown) => void) => resolve({ data: rows, error: null });
+  return chain;
+}
+
+vi.mock("@/lib/portal/supabase/admin", () => ({
+  // Mirrors the real client: no service key, no client.
+  createPortalAdminClient: () => {
+    if (!process.env.SUPABASE_SECRET_KEY) throw new Error("SUPABASE_SECRET_KEY is not set.");
+    return { from: (t: string) => builder(t) };
+  },
+}));
+
+const { GET } = await import("./route");
+
+const TOKEN = "q7Vb1XyZ0aB_c-DeFgHiJkLmNoPqRsTuVwXyZ012345";
+const call = (segment: string) => GET(new Request(`http://localhost/api/portal/calendar/${segment}`), { params: Promise.resolve({ token: segment }) });
+
+const event = (over: Row): Row => ({
+  id: "0b6e3f0e-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+  title: "Sunday prayer",
+  notes: null,
+  starts_at: "2027-03-14T23:00:00Z",
+  ends_at: "2027-03-15T00:30:00Z",
+  all_day: false,
+  recurrence: "none",
+  recurrence_until: null,
+  status: "confirmed",
+  visibility: "staff",
+  ministry_id: null,
+  location_id: "main",
+  support_teams: [],
+  ...over,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2027-03-01T12:00:00Z"), toFake: ["Date"] });
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "pub");
+  vi.stubEnv("SUPABASE_SECRET_KEY", "secret");
+  vi.stubEnv("PORTAL_EMAIL_FROM", "portal@kclcministries.org");
+  vi.stubEnv("PORTAL_SITE_URL", "https://kclcministries.org");
+  eqCalls = [];
+  tables = {
+    calendar_feeds: [{ token: TOKEN, profile_id: "p1", ministry_ids: null }],
+    profiles: [{ id: "p1", status: "approved", church_role: "staff" }],
+    locations: [{ id: "main", name: "Main church area" }],
+    events: [
+      event({ notes: "Bring your Bible, a notebook; and a friend. We pray for the city, the church and every family on the list this month." }),
+      event({ id: "e2", title: "Youth games night", status: "proposed", ministry_id: "youth", starts_at: "2027-03-20T23:00:00Z", ends_at: "2027-03-21T01:30:00Z" }),
+      event({ id: "e3", title: "Board preparation", visibility: "leadership", starts_at: "2027-03-16T23:00:00Z", ends_at: "2027-03-17T00:00:00Z" }),
+      event({ id: "e4", title: "All-staff meeting", all_day: true, starts_at: "2027-04-25T04:00:00Z", ends_at: "2027-04-26T04:00:00Z" }),
+    ],
+  };
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+describe("GET /api/portal/calendar/[token]", () => {
+  it("serves a staff feed with the RFC 5545 headers the brief asks for", async () => {
+    const res = await call(`${TOKEN}.ics`);
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=900");
+    expect(res.headers.get("Content-Type")).toBe("text/calendar; charset=utf-8");
+    expect(body).toContain("DTSTART;TZID=America/Toronto:20270314T190000");
+    expect(body).toContain("SUMMARY:(Proposed) Youth games night");
+    expect(body).not.toContain("Board preparation");
+    expect(eqCalls).toContainEqual({ table: "calendar_feeds", column: "token", value: TOKEN });
+    if (process.env.ICS_SAMPLE_OUT) writeFileSync(process.env.ICS_SAMPLE_OUT, body);
+  });
+
+  it("an unknown token is a 404", async () => {
+    const res = await call(`${"Z".repeat(43)}.ics`);
+    expect(res.status).toBe(404);
+  });
+
+  it("a suspended owner is a 404 even with a valid token", async () => {
+    tables.profiles = [{ id: "p1", status: "suspended", church_role: "admin" }];
+    expect((await call(TOKEN)).status).toBe(404);
+  });
+
+  it("an owner promoted to leadership sees leadership events on the next fetch", async () => {
+    tables.profiles = [{ id: "p1", status: "approved", church_role: "leadership" }];
+    expect(await (await call(TOKEN)).text()).toContain("Board preparation");
+  });
+
+  it("without the service key it answers 503, not a crash", async () => {
+    vi.stubEnv("SUPABASE_SECRET_KEY", "");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await call(TOKEN)).status).toBe(503);
+  });
+});

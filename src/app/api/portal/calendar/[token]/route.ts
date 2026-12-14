@@ -1,0 +1,60 @@
+import { NextResponse } from "next/server";
+import type { ChurchRole } from "@/lib/portal/database.types";
+import { FEED_EVENT_COLUMNS, type FeedDeps, type FeedEventRow, feedResponse } from "@/lib/portal/calendar/feed";
+import { portalEnv } from "@/lib/portal/env";
+import { createPortalAdminClient } from "@/lib/portal/supabase/admin";
+
+// Private .ics feed. The token is the credential, so this is the one calendar
+// path that reads with the service role; feedResponse re-applies every access
+// rule using the owner's status and role as they are right now.
+export const dynamic = "force-dynamic";
+
+const SERIES_LIMIT = 2000;
+
+function adminDeps(): FeedDeps {
+  const admin = createPortalAdminClient();
+  return {
+    siteUrl: portalEnv().siteUrl,
+    findFeed: async (token) => {
+      const { data, error } = await admin.from("calendar_feeds").select("profile_id, ministry_ids").eq("token", token).maybeSingle();
+      if (error) throw error;
+      return data ? { profileId: data.profile_id, ministryIds: data.ministry_ids } : null;
+    },
+    findOwner: async (profileId) => {
+      const { data, error } = await admin.from("profiles").select("status, church_role").eq("id", profileId).maybeSingle();
+      if (error) throw error;
+      return data ? { status: data.status, churchRole: data.church_role as ChurchRole } : null;
+    },
+    loadEvents: async (window) => {
+      const { data, error } = await admin
+        .from("events")
+        .select(FEED_EVENT_COLUMNS)
+        .neq("status", "declined")
+        .lt("starts_at", window.to.toISOString())
+        .or(`recurrence.neq.none,ends_at.gt.${window.from.toISOString()}`)
+        .order("starts_at")
+        .limit(SERIES_LIMIT);
+      if (error) throw error;
+      if ((data ?? []).length >= SERIES_LIMIT) console.warn("[portal feed] series limit reached; feed may be partial");
+      return (data ?? []) as FeedEventRow[];
+    },
+    loadLocations: async () => {
+      const { data, error } = await admin.from("locations").select("id, name");
+      if (error) throw error;
+      return data ?? [];
+    },
+  };
+}
+
+export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  let deps: FeedDeps;
+  try {
+    deps = adminDeps();
+  } catch {
+    console.error("[portal feed] service configuration is missing");
+    return new NextResponse("Unavailable", { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  const res = await feedResponse(token, deps);
+  return new NextResponse(res.body, { status: res.status, headers: res.headers });
+}
