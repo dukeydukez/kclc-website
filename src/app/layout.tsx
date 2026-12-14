@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Carlito, Inter } from "next/font/google";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import SiteChrome, { SiteMain } from "@/components/SiteChrome";
@@ -11,6 +11,14 @@ import "./globals.css";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+});
+
+// Calibri's metric-compatible twin (OFL), for devices without Calibri. See --font-body.
+const carlito = Carlito({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-carlito",
 });
 
 export const metadata: Metadata = {
@@ -49,7 +57,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${carlito.variable}`}>
       <head>
         {/* Without JavaScript the scroll fade-ins never run; show their content in place. */}
         <noscript>

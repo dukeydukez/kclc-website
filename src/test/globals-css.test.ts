@@ -68,3 +68,9 @@ describe("gold on light surfaces", () => {
     expect(contrast(token("color-gold"), token("color-navy"))).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("body font", () => {
+  it("falls back to Carlito, Calibri's metric twin, before any system face", () => {
+    expect(token("font-body")).toBe('"Calibri", var(--font-carlito), "Segoe UI", system-ui, sans-serif');
+  });
+});

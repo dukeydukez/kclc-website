@@ -17,7 +17,9 @@
   --color-darktext: #1A1A2E;
   --color-subtext: #555566;
   --font-display: "Georgia", "Times New Roman", serif;
-  --font-body: "Calibri", "Segoe UI", system-ui, sans-serif;
+  /* Calibri where it's installed (Windows, Office); Carlito, its metric-compatible
+     open-licence twin, everywhere else (iPhone, Mac, Android), so lines break the same. */
+  --font-body: "Calibri", var(--font-carlito), "Segoe UI", system-ui, sans-serif;
 
   /* Type and motion tokens: tracking-eyebrow, tracking-label, text-tab, text-nav, ease-standard */
   --tracking-eyebrow: 0.2em;
