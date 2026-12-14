@@ -1,8 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Layout regression guard for the portal (`npm run test:e2e`). Kept out of
-// `npm test`: Vitest only collects src/**. Uses the dev server because the
-// fixture preview routes only exist under `next dev`.
+// Two projects, both kept out of `npm test` (Vitest only collects src/**):
+// - overflow: the layout regression guard on the local dev server, because the
+//   fixture preview routes only exist under `next dev`;
+// - portal: the end-to-end flow against a staging deployment (E2E_BASE_URL).
+//   It skips itself when the staging variables are absent, so the default run
+//   stays green without staging.
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
@@ -14,6 +17,15 @@ export default defineConfig({
   // Inside .next so artefacts stay out of git without touching .gitignore.
   outputDir: ".next/playwright-results",
   use: { baseURL: `http://localhost:${PORT}`, ...devices["Desktop Chrome"] },
+  projects: [
+    { name: "overflow", testMatch: /overflow\.spec\.ts$/ },
+    {
+      name: "portal",
+      testMatch: /portal\.spec\.ts$/,
+      timeout: 120_000,
+      use: { ...devices["Desktop Chrome"], ...(process.env.E2E_BASE_URL ? { baseURL: process.env.E2E_BASE_URL } : {}) },
+    },
+  ],
   webServer: {
     command: `npx next dev -p ${PORT}`,
     url: `http://localhost:${PORT}/portal/sign-in`,

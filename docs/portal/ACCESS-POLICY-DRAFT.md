@@ -1,0 +1,46 @@
+**DRAFT: for the pastors to review and approve. Not in force yet.**
+
+# Staff portal access policy
+
+The staff portal is where our ministry teams plan, share updates and keep shared files. It only works if the right people are in it and nobody else is. Here's how we'll handle that.
+
+## Who gets access
+
+The portal is for people who serve on staff or lead at KCLC:
+
+- approved staff and volunteers who serve on a ministry team;
+- ministry leads;
+- leadership;
+- portal admins, who look after accounts.
+
+Anyone can ask for an account on the sign-up page, but asking isn't the same as getting in. Every request waits until an admin checks it. The admin confirms the person serves with us, sets their role and adds them to their ministries, and only then approves them. If we can't confirm someone, we decline the request and they get an email saying so.
+
+People see what their role allows. Staff see their own ministries and church-wide items. Some folders, like Board & Finance, are for leadership only.
+
+## What never goes in the portal
+
+Some information is too sensitive for a shared staff tool, however careful we are. Please never post, upload or type:
+
+- children's details, including names with ages, photos, medical notes, or pick-up arrangements;
+- pastoral or counselling notes of any kind;
+- banking or payment details, including card numbers, account numbers and donation records.
+
+If you're not sure whether something belongs, ask before you post it. If you see something that shouldn't be there, tell an admin and they'll take it down.
+
+## When someone steps down or leaves
+
+When a person steps down from a role or leaves the church, we suspend their portal account within a week. A suspended person can't sign in or see anything. Their past posts and files stay where they are so the team keeps its history.
+
+Leads, please tell an admin as soon as someone on your team steps down. We'd rather hear it twice than not at all.
+
+## Two-step sign-in
+
+Admins and leadership see the most, so they sign in with two steps: their password plus a code from an authenticator app on their phone. The portal asks them to set it up and won't let them carry on without it.
+
+## A yearly check every January
+
+Every January we go through the full list of accounts together. For each person we ask: do they still serve with us, and is their role still right? Anyone who's moved on gets suspended. Anyone whose role has changed gets updated.
+
+## Who to contact
+
+For access, a missing account, or anything that looks wrong, speak with the church office or any portal admin. If you think someone has got in who shouldn't have, tell an admin the same day.
