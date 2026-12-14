@@ -10,6 +10,8 @@ import {
   type WhatsNewItem,
   hrefFor,
   mergeWhatsNew,
+  NO_MORE,
+  type MoreBySection,
   seenSince,
 } from "./sections";
 
@@ -23,9 +25,9 @@ type LooseQuery = PromiseLike<{ data: unknown[] | null; error: unknown; count?: 
   limit(n: number): LooseQuery;
 };
 type LooseTable = { select(columns: string, opts?: { count: "exact"; head: boolean }): LooseQuery };
-type WhatsNew = { items: WhatsNewItem[]; more: number };
+type WhatsNew = { items: WhatsNewItem[]; more: number; moreBySection: MoreBySection };
 
-const EMPTY: WhatsNew = { items: [], more: 0 };
+const EMPTY: WhatsNew = { items: [], more: 0, moreBySection: NO_MORE };
 
 // Each section's table, the column naming who added it, and its extra filters.
 const SOURCES = {
@@ -115,7 +117,13 @@ export async function loadWhatsNew(now: Date = new Date()): Promise<WhatsNew> {
       }),
     );
     const merged = mergeWhatsNew(reads.map((r) => r.items));
-    return { items: merged.items, more: merged.more + reads.reduce((n, r) => n + r.unseen, 0) };
+    // Each section's unseen count is what its own query didn't return; add it to what the merge cut.
+    const moreBySection = {
+      updates: merged.moreBySection.updates + reads[0].unseen,
+      calendar: merged.moreBySection.calendar + reads[1].unseen,
+      forum: merged.moreBySection.forum + reads[2].unseen,
+    };
+    return { items: merged.items, more: merged.more + reads.reduce((n, r) => n + r.unseen, 0), moreBySection };
   } catch (err) {
     logPortalFailure("whats new items", err);
     return EMPTY;

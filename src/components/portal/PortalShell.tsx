@@ -25,16 +25,24 @@ type Props = {
   currentPath?: string;
 };
 
+// The surface behind a dot sets its ring and fill. The active sidebar row is navy with a white/10 wash,
+// so its ring is that same mix. Gold is 9.5:1 on navy but 1.86:1 on white, so white surfaces use gold-deep (4.07:1).
+const RING_NAVY = "ring-navy";
+const RING_NAVY_ACTIVE = "ring-[color-mix(in_srgb,var(--color-navy)_90%,white)]";
+const RING_WHITE = "ring-white";
+type DotRing = typeof RING_NAVY | typeof RING_NAVY_ACTIVE | typeof RING_WHITE;
+
 /**
- * A gold dot on the corner of an icon. The ring matches the bar behind it so the
- * dot reads on navy and on white. Static, and decorative: the link's hidden text speaks.
+ * A dot on the corner of an icon: gold on navy, gold-deep on white. The ring matches the surface behind it.
+ * Static, and decorative: the link's hidden text speaks.
  */
-function UnreadDot({ ring }: { ring: "ring-navy" | "ring-white" }) {
-  return <span aria-hidden="true" data-unread-dot="" className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-gold ring-2 ${ring}`} />;
+function UnreadDot({ ring }: { ring: DotRing }) {
+  const fill = ring === RING_WHITE ? "bg-gold-deep" : "bg-gold";
+  return <span aria-hidden="true" data-unread-dot="" className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ${fill} ring-2 ${ring}`} />;
 }
 
 /** An icon with its unread dot; the hidden text adds ", new items" to the accessible name. */
-function NavGlyph({ item, unread, className, ring }: { item: NavItem; unread: boolean; className: string; ring: "ring-navy" | "ring-white" }) {
+function NavGlyph({ item, unread, className, ring }: { item: NavItem; unread: boolean; className: string; ring: DotRing }) {
   return (
     <span className="relative inline-flex shrink-0">
       <NavIcon name={item.key} className={className} />
@@ -185,7 +193,7 @@ function MoreTab({ items, path, unread }: { items: readonly NavItem[]; path: str
         <TabMark active={current} />
         <span className="relative inline-flex">
           <NavIcon name="more" className="h-6 w-6" />
-          {moreUnread ? <UnreadDot ring="ring-white" /> : null}
+          {moreUnread ? <UnreadDot ring={RING_WHITE} /> : null}
         </span>
         More
         {moreUnread ? NEW_ITEMS : null}
@@ -213,7 +221,7 @@ function MoreTab({ items, path, unread }: { items: readonly NavItem[]; path: str
                         active ? "bg-offwhite font-semibold text-burgundy" : "text-navy"
                       }`}
                     >
-                      <NavGlyph item={item} unread={hasUnread(item.key, unread)} className="h-6 w-6" ring="ring-white" />
+                      <NavGlyph item={item} unread={hasUnread(item.key, unread)} className="h-6 w-6" ring={RING_WHITE} />
                       {item.label}
                       {hasUnread(item.key, unread) ? NEW_ITEMS : null}
                     </Link>
@@ -289,7 +297,7 @@ export function PortalShell({ isAdmin, plans = false, unread = NO_UNREAD, childr
                             active ? "scale-y-100" : "scale-y-0"
                           }`}
                         />
-                        <NavGlyph item={item} unread={hasUnread(item.key, unread)} className="h-5 w-5" ring="ring-navy" />
+                        <NavGlyph item={item} unread={hasUnread(item.key, unread)} className="h-5 w-5" ring={active ? RING_NAVY_ACTIVE : RING_NAVY} />
                         {item.label}
                         {hasUnread(item.key, unread) ? NEW_ITEMS : null}
                       </Link>
@@ -355,7 +363,7 @@ export function PortalShell({ isAdmin, plans = false, unread = NO_UNREAD, childr
                   className={`${TAB} ${FOCUS} ${active ? "font-semibold text-burgundy" : "text-subtext"}`}
                 >
                   <TabMark active={active} />
-                  <NavGlyph item={item} unread={hasUnread(item.key, unread)} className="h-6 w-6" ring="ring-white" />
+                  <NavGlyph item={item} unread={hasUnread(item.key, unread)} className="h-6 w-6" ring={RING_WHITE} />
                   {item.label}
                   {hasUnread(item.key, unread) ? NEW_ITEMS : null}
                 </Link>

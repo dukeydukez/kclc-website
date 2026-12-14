@@ -311,9 +311,22 @@ describe("PortalShell unread dots", () => {
     expect(screen.getAllByRole("link", { name: "Updates" }).length).toBeGreaterThan(0);
     expect(document.querySelectorAll("[data-unread-dot]").length).toBeGreaterThan(0);
     for (const dot of document.querySelectorAll("[data-unread-dot]")) {
-      expect(dot.className).toMatch(/\bbg-gold\b/);
       expect(dot.className).not.toMatch(/animate|transition/);
+      // Gold on navy (sidebar), gold-deep on white (tab bar, More, More sheet): gold on white is 1.86:1.
+      const onWhite = dot.className.includes("ring-white");
+      expect(dot.className).toMatch(onWhite ? /\bbg-gold-deep\b/ : /\bbg-gold\b(?!-)/);
     }
+    const dots = [...document.querySelectorAll("[data-unread-dot]")];
+    expect(dots.some((d) => d.className.includes("ring-white"))).toBe(true);
+    expect(dots.some((d) => d.className.includes("ring-navy"))).toBe(true);
+  });
+
+  it("matches the sidebar dot's ring to the active row's fill", () => {
+    render(<PortalShell isAdmin={false} unread={{ updates: false, calendar: false, forum: true }} currentPath="/portal/forum"><p>body</p></PortalShell>);
+    const side = document.querySelector("aside") as HTMLElement;
+    const dot = side.querySelector("[data-unread-dot]") as HTMLElement;
+    expect(dot.className).toContain("color-mix");
+    expect(dot.className).toMatch(/\bbg-gold\b(?!-)/);
   });
 
   it("shows no dot when nothing is unread", () => {

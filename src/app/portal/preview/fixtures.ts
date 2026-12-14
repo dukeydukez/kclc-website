@@ -74,6 +74,7 @@ const FULL: HomeRaw = {
       { section: "forum", id: "preview-t1", title: "Parking after service", createdAt: new Date("2027-01-01T15:00:00Z"), href: "/portal/forum/preview-t1" },
     ],
     more: 4,
+    moreBySection: { updates: 2, calendar: 0, forum: 2 },
   },
 };
 
@@ -83,7 +84,7 @@ const EMPTY: HomeRaw = { ministries: [], events: [], churchPosts: [], ministryPo
 export type WhatsNewState = "overflow" | "items" | "caught-up";
 
 const whatsNewFor = (state: WhatsNewState): NonNullable<HomeRaw["whatsNew"]> =>
-  state === "caught-up" ? { items: [], more: 0 } : state === "items" ? { ...FULL.whatsNew!, more: 0 } : FULL.whatsNew!;
+  state === "caught-up" ? { items: [], more: 0 } : state === "items" ? { ...FULL.whatsNew!, more: 0, moreBySection: undefined } : FULL.whatsNew!;
 
 /**
  * "full" (January 4, 2027, 10 AM, every section filled) or "empty" (December 14, 2026, 7 PM, what RLS-empty looks like).

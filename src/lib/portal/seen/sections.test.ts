@@ -24,9 +24,10 @@ describe("mergeWhatsNew", () => {
       [item("calendar", 2), item("calendar", 5), item("calendar", 8), item("calendar", 11)],
       [item("forum", 3), item("forum", 6), item("forum", 9), item("forum", 12)],
     ];
-    const { items, more } = mergeWhatsNew(lists, 8);
+    const { items, more, moreBySection } = mergeWhatsNew(lists, 8);
     expect(items).toHaveLength(8);
     expect(more).toBe(4);
+    expect(moreBySection).toEqual({ updates: 1, calendar: 1, forum: 2 });
     expect(items.map((i) => i.id)).toEqual([
       "updates-1", "calendar-2", "forum-3", "updates-4", "calendar-5", "forum-6", "updates-7", "calendar-8",
     ]);

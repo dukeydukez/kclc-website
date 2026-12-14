@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { SearchBox } from "@/components/portal/search/SearchBox";
+import { SearchHeader } from "@/components/portal/search/SearchHeader";
 import { SearchResults } from "@/components/portal/search/SearchResults";
 import { Alert, pageClass } from "@/components/portal/ui";
 import { normalizeQuery } from "@/lib/portal/forum/load";
@@ -19,22 +19,14 @@ export default async function PortalSearchPage({ searchParams }: { searchParams:
   if (result.kind === "signed_out") {
     redirect(`/portal/sign-in?next=${encodeURIComponent(q ? `/portal/search?q=${encodeURIComponent(q)}` : "/portal/search")}`);
   }
+  const defaultValue = q ?? raw.trim().slice(0, 100);
+  const heading = result.kind === "ok" && q ? `Results for “${q}”` : "Search the portal";
   return (
     <div className={pageClass("4xl")}>
-      <SearchBox defaultValue={q ?? raw.trim().slice(0, 100)} className="mb-6" />
+      <SearchHeader heading={heading} defaultValue={defaultValue} />
       {result.kind === "ok" && q ? <SearchResults q={q} groups={result.groups} /> : null}
-      {result.kind === "too_short" ? (
-        <>
-          <h1 className="mb-3 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Search the portal</h1>
-          <p className="text-subtext">Type at least 2 characters.</p>
-        </>
-      ) : null}
-      {result.kind === "error" ? (
-        <>
-          <h1 className="mb-3 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Search the portal</h1>
-          <Alert>{SEARCH_ERROR}</Alert>
-        </>
-      ) : null}
+      {result.kind === "too_short" ? <p className="text-subtext">Type at least 2 characters.</p> : null}
+      {result.kind === "error" ? <Alert>{SEARCH_ERROR}</Alert> : null}
     </div>
   );
 }

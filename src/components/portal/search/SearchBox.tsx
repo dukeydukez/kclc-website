@@ -22,7 +22,7 @@ export function SearchBox({ defaultValue = "", className = "" }: { defaultValue?
         minLength={2}
         maxLength={100}
         autoComplete="off"
-        className={`${INPUT} min-w-0 flex-1 border-line`}
+        className={`${INPUT} min-w-0 flex-1 border-line placeholder:text-subtext`}
       />
       <button type="submit" className={`${buttonClass("secondary")} shrink-0`}>
         Search

@@ -69,9 +69,36 @@ describe("WhatsNew", () => {
     expect(screen.queryByRole("button", { name: "Mark all as seen" })).toBeNull();
   });
 
-  it("shows \"and 4 more\" when more is 4", () => {
+  it("says where the extra items are, with each section name linking to it", () => {
+    render(<WhatsNew items={[event]} more={4} moreBySection={{ updates: 2, calendar: 0, forum: 2 }} now={NOW} />);
+    expect(screen.getByText("4 more:")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Updates" }).getAttribute("href")).toBe("/portal/updates");
+    expect(screen.getByRole("link", { name: "Forum" }).getAttribute("href")).toBe("/portal/forum");
+    expect(screen.queryByRole("link", { name: "Calendar" })).toBeNull();
+  });
+
+  it("falls back to \"and N more\" when the split is unknown", () => {
     render(<WhatsNew items={[event]} more={4} now={NOW} />);
     expect(screen.getByText("and 4 more")).toBeTruthy();
+  });
+
+  it("orders the card: items, more line, Mark all as seen, then search", () => {
+    render(<WhatsNew items={[event]} more={2} moreBySection={{ updates: 2, calendar: 0, forum: 0 }} now={NOW} />);
+    const after = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const item = screen.getByRole("link", { name: "Prayer breakfast" });
+    const more = screen.getByText("2 more:");
+    const mark = screen.getByRole("button", { name: "Mark all as seen" });
+    const box = screen.getByRole("searchbox", { name: "Search the portal" });
+    expect(after(item, more) && after(more, mark) && after(mark, box)).toBe(true);
+    expect(mark.className).toMatch(/-ml-1/);
+    expect(mark.className).toMatch(/min-h-11|py-2/);
+  });
+
+  it("keeps search below \"You're all caught up.\"", () => {
+    render(<WhatsNew items={[]} more={0} now={NOW} />);
+    const msg = screen.getByText("You’re all caught up.");
+    const box = screen.getByRole("searchbox", { name: "Search the portal" });
+    expect(msg.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("formats today's time as \"Today, 3:12 PM\" and older dates as \"December 12\"", () => {

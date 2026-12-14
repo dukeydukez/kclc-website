@@ -30,10 +30,9 @@ const all: SearchGroups = {
 };
 
 describe("SearchResults", () => {
-  it("shows a visible heading with the query", () => {
+  it("leaves the page's h1 to SearchHeader", () => {
     render(<SearchResults q="choir" groups={all} now={NOW} />);
-    const h1 = screen.getByRole("heading", { level: 1, name: "Results for “choir”" });
-    expect(h1.className).not.toMatch(/sr-only/);
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
   });
 
   it("groups in Updates, Events, Forum order", () => {
@@ -67,6 +66,14 @@ describe("SearchResults", () => {
     expect(screen.queryByRole("link", { name: "See all forum results" })).toBeNull();
     rerender(<SearchResults q="choir loft" groups={{ ...all, forum: { ...all.forum, more: true } }} now={NOW} />);
     expect(screen.getByRole("link", { name: "See all forum results" }).getAttribute("href")).toBe("/portal/forum?q=choir+loft");
+  });
+
+  it("styles See all forum results like the Home \"All …\" links: burgundy, inside the card, under a rule", () => {
+    render(<SearchResults q="choir loft" groups={{ ...all, forum: { ...all.forum, more: true } }} now={NOW} />);
+    const link = screen.getByRole("link", { name: "See all forum results" });
+    expect(link.className).toMatch(/text-burgundy/);
+    expect(link.parentElement?.className).toMatch(/border-t/);
+    expect(link.closest("section")?.querySelector("ul")?.parentElement?.contains(link)).toBe(true);
   });
 
   it("doesn't offer the forum link when only updates have more", () => {

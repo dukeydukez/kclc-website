@@ -30,11 +30,21 @@ export function hrefFor(section: Section, id: string): string {
   return `/portal/${section}/${id}`;
 }
 
-/** Newest first across sections; `more` is how many fall past the limit. */
+export type MoreBySection = Readonly<Record<Section, number>>;
+export const NO_MORE: MoreBySection = { updates: 0, calendar: 0, forum: 0 };
+
+/** Newest first across sections; `more` is how many fall past the limit, and `moreBySection` where they are. */
 export function mergeWhatsNew(
   lists: WhatsNewItem[][],
   limit = WHATS_NEW_LIMIT,
-): { items: WhatsNewItem[]; more: number } {
+): { items: WhatsNewItem[]; more: number; moreBySection: MoreBySection } {
   const all = lists.flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-  return { items: all.slice(0, limit), more: Math.max(0, all.length - limit) };
+  const items = all.slice(0, limit);
+  const left = all.slice(limit);
+  const moreBySection = {
+    updates: left.filter((i) => i.section === "updates").length,
+    calendar: left.filter((i) => i.section === "calendar").length,
+    forum: left.filter((i) => i.section === "forum").length,
+  };
+  return { items, more: left.length, moreBySection };
 }

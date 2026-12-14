@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { markAllSeen } from "@/lib/portal/seen/actions";
 import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
 import { formatWhatsNewStamp } from "@/lib/portal/seen/format";
-import { SECTIONS, type Section, type WhatsNewItem } from "@/lib/portal/seen/sections";
+import { NO_MORE, SECTIONS, type MoreBySection, type Section, type WhatsNewItem } from "@/lib/portal/seen/sections";
 import { SearchBox } from "../search/SearchBox";
 import { Button, Card, EmptyState } from "../ui";
 
@@ -13,10 +13,36 @@ const LABELS: Readonly<Record<Section, string>> = { updates: "Update", calendar:
 const LINK =
   "inline-flex min-h-11 items-center rounded font-semibold text-navy underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-type Props = { items: WhatsNewItem[]; more: number; now?: Date };
+const SECTION_LINKS: Readonly<Record<Section, { name: string; href: string }>> = {
+  updates: { name: "Updates", href: "/portal/updates" },
+  calendar: { name: "Calendar", href: "/portal/calendar" },
+  forum: { name: "Forum", href: "/portal/forum" },
+};
+
+type Props = { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; now?: Date };
+
+/** "4 more: 2 in Updates, 2 in Forum", each section name a link. Falls back to a plain count when the split is unknown. */
+function MoreLine({ more, bySection }: { more: number; bySection: MoreBySection }) {
+  const parts = SECTIONS.filter((s) => bySection[s] > 0);
+  if (parts.length === 0) return <p className="mt-3 text-sm text-subtext">and {more} more</p>;
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-1 text-sm text-subtext">
+      <span>{more} more:</span>
+      {parts.map((s, i) => (
+        <span key={s} className="inline-flex items-center gap-1">
+          <span>{bySection[s]} in</span>
+          <Link href={SECTION_LINKS[s].href} className={LINK}>
+            {SECTION_LINKS[s].name}
+          </Link>
+          {i < parts.length - 1 ? <span aria-hidden="true">,</span> : null}
+        </span>
+      ))}
+    </p>
+  );
+}
 
 /** What was added since the person last opened each section, with one button to clear it all. */
-export function WhatsNew({ items, more, now }: Props) {
+export function WhatsNew({ items, more, moreBySection = NO_MORE, now }: Props) {
   const [cleared, setCleared] = useState(false);
   const [pending, startTransition] = useTransition();
   const empty = cleared || items.length === 0;
@@ -40,15 +66,7 @@ export function WhatsNew({ items, more, now }: Props) {
     <Card
       id="whats-new-heading"
       title="New since your last visit"
-      action={
-        empty ? null : (
-          <Button variant="quiet" onClick={markAll} disabled={pending}>
-            Mark all as seen
-          </Button>
-        )
-      }
     >
-      <SearchBox className="mb-4" />
       {empty ? (
         <EmptyState title="You’re all caught up." />
       ) : (
@@ -66,9 +84,15 @@ export function WhatsNew({ items, more, now }: Props) {
               </li>
             ))}
           </ul>
-          {more > 0 ? <p className="mt-3 text-sm text-subtext">and {more} more</p> : null}
+          {more > 0 ? <MoreLine more={more} bySection={moreBySection} /> : null}
+          <div className="mt-1">
+            <Button variant="quiet" onClick={markAll} disabled={pending} className="-ml-1">
+              Mark all as seen
+            </Button>
+          </div>
         </>
       )}
+      <SearchBox className="mt-4" />
     </Card>
   );
 }

@@ -175,7 +175,7 @@ export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { dat
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">{data.greeting}</h1>
       </header>
       <div className="mb-6 min-w-0">
-        <WhatsNew items={data.whatsNew.items} more={data.whatsNew.more} />
+        <WhatsNew items={data.whatsNew.items} more={data.whatsNew.more} moreBySection={data.whatsNew.moreBySection} />
       </div>
       {/* grid-cols-1 + min-w-0 on every child: an implicit auto track would size to the widest unbreakable content and overflow at 390. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

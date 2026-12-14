@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PortalShell } from "@/components/portal/PortalShell";
-import { SearchBox } from "@/components/portal/search/SearchBox";
+import { SearchHeader } from "@/components/portal/search/SearchHeader";
 import { SearchResults } from "@/components/portal/search/SearchResults";
 import { Alert, pageClass } from "@/components/portal/ui";
 import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
@@ -20,20 +20,13 @@ export default async function SearchPreviewPage({ searchParams }: { searchParams
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/search">
       <div className={pageClass("4xl")}>
-        <SearchBox defaultValue={state === "short" ? "a" : q} className="mb-6" />
+        <SearchHeader
+          heading={state === "results" || state === "none" ? `Results for “${q}”` : "Search the portal"}
+          defaultValue={state === "short" ? "a" : q}
+        />
         {state === "results" || state === "none" ? <SearchResults q={q} groups={previewGroups(state)} now={SEARCH_NOW} /> : null}
-        {state === "short" ? (
-          <>
-            <h1 className="mb-3 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Search the portal</h1>
-            <p className="text-subtext">Type at least 2 characters.</p>
-          </>
-        ) : null}
-        {state === "error" ? (
-          <>
-            <h1 className="mb-3 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Search the portal</h1>
-            <Alert>We couldn’t search right now. Please try again.</Alert>
-          </>
-        ) : null}
+        {state === "short" ? <p className="text-subtext">Type at least 2 characters.</p> : null}
+        {state === "error" ? <Alert>We couldn’t search right now. Please try again.</Alert> : null}
       </div>
     </PortalShell>
   );

@@ -136,16 +136,26 @@ describe("loadWhatsNew", () => {
     const out = await loadWhatsNew(NOW);
     expect(out.items).toHaveLength(8);
     expect(out.more).toBe(1);
+    expect(out.moreBySection).toEqual({ updates: 1, calendar: 0, forum: 0 });
+  });
+
+  it("splits the overflow by section, adding what a section's own query left out", async () => {
+    const rows = (n: number, base: number) =>
+      Array.from({ length: n }, (_, i) => ({ id: `r${base}-${i}`, title: "x", created_at: new Date(NOW.getTime() - (base + i) * 1000).toISOString() }));
+    results = { posts: { data: rows(5, 0), error: null }, events: { data: rows(4, 100), error: null }, forum_threads: { data: rows(3, 200), error: null } };
+    const out = await loadWhatsNew(NOW);
+    expect(out.more).toBe(4);
+    expect(out.moreBySection).toEqual({ updates: 0, calendar: 1, forum: 3 });
   });
 
   it("returns empty and logs when the visits read errors", async () => {
     results = { section_visits: { data: null, error: { code: "42501" } } };
-    expect(await loadWhatsNew(NOW)).toEqual({ items: [], more: 0 });
+    expect(await loadWhatsNew(NOW)).toEqual({ items: [], more: 0, moreBySection: { updates: 0, calendar: 0, forum: 0 } });
     expect(errorSpy).toHaveBeenCalled();
   });
 
   it("returns empty when signed out", async () => {
     user = null;
-    expect(await loadWhatsNew(NOW)).toEqual({ items: [], more: 0 });
+    expect(await loadWhatsNew(NOW)).toEqual({ items: [], more: 0, moreBySection: { updates: 0, calendar: 0, forum: 0 } });
   });
 });
