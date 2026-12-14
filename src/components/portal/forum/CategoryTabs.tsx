@@ -12,18 +12,19 @@ export function forumListHref(basePath: string, category: ForumCategory | null, 
 }
 
 const TAB =
-  "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 /**
  * All plus the five categories, as links so the filter lives in the URL and
  * works without JavaScript. The current one carries aria-current and a filled
- * style, so the state isn't colour alone.
+ * style, so the state isn't colour alone. The chips wrap: at 390 that's two
+ * rows, and every category stays in view instead of hiding past the edge.
  */
 export function CategoryTabs({ basePath, current }: { basePath: string; current: ForumCategory | null }) {
   const tabs = [{ key: null, label: "All" }, ...FORUM_CATEGORIES.map((c) => ({ key: c.key, label: c.label }))];
   return (
-    <nav aria-label="Forum categories" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <ul className="flex gap-2 pb-1 sm:flex-wrap">
+    <nav aria-label="Forum categories">
+      <ul className="flex flex-wrap gap-2">
         {tabs.map((t) => {
           const active = t.key === current;
           return (
