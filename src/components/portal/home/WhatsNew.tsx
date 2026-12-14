@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { CHANGES_PATH } from "@/lib/portal/changes/entries";
 import { markAllSeen } from "@/lib/portal/seen/actions";
 import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
 import { formatWhatsNewStamp } from "@/lib/portal/seen/format";
@@ -19,7 +20,7 @@ const SECTION_LINKS: Readonly<Record<Section, { name: string; href: string }>> =
   forum: { name: "Forum", href: "/portal/forum" },
 };
 
-type Props = { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; now?: Date };
+type Props = { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; latestChange?: { title: string } | null; now?: Date };
 
 /** "4 more: 2 in Updates, 2 in Forum", each section name a link. Falls back to a plain count when the split is unknown. */
 function MoreLine({ more, bySection }: { more: number; bySection: MoreBySection }) {
@@ -44,10 +45,10 @@ function MoreLine({ more, bySection }: { more: number; bySection: MoreBySection 
 }
 
 /** What was added since the person last opened each section, with one button to clear it all. */
-export function WhatsNew({ items, more, moreBySection = NO_MORE, now }: Props) {
+export function WhatsNew({ items, more, moreBySection = NO_MORE, latestChange = null, now }: Props) {
   const [cleared, setCleared] = useState(false);
   const [pending, startTransition] = useTransition();
-  const empty = cleared || items.length === 0;
+  const empty = cleared || (items.length === 0 && !latestChange);
 
   function markAll() {
     startTransition(async () => {
@@ -74,6 +75,16 @@ export function WhatsNew({ items, more, moreBySection = NO_MORE, now }: Props) {
       ) : (
         <>
           <ul className="space-y-3">
+            {latestChange ? (
+              <li>
+                <p className="text-xs text-subtext">
+                  <span className="font-semibold uppercase tracking-eyebrow text-burgundy">Portal</span>
+                </p>
+                <Link href={CHANGES_PATH} className={LINK}>
+                  {latestChange.title}
+                </Link>
+              </li>
+            ) : null}
             {items.map((item) => (
               <li key={`${item.section}-${item.id}`}>
                 <p className="text-xs text-subtext">

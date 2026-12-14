@@ -41,7 +41,7 @@ export type HomeRaw = {
   /** The signed-in person's name, for the greeting. Missing is fine. */
   fullName?: string | null;
   /** What's new since the last visit. Missing means nothing new. */
-  whatsNew?: { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection };
+  whatsNew?: { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; latestChange?: { title: string } | null };
 };
 
 export const PRIORITY_LABELS: Readonly<Record<ManifestPriority, string>> = {
@@ -70,7 +70,7 @@ export type HomeData = {
   ministryPosts: HomePost[];
   keyDates: HomeKeyDate[];
   quickLinks: QuickLink[];
-  whatsNew: { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection };
+  whatsNew: { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; latestChange?: { title: string } | null };
 };
 
 /** Now to now + 7 days. */

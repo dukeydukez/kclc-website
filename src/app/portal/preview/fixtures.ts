@@ -75,16 +75,17 @@ const FULL: HomeRaw = {
     ],
     more: 4,
     moreBySection: { updates: 2, calendar: 0, forum: 2 },
+    latestChange: { title: "Search the whole portal" },
   },
 };
 
 const EMPTY: HomeRaw = { ministries: [], events: [], churchPosts: [], ministryPosts: [], keyDates: [], brandFolderId: null, fullName: null };
 
-/** How the "New since your last visit" card looks: seven items with "and 4 more" (default), three items, or all caught up. */
-export type WhatsNewState = "overflow" | "items" | "caught-up";
+/** How the "New since your last visit" card looks: seven items with "and 4 more" (default), three items, only the Portal line, or all caught up. */
+export type WhatsNewState = "overflow" | "items" | "caught-up" | "portal";
 
 const whatsNewFor = (state: WhatsNewState): NonNullable<HomeRaw["whatsNew"]> =>
-  state === "caught-up" ? { items: [], more: 0 } : state === "items" ? { ...FULL.whatsNew!, more: 0, moreBySection: undefined } : FULL.whatsNew!;
+  state === "caught-up" ? { items: [], more: 0 } : state === "portal" ? { items: [], more: 0, latestChange: FULL.whatsNew!.latestChange } : state === "items" ? { ...FULL.whatsNew!, more: 0, moreBySection: undefined } : FULL.whatsNew!;
 
 /**
  * "full" (January 4, 2027, 10 AM, every section filled) or "empty" (December 14, 2026, 7 PM, what RLS-empty looks like).

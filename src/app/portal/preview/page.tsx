@@ -8,14 +8,14 @@ import { PREVIEW_VIEWER } from "./viewer";
 // through only under `next dev`; production returns 404 here as well.
 export const dynamic = "force-dynamic";
 
-// ?state=empty, ?whatsnew=items | caught-up (default shows "and 4 more"), ?unread=1 shows the nav dots.
+// ?state=empty, ?whatsnew=items | portal | caught-up (default shows "and 4 more"), ?unread=1 shows the nav dots.
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function PortalPreviewPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
   const state = params.state === "empty" ? "empty" : "full";
-  const whatsNew: WhatsNewState = params.whatsnew === "items" || params.whatsnew === "caught-up" ? params.whatsnew : "overflow";
+  const whatsNew: WhatsNewState = params.whatsnew === "items" || params.whatsnew === "caught-up" || params.whatsnew === "portal" ? params.whatsnew : "overflow";
   // ?unread=1 puts the gold unread dots on Updates, Calendar and Forum.
   const unread = params.unread === "1" ? { updates: true, calendar: true, forum: true, changes: true } : undefined;
   return (

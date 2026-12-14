@@ -138,4 +138,43 @@ describe("WhatsNew", () => {
     expect(heard).toEqual([]);
     window.removeEventListener(SEEN_EVENT, on);
   });
+
+  describe("Portal changes line", () => {
+    const latestChange = { title: "Search the whole portal" };
+
+    it("with no items, shows the Portal line and Mark all, not the caught-up message", () => {
+      render(<WhatsNew items={[]} more={0} latestChange={latestChange} now={NOW} />);
+      const link = screen.getByRole("link", { name: "Search the whole portal" });
+      expect(link.getAttribute("href")).toBe("/portal/changes");
+      expect(link.closest("li")?.textContent).toMatch(/^Portal/);
+      expect(screen.getByRole("button", { name: "Mark all as seen" })).toBeTruthy();
+      expect(screen.queryByText("You’re all caught up.")).toBeNull();
+    });
+
+    it("puts the Portal line before the items and gives it no timestamp", () => {
+      render(<WhatsNew items={[event, post]} more={0} latestChange={latestChange} now={NOW} />);
+      const rows = screen.getAllByRole("listitem");
+      expect(rows[0].textContent).toContain("Search the whole portal");
+      expect(rows[1].textContent).toContain("Prayer breakfast");
+      expect(rows[0].querySelector("time")).toBeNull();
+    });
+
+    it("clears the Portal line after Mark all and announces the changes section", async () => {
+      markAllSeen.mockResolvedValue({ ok: true });
+      const heard: unknown[] = [];
+      const on = (e: Event) => heard.push((e as CustomEvent).detail);
+      window.addEventListener(SEEN_EVENT, on);
+      render(<WhatsNew items={[]} more={0} latestChange={latestChange} now={NOW} />);
+      fireEvent.click(screen.getByRole("button", { name: "Mark all as seen" }));
+      await waitFor(() => expect(screen.getByText("You’re all caught up.")).toBeTruthy());
+      expect(screen.queryByRole("link", { name: "Search the whole portal" })).toBeNull();
+      expect((heard[0] as { sections: string[] }).sections).toContain("changes");
+      window.removeEventListener(SEEN_EVENT, on);
+    });
+
+    it("stays caught up with a null latestChange and no items", () => {
+      render(<WhatsNew items={[]} more={0} latestChange={null} now={NOW} />);
+      expect(screen.getByText("You’re all caught up.")).toBeTruthy();
+    });
+  });
 });
