@@ -21,3 +21,17 @@ describe("ForumAttachments", () => {
     expect(screen.getByText(/Up to 50 MB/).textContent).toContain("Up to 5 files a post.");
   });
 });
+
+describe("ForumAttachments heading", () => {
+  const files = [{ id: "a1", name: "rota.pdf", kind: "PDF", size: "120 KB" }];
+
+  it("is an h2 on the opening post, straight under the thread's h1", () => {
+    render(<ForumAttachments threadId="t1" attachments={files} canAttach={false} preview />);
+    expect(screen.getByRole("heading", { name: "Attachments", level: 2 })).toBeTruthy();
+  });
+
+  it("is an h3 on a reply, under the Replies h2", () => {
+    render(<ForumAttachments threadId="t1" replyId="r1" attachments={files} canAttach={false} preview />);
+    expect(screen.getByRole("heading", { name: "Attachments", level: 3 })).toBeTruthy();
+  });
+});

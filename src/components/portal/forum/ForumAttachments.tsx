@@ -138,11 +138,13 @@ function AttachForm({ threadId, replyId, preview }: { threadId: string; replyId?
 export function ForumAttachments({ threadId, replyId, attachments, canAttach, preview }: Props) {
   if (attachments.length === 0 && !canAttach) return null;
   const full = attachments.length >= MAX_FILES;
+  // The opening post sits under the thread's h1; replies sit under the Replies h2.
+  const Heading = replyId ? "h3" : "h2";
   return (
     <div className="mt-5 space-y-3">
       {attachments.length > 0 ? (
         <div className="border-t border-silver/60 pt-4">
-          <h4 className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Attachments</h4>
+          <Heading className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Attachments</Heading>
           <ul className="mt-2 divide-y divide-silver/60">
             {attachments.map((a) => (
               <li key={a.id} className="flex flex-col gap-2 py-3 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
