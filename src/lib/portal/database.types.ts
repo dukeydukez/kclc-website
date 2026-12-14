@@ -7,15 +7,11 @@
 // - Function Args and Returns under `portal` are typed non-null even where the
 //   SQL accepts or returns null: my_access.mfa_required_from,
 //   admin_profile_facts, the email and phone fields of profile_contact and
-//   directory_contacts, the ministry arg of can_pin and can_post_to (null
-//   means church-wide), and forum_path_thread (null on a malformed path).
-//   Treat those as nullable at call sites.
-// - Phase 2 hand-edits, in the generated format, until the push step allows a
-//   regenerate: the forum (migration 20261215000100), the plan tracker
-//   (migration 20261215000200), the digest opt-out and run ledger
-//   (migration 20261215000300), and the super_admin church role with
-//   portal.is_super_admin and portal.can_manage_people (migrations
-//   20261215001450 and 20261215001500).
+//   directory_contacts, and the ministry arg of can_pin and can_post_to (null
+//   means church-wide). Treat those as nullable at call sites.
+// - Hand-restored after each regenerate (the generator drops null): p_path and
+//   the return of admin_set_avatar and set_own_avatar (null removes the
+//   picture), avatar_path_owner's return, and log_admin_event p_target_id.
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
@@ -163,7 +159,10 @@ export type Database = {
         Args: { p_path: string | null; p_profile: string }
         Returns: string | null
       }
-      avatar_orphan_paths: { Args: Record<PropertyKey, never>; Returns: string[] }
+      avatar_orphan_paths: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       avatar_path_owner: { Args: { name: string }; Returns: string | null }
       blackout_label: {
         Args: { ends: string; starts: string }
@@ -200,7 +199,6 @@ export type Database = {
         }[]
       }
       file_row_exists: { Args: { path: string }; Returns: boolean }
-      forum_orphan_paths: { Args: Record<PropertyKey, never>; Returns: string[] }
       finish_digest_week: {
         Args: {
           p_failed: number
@@ -210,7 +208,14 @@ export type Database = {
         }
         Returns: undefined
       }
-      forum_file_refused: { Args: { file_mime: string; file_name: string }; Returns: boolean }
+      forum_file_refused: {
+        Args: { file_mime: string; file_name: string }
+        Returns: boolean
+      }
+      forum_orphan_paths: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       forum_path_thread: { Args: { path: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -223,7 +228,12 @@ export type Database = {
         Returns: number
       }
       log_admin_event: {
-        Args: { p_action: string; p_detail: Json; p_target_id: string | null; p_target_type: string }
+        Args: {
+          p_action: string
+          p_detail: Json
+          p_target_id: string | null
+          p_target_type: string
+        }
         Returns: undefined
       }
       mark_seen: {
@@ -282,6 +292,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      search_forum: { Args: { p_q: string }; Returns: string[] }
+      search_portal: {
+        Args: { p_per_section?: number; p_q: string }
+        Returns: {
+          at: string
+          id: string
+          rank: number
+          section: Database["public"]["Enums"]["portal_section"]
+          title: string
+        }[]
+      }
       series_blackout_label: {
         Args: {
           ends: string
@@ -291,19 +312,12 @@ export type Database = {
         }
         Returns: string
       }
-      search_forum: { Args: { p_q: string }; Returns: string[] }
-      search_portal: {
-        Args: { p_q: string; p_per_section?: number }
-        Returns: {
-          at: string
-          id: string
-          rank: number
-          section: Database["public"]["Enums"]["portal_section"]
-          title: string
-        }[]
-      }
       session_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_own_avatar: { Args: { p_path: string | null }; Returns: string | null }
+      store_avatar_path: {
+        Args: { p_path: string; p_profile: string }
+        Returns: string
+      }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
       upload_hourly_cap: { Args: Record<PropertyKey, never>; Returns: number }
     }
@@ -1106,9 +1120,9 @@ export type Database = {
       folder_visibility: "all" | "leadership" | "ministry"
       forum_category: "general" | "prayer" | "ideas" | "upcoming" | "help"
       manifest_priority: "growth" | "provision" | "impact"
-      portal_section: "updates" | "calendar" | "forum"
       ministry_role: "lead" | "team"
       plan_status: "not_started" | "initial" | "revised" | "final"
+      portal_section: "updates" | "calendar" | "forum"
       support_team: "operations" | "events" | "media" | "administration"
     }
     CompositeTypes: {
@@ -1248,9 +1262,9 @@ export const Constants = {
       folder_visibility: ["all", "leadership", "ministry"],
       forum_category: ["general", "prayer", "ideas", "upcoming", "help"],
       manifest_priority: ["growth", "provision", "impact"],
-      portal_section: ["updates", "calendar", "forum"],
       ministry_role: ["lead", "team"],
       plan_status: ["not_started", "initial", "revised", "final"],
+      portal_section: ["updates", "calendar", "forum"],
       support_team: ["operations", "events", "media", "administration"],
     },
   },
