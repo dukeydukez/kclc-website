@@ -9,4 +9,6 @@ export const AVATAR_COPY = {
   uploadFailed: "The upload didn’t finish. Check your connection and try again.",
   saved: "Picture saved.",
   removed: "Picture removed.",
+  brokenOwn: "Your picture is saved but couldn’t load. Try refreshing, or replace it.",
+  brokenAdmin: "Their picture is saved but couldn’t load. Try refreshing, or replace it.",
 } as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INITIALS_COLOURS, colourFor, contrastRatio, initialsFor } from "./initials";
+import { INITIALS_COLOURS, INITIALS_EDGE, colourFor, contrastRatio, initialsFor } from "./initials";
 
 describe("initialsFor", () => {
   it("takes the first letters of the first and last words, hyphens included", () => {
@@ -41,6 +41,18 @@ describe("colourFor", () => {
 
   it("names each pair by its theme-token classes, so no inline style is needed", () => {
     for (const pair of INITIALS_COLOURS) expect(pair.className).toMatch(/^bg-[a-z-]+ text-[a-z-]+$/);
+  });
+
+  it("gives every circle a 1px edge that clears 3:1 against the white and off-white surfaces", () => {
+    expect(INITIALS_EDGE.className).toBe("border border-line");
+    for (const surface of ["#FFFFFF", "#F5F5F0"]) expect(contrastRatio(INITIALS_EDGE.hex, surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keeps every pair's fill apart from its edge or its surface, so no circle disappears into a card", () => {
+    for (const pair of INITIALS_COLOURS) {
+      const edge = Math.max(contrastRatio(pair.bg, "#FFFFFF"), contrastRatio(INITIALS_EDGE.hex, "#FFFFFF"));
+      expect(edge, pair.className).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("measures contrast correctly", () => {

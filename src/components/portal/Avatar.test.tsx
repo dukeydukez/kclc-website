@@ -37,6 +37,16 @@ describe("Avatar", () => {
     expect(circle.className).toMatch(/\bbg-(navy|burgundy|gold|offwhite|navy-light)\b/);
   });
 
+  it("edges every initials circle with the 1px line token, so an off-white or gold circle still shows on a white card", () => {
+    for (const name of ["Jordan Clarke", "Chloé Dubois", "Keisha Campbell-Richards", "Bo Chen"]) {
+      const { container } = render(<Avatar name={name} src={null} size="sm" />);
+      const circle = container.firstElementChild as HTMLElement;
+      expect(circle.className, name).toMatch(/\bborder border-line\b/);
+      expect(circle.className, name).not.toContain("ring-navy/10");
+      cleanup();
+    }
+  });
+
   it("shows a neutral, hidden circle with no initials for an unknown person", () => {
     const { container } = render(<Avatar name="A former member" src="https://x.test/a.webp" size="md" unknown />);
     const circle = container.firstElementChild as HTMLElement;

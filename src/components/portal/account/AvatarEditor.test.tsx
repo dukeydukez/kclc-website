@@ -308,6 +308,12 @@ describe("AvatarEditor initials", () => {
     expect(screen.getByRole("button", { name: "Add a picture" })).toBeTruthy();
   });
 
+  it("edges the 96 px initials circle with the line token, which clears 3:1 on the white card", () => {
+    const { container } = render(<AvatarEditor mode="own" name="Keisha Campbell-Richards" current={null} />);
+    const circle = container.querySelector("[aria-hidden='true'].rounded-full") as HTMLElement;
+    expect(circle.className).toMatch(/\bborder border-line\b/);
+  });
+
   it("uses the person's name for initials in admin mode", () => {
     const { container } = render(<AvatarEditor mode="admin" profileId="p" name="Jordan Clarke" current={null} />);
     expect((container.querySelector("[aria-hidden='true'].rounded-full") as HTMLElement).textContent).toBe("JC");
@@ -318,5 +324,47 @@ describe("AvatarEditor initials", () => {
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
     expect(container.textContent).toContain("BC");
     expect(screen.getByRole("button", { name: "Replace picture" })).toBeTruthy();
+  });
+});
+
+describe("AvatarEditor broken picture", () => {
+  it("says your picture is saved but couldn't load when it's stored but not signed", () => {
+    render(<AvatarEditor mode="own" name="Bo Chen" current={null} hasPicture />);
+    expect(screen.getByText(AVATAR_COPY.brokenOwn)).toBeTruthy();
+    expect(AVATAR_COPY.brokenOwn).toBe("Your picture is saved but couldn’t load. Try refreshing, or replace it.");
+  });
+
+  it("says it when a stored picture fails to load", () => {
+    const { container } = render(<AvatarEditor mode="own" name="Bo Chen" current="https://x.test/expired.webp" hasPicture />);
+    expect(screen.queryByText(AVATAR_COPY.brokenOwn)).toBeNull();
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(screen.getByText(AVATAR_COPY.brokenOwn)).toBeTruthy();
+  });
+
+  it("speaks of them, not you, in admin mode", () => {
+    render(<AvatarEditor mode="admin" profileId="p" name="Jordan Clarke" current={null} hasPicture />);
+    expect(screen.getByText(AVATAR_COPY.brokenAdmin)).toBeTruthy();
+    expect(AVATAR_COPY.brokenAdmin).toBe("Their picture is saved but couldn’t load. Try refreshing, or replace it.");
+    expect(screen.queryByText(AVATAR_COPY.brokenOwn)).toBeNull();
+  });
+
+  it("says nothing with no picture, or with one that loads", () => {
+    render(<AvatarEditor mode="own" name="Bo Chen" current={null} />);
+    expect(screen.queryByText(/couldn’t load/)).toBeNull();
+    cleanup();
+    render(<AvatarEditor mode="own" name="Bo Chen" current="https://x.test/ok.webp" hasPicture />);
+    expect(screen.queryByText(/couldn’t load/)).toBeNull();
+  });
+
+  it("drops the line once the broken picture is removed", async () => {
+    render(<AvatarEditor mode="own" name="Bo Chen" current={null} hasPicture />);
+    actions.removeOwnAvatar.mockResolvedValue({ ok: true });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Remove picture" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
+    });
+    expect(screen.queryByText(/couldn’t load/)).toBeNull();
   });
 });

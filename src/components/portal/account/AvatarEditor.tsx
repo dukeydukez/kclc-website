@@ -112,6 +112,8 @@ export function AvatarEditor(props: AvatarEditorProps) {
   const initialsName = admin ? admin.name : props.name;
   const imgAlt = admin ? `${admin.name}’s profile picture` : "Your profile picture";
   const forName = admin ? <span className="sr-only"> for {admin.name}</span> : null;
+  // A picture is stored but its link didn't sign or won't load: say so, so it isn't mistaken for no picture.
+  const broken = stored && !shown;
 
   function showBlob(blob: Blob | null) {
     if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
@@ -194,16 +196,19 @@ export function AvatarEditor(props: AvatarEditorProps) {
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full ring-2 ring-gold/60">
-        {shown ? (
-          // A signed or local link, so next/image's loader doesn't apply.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={shown} alt={imgAlt} width={96} height={96} className="h-full w-full object-cover" onError={() => setShown(null)} />
-        ) : initialsName !== undefined ? (
-          <InitialsCircle name={initialsName} className="h-full w-full text-3xl" />
-        ) : (
-          <Placeholder />
-        )}
+      <div className={`shrink-0 space-y-2 ${broken ? "sm:w-48" : ""}`}>
+        <div className="h-24 w-24 overflow-hidden rounded-full ring-2 ring-gold/60">
+          {shown ? (
+            // A signed or local link, so next/image's loader doesn't apply.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={shown} alt={imgAlt} width={96} height={96} className="h-full w-full object-cover" onError={() => setShown(null)} />
+          ) : initialsName !== undefined ? (
+            <InitialsCircle name={initialsName} className="h-full w-full text-3xl" />
+          ) : (
+            <Placeholder />
+          )}
+        </div>
+        {broken ? <p className="text-sm text-subtext">{admin ? AVATAR_COPY.brokenAdmin : AVATAR_COPY.brokenOwn}</p> : null}
       </div>
       <div className="min-w-0 flex-1 space-y-3">
         <p className="max-w-[56ch] text-sm text-subtext">

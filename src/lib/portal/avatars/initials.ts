@@ -13,6 +13,13 @@ export const INITIALS_COLOURS: readonly InitialsColour[] = [
   { bg: "#1A1D4A", fg: "#E8B820", className: "bg-navy-light text-gold" },
 ];
 
+/**
+ * A 1px edge on every initials circle, in the form-control line token
+ * (4.1:1 on white, 3.8:1 on off-white), so a light fill such as off-white
+ * (1.09:1 on white) or gold (1.86:1) never melts into a white card.
+ */
+export const INITIALS_EDGE = { hex: "#7C7D8F", className: "border border-line" } as const;
+
 /** The first letter or digit of a word, skipping leading punctuation. */
 const lead = (word: string) => word.match(/[\p{L}\p{N}]/u)?.[0] ?? "";
 

@@ -3,7 +3,7 @@
 // A person's picture, or their initials when there's none or it won't load
 // (a signed link older than an hour fails here and falls back to initials).
 import { useState } from "react";
-import { colourFor, initialsFor } from "@/lib/portal/avatars/initials";
+import { INITIALS_EDGE, colourFor, initialsFor } from "@/lib/portal/avatars/initials";
 
 export type AvatarSize = "lg" | "md" | "sm";
 
@@ -13,7 +13,7 @@ const SIZES: Record<AvatarSize, { px: number; box: string; text: string }> = {
   sm: { px: 32, box: "h-8 w-8", text: "text-xs" },
 };
 
-const CIRCLE = "inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ring-1 ring-navy/10";
+const CIRCLE = `inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ${INITIALS_EDGE.className}`;
 
 /**
  * The initials circle in the person's brand colour pair. Decorative
