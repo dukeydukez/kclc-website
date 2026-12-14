@@ -457,9 +457,9 @@ describe("directory privacy and access lookups", () => {
     expect(rows).toEqual([{ email: "me@example.com", phone: "416-555-0123" }]);
   });
 
-  it("admin reads all contact fields", async () => {
+  it("super admin reads all contact fields (a content admin gets the staff rules: see super-admin.test.ts)", async () => {
     const admin = await contactPerson("admin@example.com");
-    await setProfile(admin, { church_role: "admin" });
+    await setProfile(admin, { church_role: "super_admin" });
     const hidden = await contactPerson("hidden@example.com");
     const pending = await createUser("pending@example.com", { phone: "416-555-0000" });
     const q = await asUser(db, admin);

@@ -439,3 +439,80 @@ describe("bootstrap: the earliest approved admin becomes the super admin", () =>
     expect(rows[0].n).toBe(0);
   });
 });
+
+describe("people data a content admin can't read", () => {
+  let sup: string;
+  let admin: string;
+  let staff: string;
+  let open: string;
+  let hidden: string;
+  let others: Record<"pending" | "declined" | "suspended", string>;
+
+  type Contact = { email: string | null; phone: string | null };
+  const contact = (q: Query, id: string) => q<Contact>("select email, phone from portal.profile_contact($1)", [id]);
+  const visibleIds = async (q: Query) =>
+    (await q<{ id: string }>("select id from public.profiles")).map((r) => r.id).sort();
+
+  beforeEach(async () => {
+    db = await createTestDb();
+    sup = await person("sup@example.com", "approved", "super_admin");
+    admin = await person("admin@example.com", "approved", "admin");
+    staff = await person("staff@example.com", "approved", "staff");
+    open = await person("open@example.com", "approved", "staff");
+    hidden = await person("hidden@example.com", "approved", "staff");
+    others = {
+      pending: await person("pending@example.com", "pending", "staff"),
+      declined: await person("declined@example.com", "declined", "staff"),
+      suspended: await person("suspended@example.com", "suspended", "staff"),
+    };
+    await db.query("update public.profiles set phone = '416-555-0123'");
+    await db.query("update public.profiles set directory_show_email = true, directory_show_phone = true where id = $1", [open]);
+  });
+
+  it("hides pending, declined and suspended profiles from a content admin, exactly as from staff", async () => {
+    const approved = [sup, admin, staff, open, hidden].sort();
+    const a = await asUser(db, admin, { aal: "aal2" });
+    const s = await asUser(db, staff);
+    expect(await visibleIds(a)).toEqual(approved);
+    expect(await visibleIds(s)).toEqual(approved);
+  });
+
+  it("shows a super admin every profile", async () => {
+    const q = await asUser(db, sup, { aal: "aal2" });
+    expect(await visibleIds(q)).toEqual([sup, admin, staff, open, hidden, ...Object.values(others)].sort());
+  });
+
+  it("gives a content admin no contact for pending, declined or suspended people; a super admin gets it", async () => {
+    const a = await asUser(db, admin, { aal: "aal2" });
+    const s = await asUser(db, sup, { aal: "aal2" });
+    for (const [status, id] of Object.entries(others)) {
+      expect(await contact(a, id), status).toEqual([]);
+      expect(await contact(s, id), status).toEqual([{ email: `${status}@example.com`, phone: "416-555-0123" }]);
+    }
+  });
+
+  it("gives a content admin the staff directory rules for approved people: opt-ins and self only", async () => {
+    const a = await asUser(db, admin, { aal: "aal2" });
+    const s = await asUser(db, staff);
+    for (const q of [a, s]) {
+      expect(await contact(q, open)).toEqual([{ email: "open@example.com", phone: "416-555-0123" }]);
+      expect(await contact(q, hidden)).toEqual([{ email: null, phone: null }]);
+    }
+    expect(await contact(a, admin)).toEqual([{ email: "admin@example.com", phone: "416-555-0123" }]);
+    expect(await contact(await asUser(db, sup, { aal: "aal2" }), hidden)).toEqual([
+      { email: "hidden@example.com", phone: "416-555-0123" },
+    ]);
+  });
+
+  it("gives a content admin the same directory as staff, and a super admin every field", async () => {
+    const rows = async (q: Query) =>
+      (await q<{ profile_id: string; email: string | null }>("select profile_id, email from portal.directory_contacts() order by profile_id"));
+    const a = await rows(await asUser(db, admin, { aal: "aal2" }));
+    const s = await rows(await asUser(db, staff));
+    const strip = (r: { profile_id: string; email: string | null }[], self: string) => r.filter((x) => x.profile_id !== self);
+    expect(strip(a, admin).filter((x) => x.profile_id !== staff)).toEqual(strip(s, staff).filter((x) => x.profile_id !== admin));
+    expect(a.find((x) => x.profile_id === hidden)?.email).toBeNull();
+    const sup_ = await rows(await asUser(db, sup, { aal: "aal2" }));
+    expect(sup_.find((x) => x.profile_id === hidden)?.email).toBe("hidden@example.com");
+  });
+});

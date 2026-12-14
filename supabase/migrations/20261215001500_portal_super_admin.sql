@@ -27,6 +27,14 @@
 --      resets, approval and decline emails), offboard_person,
 --      admin_profile_facts, revoke_calendar_feed, and the digest.manual_send
 --      entry in log_admin_event (ministry and picture entries stay admin).
+--      People data too: profiles_select shows profiles that aren't approved
+--      (pending, declined, suspended) only to super admins, and
+--      portal.profile_contact gives every field only to super admins. A
+--      content admin now reads exactly what staff read: approved people,
+--      their own row, and contact fields people opted into the directory.
+--      directory_contacts calls profile_contact, so it follows. Event approval
+--      emails are unaffected: the owner's address comes from the service
+--      client (calendar/owner-contact.ts) or event_owner_contact (leadership).
 --   6. Bootstrap: the earliest-created approved admin (by created_at, then
 --      id) becomes super_admin. Everyone else keeps their role. With no
 --      approved admin it changes nothing. audit_profile_change records it with
@@ -337,6 +345,35 @@ begin
 end
 $$;
 
+drop policy profiles_select on public.profiles;
+create policy profiles_select on public.profiles
+  for select to authenticated
+  using (
+    id = (select auth.uid())
+    or ((select portal.is_approved()) and status = 'approved')
+    or (select portal.is_super_admin())
+  );
+
+-- The 0100 version; the every-field exception is the super admin's now.
+create or replace function portal.profile_contact(p_profile uuid)
+returns table (email text, phone text)
+language sql stable security definer
+set search_path = ''
+as $$
+  with caller as (
+    select (select auth.uid()) as id,
+           portal.is_super_admin() as super_admin
+  )
+  select
+    case when p.directory_show_email or p.id = c.id or c.super_admin then p.email end,
+    case when p.directory_show_phone or p.id = c.id or c.super_admin then p.phone end
+  from public.profiles p, caller c
+  where p.id = p_profile
+    and portal.is_approved()
+    and portal.mfa_satisfied()
+    and (p.status = 'approved' or p.id = c.id or c.super_admin)
+$$;
+
 -- The 1300 version; only the first check changes (can_manage_people). The app
 -- still matches 'pending applicants cannot be offboarded' exactly.
 create or replace function portal.offboard_person(p_profile uuid, p_successor uuid default null)
@@ -496,6 +533,7 @@ revoke all on function
   portal.admin_profile_facts(uuid),
   portal.revoke_calendar_feed(uuid),
   portal.offboard_person(uuid, uuid),
+  portal.profile_contact(uuid),
   portal.guard_mfa_date(),
   portal.guard_profile_update(),
   portal.guard_last_admin()
@@ -509,7 +547,8 @@ grant execute on function
   portal.log_admin_action(text, uuid, jsonb),
   portal.admin_profile_facts(uuid),
   portal.revoke_calendar_feed(uuid),
-  portal.offboard_person(uuid, uuid)
+  portal.offboard_person(uuid, uuid),
+  portal.profile_contact(uuid)
 to authenticated, service_role;
 -- As in 20261215000900: the audit writer is for signed-in admins only.
 grant execute on function portal.log_admin_event(text, text, uuid, jsonb) to authenticated;
