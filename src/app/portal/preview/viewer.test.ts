@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { previewDirectory } from "./directory/fixtures";
 import { previewHome } from "./fixtures";
-import { PREVIEW_VIEWER } from "./viewer";
+import { PREVIEW_VIEWER, forumShell } from "./viewer";
 
 const ROOT = path.resolve(__dirname);
 const pages = (dir: string): string[] =>
@@ -21,13 +21,32 @@ describe("one preview viewer", () => {
     expect(previewHome("full").greeting).toContain(PREVIEW_VIEWER.fullName.split(" ")[0]);
   });
 
-  // The ?as=leadership folder variant is the one deliberate exception: it previews another viewer.
-  it.each(pages(ROOT).filter((f) => !f.includes(`files${path.sep}folder`)).map((f) => [path.relative(ROOT, f), f]))(
-    "%s takes the shell's Admin tab from the shared viewer",
+  const FOLDER = `files${path.sep}folder`;
+  const FORUM = `forum${path.sep}`;
+  const shells = pages(ROOT)
+    .filter((f) => readFileSync(f, "utf8").includes("<PortalShell"))
+    .map((f) => [path.relative(ROOT, f), f]);
+
+  // Two deliberate exceptions, each checked on its own below: the ?as=leadership
+  // folder variant, and the forum, which previews a staff member unless ?as=admin.
+  it.each(shells.filter(([name]) => !name.startsWith(FOLDER) && !name.startsWith(FORUM)))(
+    "%s takes the shell's Admin and Plans tabs from the shared viewer",
     (_name, file) => {
-      const src = readFileSync(file, "utf8");
-      if (!src.includes("<PortalShell")) return;
-      expect(src).toMatch(/<PortalShell isAdmin=\{PREVIEW_VIEWER\.isAdmin\}/);
+      expect(readFileSync(file, "utf8")).toMatch(/<PortalShell isAdmin=\{PREVIEW_VIEWER\.isAdmin\} plans=\{PREVIEW_VIEWER\.plans\}/);
     },
   );
+
+  it.each(shells.filter(([name]) => name.startsWith(FORUM)))("%s takes its shell from forumShell", (_name, file) => {
+    expect(readFileSync(file, "utf8")).toMatch(/<PortalShell \{\.\.\.forumShell\(admin\)\}/);
+  });
+
+  it("the folder preview shows Plans for both its viewers", () => {
+    const src = readFileSync(path.join(ROOT, "files", "folder", "page.tsx"), "utf8");
+    expect(src).toMatch(/<PortalShell isAdmin=\{viewer === "admin"\} plans /);
+  });
+
+  it("the forum previews a staff member's nav unless ?as=admin", () => {
+    expect(forumShell(false)).toEqual({ isAdmin: false, plans: false });
+    expect(forumShell(true)).toEqual({ isAdmin: PREVIEW_VIEWER.isAdmin, plans: PREVIEW_VIEWER.plans });
+  });
 });

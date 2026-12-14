@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ThreadView } from "@/components/portal/forum/ThreadView";
 import { PortalShell } from "@/components/portal/PortalShell";
-import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
+import { forumShell } from "@/app/portal/preview/viewer";
 import { POSTING_QUICKLY } from "@/lib/portal/forum/errors";
 import { type ThreadState, previewThread } from "../fixtures";
 
@@ -20,7 +20,7 @@ export default async function ThreadPreviewPage({ searchParams }: { searchParams
   const admin = params.as === "admin" || state === "removed";
   const reply = state === "limit" ? { error: POSTING_QUICKLY } : {};
   return (
-    <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/forum">
+    <PortalShell {...forumShell(admin)} currentPath="/portal/forum">
       <ThreadView
         key={`${state}-${admin}`}
         data={previewThread(state, admin)}

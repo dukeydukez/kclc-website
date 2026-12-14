@@ -21,7 +21,7 @@ export default async function FolderPreviewPage({ searchParams }: { searchParams
   const state = typeof params.state === "string" ? params.state : "";
   const viewer = params.as === "leadership" ? "leadership" : "admin";
   return (
-    <PortalShell isAdmin={viewer === "admin"} currentPath="/portal/files">
+    <PortalShell isAdmin={viewer === "admin"} plans currentPath="/portal/files">
       <FolderScreen
         key={state}
         basePath="/portal/preview/files"

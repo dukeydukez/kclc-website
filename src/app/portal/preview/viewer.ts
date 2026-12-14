@@ -9,3 +9,12 @@ export const PREVIEW_VIEWER = {
   isAdmin: true,
   plans: true,
 } as const;
+
+/**
+ * The forum previews a staff member's view by default, with no Admin or Plans
+ * tab, so a staff list or thread never sits under an admin's nav. ?as=admin
+ * switches to the shared viewer, for the moderation states.
+ */
+export function forumShell(asAdmin: boolean): { isAdmin: boolean; plans: boolean } {
+  return asAdmin ? { isAdmin: PREVIEW_VIEWER.isAdmin, plans: PREVIEW_VIEWER.plans } : { isAdmin: false, plans: false };
+}
