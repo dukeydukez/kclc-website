@@ -112,6 +112,8 @@ export function previewFormSetup(filled: boolean): FormSetup {
     ministries: [MINISTRIES[0], MINISTRIES[1]],
     allowChurchWide: false,
     allowLeadershipVisibility: false,
+    allowPublic: false,
+    currentVisibility: null,
     locations: LOCATIONS.map(({ id: lid, name }) => ({ id: lid, name })),
     resetsApproval: false,
     initial: {
@@ -128,6 +130,7 @@ export function previewFormSetup(filled: boolean): FormSetup {
       priority: filled ? "growth" : "",
       supportTeams: filled ? ["media", "events"] : [],
       visibility: "staff",
+      publicSummary: "",
       notes: "",
     },
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventInputFromForm, eventSchema, untilLimit } from "./schema";
+import { eventColumns, eventInputFromForm, eventSchema, eventSchemaFor, untilLimit } from "./schema";
 
 const LOCATION = "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f";
 const MINISTRY = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d";
@@ -115,6 +115,43 @@ describe("eventSchema", () => {
   });
 });
 
+describe("eventSchemaFor", () => {
+  const publicEvent = { ...valid, visibility: "public", publicSummary: "Games, snacks and a short talk." };
+  const errorsFor = (opts: Parameters<typeof eventSchemaFor>[0], input: unknown) => {
+    const r = eventSchemaFor(opts).safeParse(input);
+    return r.success ? {} : Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), i.message]));
+  };
+
+  it("eventSchemaFor({ canPublish: false }) rejects public; canPublish: true accepts it with a 500-char summary and rejects 501", () => {
+    expect(errorsFor({ canPublish: false }, publicEvent).visibility).toBe("Choose Staff or Leadership only.");
+    const out = eventSchemaFor({ canPublish: true }).parse({ ...publicEvent, publicSummary: "x".repeat(500) });
+    expect(out.visibility).toBe("public");
+    expect(out.publicSummary).toBe("x".repeat(500));
+    expect(errorsFor({ canPublish: true }, { ...publicEvent, publicSummary: "x".repeat(501) }).publicSummary).toBe(
+      "Use 500 characters or fewer.",
+    );
+  });
+
+  it("canPublish: false still accepts public when the stored event is already public", () => {
+    const out = eventSchemaFor({ canPublish: false, currentVisibility: "public" }).parse(publicEvent);
+    expect(out.visibility).toBe("public");
+    expect(out.publicSummary).toBe("Games, snacks and a short talk.");
+    expect(errorsFor({ canPublish: false, currentVisibility: "staff" }, publicEvent).visibility).toBe("Choose Staff or Leadership only.");
+  });
+
+  it("keeps the summary only when the event is public, and a blank summary is null", () => {
+    expect(eventSchemaFor({ canPublish: true }).parse({ ...publicEvent, visibility: "staff" }).publicSummary).toBeNull();
+    expect(eventSchemaFor({ canPublish: true }).parse({ ...publicEvent, publicSummary: "  " }).publicSummary).toBeNull();
+    expect(eventSchema.parse(valid).publicSummary).toBeNull();
+  });
+
+  it("eventColumns writes public_summary beside the other columns", () => {
+    const columns = eventColumns(eventSchemaFor({ canPublish: true }).parse(publicEvent));
+    expect(columns).toMatchObject({ visibility: "public", public_summary: "Games, snacks and a short talk." });
+    expect(Object.keys(columns)).not.toContain("status");
+  });
+});
+
 describe("eventInputFromForm", () => {
   it("reads every field, ticked support teams and the all-day box", () => {
     const fd = new FormData();
@@ -124,9 +161,11 @@ describe("eventInputFromForm", () => {
     fd.append("supportTeams", "media");
     fd.append("supportTeams", "events");
     fd.set("allDay", "on");
+    fd.set("publicSummary", "Games night");
     const input = eventInputFromForm(fd);
     expect(input.supportTeams).toEqual(["media", "events"]);
     expect(input.allDay).toBe(true);
     expect(input.title).toBe("Youth games night");
+    expect(input.publicSummary).toBe("Games night");
   });
 });

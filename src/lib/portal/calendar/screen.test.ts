@@ -88,6 +88,17 @@ describe("buildDetail", () => {
     const confirmed = { ...raw, row: { ...raw.row, status: "confirmed" as const } };
     expect(buildDetail(confirmed, { ...viewer, leadership: true }, NOW)).toMatchObject({ canApprove: false, canDecline: true });
   });
+
+  it("marks a confirmed public event as on the website, with its summary", () => {
+    const publicRow = { ...raw.row, visibility: "public" as const, public_summary: "Worship and games." };
+    expect(buildDetail({ ...raw, row: { ...publicRow, status: "confirmed" as const } }, viewer, NOW)).toMatchObject({
+      onWebsite: true,
+      visibilityLabel: "Public",
+      publicSummary: "Worship and games.",
+    });
+    expect(buildDetail({ ...raw, row: publicRow }, viewer, NOW)).toMatchObject({ onWebsite: false, visibilityLabel: "Public" });
+    expect(buildDetail(raw, viewer, NOW)).toMatchObject({ onWebsite: false, visibilityLabel: "All staff", publicSummary: null });
+  });
 });
 
 describe("initialFields", () => {
@@ -106,7 +117,12 @@ describe("initialFields", () => {
   });
 
   it("starts a new event blank with the defaults", () => {
-    expect(initialFields(null, { locationId: MAIN, ministryId: YOUTH })).toMatchObject({ title: "", locationId: MAIN, ministryId: YOUTH, visibility: "staff" });
+    expect(initialFields(null, { locationId: MAIN, ministryId: YOUTH })).toMatchObject({ title: "", locationId: MAIN, ministryId: YOUTH, visibility: "staff", publicSummary: "" });
+  });
+
+  it("keeps a public event public, with its summary", () => {
+    const fields = initialFields({ ...row({ visibility: "public" }), public_summary: "Worship and games." }, { locationId: "", ministryId: "" });
+    expect(fields).toMatchObject({ visibility: "public", publicSummary: "Worship and games." });
   });
 });
 

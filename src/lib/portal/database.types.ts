@@ -231,6 +231,21 @@ export type Database = {
         }[]
       }
       prune_logs: { Args: Record<PropertyKey, never>; Returns: undefined }
+      public_calendar: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          all_day: boolean
+          ends_at: string
+          id: string
+          location_name: string
+          ministry_name: string
+          public_summary: string
+          recurrence: Database["public"]["Enums"]["event_recurrence"]
+          recurrence_until: string
+          starts_at: string
+          title: string
+        }[]
+      }
       record_announcement: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -346,6 +361,7 @@ export type Database = {
           notes: string | null
           owner_id: string | null
           priority: Database["public"]["Enums"]["manifest_priority"] | null
+          public_summary: string | null
           recurrence: Database["public"]["Enums"]["event_recurrence"]
           recurrence_until: string | null
           starts_at: string
@@ -369,6 +385,7 @@ export type Database = {
           notes?: string | null
           owner_id?: string | null
           priority?: Database["public"]["Enums"]["manifest_priority"] | null
+          public_summary?: string | null
           recurrence?: Database["public"]["Enums"]["event_recurrence"]
           recurrence_until?: string | null
           starts_at: string
@@ -391,6 +408,7 @@ export type Database = {
           notes?: string | null
           owner_id?: string | null
           priority?: Database["public"]["Enums"]["manifest_priority"] | null
+          public_summary?: string | null
           recurrence?: Database["public"]["Enums"]["event_recurrence"]
           recurrence_until?: string | null
           starts_at?: string

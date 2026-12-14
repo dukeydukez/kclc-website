@@ -3,9 +3,9 @@
 import { findClashes, groupClashes } from "./clashes";
 import { formatTorontoRange } from "./format";
 import { needsLeadTimeFlag } from "./lead-time";
-import { SUPPORT_TEAM_LABELS, type EventFormFields } from "./schema";
+import { SUPPORT_TEAM_LABELS, type EventFormFields, type FormVisibility } from "./schema";
 import { themeFor } from "./themes";
-import type { EventStatus, SupportTeam } from "./types";
+import type { EventStatus, EventVisibility, SupportTeam } from "./types";
 import {
   type CalendarEventRow,
   type CalendarItem,
@@ -145,6 +145,11 @@ export type EventDetail = {
   theme: string | null;
   status: EventStatus;
   leadershipOnly: boolean;
+  visibilityLabel: string;
+  /** Confirmed and public: kclcministries.org shows it. */
+  onWebsite: boolean;
+  /** Only for public events. */
+  publicSummary: string | null;
   ministryName: string;
   locationName: string | null;
   supportTeams: string[];
@@ -160,8 +165,17 @@ export type EventDetail = {
   canDelete: boolean;
 };
 
+/** A stored event with the website summary, read where the form and detail need it. */
+export type EventRowWithSummary = CalendarEventRow & { public_summary?: string | null };
+
+const VISIBILITY_LABELS: Readonly<Record<EventVisibility, string>> = {
+  staff: "All staff",
+  leadership: "Leadership only",
+  public: "Public",
+};
+
 export type DetailRaw = {
-  row: CalendarEventRow & { created_by: string | null };
+  row: EventRowWithSummary & { created_by: string | null };
   others: CalendarEventRow[];
   ownerName: string | null;
   ministries: Option[];
@@ -184,6 +198,9 @@ export function buildDetail(raw: DetailRaw, viewer: Viewer, now: Date): EventDet
     theme: theme ? `${theme.month} 2027 theme: ${theme.theme}` : null,
     status: row.status,
     leadershipOnly: row.visibility === "leadership",
+    visibilityLabel: VISIBILITY_LABELS[row.visibility],
+    onWebsite: row.visibility === "public" && row.status === "confirmed",
+    publicSummary: row.visibility === "public" ? (row.public_summary ?? null) : null,
     ministryName: (row.ministry_id && lookups.ministries.get(row.ministry_id)) || CHURCH_WIDE,
     locationName: (row.location_id && lookups.locations.get(row.location_id)?.name) || null,
     supportTeams: teamLabels(row.support_teams),
@@ -204,6 +221,10 @@ export type FormSetup = {
   ministries: Option[];
   allowChurchWide: boolean;
   allowLeadershipVisibility: boolean;
+  /** Leadership: the Public option is offered. */
+  allowPublic: boolean;
+  /** The stored event's visibility when editing. Below leadership, a public event keeps its Public option, read-only. */
+  currentVisibility: FormVisibility | null;
   locations: Option[];
   initial: EventFormFields;
   /** Shown above the form when editing a confirmed event below leadership. */
@@ -222,7 +243,7 @@ function torontoParts(iso: string): { date: string; time: string } {
 }
 
 /** Blank fields for a new event, or the stored event as Toronto wall-clock strings. */
-export function initialFields(row: CalendarEventRow | null, defaults: { locationId: string; ministryId: string }): EventFormFields {
+export function initialFields(row: EventRowWithSummary | null, defaults: { locationId: string; ministryId: string }): EventFormFields {
   if (!row) {
     return {
       title: "",
@@ -238,6 +259,7 @@ export function initialFields(row: CalendarEventRow | null, defaults: { location
       priority: "",
       supportTeams: [],
       visibility: "staff",
+      publicSummary: "",
       notes: "",
     };
   }
@@ -257,7 +279,8 @@ export function initialFields(row: CalendarEventRow | null, defaults: { location
     ministryId: row.ministry_id ?? "",
     priority: row.priority ?? "",
     supportTeams: [...row.support_teams],
-    visibility: row.visibility === "leadership" ? "leadership" : "staff",
+    visibility: row.visibility,
+    publicSummary: row.public_summary ?? "",
     notes: row.notes ?? "",
   };
 }

@@ -102,4 +102,56 @@ describe("EventForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Check the highlighted fields.");
   });
+
+  describe("the Public option", () => {
+    const PUBLIC_LABEL = "Public (on kclcministries.org once confirmed)";
+    const SUMMARY_LABEL = /^Summary for the website/;
+    const leadershipSetup = () => ({ ...previewFormSetup(true), allowLeadershipVisibility: true, allowChurchWide: true, allowPublic: true });
+
+    it("is offered to leadership, with the summary field shown once it's chosen", async () => {
+      checkEvent.mockResolvedValue({ ...WARN_ONLY, groups: [], leadTime: false });
+      saveEvent.mockReturnValue(new Promise(() => {}));
+      render(<EventForm setup={leadershipSetup()} />);
+      expect(screen.queryByLabelText(SUMMARY_LABEL)).toBeNull();
+      const publicChoice = screen.getByLabelText(PUBLIC_LABEL);
+      // 44 px tap target: the label around the radio carries min-h-11.
+      expect(publicChoice.closest("label")?.className).toContain("min-h-11");
+      fireEvent.click(publicChoice);
+      const summary = screen.getByLabelText(SUMMARY_LABEL);
+      expect(summary.hasAttribute("readonly")).toBe(false);
+      fireEvent.change(summary, { target: { value: "Worship, games and a short talk." } });
+      fireEvent.click(screen.getByRole("button", { name: "Add to calendar" }));
+      await waitFor(() => expect(saveEvent).toHaveBeenCalled());
+      expect(saveEvent.mock.calls[0][0]).toMatchObject({ visibility: "public", publicSummary: "Worship, games and a short talk." });
+    });
+
+    it("isn't offered below leadership on a new or non-public event", () => {
+      render(<EventForm setup={previewFormSetup(true)} />);
+      expect(screen.queryByLabelText(PUBLIC_LABEL)).toBeNull();
+      expect(screen.queryByLabelText(SUMMARY_LABEL)).toBeNull();
+    });
+
+    it("stays visible, with a read-only summary, when a lead edits a public event", async () => {
+      checkEvent.mockResolvedValue({ ...WARN_ONLY, groups: [], leadTime: false });
+      saveEvent.mockReturnValue(new Promise(() => {}));
+      const base = previewFormSetup(true);
+      const setup = {
+        ...base,
+        eventId: "11111111-1111-4111-8111-111111111111",
+        currentVisibility: "public" as const,
+        resetsApproval: true,
+        initial: { ...base.initial, visibility: "public", publicSummary: "Worship and games." },
+      };
+      render(<EventForm setup={setup} />);
+      const publicChoice = screen.getByLabelText(PUBLIC_LABEL) as HTMLInputElement;
+      expect(publicChoice.checked).toBe(true);
+      const summary = screen.getByLabelText(SUMMARY_LABEL) as HTMLTextAreaElement;
+      expect(summary.readOnly).toBe(true);
+      expect(summary.value).toBe("Worship and games.");
+      expect(screen.getByText(/name, date, time or place/)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+      await waitFor(() => expect(saveEvent).toHaveBeenCalled());
+      expect(saveEvent.mock.calls[0][0]).toMatchObject({ visibility: "public", publicSummary: "Worship and games." });
+    });
+  });
 });

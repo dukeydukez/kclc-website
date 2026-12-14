@@ -10,14 +10,17 @@ export const SUPPORT_TEAM_LABELS: Readonly<Record<(typeof SUPPORT_TEAMS)[number]
   media: "Media",
   administration: "Administration",
 };
-/** Phase 1 offers these two; `public` waits for the website calendar. */
-export const FORM_VISIBILITIES = ["staff", "leadership"] as const;
+/** Every visibility the form can send. Only leadership may choose `public` (see eventSchemaFor). */
+export const FORM_VISIBILITIES = ["staff", "leadership", "public"] as const;
+export type FormVisibility = (typeof FORM_VISIBILITIES)[number];
 export const RECURRENCES = ["none", "weekly", "monthly"] as const;
 export const PRIORITIES = ["growth", "provision", "impact"] as const;
 export const UNTIL_MAX_MONTHS = 18;
 export const TITLE_MIN = 3;
 export const TITLE_MAX = 120;
 export const NOTES_MAX = 2000;
+export const PUBLIC_SUMMARY_MAX = 500;
+const STAFF_OR_LEADERSHIP = "Choose Staff or Leadership only.";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -76,7 +79,8 @@ const fields = z.object({
     .optional()
     .default([])
     .transform((teams) => [...new Set(teams)]),
-  visibility: z.enum(FORM_VISIBILITIES, { error: "Choose Staff or Leadership only." }),
+  visibility: z.enum(FORM_VISIBILITIES, { error: STAFF_OR_LEADERSHIP }),
+  publicSummary: text(PUBLIC_SUMMARY_MAX, `Use ${PUBLIC_SUMMARY_MAX} characters or fewer.`).optional().transform(blankToNull),
   notes: text(NOTES_MAX, `Use ${NOTES_MAX} characters or fewer.`).optional().transform(blankToNull),
 });
 
@@ -115,33 +119,70 @@ function repeatIssues(f: Fields): Issue[] {
     : [];
 }
 
+export type PublishRule = {
+  /** Leadership: may choose `public`. */
+  canPublish: boolean;
+  /** The stored event's visibility when editing. Anyone may keep an event public that already is. */
+  currentVisibility?: FormVisibility | null;
+};
+
 /**
  * The event form. Output carries UTC instants: all-day events run from Toronto
- * midnight on the first day to Toronto midnight after the last day.
+ * midnight on the first day to Toronto midnight after the last day. Below
+ * leadership, `public` is refused unless the stored event is already public;
+ * the database then sends a confirmed public event back to Proposed when its
+ * name or summary changes. The summary is kept only for public events.
  */
-export const eventSchema = fields
-  .superRefine((f, ctx) => {
-    const basic = dateIssues(f);
-    const issues = basic.length > 0 ? basic : [...orderIssues(f), ...repeatIssues(f)];
-    for (const i of issues) ctx.addIssue({ code: "custom", path: [i.path], message: i.message });
-  })
-  .transform((f) => ({
-    title: f.title,
-    allDay: f.allDay,
-    startsAt: f.allDay ? torontoInstant(f.startDate, "00:00") : torontoInstant(f.startDate, f.startTime),
-    endsAt: f.allDay ? torontoInstant(nextDay(f.endDate), "00:00") : torontoInstant(f.endDate, f.endTime),
-    recurrence: f.recurrence,
-    recurrenceUntil: f.recurrence === "none" ? null : f.recurrenceUntil,
-    locationId: f.locationId,
-    ministryId: f.ministryId,
-    priority: f.priority,
-    supportTeams: f.supportTeams,
-    visibility: f.visibility,
-    notes: f.notes,
-  }));
+export function eventSchemaFor({ canPublish, currentVisibility = null }: PublishRule) {
+  const mayPublish = canPublish || currentVisibility === "public";
+  return fields
+    .superRefine((f, ctx) => {
+      const basic = dateIssues(f);
+      const refused: Issue[] = f.visibility === "public" && !mayPublish ? [{ path: "visibility", message: STAFF_OR_LEADERSHIP }] : [];
+      const issues = [...(basic.length > 0 ? basic : [...orderIssues(f), ...repeatIssues(f)]), ...refused];
+      for (const i of issues) ctx.addIssue({ code: "custom", path: [i.path], message: i.message });
+    })
+    .transform((f) => ({
+      title: f.title,
+      allDay: f.allDay,
+      startsAt: f.allDay ? torontoInstant(f.startDate, "00:00") : torontoInstant(f.startDate, f.startTime),
+      endsAt: f.allDay ? torontoInstant(nextDay(f.endDate), "00:00") : torontoInstant(f.endDate, f.endTime),
+      recurrence: f.recurrence,
+      recurrenceUntil: f.recurrence === "none" ? null : f.recurrenceUntil,
+      locationId: f.locationId,
+      ministryId: f.ministryId,
+      priority: f.priority,
+      supportTeams: f.supportTeams,
+      visibility: f.visibility,
+      publicSummary: f.visibility === "public" ? f.publicSummary : null,
+      notes: f.notes,
+    }));
+}
+
+/** The form as anyone below leadership creating an event sees it. */
+export const eventSchema = eventSchemaFor({ canPublish: false });
 
 export type EventFormInput = z.input<typeof eventSchema>;
 export type EventValues = z.output<typeof eventSchema>;
+
+/** The events columns a save writes. Status is never sent: the trigger and the approval actions own it. */
+export function eventColumns(v: EventValues) {
+  return {
+    title: v.title,
+    notes: v.notes,
+    starts_at: v.startsAt.toISOString(),
+    ends_at: v.endsAt.toISOString(),
+    all_day: v.allDay,
+    recurrence: v.recurrence,
+    recurrence_until: v.recurrenceUntil,
+    location_id: v.locationId,
+    ministry_id: v.ministryId,
+    priority: v.priority,
+    support_teams: v.supportTeams,
+    visibility: v.visibility,
+    public_summary: v.publicSummary,
+  };
+}
 
 /** Plain-string form values, as the browser sends them. */
 export type EventFormFields = {
@@ -158,6 +199,7 @@ export type EventFormFields = {
   priority: string;
   supportTeams: string[];
   visibility: string;
+  publicSummary: string;
   notes: string;
 };
 
@@ -181,6 +223,7 @@ export function eventInputFromForm(fd: FormData): EventFormFields {
     priority: str(fd, "priority"),
     supportTeams: fd.getAll("supportTeams").filter((v): v is string => typeof v === "string"),
     visibility: str(fd, "visibility") || "staff",
+    publicSummary: str(fd, "publicSummary"),
     notes: str(fd, "notes"),
   };
 }

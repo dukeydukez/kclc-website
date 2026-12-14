@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { PRIORITIES, SUPPORT_TEAMS, SUPPORT_TEAM_LABELS, untilLimit } from "@/lib/portal/calendar/schema";
+import { PRIORITIES, PUBLIC_SUMMARY_MAX, SUPPORT_TEAMS, SUPPORT_TEAM_LABELS, untilLimit } from "@/lib/portal/calendar/schema";
 import type { FormSetup } from "@/lib/portal/calendar/screen";
 import { themeFor } from "@/lib/portal/calendar/themes";
 import { PRIORITY_LABELS } from "@/lib/portal/calendar/view";
 import { Choice, Control, FieldGroup } from "./FormControls";
 
 type Props = { setup: FormSetup; errors: Record<string, string> };
+
+export const PUBLIC_LABEL = "Public (on kclcministries.org once confirmed)";
 
 const LONG_DATE = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -23,6 +25,13 @@ export function EventFormFields({ setup, errors }: Props) {
   const [allDay, setAllDay] = useState(init.allDay);
   const [recurrence, setRecurrence] = useState(init.recurrence);
   const [startDate, setStartDate] = useState(init.startDate);
+  const [visibility, setVisibility] = useState(init.visibility);
+  // Below leadership, an event that's already public keeps the option; its summary is read-only.
+  const publicLocked = !setup.allowPublic && setup.currentVisibility === "public";
+  const offerPublic = setup.allowPublic || publicLocked;
+  const choose = (value: string) => (checked: boolean) => {
+    if (checked) setVisibility(value);
+  };
   const theme = themeLine(startDate);
   const limit = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? untilLimit(startDate) : null;
 
@@ -122,14 +131,52 @@ export function EventFormFields({ setup, errors }: Props) {
         )}
       </Control>
 
-      {setup.allowLeadershipVisibility ? (
+      {setup.allowLeadershipVisibility || publicLocked ? (
         <FieldGroup id="visibility" legend="Who can see it" error={errors.visibility}>
-          <Choice type="radio" name="visibility" value="staff" label="All staff" defaultChecked={init.visibility !== "leadership"} />
-          <Choice type="radio" name="visibility" value="leadership" label="Leadership only" defaultChecked={init.visibility === "leadership"} />
+          <Choice type="radio" name="visibility" value="staff" label="All staff" defaultChecked={init.visibility === "staff"} onChange={choose("staff")} />
+          {setup.allowLeadershipVisibility ? (
+            <Choice
+              type="radio"
+              name="visibility"
+              value="leadership"
+              label="Leadership only"
+              defaultChecked={init.visibility === "leadership"}
+              onChange={choose("leadership")}
+            />
+          ) : null}
+          {offerPublic ? (
+            <Choice type="radio" name="visibility" value="public" label={PUBLIC_LABEL} defaultChecked={init.visibility === "public"} onChange={choose("public")} />
+          ) : null}
         </FieldGroup>
       ) : (
         <input type="hidden" name="visibility" value="staff" />
       )}
+
+      {offerPublic && visibility === "public" ? (
+        <Control
+          id="publicSummary"
+          label="Summary for the website"
+          optional={!publicLocked}
+          hint={
+            publicLocked
+              ? "Only leadership can change what the website says."
+              : `One or two lines for kclcministries.org. Up to ${PUBLIC_SUMMARY_MAX} characters.`
+          }
+          error={errors.publicSummary}
+        >
+          {(p) => (
+            <textarea
+              {...p}
+              name="publicSummary"
+              defaultValue={init.publicSummary}
+              rows={3}
+              maxLength={PUBLIC_SUMMARY_MAX}
+              readOnly={publicLocked}
+              className={publicLocked ? `${p.className} bg-offwhite text-subtext` : p.className}
+            />
+          )}
+        </Control>
+      ) : null}
 
       <Control id="notes" label="Notes" optional hint="Up to 2000 characters." error={errors.notes}>
         {(p) => <textarea {...p} name="notes" defaultValue={init.notes} rows={4} maxLength={2000} />}

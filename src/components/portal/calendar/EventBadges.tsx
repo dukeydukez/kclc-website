@@ -21,6 +21,11 @@ export function LeadTimeFlag() {
   );
 }
 
+/** A confirmed public event: kclcministries.org lists it. The text carries the meaning, not the colour. */
+export function OnWebsiteBadge() {
+  return <Badge tone="navy">On the website</Badge>;
+}
+
 export function LeadershipOnlyBadge() {
   return <Badge tone="neutral">Leadership only</Badge>;
 }

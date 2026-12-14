@@ -37,7 +37,8 @@ vi.mock("@/lib/portal/supabase/server", () => ({
     schema: (name: string) => ({ rpc: (fn: string, args?: unknown) => rpc(name, fn, args) }),
   }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const revalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => revalidatePath(...a) }));
 const createPortalAdminClient = vi.fn(() => ({ from: (table: string) => builder(`admin:${table}`) }));
 vi.mock("../supabase/admin", () => ({ createPortalAdminClient: () => createPortalAdminClient() }));
 vi.mock("../email/send", () => ({ sendPortalEmail: (...a: unknown[]) => sendPortalEmail(...a) }));
@@ -63,6 +64,7 @@ const form = {
   priority: "growth",
   supportTeams: ["media"],
   visibility: "staff",
+  publicSummary: "",
   notes: "",
 };
 
@@ -89,6 +91,7 @@ beforeEach(() => {
   createPortalAdminClient.mockClear();
   sendPortalEmail.mockReset();
   sendPortalEmail.mockResolvedValue(true);
+  revalidatePath.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -115,8 +118,10 @@ describe("saveEvent", () => {
       priority: "growth",
       support_teams: ["media"],
       visibility: "staff",
+      public_summary: null,
       status: "proposed",
     });
+    expect(revalidatePath).not.toHaveBeenCalledWith("/events");
   });
 
   it("leadership events save as confirmed", async () => {
@@ -166,6 +171,44 @@ describe("saveEvent", () => {
     expect(calls).toContainEqual({ table: "events", op: "eq", args: ["id", EVENT] });
   });
 
+  it("lead saves a retitle of a confirmed public event through saveEvent; it comes back Proposed", async () => {
+    // The status change itself is guard_event's (src/test/pg/public-calendar.test.ts runs these columns as a lead).
+    results["events.select"] = [{ data: { visibility: "public" }, error: null }];
+    results["key_dates.select"] = [{ data: [], error: null }];
+    results["events.update"] = [{ data: [{ id: EVENT }], error: null }];
+    const out = await saveEvent({ ...form, title: "Youth games night (moved inside)", visibility: "public", publicSummary: "Games and snacks.", eventId: EVENT });
+    expect(out).toEqual({ ok: true, id: EVENT });
+    expect(calls).toContainEqual({ table: "events", op: "select", args: ["visibility"] });
+    const sent = updates()[0].args[0] as Record<string, unknown>;
+    expect(sent).toMatchObject({ title: "Youth games night (moved inside)", visibility: "public", public_summary: "Games and snacks." });
+    expect(sent).not.toHaveProperty("status");
+    expect(revalidatePath).toHaveBeenCalledWith("/events");
+  });
+
+  it("staff can't make an existing staff event public", async () => {
+    results["events.select"] = [{ data: { visibility: "staff" }, error: null }];
+    const out = await saveEvent({ ...form, visibility: "public", publicSummary: "Games.", eventId: EVENT });
+    expect(out).toMatchObject({ ok: false, fieldErrors: { visibility: "Choose Staff or Leadership only." } });
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("leadership publishes an event with its summary and refreshes the website calendar", async () => {
+    role = "leadership";
+    results["events.insert"] = [{ data: { id: EVENT }, error: null }];
+    await saveEvent({ ...form, visibility: "public", publicSummary: "Games, snacks and a short talk." });
+    expect(inserts()[0].args[0]).toMatchObject({ visibility: "public", public_summary: "Games, snacks and a short talk.", status: "confirmed" });
+    expect(revalidatePath).toHaveBeenCalledWith("/events");
+  });
+
+  it("taking an event off the website also refreshes the website calendar", async () => {
+    role = "leadership";
+    results["events.select"] = [{ data: { visibility: "public" }, error: null }];
+    results["events.update"] = [{ data: [{ id: EVENT }], error: null }];
+    await saveEvent({ ...form, visibility: "staff", publicSummary: "Old summary", eventId: EVENT });
+    expect((updates()[0].args[0] as Record<string, unknown>).public_summary).toBeNull();
+    expect(revalidatePath).toHaveBeenCalledWith("/events");
+  });
+
   it("signed-out callers are refused", async () => {
     getUser.mockResolvedValue({ data: { user: null }, error: null });
     expect(await saveEvent(form)).toMatchObject({ ok: false, error: "Your session has ended. Sign in again to continue." });
@@ -184,6 +227,23 @@ describe("approveEvent and declineEvent", () => {
     results["events.select"] = [decided(status)];
     results["admin:profiles.select"] = [OWNER_ROW];
   }
+
+  it.each([
+    ["approve", () => approveEvent(EVENT), "confirmed"],
+    ["decline", () => declineEvent(EVENT), "declined"],
+  ])("%s refreshes the website calendar only for a public event", async (_label, act, status) => {
+    role = "leadership";
+    results["events.update"] = [{ data: { ...ROW, visibility: "public" }, error: null }];
+    decisionStands(status);
+    await act();
+    expect(revalidatePath).toHaveBeenCalledWith("/events");
+
+    revalidatePath.mockReset();
+    results["events.update"] = [{ data: { ...ROW, visibility: "staff" }, error: null }];
+    decisionStands(status);
+    await act();
+    expect(revalidatePath).not.toHaveBeenCalledWith("/events");
+  });
 
   it("staff can't approve, and nothing is written", async () => {
     expect(await approveEvent(EVENT)).toEqual({ ok: false, error: "Only leadership can approve or decline events." });
@@ -290,8 +350,15 @@ describe("deleteEvent", () => {
   });
 
   it("deletes by id", async () => {
-    results["events.delete"] = [{ data: [{ id: EVENT }], error: null }];
+    results["events.delete"] = [{ data: [{ id: EVENT, visibility: "staff" }], error: null }];
     expect(await deleteEvent(EVENT)).toEqual({ ok: true, message: "Event deleted." });
+    expect(revalidatePath).not.toHaveBeenCalledWith("/events");
+  });
+
+  it("deleting a public event refreshes the website calendar", async () => {
+    results["events.delete"] = [{ data: [{ id: EVENT, visibility: "public" }], error: null }];
+    expect(await deleteEvent(EVENT)).toEqual({ ok: true, message: "Event deleted." });
+    expect(revalidatePath).toHaveBeenCalledWith("/events");
   });
 });
 

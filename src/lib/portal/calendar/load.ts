@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import {
   type DetailRaw,
   type EventDetail,
+  type EventRowWithSummary,
   type FormSetup,
   type LocationOption,
   type MonthScreen,
@@ -130,7 +131,7 @@ const ledBy = (c: CalendarCaller) =>
 
 export function loadDetail(id: string, now: Date): Promise<CalendarLoad<EventDetail>> {
   return calendarLoad("event", async (c) => {
-    const found = await c.supabase.from("events").select(`${CALENDAR_EVENT_COLUMNS}, created_by`).eq("id", id).maybeSingle();
+    const found = await c.supabase.from("events").select(`${CALENDAR_EVENT_COLUMNS}, public_summary, created_by`).eq("id", id).maybeSingle();
     if (found.error) return { results: [found], build: () => ({ kind: "error" }) };
     if (!found.data) return { kind: "not_found" };
     const row = found.data as DetailRaw["row"];
@@ -186,7 +187,7 @@ export function loadForm(eventId: string | null): Promise<CalendarLoad<FormSetup
       locationsOf(c),
       ledBy(c),
       eventId
-        ? c.supabase.from("events").select(CALENDAR_EVENT_COLUMNS).eq("id", eventId).maybeSingle()
+        ? c.supabase.from("events").select(`${CALENDAR_EVENT_COLUMNS}, public_summary`).eq("id", eventId).maybeSingle()
         : Promise.resolve({ data: null, error: null }),
     ]);
     if (eventId && !existing.error && !existing.data) return { kind: "not_found" };
@@ -196,7 +197,7 @@ export function loadForm(eventId: string | null): Promise<CalendarLoad<FormSetup
         const mine = selectable(ministries.data ?? [], (members.data ?? []).map((m) => m.ministry_id), c.leadership);
         const places = (locations.data ?? []) as LocationOption[];
         const bookable = places.find((l) => l.bookable) ?? places[0];
-        const row = (existing.data as CalendarEventRow | null) ?? null;
+        const row = (existing.data as EventRowWithSummary | null) ?? null;
         return {
           kind: "ok",
           data: {
@@ -204,6 +205,8 @@ export function loadForm(eventId: string | null): Promise<CalendarLoad<FormSetup
             ministries: mine,
             allowChurchWide: c.leadership,
             allowLeadershipVisibility: c.leadership,
+            allowPublic: c.leadership,
+            currentVisibility: row?.visibility ?? null,
             locations: places.map(({ id, name }) => ({ id, name })),
             initial: initialFields(row, { locationId: bookable?.id ?? "", ministryId: mine[0]?.id ?? "" }),
             resetsApproval: row !== null && row.status === "confirmed" && !c.leadership,

@@ -3,7 +3,7 @@ import type { EventDetail } from "@/lib/portal/calendar/screen";
 import { Badge, ButtonLink, Card } from "../ui";
 import { ApprovalActions } from "./ApprovalActions";
 import { ClashWarning } from "./ClashWarning";
-import { LEAD_TIME_NOTE, LeadTimeFlag, LeadershipOnlyBadge, StatusBadge } from "./EventBadges";
+import { LEAD_TIME_NOTE, LeadTimeFlag, LeadershipOnlyBadge, OnWebsiteBadge, StatusBadge } from "./EventBadges";
 import { DeleteEventButton } from "./DeleteEventButton";
 import { keepTimes } from "./EventList";
 
@@ -36,6 +36,7 @@ export function EventDetailView({ detail, editHref }: { detail: EventDetail; edi
             </Badge>
           ) : null}
           {detail.leadershipOnly ? <LeadershipOnlyBadge /> : null}
+          {detail.onWebsite ? <OnWebsiteBadge /> : null}
           {detail.leadTime ? <LeadTimeFlag /> : null}
         </div>
       </header>
@@ -54,7 +55,8 @@ export function EventDetailView({ detail, editHref }: { detail: EventDetail; edi
             <Row label="Ministry">{detail.ministryName}</Row>
             <Row label="Owner">{detail.ownerName ?? "Not set"}</Row>
             <Row label="Support">{detail.supportTeams.length > 0 ? detail.supportTeams.join(", ") : "None needed"}</Row>
-            <Row label="Visibility">{detail.leadershipOnly ? "Leadership only" : "All staff"}</Row>
+            <Row label="Visibility">{detail.visibilityLabel}</Row>
+            {detail.publicSummary ? <Row label="Website summary">{detail.publicSummary}</Row> : null}
             {detail.notes ? (
               <Row label="Notes">
                 <span className="whitespace-pre-line">{detail.notes}</span>

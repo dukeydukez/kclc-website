@@ -15,7 +15,7 @@ import { runEventChecks } from "./checks";
 import { groupClashes } from "./clashes";
 import { FIX_FIELDS, GENERIC, blackoutFieldErrors, mapEventWriteError } from "./errors";
 import { formatTorontoRange } from "./format";
-import { type EventFormFields, type EventValues, eventSchema } from "./schema";
+import { type EventFormFields, type EventValues, type FormVisibility, eventColumns, eventSchemaFor } from "./schema";
 import { type CalendarCaller, calendarCaller, logCalendarFailure } from "./session";
 import { decidedEventOwner } from "./owner-contact";
 import { describeRepeat } from "./view";
@@ -25,6 +25,8 @@ const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const LEADERSHIP_ONLY = "Only leadership can approve or decline events.";
 const NOT_FOUND = "We couldn’t find that event.";
 const CALENDAR = "/portal/calendar";
+/** The website's public calendar (Task 10 may move this to a cache tag). */
+const PUBLIC_CALENDAR = "/events";
 const REASON_MAX = 500;
 
 const eventId = z.uuid();
@@ -51,7 +53,8 @@ type SaveInput = EventFormFields & { eventId?: string };
 const EMPTY_CHECK: EventCheck = { clashes: [], groups: [], leadTime: false, incomplete: false, blackout: null };
 
 export async function checkEvent(input: SaveInput): Promise<EventCheck> {
-  const parsed = eventSchema.safeParse(input);
+  // Warnings only: who may publish is decided by saveEvent.
+  const parsed = eventSchemaFor({ canPublish: true }).safeParse(input);
   if (!parsed.success) return EMPTY_CHECK;
   const id = input.eventId && eventId.safeParse(input.eventId).success ? input.eventId : null;
   try {
@@ -91,34 +94,17 @@ async function blackoutErrors(caller: CalendarCaller, v: EventValues): Promise<R
   return blackoutFieldErrors(check.hits, torontoDateString(v.startsAt));
 }
 
-function columns(v: EventValues) {
-  return {
-    title: v.title,
-    notes: v.notes,
-    starts_at: v.startsAt.toISOString(),
-    ends_at: v.endsAt.toISOString(),
-    all_day: v.allDay,
-    recurrence: v.recurrence,
-    recurrence_until: v.recurrenceUntil,
-    location_id: v.locationId,
-    ministry_id: v.ministryId,
-    priority: v.priority,
-    support_teams: v.supportTeams,
-    visibility: v.visibility,
-  };
-}
-
 async function write(caller: CalendarCaller, v: EventValues, id: string | null): Promise<SaveResult> {
   if (id === null) {
     const status = caller.leadership ? "confirmed" : "proposed";
-    const { data, error } = await caller.supabase.from("events").insert({ ...columns(v), status }).select("id").single();
+    const { data, error } = await caller.supabase.from("events").insert({ ...eventColumns(v), status }).select("id").single();
     if (error || !data) {
       if (error) logCalendarFailure("event insert", error);
       return { ok: false, ...mapEventWriteError(error) };
     }
     return { ok: true, id: data.id };
   }
-  const { data, error } = await caller.supabase.from("events").update(columns(v)).eq("id", id).select("id");
+  const { data, error } = await caller.supabase.from("events").update(eventColumns(v)).eq("id", id).select("id");
   if (error) {
     logCalendarFailure("event update", error);
     return { ok: false, ...mapEventWriteError(error) };
@@ -126,20 +112,35 @@ async function write(caller: CalendarCaller, v: EventValues, id: string | null):
   return data && data.length > 0 ? { ok: true, id } : { ok: false, error: "You can’t edit this event." };
 }
 
+/** The stored event's visibility, read as the caller; null when it can't be seen. */
+async function storedVisibility(caller: CalendarCaller, id: string): Promise<FormVisibility | null> {
+  const { data, error } = await caller.supabase.from("events").select("visibility").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return (data as { visibility?: FormVisibility } | null)?.visibility ?? null;
+}
+
 /** Creates (no eventId) or edits an event. Warnings were shown by checkEvent. */
 export async function saveEvent(input: SaveInput): Promise<SaveResult> {
-  const parsed = eventSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: FIX_FIELDS, fieldErrors: fieldErrorsOf(parsed.error) };
+  // Shape first, without the session; who may publish is checked once the caller is known.
+  const shaped = eventSchemaFor({ canPublish: true }).safeParse(input);
+  if (!shaped.success) return { ok: false, error: FIX_FIELDS, fieldErrors: fieldErrorsOf(shaped.error) };
   const id = input.eventId ?? null;
   if (id !== null && !eventId.safeParse(id).success) return { ok: false, error: NOT_FOUND };
 
   let result: SaveResult;
+  let wasPublic = false;
+  let values: EventValues;
   try {
     const caller = await calendarCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
-    const refused = roleErrors(caller, parsed.data) ?? (await blackoutErrors(caller, parsed.data));
+    const currentVisibility = id === null ? null : await storedVisibility(caller, id);
+    wasPublic = currentVisibility === "public";
+    const parsed = eventSchemaFor({ canPublish: caller.leadership, currentVisibility }).safeParse(input);
+    if (!parsed.success) return { ok: false, error: FIX_FIELDS, fieldErrors: fieldErrorsOf(parsed.error) };
+    values = parsed.data;
+    const refused = roleErrors(caller, values) ?? (await blackoutErrors(caller, values));
     if (refused) return { ok: false, error: FIX_FIELDS, fieldErrors: refused };
-    result = await write(caller, parsed.data, id);
+    result = await write(caller, values, id);
   } catch (err) {
     logCalendarFailure("event save", err);
     return { ok: false, error: GENERIC };
@@ -147,6 +148,7 @@ export async function saveEvent(input: SaveInput): Promise<SaveResult> {
   if (result.ok) {
     revalidatePath(CALENDAR, "layout");
     revalidatePath("/portal");
+    if (wasPublic || values.visibility === "public") revalidatePath(PUBLIC_CALENDAR);
   }
   return result;
 }
@@ -159,6 +161,7 @@ type DecidedRow = {
   all_day: boolean;
   recurrence: "none" | "weekly" | "monthly";
   recurrence_until: string | null;
+  visibility: FormVisibility;
 };
 
 function whenOf(row: DecidedRow): string {
@@ -209,7 +212,7 @@ async function decide(id: string, status: "confirmed" | "declined", reason: stri
       .update({ status })
       .eq("id", id)
       .neq("status", status)
-      .select("id, title, starts_at, ends_at, all_day, recurrence, recurrence_until")
+      .select("id, title, starts_at, ends_at, all_day, recurrence, recurrence_until, visibility")
       .maybeSingle();
     if (error) {
       logCalendarFailure(`event ${status}`, error);
@@ -228,6 +231,7 @@ async function decide(id: string, status: "confirmed" | "declined", reason: stri
   const emailed = await notifyOwner(caller, row, reason, status === "confirmed");
   revalidatePath(CALENDAR, "layout");
   revalidatePath("/portal");
+  if (row.visibility === "public") revalidatePath(PUBLIC_CALENDAR);
   return { ok: true, message: emailed ? `${verb}. We emailed the owner.` : `${verb}. We couldn’t email the owner.` };
 }
 
@@ -243,20 +247,23 @@ export async function declineEvent(id: string, reason?: string): Promise<ActionR
 
 export async function deleteEvent(id: string): Promise<ActionResult> {
   if (!eventId.safeParse(id).success) return { ok: false, error: NOT_FOUND };
+  let wasPublic = false;
   try {
     const caller = await calendarCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
-    const { data, error } = await caller.supabase.from("events").delete().eq("id", id).select("id");
+    const { data, error } = await caller.supabase.from("events").delete().eq("id", id).select("id, visibility");
     if (error) {
       logCalendarFailure("event delete", error);
       return { ok: false, error: GENERIC };
     }
     if (!data || data.length === 0) return { ok: false, error: "Only the ministry lead or an admin can delete this event." };
+    wasPublic = data.some((r) => r.visibility === "public");
   } catch (err) {
     logCalendarFailure("event delete", err);
     return { ok: false, error: GENERIC };
   }
   revalidatePath(CALENDAR, "layout");
   revalidatePath("/portal");
+  if (wasPublic) revalidatePath(PUBLIC_CALENDAR);
   return { ok: true, message: "Event deleted." };
 }

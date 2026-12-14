@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from "reac
 import { fieldErrorsOf } from "@/lib/portal/auth/schema";
 import { checkEvent, saveEvent, type EventCheck } from "@/lib/portal/calendar/actions";
 import { FIX_FIELDS } from "@/lib/portal/calendar/errors";
-import { eventInputFromForm, eventSchema } from "@/lib/portal/calendar/schema";
+import { eventInputFromForm, eventSchemaFor } from "@/lib/portal/calendar/schema";
 import type { FormSetup } from "@/lib/portal/calendar/screen";
 import { Alert, buttonClass } from "../ui";
 import { ClashWarning } from "./ClashWarning";
@@ -57,7 +57,7 @@ export function EventForm({ setup, preview }: Props) {
     e.preventDefault();
     const fields = eventInputFromForm(new FormData(e.currentTarget));
     // Same rules as the server, before any round trip: styled errors, never the browser's bubbles.
-    const parsed = eventSchema.safeParse(fields);
+    const parsed = eventSchemaFor({ canPublish: setup.allowPublic, currentVisibility: setup.currentVisibility }).safeParse(fields);
     if (!parsed.success) {
       showFieldErrors(fieldErrorsOf(parsed.error), FIX_FIELDS);
       return;
@@ -112,7 +112,9 @@ export function EventForm({ setup, preview }: Props) {
     <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6" aria-describedby={showWarnings ? WARNINGS_ID : undefined}>
       {setup.resetsApproval ? (
         <p className="rounded-md border border-line bg-offwhite px-4 py-3 text-sm text-darktext">
-          This event is confirmed. Changing the date, time or place sends it back to Leadership for approval.
+          {setup.currentVisibility === "public"
+            ? "This event is confirmed and on the website. Changing its name, date, time or place sends it back to Leadership for approval."
+            : "This event is confirmed. Changing the date, time or place sends it back to Leadership for approval."}
         </p>
       ) : null}
       {error ? <Alert>{error}</Alert> : null}
