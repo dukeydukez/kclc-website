@@ -143,7 +143,7 @@ export function MonthGrid({ labelledBy, weeks, itemsByDay, blackouts, selected, 
                       {items.slice(0, CHIPS_SHOWN).map((i) => (
                         <span
                           key={i.key}
-                          className={`block pl-1.5 text-xs leading-snug text-darktext [overflow-wrap:anywhere] ${
+                          className={`block text-balance pl-1.5 text-xs leading-snug text-darktext [overflow-wrap:anywhere] ${
                             i.status === "proposed" ? MARKER.proposedBar : MARKER.approvedBar
                           }`}
                         >

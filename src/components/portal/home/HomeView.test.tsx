@@ -188,15 +188,20 @@ describe("HomeView", () => {
     expect(items[2].textContent).not.toContain("·");
   });
 
-  it("stacks the priorities below sm and hides the middots until they sit in a row", () => {
+  it("wraps the priorities in a row, each middot ending its own unbreakable item", () => {
+    // A row at every width keeps the 390 fold short enough for "This week";
+    // the middot sits inside the nowrap item before it, so no line starts with one.
     render(<HomeView data={base} />);
     const hero = screen.getByRole("region", { name: "Consecration" });
     const list = within(hero).getByRole("list");
-    expect(list.className).toMatch(/(^| )flex-col( |$)/);
-    expect(list.className).toContain("sm:flex-row");
+    expect(list.className).toMatch(/(^| )flex-row( |$)/);
+    expect(list.className).toMatch(/(^| )flex-wrap( |$)/);
     const dots = Array.from(list.querySelectorAll("[aria-hidden='true']"));
     expect(dots.length).toBe(2);
-    for (const dot of dots) expect(dot.className).toMatch(/(^| )hidden( |$).*sm:inline|sm:inline.*(^| )hidden( |$)/);
+    for (const dot of dots) {
+      expect(dot.className).not.toMatch(/(^| )hidden( |$)/);
+      expect(dot.parentElement?.className).toMatch(/\bwhitespace-nowrap\b/);
+    }
   });
 
   it("lets a supplied KJV verse replace the planning instruction", () => {
