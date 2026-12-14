@@ -34,7 +34,7 @@ async function person(
   const id = rows[0].id;
   await db.query(
     `update public.profiles
-        set status = $2::account_status, church_role = $3::church_role, mfa_required_from = $4::date
+        set status = $2::account_status, church_role = $3::church_role, mfa_required_from = coalesce($4::date, case when $3::church_role in ('admin', 'leadership') then '2999-01-01'::date end)
       where id = $1`,
     [id, status, role, mfaRequiredFrom],
   );

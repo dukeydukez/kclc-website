@@ -48,7 +48,9 @@ export type FeedOwner = { status: AccountStatus; churchRole: ChurchRole; mfaRequ
  * nothing, and neither does the feed.
  */
 export function ownerNeedsTotp(owner: FeedOwner, now: Date): boolean {
-  return LEADERSHIP_ROLES.includes(owner.churchRole) && owner.mfaRequiredFrom !== null && owner.mfaRequiredFrom <= torontoDateString(now);
+  if (!LEADERSHIP_ROLES.includes(owner.churchRole)) return false;
+  // A missing date means due now, as in portal.mfa_satisfied().
+  return owner.mfaRequiredFrom === null || owner.mfaRequiredFrom <= torontoDateString(now);
 }
 
 export type FeedDeps = {

@@ -145,8 +145,13 @@ describe("decidePortalAccess: MFA", () => {
     ).toMatchObject({ kind: "redirect", to: "/portal/security/setup?next=%2Fportal%2Fcalendar" });
   });
 
-  it("leadership with no MFA date is allowed at aal1", () => {
-    expect(decidePortalAccess(leader({ mfaRequiredFrom: null })).kind).toBe("allow");
+  it("leadership with no MFA date is treated as due now (mirrors portal.mfa_satisfied)", () => {
+    expect(
+      decidePortalAccess(leader({ mfaRequiredFrom: null, aal: { current: "aal1", next: "aal1" } })),
+    ).toMatchObject({ kind: "redirect", to: "/portal/security/setup?next=%2Fportal%2Fcalendar" });
+    expect(decidePortalAccess(leader({ mfaRequiredFrom: null, aal: { current: "aal2", next: "aal2" } })).kind).toBe(
+      "allow",
+    );
   });
 
   it("staff are never forced into MFA, whatever the date", () => {

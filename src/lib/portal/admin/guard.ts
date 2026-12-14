@@ -56,16 +56,25 @@ export async function requireAal2(session: AdminSession): Promise<boolean> {
   return !error && data === true;
 }
 
-const TARGET_COLUMNS = "id, full_name, status, church_role, mfa_required_from, approved_at";
+const TARGET_COLUMNS = "id, full_name, status, church_role";
 
+/**
+ * The target's shared columns, plus the two-step date and approval stamp from
+ * portal.admin_profile_facts (other people's security columns aren't selectable
+ * by `authenticated` since migration 0800). Null when either read fails.
+ */
 export async function readTarget(session: AdminSession, profileId: string): Promise<TargetProfile | null> {
-  const { data, error } = await session.supabase
-    .from("profiles")
-    .select(TARGET_COLUMNS)
-    .eq("id", profileId)
-    .maybeSingle();
-  if (error) logFailure("target read", error);
-  return (data as TargetProfile | null) ?? null;
+  const [row, facts] = await Promise.all([
+    session.supabase.from("profiles").select(TARGET_COLUMNS).eq("id", profileId).maybeSingle(),
+    session.supabase.schema("portal").rpc("admin_profile_facts", { p_profile: profileId }),
+  ]);
+  if (row.error || facts.error) {
+    logFailure("target read", row.error ?? facts.error);
+    return null;
+  }
+  const fact = facts.data?.[0];
+  if (!row.data || !fact) return null;
+  return { ...row.data, mfa_required_from: fact.mfa_required_from, approved_at: fact.approved_at };
 }
 
 /** Approved admins right now, or null when the count fails (callers then refuse). */

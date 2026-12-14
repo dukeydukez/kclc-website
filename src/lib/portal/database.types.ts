@@ -536,7 +536,23 @@ export type Database = {
           status: Database["public"]["Enums"]["account_status"];
           church_role: Database["public"]["Enums"]["church_role"];
           mfa_required_from: string | null;
+          email_announcements: boolean;
         }[];
+      };
+      admin_profile_facts: {
+        Args: { p_profile?: string };
+        Returns: {
+          id: string;
+          requested_ministries: string[];
+          email_confirmed: boolean;
+          mfa_required_from: string | null;
+          approved_at: string | null;
+          created_at: string;
+        }[];
+      };
+      record_upload: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
       };
       new_feed_token: {
         Args: Record<PropertyKey, never>;

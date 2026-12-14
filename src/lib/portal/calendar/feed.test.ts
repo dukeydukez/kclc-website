@@ -184,8 +184,14 @@ describe("feedResponse", () => {
     expect(d.windows).toEqual([feedWindow(NOW)]);
   });
 
+  it("treats a leader with no two-step date as due now: 404 without a verified TOTP factor", async () => {
+    const owner = async () => ({ status: "approved" as const, churchRole: "leadership" as const, mfaRequiredFrom: null });
+    expect((await feedResponse(TOKEN, deps({ findOwner: owner }), NOW)).status).toBe(404);
+    expect((await feedResponse(TOKEN, deps({ findOwner: owner, hasVerifiedTotp: async () => true }), NOW)).status).toBe(200);
+  });
+
   it("uses the owner's CURRENT role: a leader demoted to staff loses leadership events", async () => {
-    const lead = await feedResponse(TOKEN, deps({ findOwner: async () => ({ status: "approved", churchRole: "leadership", mfaRequiredFrom: null }) }), NOW);
+    const lead = await feedResponse(TOKEN, deps({ findOwner: async () => ({ status: "approved", churchRole: "leadership", mfaRequiredFrom: "2999-01-01" }) }), NOW);
     expect(lead.body).toContain("Board prep");
     const demoted = await feedResponse(TOKEN, deps({ findOwner: async () => ({ status: "approved", churchRole: "staff", mfaRequiredFrom: null }) }), NOW);
     expect(demoted.body).not.toContain("Board prep");

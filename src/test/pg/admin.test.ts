@@ -24,7 +24,7 @@ async function person(
   );
   const id = rows[0].id;
   await db.query(
-    "update public.profiles set status = $2::account_status, church_role = $3::church_role, mfa_required_from = $4::date where id = $1",
+    "update public.profiles set status = $2::account_status, church_role = $3::church_role, mfa_required_from = coalesce($4::date, case when $3::church_role in ('admin', 'leadership') then '2999-01-01'::date end) where id = $1",
     [id, status, role, mfaFrom],
   );
   // Setup writes would otherwise show up in the audit log under test.
@@ -154,6 +154,14 @@ describe("audit triggers added for admin work", () => {
         target_type: "profile",
         target_id: lead,
         detail: { from: "2099-01-01", to: "2027-01-08" },
+      },
+      // Since migration 0800 a rename is audited too (security review L4).
+      {
+        actor_id: admin,
+        action: "profile.full_name",
+        target_type: "profile",
+        target_id: lead,
+        detail: { from: "l", to: "Renamed" },
       },
     ]);
   });
@@ -305,10 +313,12 @@ describe("two-step date rules in the database", () => {
     expect(await dateOf(fresh)).toBe(await today7());
   });
 
-  it("leaves service_role free", async () => {
+  it("leaves service_role free to set any date, but never none (migration 0800 check)", async () => {
     const admin = await person("admin@example.com", "approved", "admin", "2026-01-05");
     const svc = await asService(db);
-    await svc("update public.profiles set mfa_required_from = null where id = $1", [admin]);
+    await expect(svc("update public.profiles set mfa_required_from = null where id = $1", [admin])).rejects.toThrow(
+      /profiles_privileged_mfa_date/,
+    );
     await svc("update public.profiles set mfa_required_from = '2099-01-01' where id = $1", [admin]);
     expect(await dateOf(admin)).toBe("2099-01-01");
   });

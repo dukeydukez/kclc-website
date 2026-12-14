@@ -21,7 +21,7 @@ async function leader(): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
     "insert into auth.users (email, raw_user_meta_data) values ('lead@kclc.test', '{}') returning id",
   );
-  await db.query("update public.profiles set status = 'approved', church_role = 'leadership' where id = $1", [rows[0].id]);
+  await db.query("update public.profiles set status = 'approved', church_role = 'leadership', mfa_required_from = '2999-01-01' where id = $1", [rows[0].id]);
   return rows[0].id;
 }
 

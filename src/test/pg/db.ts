@@ -13,13 +13,32 @@ export type Query = <T = Record<string, unknown>>(
 
 export type Aal = "aal1" | "aal2";
 
-/** Fresh in-memory Postgres with the Supabase stubs and every migration, in filename order. */
-export async function createTestDb(): Promise<PGlite> {
+/**
+ * Fresh in-memory Postgres with the Supabase stubs and every migration, in
+ * filename order. `before` stops ahead of the first migration whose filename
+ * sorts at or after it, so a test can stage old data and then apply the rest
+ * with applyMigrationsFrom().
+ */
+export async function createTestDb(opts: { before?: string } = {}): Promise<PGlite> {
   // pgcrypto ships with hosted Supabase (schema `extensions`); PGlite loads it as contrib.
   const db = await PGlite.create({ extensions: { pgcrypto } });
   await db.exec(await readFile(STUBS, "utf8"));
 
-  const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
+  const files = (await migrationFiles()).filter((f) => !opts.before || f < opts.before);
+  await applyFiles(db, files);
+  return db;
+}
+
+/** Applies every migration whose filename sorts at or after `from`. */
+export async function applyMigrationsFrom(db: PGlite, from: string): Promise<void> {
+  await applyFiles(db, (await migrationFiles()).filter((f) => f >= from));
+}
+
+async function migrationFiles(): Promise<string[]> {
+  return (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
+}
+
+async function applyFiles(db: PGlite, files: string[]): Promise<void> {
   for (const file of files) {
     try {
       await db.exec(await readFile(path.join(MIGRATIONS_DIR, file), "utf8"));
@@ -27,7 +46,6 @@ export async function createTestDb(): Promise<PGlite> {
       throw new Error(`Migration ${file} failed: ${(error as Error).message}`);
     }
   }
-  return db;
 }
 
 function scopedQuery(db: PGlite, role: string, claims: Record<string, unknown>): Query {

@@ -31,20 +31,23 @@ export async function loadAccount(): Promise<AccountLoad> {
     const uid = userData?.user?.id;
     if (!uid) return { kind: "signed_out" };
 
-    const [profile, contact, factors, feed, ministries] = await Promise.all([
-      // email and phone aren't selectable by `authenticated`: list columns, read contact via the rpc.
+    const [profile, access, contact, factors, feed, ministries] = await Promise.all([
+      // Only the shared columns are selectable by `authenticated` (migration 0800): the
+      // two-step date and email preference come from my_access(), contact from the rpc.
       supabase
         .from("profiles")
-        .select("full_name, role_title, church_role, mfa_required_from, directory_show_email, directory_show_phone, email_announcements")
+        .select("full_name, role_title, church_role, directory_show_email, directory_show_phone")
         .eq("id", uid)
         .maybeSingle(),
+      supabase.schema("portal").rpc("my_access"),
       supabase.schema("portal").rpc("profile_contact", { p_profile: uid }),
       supabase.auth.mfa.listFactors(),
       supabase.from("calendar_feeds").select("ministry_ids").eq("profile_id", uid).maybeSingle(),
       supabase.from("ministries").select("id, name").eq("archived", false).order("sort_order").order("name"),
     ]);
-    const failed = [profile, contact, factors, feed, ministries].find((r) => r.error);
-    if (failed || !profile.data) {
+    const failed = [profile, access, contact, factors, feed, ministries].find((r) => r.error);
+    const own = access.data?.[0];
+    if (failed || !profile.data || !own) {
       console.error("[portal account] load failed", failed?.error?.name ?? "no profile row");
       return { kind: "error" };
     }
@@ -56,7 +59,7 @@ export async function loadAccount(): Promise<AccountLoad> {
       view: {
         email: c?.email ?? "",
         churchRole: p.church_role,
-        mfaRequiredFrom: p.mfa_required_from,
+        mfaRequiredFrom: own.mfa_required_from,
         hasTotp: planTotpSetup(factors.data?.all ?? []).verifiedId !== null,
         profile: {
           fullName: p.full_name,
@@ -64,7 +67,7 @@ export async function loadAccount(): Promise<AccountLoad> {
           roleTitle: p.role_title ?? "",
           directoryShowEmail: p.directory_show_email,
           directoryShowPhone: p.directory_show_phone,
-          emailAnnouncements: p.email_announcements,
+          emailAnnouncements: own.email_announcements,
         },
         feed: { exists: Boolean(feed.data), ministryIds: feed.data?.ministry_ids ?? [] },
         ministries: ministries.data ?? [],

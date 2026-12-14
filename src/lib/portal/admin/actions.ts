@@ -114,7 +114,8 @@ export async function approvePerson(input: ApproveInput): Promise<ActionResult> 
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? GENERIC);
   const { profileId, churchRole, memberships } = parsed.data;
 
-  const ctx = await begin(profileId);
+  // Granting admin or leadership needs the admin's own session at aal2.
+  const ctx = await begin(profileId, { aal2: isMfaRole(churchRole) });
   if (isResult(ctx)) return ctx;
   if (ctx.target.status !== "pending" && ctx.target.status !== "declined") {
     return fail("This person isn’t waiting for approval.");
@@ -219,7 +220,7 @@ export async function setChurchRole(profileId: string, role: ChurchRole): Promis
   const parsedRole = churchRoleSchema.safeParse(role);
   if (!parsedRole.success) return fail("Choose a church role.");
 
-  const ctx = await begin(profileId);
+  const ctx = await begin(profileId, { aal2: isMfaRole(parsedRole.data) });
   if (isResult(ctx)) return ctx;
   if (ctx.target.church_role === parsedRole.data) return done("No change.");
   if (parsedRole.data !== "admin") {

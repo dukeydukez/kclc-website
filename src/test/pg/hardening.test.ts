@@ -25,7 +25,7 @@ async function person(email: string, role: ChurchRole = "staff", mfaFrom: string
     [email, JSON.stringify({ full_name: email.split("@")[0] })],
   );
   await db.query(
-    "update public.profiles set status = 'approved', church_role = $2::church_role, mfa_required_from = $3::date where id = $1",
+    "update public.profiles set status = 'approved', church_role = $2::church_role, mfa_required_from = coalesce($3::date, case when $2::church_role in ('admin', 'leadership') then '2999-01-01'::date end) where id = $1",
     [rows[0].id, role, mfaFrom],
   );
   return rows[0].id;

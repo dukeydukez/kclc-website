@@ -32,7 +32,10 @@ async function setProfile(
     `update public.profiles set
        status = coalesce($2::account_status, status),
        church_role = coalesce($3::church_role, church_role),
-       mfa_required_from = case when $4::boolean then $5::date else mfa_required_from end
+       mfa_required_from = coalesce(
+         case when $4::boolean then $5::date else mfa_required_from end,
+         case when coalesce($3::church_role, church_role) in ('admin', 'leadership') then '2999-01-01'::date end
+       )
      where id = $1`,
     [
       id,

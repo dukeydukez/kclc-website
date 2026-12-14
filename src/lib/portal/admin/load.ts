@@ -37,28 +37,34 @@ export type QueueEntry = {
   createdAt: string;
 };
 
+// Pending rows read before the confirmed-email filter (which needs admin_profile_facts).
+const QUEUE_READ_LIMIT = 1000;
+
 const activeMinistries = (s: AdminSession) =>
   s.supabase.from("ministries").select("id, name").eq("archived", false).order("sort_order").order("name");
 
 /** Pending people who confirmed their email, oldest first. */
 export function loadQueue(): Promise<AdminLoad<{ queue: QueueEntry[]; ministries: MinistryOption[] }>> {
   return adminLoad("queue", async (s) => {
-    const [people, ministries] = await Promise.all([
-      s.supabase
-        .from("profiles")
-        .select("id, full_name, role_title, requested_ministries, created_at")
-        .eq("status", "pending")
-        .eq("email_confirmed", true)
-        .order("created_at", { ascending: true })
-        .limit(200),
+    const [people, facts, ministries] = await Promise.all([
+      s.supabase.from("profiles").select("id, full_name, role_title").eq("status", "pending").limit(QUEUE_READ_LIMIT),
+      s.supabase.schema("portal").rpc("admin_profile_facts"),
       activeMinistries(s),
     ]);
-    const rows = people.data ?? [];
+    const factsById = new Map((facts.data ?? []).map((f) => [f.id, f]));
+    // Confirmed email only, oldest first; these columns come from admin_profile_facts.
+    const rows = (people.data ?? [])
+      .flatMap((p) => {
+        const f = factsById.get(p.id);
+        return f?.email_confirmed ? [{ ...p, requested_ministries: f.requested_ministries, created_at: f.created_at }] : [];
+      })
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .slice(0, 200);
     const contacts = await Promise.all(
       rows.map((p) => s.supabase.schema("portal").rpc("profile_contact", { p_profile: p.id })),
     );
     return {
-      results: [people, ministries, ...contacts],
+      results: [people, facts, ministries, ...contacts],
       build: () => ({
         queue: rows.map((p, i) => ({
           id: p.id,
@@ -87,19 +93,21 @@ export type PersonEntry = {
 /** Everyone past the queue: approved, suspended and declined. */
 export function loadPeople(): Promise<AdminLoad<{ people: PersonEntry[]; selfId: string }>> {
   return adminLoad("people", async (s) => {
-    const [people, members, ministries] = await Promise.all([
+    const [people, facts, members, ministries] = await Promise.all([
       s.supabase
         .from("profiles")
-        .select("id, full_name, role_title, status, church_role, mfa_required_from")
+        .select("id, full_name, role_title, status, church_role")
         .neq("status", "pending")
         .order("full_name"),
+      s.supabase.schema("portal").rpc("admin_profile_facts"),
       s.supabase.from("ministry_members").select("ministry_id, profile_id, role"),
       s.supabase.from("ministries").select("id, name"),
     ]);
     return {
-      results: [people, members, ministries],
+      results: [people, facts, members, ministries],
       build: () => {
         const names = new Map((ministries.data ?? []).map((m) => [m.id, m.name]));
+        const dates = new Map((facts.data ?? []).map((f) => [f.id, f.mfa_required_from]));
         return {
           selfId: s.uid,
           people: (people.data ?? []).map((p) => ({
@@ -108,7 +116,7 @@ export function loadPeople(): Promise<AdminLoad<{ people: PersonEntry[]; selfId:
             roleTitle: p.role_title,
             status: p.status,
             churchRole: p.church_role,
-            mfaRequiredFrom: p.mfa_required_from,
+            mfaRequiredFrom: dates.get(p.id) ?? null,
             ministries: (members.data ?? [])
               .filter((m) => m.profile_id === p.id)
               .map((m) => `${names.get(m.ministry_id) ?? "Unknown"}${m.role === "lead" ? " (lead)" : ""}`),

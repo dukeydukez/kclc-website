@@ -23,7 +23,7 @@ async function person(
     [email, JSON.stringify({ full_name: email.split("@")[0], phone: "416-555-0100" })],
   );
   await db.query(
-    `update public.profiles set status = $2::account_status, church_role = $3::church_role, mfa_required_from = $4::date,
+    `update public.profiles set status = $2::account_status, church_role = $3::church_role, mfa_required_from = coalesce($4::date, case when $3::church_role in ('admin', 'leadership') then '2999-01-01'::date end),
        directory_show_email = $5, directory_show_phone = $6 where id = $1`,
     [rows[0].id, opts.status ?? "approved", opts.role ?? "staff", opts.mfaFrom ?? null, opts.showEmail ?? false, opts.showPhone ?? false],
   );

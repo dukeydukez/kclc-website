@@ -80,8 +80,12 @@ function target(over: TargetOver = {}) {
 }
 
 /** Queue the profile read, then (optionally) the admin count, then the update. */
+let facts: unknown[] = [];
+
 function queueProfiles(t: ReturnType<typeof target>, opts: { adminCount?: number; updated?: boolean } = {}) {
   results["profiles.select"] = [{ data: t, error: null }];
+  // readTarget takes the two-step date and approval stamp from portal.admin_profile_facts.
+  facts = [{ id: t.id, mfa_required_from: t.mfa_required_from, approved_at: t.approved_at }];
   if (opts.adminCount !== undefined) results["profiles.select"].push({ data: null, error: null, count: opts.adminCount });
   results["profiles.update"] = [{ data: opts.updated === false ? [] : [{ id: t.id }], error: null }];
 }
@@ -94,10 +98,12 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_SECRET_KEY", "secret");
   calls = [];
   results = {};
+  facts = [];
   getUser.mockReset().mockResolvedValue({ data: { user: { id: ME } }, error: null });
   rpc.mockReset().mockImplementation(async (_schema: string, fn: string) => {
     if (fn === "can_administer") return { data: true, error: null };
     if (fn === "session_aal2") return { data: sessionAal2, error: null };
+    if (fn === "admin_profile_facts") return { data: facts, error: null };
     if (fn === "profile_contact") return { data: [{ email: "marsha@example.com", phone: null }], error: null };
     return { data: 1, error: null };
   });
@@ -353,6 +359,28 @@ describe("service-role actions need the caller at aal2", () => {
     expect(await setChurchRole(OTHER, "staff")).toMatchObject({ ok: true });
     expect(rpcCalls("session_aal2")).toEqual([]);
   });
+
+  it.each(["admin", "leadership"] as const)("approving someone as %s is refused at aal1 before any change", async (role) => {
+    sessionAal2 = false;
+    queueProfiles(target({ status: "pending" }));
+    expect(await approvePerson({ profileId: OTHER, churchRole: role, memberships: [{ ministryId: MIN, role: "lead" }] })).toEqual({
+      ok: false,
+      error: AAL2_COPY,
+    });
+    expect(calls.filter((c) => c.op === "upsert" || c.op === "update")).toEqual([]);
+  });
+
+  it.each(["admin", "leadership"] as const)("making someone %s is refused at aal1 and allowed at aal2", async (role) => {
+    sessionAal2 = false;
+    queueProfiles(target({ church_role: "staff" }));
+    expect(await setChurchRole(OTHER, role)).toEqual({ ok: false, error: AAL2_COPY });
+    expect(updates("profiles")).toEqual([]);
+
+    sessionAal2 = true;
+    calls = [];
+    queueProfiles(target({ church_role: "staff" }));
+    expect(await setChurchRole(OTHER, role)).toMatchObject({ ok: true });
+  });
 });
 
 describe("setMfaRequiredFrom limits", () => {
@@ -439,11 +467,29 @@ describe("status transitions", () => {
   });
 
   it("turns the database's last-admin refusal into plain copy", async () => {
-    results["profiles.select"] = [{ data: target({ church_role: "admin" }), error: null }, { data: null, error: null, count: 3 }];
+    queueProfiles(target({ church_role: "admin" }), { adminCount: 3 });
     results["profiles.update"] = [{ data: null, error: { code: "23514", message: "There must always be at least one approved admin." } }];
     const result = await setChurchRole(OTHER, "staff");
     expect(result).toMatchObject({ ok: false });
     expect(JSON.stringify(result)).toMatch(/last admin/i);
+  });
+});
+
+describe("target read (admin_profile_facts)", () => {
+  it("takes the two-step date from admin_profile_facts, not the profiles row", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 13, 17), toFake: ["Date"] });
+    queueProfiles(target({ church_role: "leadership", mfa_required_from: "2027-01-08" }));
+    // Bringing the date earlier is allowed only because the facts say it was 2027-01-08.
+    expect(await setMfaRequiredFrom(OTHER, "2027-01-02")).toMatchObject({ ok: true });
+    vi.useRealTimers();
+    expect(rpcCalls("admin_profile_facts")[0][2]).toEqual({ p_profile: OTHER });
+  });
+
+  it("fails closed when the facts come back empty", async () => {
+    queueProfiles(target());
+    facts = [];
+    expect(await setChurchRole(OTHER, "member")).toEqual({ ok: false, error: "We couldn’t find that person." });
+    expect(updates("profiles")).toEqual([]);
   });
 });
 

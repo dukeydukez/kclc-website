@@ -148,8 +148,11 @@ function isIdle(i: AccessInput): boolean {
   return i.nowMs - i.lastActivityMs > limit;
 }
 
+// Mirrors portal.mfa_satisfied(): for admin and leadership a missing date
+// means due now (the database also refuses such a row since migration 0800).
 function mfaDue(i: AccessInput): boolean {
-  if (!i.churchRole || !MFA_ROLES.includes(i.churchRole) || !i.mfaRequiredFrom) return false;
+  if (!i.churchRole || !MFA_ROLES.includes(i.churchRole)) return false;
+  if (!i.mfaRequiredFrom) return true;
   return i.mfaRequiredFrom.slice(0, 10) <= i.today;
 }
 
