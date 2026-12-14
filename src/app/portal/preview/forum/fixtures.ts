@@ -123,14 +123,25 @@ const REPLY_COUNTS = new Map([
 ]);
 
 /** One page of the list. Staff never receive removed threads; admins do. */
-export function previewList(category: ForumCategory | null, { admin, empty }: { admin: boolean; empty: boolean }): ForumListPage {
-  const rows = empty ? [] : THREADS.filter((t) => (category === null || t.category === category) && (admin || t.removed_at === null));
+export function previewList(
+  category: ForumCategory | null,
+  { admin, empty, q = null }: { admin: boolean; empty: boolean; q?: string | null },
+): ForumListPage {
+  const needle = q?.toLowerCase() ?? null;
+  const rows = empty
+    ? []
+    : THREADS.filter(
+        (t) =>
+          (category === null || t.category === category) &&
+          (admin || t.removed_at === null) &&
+          (needle === null || t.title.toLowerCase().includes(needle)),
+      );
   return {
     threads: sortThreads(rows).map((t) => threadListEntry(t, REPLY_COUNTS.get(t.id) ?? 0, PEOPLE, AVATARS)),
     category,
     page: 1,
     hasMore: false,
-    q: null,
+    q,
   };
 }
 

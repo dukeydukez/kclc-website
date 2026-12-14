@@ -1,0 +1,43 @@
+{
+  "flags": [],
+  "notes": [
+    "focus 375: Updates, new items (/portal/updates)",
+    "focus 768: Updates, new items (/portal/updates)",
+    "focus 1440: Updates, new items (/portal/updates)"
+  ],
+  "shots": [
+    "home-items-375.png",
+    "home-overflow-375.png",
+    "home-caught-up-375.png",
+    "home-unread-dots-375.png",
+    "forum-search-results-375.png",
+    "forum-search-nomatch-375.png",
+    "search-results-375.png",
+    "search-too-short-375.png",
+    "search-nothing-matches-375.png",
+    "search-error-375.png",
+    "nav-focus-dotted-375.png",
+    "home-items-768.png",
+    "home-overflow-768.png",
+    "home-caught-up-768.png",
+    "home-unread-dots-768.png",
+    "forum-search-results-768.png",
+    "forum-search-nomatch-768.png",
+    "search-results-768.png",
+    "search-too-short-768.png",
+    "search-nothing-matches-768.png",
+    "search-error-768.png",
+    "nav-focus-dotted-768.png",
+    "home-items-1440.png",
+    "home-overflow-1440.png",
+    "home-caught-up-1440.png",
+    "home-unread-dots-1440.png",
+    "forum-search-results-1440.png",
+    "forum-search-nomatch-1440.png",
+    "search-results-1440.png",
+    "search-too-short-1440.png",
+    "search-nothing-matches-1440.png",
+    "search-error-1440.png",
+    "nav-focus-dotted-1440.png"
+  ]
+}

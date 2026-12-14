@@ -79,9 +79,18 @@ const FULL: HomeRaw = {
 
 const EMPTY: HomeRaw = { ministries: [], events: [], churchPosts: [], ministryPosts: [], keyDates: [], brandFolderId: null, fullName: null };
 
-/** "full" (January 4, 2027, 10 AM, every section filled) or "empty" (December 14, 2026, 7 PM, what RLS-empty looks like). */
-export function previewHome(state: "full" | "empty"): HomeData {
+/** How the "New since your last visit" card looks: seven items with "and 4 more" (default), three items, or all caught up. */
+export type WhatsNewState = "overflow" | "items" | "caught-up";
+
+const whatsNewFor = (state: WhatsNewState): NonNullable<HomeRaw["whatsNew"]> =>
+  state === "caught-up" ? { items: [], more: 0 } : state === "items" ? { ...FULL.whatsNew!, more: 0 } : FULL.whatsNew!;
+
+/**
+ * "full" (January 4, 2027, 10 AM, every section filled) or "empty" (December 14, 2026, 7 PM, what RLS-empty looks like).
+ * `whatsNew` only varies the "New since your last visit" card on the full home.
+ */
+export function previewHome(state: "full" | "empty", whatsNew: WhatsNewState = "overflow"): HomeData {
   return state === "empty"
     ? buildHome(EMPTY, new Date("2026-12-15T00:00:00Z"), "")
-    : buildHome(FULL, PREVIEW_NOW, "https://example.com/2027-planning-form");
+    : buildHome({ ...FULL, whatsNew: whatsNewFor(whatsNew) }, PREVIEW_NOW, "https://example.com/2027-planning-form");
 }

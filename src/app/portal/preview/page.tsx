@@ -1,22 +1,26 @@
 import { notFound } from "next/navigation";
 import { HomeView } from "@/components/portal/home/HomeView";
 import { PortalShell } from "@/components/portal/PortalShell";
-import { previewHome } from "./fixtures";
+import { type WhatsNewState, previewHome } from "./fixtures";
 import { PREVIEW_VIEWER } from "./viewer";
 
 // Dev-only fixture screen for screenshots and design review. The proxy lets it
 // through only under `next dev`; production returns 404 here as well.
 export const dynamic = "force-dynamic";
 
+// ?state=empty, ?whatsnew=items | caught-up (default shows "and 4 more"), ?unread=1 shows the nav dots.
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function PortalPreviewPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
   const state = params.state === "empty" ? "empty" : "full";
+  const whatsNew: WhatsNewState = params.whatsnew === "items" || params.whatsnew === "caught-up" ? params.whatsnew : "overflow";
+  // ?unread=1 puts the gold unread dots on Updates, Calendar and Forum.
+  const unread = params.unread === "1" ? { updates: true, calendar: true, forum: true } : undefined;
   return (
-    <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal">
-      <HomeView data={previewHome(state)} />
+    <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} unread={unread} currentPath="/portal">
+      <HomeView data={previewHome(state, whatsNew)} />
     </PortalShell>
   );
 }
