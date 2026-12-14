@@ -24,6 +24,7 @@ const HARNESS_ROUTES = [
   "/portal/preview/account?avatar=none", "/portal/preview/account",
   "/portal/preview/admin/person", "/portal/preview/admin/person?state=none",
   "/portal/preview/admin/person?state=broken", "/portal/preview/admin/person?state=missing",
+  "/portal/preview/admin/person?state=self", "/portal/preview/admin/person?state=pending",
   "/portal/preview/directory",
   "/portal/preview/forum", "/portal/preview/forum/thread", "/portal/preview/forum/thread?as=admin",
   "/portal/preview/admin/people",
@@ -192,6 +193,16 @@ const SHAPES = () => {
     return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, text: el.textContent.trim() || el.getAttribute("alt") || null };
   });
 };
+// Routes that must show avatars, and the fewest SHAPES has to find there. A selector that stops
+// matching would otherwise pass every shape check on nothing. Routes not listed show none.
+const AVATAR_MIN = {
+  "/portal/preview/account?avatar=none": 1, "/portal/preview/account": 1,
+  "/portal/preview/admin/person": 1, "/portal/preview/admin/person?state=none": 1,
+  "/portal/preview/admin/person?state=broken": 1, "/portal/preview/admin/person?state=self": 1,
+  "/portal/preview/admin/person?state=pending": 1,
+  "/portal/preview/directory": 8, "/portal/preview/forum": 5,
+  "/portal/preview/forum/thread": 4, "/portal/preview/forum/thread?as=admin": 4, "/portal/preview/admin/people": 8,
+};
 // FORUM: every thread row's title starts at the same x, whatever the author's avatar is.
 const FORUM = () => [...document.querySelectorAll("li h3 a")].map((a) => ({ x: Math.round(a.getBoundingClientRect().left), title: a.textContent.trim().slice(0, 40) }));
 
@@ -219,6 +230,7 @@ async function run(route, w, h, names) {
     if (route.includes("/admin/people")) m.people = await page.evaluate(PEOPLE);
     if (route === "/events") m.events = await page.evaluate(EVENTS);
     m.shapes = await page.evaluate(SHAPES);
+    if (m.shapes.length < (AVATAR_MIN[route] ?? 0)) failures.push(`${route} @${w}: ${m.shapes.length} avatars, expected at least ${AVATAR_MIN[route]}`);
     for (const a of m.shapes) if (a.w < 1 || a.h < 1 || Math.abs(a.w - a.h) > 1) failures.push(`${route} @${w}: avatar ${a.w}x${a.h} (${a.text ?? "blank"})`);
     if (route.endsWith("/forum")) {
       m.forum = await page.evaluate(FORUM);

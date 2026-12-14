@@ -1,6 +1,6 @@
 # Design Office evidence pack: KCLC staff portal, profile pictures (plus `/events` and the admin digest page)
 
-Status: Not yet reviewed by the Design Office after its round 2 fix wave. Round 2 returned SHIP from screen and motion (follow-ups A to C) and REVISE at Craft 3 from Murray and canon; the code review of the round 1 wave approved it with Minors. Every portal capture and measurement in "Design Office round 2: fix wave" is from HEAD 58ef7d4 on branch feat/staff-portal-phase-2 (local, not pushed), on production builds: the harness at fe07fdf plus 58ef7d4's two files, the real build at fe07fdf (58ef7d4 changes only the portal sidebar, which no real-build route renders). That section maps every round 2 item to a commit or a ruling. The sections before it keep the history: built at 27b542a, reviewed at d664cea (round 1) and aa19f6c (round 2). Canon #29, the real-phone check, is an open condition only Dwayne can clear. The maker doesn't judge or approve.
+Status: Not yet reviewed by the Design Office after its follow-up wave. Round 3 gave SHIP from all three heads on the maker's side; "Follow-up wave (after round 3)" closes their follow-ups at HEAD f41d853 on branch feat/staff-portal-phase-2 (local, not pushed), on production builds (harness and real build both at f41d853). The SHIP stamp waits on canon #29, the real-phone check, which only Dwayne can clear (`docs/portal/LAUNCH-CHECKLIST.md`). "Design Office round 2: fix wave" and the sections before it keep the history: built at 27b542a, reviewed at d664cea (round 1), aa19f6c (round 2) and 5a4adcf (round 3). The maker doesn't judge or approve.
 
 ## Piece
 Three things in one round:
@@ -491,6 +491,34 @@ Round 2 split. Screen and motion gave SHIP with three follow-ups, A to C (`revie
 
 ### Run at 58ef7d4
 `npm test` 177 files, 1,980 tests passed; `npx tsc --noEmit` exit 0; `npm run build` exit 0; `E2E_PORT=3177 npx playwright test --project=overflow` 162 passed. No flaky reruns were needed this round. Steps as in "How to reproduce".
+
+## Follow-up wave (after round 3)
+Round 3 gave SHIP from all three heads on the maker's side, and the code review approved round 2 (`.superpowers/sdd/2026-12-14-profile-pictures/do-r2-fix-review.md`). This wave closes the follow-ups they left: screen-motion B and D (`reviews/pictures-screen-motion-r3.md`), Murray's self-page note (`reviews/pictures-murray-r3.md`), and Minors 1, 3 and 6. Seven commits, 5a4adcf..f41d853, plus this pack commit. Each logic change was written test first.
+
+| Item | What changed | Commit |
+|---|---|---|
+| Screen-motion B: no cue at the top of the 600px sidebar | A 1px `white/25` rule now sits at the fold inside the fade, over the account row's `white/10` line. It shares the fade's opacity, so it shows while there's more below and goes at the end, with no content needed under it. At the top of `/portal/preview` at 1440x600, the fold rows read (78,79,105) and (43,44,75) at x=128 against navy (19,21,55). At the end, only the account line is left | dcc04ce |
+| Minor 3: fade misses content-only size changes | The ResizeObserver watches the scrolling box and each of its children, so a late font or a wrapped Follow Kingsway row re-checks the fade | dcc04ce |
+| Screen-motion D: header focus | The logo and Open menu get the footer's 2px gold outline at a 2px offset; Open menu is 44x44 (was 40). Scroll to top floats over light pages and the navy footer, so it gets a 2px navy outline with a gold 6px shadow beyond it: the navy reads on light and the gold edge on navy. On the real build, all three are `:focus-visible` with those outlines at 390 and 1440 | 1a3d2e5 |
+| Murray: no picture rule on your own person page | With the consent line off, the editor shows the My account policy line ("A profile picture is a clear photo of you. No children, no group shots, no logos. Admins can remove a picture that doesn’t fit.") before the formats | b1a4dce |
+| Minor 1: the server still allowed reset and offboard for pending people | `resetTwoFactor` refuses a pending target before touching Auth. `offboardPerson` refuses one before the RPC, and `portal.offboard_person` raises 42501 "pending applicants cannot be offboarded" before any write (migration 20261215001300, the 000500 function plus that check). The app matches that message ahead of the generic 42501 copy, the same pattern as the forum's locked and removed refusals. The offboard page shows "Someone waiting for approval can’t be offboarded. Decline them on Approvals instead." in place of the form. Tests: pglite (status, memberships and audit untouched), the action, and the screen | 2bacacf, f41d853 |
+| Murray's optional captures | Person preview gains `?state=self` and `?state=pending`, both captured by `capture.mjs` | fe1b800 |
+| Minor 6: SHAPES passes on zero matches | `capture.mjs` has an `AVATAR_MIN` per route (account and person states 1, directory 8, forum 5, thread 4, People 8). It fails when a route finds fewer. Proved by stripping the directory's avatar classes: 8 found before, 0 after, and the run fails | this commit |
+| Launch checklist | `docs/portal/LAUNCH-CHECKLIST.md` gets a "Design Office follow-ups" block. The real-phone check (canon #29) now covers the sidebar fade and fold rule, the countdown blur and seam, the crop flow and the People cards, and holds the SHIP stamp. It also lists: the `/events` Lighthouse rerun (3 mobile runs before December 31); the public-site AODA ticket (the M5 `transition-all` sweep and any remaining default focus rings); the hero photo's written OK; the sign-in hydration warning; the flaky pglite and PlanBoard tests; migration 001300 for the push gate; and the parked M7 and M9 | 06babd1 |
+
+### Captures (new or refreshed this wave)
+- Sidebar at 1440x600: `social-short-1440x600-top.png` (the lit fold at the top) and `sidebar-fade-mid-1440x600.png` (40px down).
+- `/events` header focus, real build: `events-focus-logo-390-fold.png`, `events-focus-menu-390-fold.png`, `events-focus-scrolltop-390-fold.png`, `events-focus-logo-1440-fold.png`, `events-focus-scrolltop-1440-fold.png`.
+- Person page: `preview-admin-person-state-self-{390,1440}{,-fold}.png` and `preview-admin-person-state-pending-{390,1440}{,-fold}.png`.
+- `capture.mjs`: no failures on the harness (88 shots) or the real build (6 shots). The keyboard walk reports the logo and Open menu at 1.86:1 and Scroll to top at 1:1. Those are its limits, not the rings. It reads the CSS background behind the header, which is transparent over the hero photo, so it scores gold against the page colour rather than the photo. And it measures the outline only, not Scroll to top's gold shadow. The captures show the gold ring on the dark hero and the gold edge on the footer.
+- Capture note: `/events` scrolls smoothly (`scroll-behavior: smooth`), so a shot taken while focus is still scrolling the page shows a white strip at the bottom. The scroll-to-top shots wait for it to settle.
+
+### Harness proof (rebuilt at f41d853)
+- Fresh harness and pristine trees from `git archive`. 24 declared edits carried over byte for byte; the person preview page changed this wave, so its guard was removed again from the new file. `diff -r` of pristine `src/` against harness `src/`: **25 files, 27 lines**. Pristine `src/` against the repo's `src/`: no differences.
+- `realroutes.mjs` and `diff.py` against the real build: **8 of 10 pixel-identical**. The two 404 frames differ only at the countdown.
+
+### Run at f41d853
+`npm test` 178 files, 1,991 tests passed; `npx tsc --noEmit` exit 0; `npm run build` exit 0; e2e overflow suite 162 passed. A first full run had 4 failures. One was real: the copy test caught straight apostrophes in two new comments and in the SQL message, fixed in f41d853. The other three were pglite hook timeouts under load (`admin`, `forum`, `hardening`), and those passed alone (76 of 76).
 
 ## Facts and sources
 - Follow Kingsway: `docs/superpowers/specs/2026-12-14-portal-social-links-design.md` (approved by Dwayne, December 14, 2026); links and icons in `src/lib/social.tsx` (shared with the public footer), the row in `src/components/portal/FollowKingsway.tsx`.
