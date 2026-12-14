@@ -183,28 +183,28 @@ describe("HomeView", () => {
     expect(container.textContent).not.toContain("—");
   });
 
-  it("never starts a wrapped priorities line with a middot: each separator ends the label before it", () => {
+  it("keeps each priorities middot with the item after it, never at a line end", () => {
     render(<HomeView data={base} />);
     const hero = screen.getByRole("region", { name: "Consecration" });
     const items = within(hero).getAllByRole("listitem");
-    expect(items.map((li) => li.textContent?.trim().startsWith("·"))).toEqual([false, false, false]);
-    expect(items[0].textContent?.trim().endsWith("·")).toBe(true);
-    expect(items[2].textContent).not.toContain("·");
+    expect(items.map((li) => li.textContent?.trim().endsWith("·"))).toEqual([false, false, false]);
+    expect(items.map((li) => li.textContent?.trim().startsWith("·"))).toEqual([false, true, true]);
   });
 
-  it("wraps the priorities in a row, each middot ending its own unbreakable item", () => {
-    // A row at every width keeps the 390 fold short enough for "This week";
-    // the middot sits inside the nowrap item before it, so no line starts with one.
+  it("wraps the priorities in a row inside a clipping box, so a line-leading middot is cut off", () => {
+    // A row at every width keeps the 390 fold short enough for "This week".
     render(<HomeView data={base} />);
     const hero = screen.getByRole("region", { name: "Consecration" });
     const list = within(hero).getByRole("list");
     expect(list.className).toMatch(/(^| )flex-row( |$)/);
     expect(list.className).toMatch(/(^| )flex-wrap( |$)/);
+    expect(list.className).toMatch(/(^| )-ml-4( |$)/);
+    expect(list.parentElement?.className).toMatch(/\boverflow-hidden\b/);
     const dots = Array.from(list.querySelectorAll("[aria-hidden='true']"));
     expect(dots.length).toBe(2);
     for (const dot of dots) {
-      expect(dot.className).not.toMatch(/(^| )hidden( |$)/);
       expect(dot.parentElement?.className).toMatch(/\bwhitespace-nowrap\b/);
+      expect(dot.parentElement?.className).toMatch(/\bpl-4\b/);
     }
   });
 

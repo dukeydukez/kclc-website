@@ -34,19 +34,23 @@ export function ThemeCard({ theme }: { theme: MonthTheme | null }) {
             : "January opens the year with Consecration. Each month after has its own theme for planning and events."}
         </p>
       )}
-      <ul role="list" className="relative mt-4 flex min-w-0 flex-row flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-white/90 sm:mt-5">
-        {/* Each separator ends the label before it, inside the same nowrap item, so a wrapped line never starts with one. */}
-        {PRIORITIES.map((p, i) => (
-          <li key={p} className="whitespace-nowrap">
-            {p}
-            {i < PRIORITIES.length - 1 ? (
-              <span aria-hidden="true" className="ml-2 text-gold">
-                ·
-              </span>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {/* Each separator leads the item after it, inside one nowrap unit. The list sits
+          16px left inside a clipping box, so a separator that starts a wrapped line is
+          cut off: no line ever begins or ends with one, and the row stays one line tall. */}
+      <div className="relative mt-4 min-w-0 overflow-hidden sm:mt-5">
+        <ul role="list" className="-ml-4 flex flex-row flex-wrap gap-y-1 text-sm font-semibold text-white/90">
+          {PRIORITIES.map((p, i) => (
+            <li key={p} className="relative whitespace-nowrap pl-4">
+              {i > 0 ? (
+                <span aria-hidden="true" className="absolute left-[5px] text-gold">
+                  ·
+                </span>
+              ) : null}
+              {p}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
