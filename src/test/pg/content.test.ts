@@ -310,6 +310,61 @@ describe("portal content schema", () => {
     expect(await q<{ ok: boolean }>("select portal.can_upload_to($1) as ok", [templates])).toEqual([{ ok: false }]);
   });
 
+  const insertFile = (q: Query, folder: string, path: string, by: string) =>
+    q(
+      `insert into public.files (folder_id, storage_path, name, size_bytes, mime, uploaded_by)
+       values ($1, $2, 'form.pdf', 1024, 'application/pdf', $3)`,
+      [folder, path, by],
+    );
+
+  it.each(["pending", "declined", "suspended"] as const)(
+    "a %s lead is refused on both real upload paths into a church-wide folder",
+    async (status) => {
+      const youth = await ministry("youth", "Youth");
+      const lead = await person("lead@example.com", "approved");
+      await join(youth, lead, "lead");
+      const templates = await seededFolder("Templates & Forms");
+      await db.query("update public.profiles set status = $2::account_status where id = $1", [lead, status]);
+      const path = `${templates}/8d9e0f1a-2b3c-4d4e-9f5a-6b7c8d9e0f1a-form.pdf`;
+      const q = await asUser(db, lead);
+      await expect(uploadObject(q, path)).rejects.toThrow(RLS_OBJECTS);
+      await expect(insertFile(q, templates, path, lead)).rejects.toThrow(RLS_FILES);
+    },
+  );
+
+  it("a lead who is also leadership, past their two-step date at aal1, is refused; at aal2 they upload", async () => {
+    const youth = await ministry("youth", "Youth");
+    const lead = await person("lead@example.com", "approved", "leadership", "2026-01-01");
+    await join(youth, lead, "lead");
+    const templates = await seededFolder("Templates & Forms");
+    const path = `${templates}/9e0f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b-form.pdf`;
+
+    const aal1 = await asUser(db, lead);
+    await expect(uploadObject(aal1, path)).rejects.toThrow(RLS_OBJECTS);
+    // The files table's restrictive MFA policy names itself in the error.
+    await expect(insertFile(aal1, templates, path, lead)).rejects.toThrow(/files_mfa_gate/);
+
+    const aal2 = await asUser(db, lead, { aal: "aal2" });
+    await uploadObject(aal2, path);
+    await insertFile(aal2, templates, path, lead);
+  });
+
+  it("a lead of an archived ministry can still upload church-wide (known, accepted: matches portal.is_lead)", async () => {
+    // can_upload_to's lead branch reads ministry_members only and never looks at
+    // ministries.archived, the same as portal.is_lead. Archiving a ministry doesn't
+    // strip its leads' church-wide upload right; removing the membership does.
+    // This pins today's behaviour so a change to it is deliberate.
+    const youth = await ministry("youth", "Youth");
+    const lead = await person("lead@example.com", "approved");
+    await join(youth, lead, "lead");
+    await db.query("update public.ministries set archived = true where id = $1", [youth]);
+    const templates = await seededFolder("Templates & Forms");
+    const path = `${templates}/0f1a2b3c-4d5e-4f6a-9b7c-8d9e0f1a2b3c-form.pdf`;
+    const q = await asUser(db, lead);
+    await uploadObject(q, path);
+    await insertFile(q, templates, path, lead);
+  });
+
   it("team member cannot post church-wide; lead can post in own ministry only", async () => {
     const youth = await ministry("youth", "Youth");
     const worship = await ministry("worship", "Worship");

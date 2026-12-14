@@ -530,11 +530,11 @@ describe("database two-step date refusal", () => {
   it("shows plain copy, never the raw database text", async () => {
     queueProfiles(target({ church_role: "staff" }));
     results["profiles.update"] = [
-      { data: null, error: { code: "22023", message: "Two-step sign-in dates can only be brought forward for admin and leadership." } },
+      { data: null, error: { code: "22023", message: "Two-step sign-in dates can only be brought forward for super admins, admins and leadership." } },
     ];
     expect(await setMfaRequiredFrom(OTHER, "2027-01-08")).toEqual({
       ok: false,
-      error: "Two-step sign-in dates can only be brought forward for admin and leadership.",
+      error: "Two-step sign-in dates can only be brought forward for super admins, admins and leadership.",
     });
   });
 

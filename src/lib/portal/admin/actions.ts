@@ -37,7 +37,7 @@ import {
 
 const STALE = "That person’s details just changed. Refresh the page and try again.";
 const LAST_ADMIN = "You’re the last super admin. Make someone else a super admin first.";
-const MFA_FORWARD_ONLY = "Two-step sign-in dates can only be brought forward for admin and leadership.";
+const MFA_FORWARD_ONLY = "Two-step sign-in dates can only be brought forward for super admins, admins and leadership.";
 const BLOCKED = "This person’s sign-in is still blocked from an earlier suspension. Ask the portal developer to lift it before approving them.";
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
