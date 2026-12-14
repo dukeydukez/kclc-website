@@ -4,9 +4,11 @@ import { PortalShell } from "@/components/portal/PortalShell";
 import { CONTACT_LIMIT_MESSAGE } from "@/lib/portal/directory/schema";
 import { PREVIEW_CONTACT, previewDirectory } from "./fixtures";
 import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
+import { previewDate } from "@/app/portal/preview/date";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
 // ?state=empty | contact (form open) | limit (form open, rate-limit message) | sent.
+// ?date=2027-03-15 renders the theme line as of that day.
 // Submitting the form here never calls the server; it shows the limit message.
 export const dynamic = "force-dynamic";
 
@@ -21,10 +23,10 @@ function contactState(state: unknown) {
 
 export default async function DirectoryPreviewPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { state } = await searchParams;
+  const { state, date } = await searchParams;
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} currentPath="/portal/directory">
-      <DirectoryScreen data={previewDirectory(state === "empty")} preview={contactState(state)} />
+      <DirectoryScreen data={previewDirectory(state === "empty")} preview={{ ...contactState(state), themeDate: previewDate(date) }} />
     </PortalShell>
   );
 }

@@ -7,17 +7,19 @@ type AuthCardProps = {
   intro?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** Dev preview only: the day the theme line reads as. */
+  themeDate?: Date;
 };
 
 /** Centred card used by every signed-out portal page. */
-export function AuthCard({ title, intro, children, footer }: AuthCardProps) {
+export function AuthCard({ title, intro, children, footer, themeDate }: AuthCardProps) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-offwhite px-4 py-12">
       <div className="w-full max-w-md overflow-hidden rounded-lg bg-white shadow-xl">
         {/* The shield artwork is white, so it sits on a navy band. */}
         <div className="flex flex-col items-center gap-2 bg-navy py-5">
           <Image src="/logo-shield.png" alt="Kingsway Community Life Centre" width={88} height={88} priority />
-          <ThemeLine tone="navy" className="px-4 text-center" />
+          <ThemeLine date={themeDate} tone="navy" className="px-4 text-center" />
         </div>
         <div className="h-1.5 bg-gold" aria-hidden="true" />
         <div className="px-6 py-8 sm:px-10">
