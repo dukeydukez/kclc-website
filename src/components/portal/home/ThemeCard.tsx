@@ -34,14 +34,15 @@ export function ThemeCard({ theme }: { theme: MonthTheme | null }) {
           : "January opens the year with Consecration. Each month after has its own theme for planning and events."}
       </p>
       <ul role="list" className="relative mt-5 flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-white/90">
+        {/* Each separator ends the label before it, inside the same nowrap item, so a wrapped line never starts with one. */}
         {PRIORITIES.map((p, i) => (
           <li key={p} className="whitespace-nowrap">
-            {i > 0 ? (
-              <span aria-hidden="true" className="mr-2 text-gold">
+            {p}
+            {i < PRIORITIES.length - 1 ? (
+              <span aria-hidden="true" className="ml-2 text-gold">
                 ·
               </span>
             ) : null}
-            {p}
           </li>
         ))}
       </ul>

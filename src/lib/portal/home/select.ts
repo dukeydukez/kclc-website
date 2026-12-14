@@ -97,7 +97,8 @@ export function selectWeekEvents(events: RawEvent[], now: Date, ministryNames: R
   const priorities = new Map(events.map((e) => [e.id, e.priority]));
   return events
     .filter((e) => e.status !== "declined")
-    .flatMap((e) => expandOccurrences(toSeries(e), from, to))
+    // A seven-day window holds at most one weekly or monthly repeat, so the cap never applies here.
+    .flatMap((e) => expandOccurrences(toSeries(e), from, to).occurrences)
     .filter((o) => o.status !== "declined")
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
     .map((o) => {

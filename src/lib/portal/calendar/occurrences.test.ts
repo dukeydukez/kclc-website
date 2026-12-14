@@ -4,6 +4,8 @@ import { formatTorontoRange } from "./format";
 import { series } from "./test-fixtures";
 
 const iso = (d: Date) => d.toISOString();
+/** The occurrences alone, for tests that never reach the cap. */
+const occ = (...args: Parameters<typeof expandOccurrences>) => expandOccurrences(...args).occurrences;
 
 describe("expandOccurrences", () => {
   it("weekly 7 PM series shows 7 PM Toronto on March 7 and March 14, 2027 (daylight saving)", () => {
@@ -13,7 +15,7 @@ describe("expandOccurrences", () => {
       endsAt: new Date("2027-03-08T01:30:00Z"),
       recurrence: "weekly",
     });
-    const got = expandOccurrences(
+    const got = occ(
       weekly,
       new Date("2027-03-01T00:00:00Z"),
       new Date("2027-03-16T00:00:00Z"),
@@ -34,7 +36,7 @@ describe("expandOccurrences", () => {
       endsAt: new Date("2027-11-01T00:00:00Z"),
       recurrence: "weekly",
     });
-    const got = expandOccurrences(
+    const got = occ(
       weekly,
       new Date("2027-10-30T00:00:00Z"),
       new Date("2027-11-10T00:00:00Z"),
@@ -52,7 +54,7 @@ describe("expandOccurrences", () => {
       endsAt: new Date("2027-01-31T16:00:00Z"),
       recurrence: "monthly",
     });
-    const got = expandOccurrences(
+    const got = occ(
       monthly,
       new Date("2027-01-01T00:00:00Z"),
       new Date("2027-07-01T00:00:00Z"),
@@ -72,7 +74,7 @@ describe("expandOccurrences", () => {
       recurrence: "weekly",
       recurrenceUntil: "2027-03-21",
     });
-    const got = expandOccurrences(
+    const got = occ(
       weekly,
       new Date("2027-01-01T00:00:00Z"),
       new Date("2027-12-31T00:00:00Z"),
@@ -93,7 +95,7 @@ describe("expandOccurrences", () => {
     });
     const from = new Date("2027-01-10T21:00:00Z"); // exactly when Jan 10's ends
     const to = new Date("2027-01-24T19:00:00Z"); // exactly when Jan 24's starts
-    const got = expandOccurrences(weekly, from, to);
+    const got = occ(weekly, from, to);
     expect(got.map((o) => iso(o.startsAt))).toEqual(["2027-01-17T19:00:00.000Z"]);
     for (const o of got) {
       expect(o.endsAt.getTime()).toBeGreaterThan(from.getTime());
@@ -107,7 +109,7 @@ describe("expandOccurrences", () => {
       endsAt: new Date("2027-01-03T20:00:00Z"),
       recurrence: "weekly",
     });
-    const got = expandOccurrences(
+    const got = occ(
       weekly,
       new Date("2027-01-01T00:00:00Z"),
       new Date("2047-01-01T00:00:00Z"),
@@ -116,13 +118,31 @@ describe("expandOccurrences", () => {
     expect(got).toHaveLength(500);
   });
 
+  it("says when it stopped at the cap, and not otherwise", () => {
+    const weekly = series({
+      startsAt: new Date("2027-01-03T19:00:00Z"),
+      endsAt: new Date("2027-01-03T20:00:00Z"),
+      recurrence: "weekly",
+    });
+    const capped = expandOccurrences(weekly, new Date("2027-01-01T00:00:00Z"), new Date("2047-01-01T00:00:00Z"));
+    expect(capped.truncated).toBe(true);
+    const yearOnly = expandOccurrences(weekly, new Date("2027-01-01T00:00:00Z"), new Date("2028-01-01T00:00:00Z"));
+    expect(yearOnly.truncated).toBe(false);
+    expect(yearOnly.occurrences).toHaveLength(52);
+  });
+
+  it("a one-off is never truncated", () => {
+    const once = series();
+    expect(expandOccurrences(once, new Date("2027-01-01T00:00:00Z"), new Date("2028-01-01T00:00:00Z")).truncated).toBe(false);
+  });
+
   it("skips ahead to a window far from the series start", () => {
     const weekly = series({
       startsAt: new Date("2027-01-03T19:00:00Z"), // Sunday 2 PM EST
       endsAt: new Date("2027-01-03T21:00:00Z"),
       recurrence: "weekly",
     });
-    const got = expandOccurrences(
+    const got = occ(
       weekly,
       new Date("2036-06-01T00:00:00Z"),
       new Date("2036-06-09T00:00:00Z"),
@@ -142,7 +162,7 @@ describe("expandOccurrences", () => {
       visibility: "leadership",
       status: "proposed",
     });
-    const inside = expandOccurrences(once, new Date("2027-03-01T00:00:00Z"), new Date("2027-04-01T00:00:00Z"));
+    const inside = occ(once, new Date("2027-03-01T00:00:00Z"), new Date("2027-04-01T00:00:00Z"));
     expect(inside).toEqual([
       {
         eventId: "one",
@@ -156,7 +176,7 @@ describe("expandOccurrences", () => {
       },
     ]);
     expect(
-      expandOccurrences(once, new Date("2027-04-01T00:00:00Z"), new Date("2027-05-01T00:00:00Z")),
+      occ(once, new Date("2027-04-01T00:00:00Z"), new Date("2027-05-01T00:00:00Z")),
     ).toEqual([]);
   });
 
@@ -166,7 +186,7 @@ describe("expandOccurrences", () => {
       endsAt: new Date("2027-01-31T05:00:00Z"), // next Toronto midnight, exclusive
       allDay: true,
     });
-    const jan31 = expandOccurrences(
+    const jan31 = occ(
       allDay,
       new Date("2027-01-31T05:00:00Z"),
       new Date("2027-02-01T05:00:00Z"),
@@ -182,7 +202,7 @@ describe("expandOccurrences", () => {
       recurrence: "weekly",
       recurrenceUntil: "2027-03-13",
     });
-    const got = expandOccurrences(allDay, new Date("2027-03-01T00:00:00Z"), new Date("2027-04-01T00:00:00Z"));
+    const got = occ(allDay, new Date("2027-03-01T00:00:00Z"), new Date("2027-04-01T00:00:00Z"));
     expect(got.map((o) => [iso(o.startsAt), iso(o.endsAt)])).toEqual([
       ["2027-03-06T05:00:00.000Z", "2027-03-07T05:00:00.000Z"],
       ["2027-03-13T05:00:00.000Z", "2027-03-14T05:00:00.000Z"], // March 14 midnight is still EST
@@ -192,7 +212,7 @@ describe("expandOccurrences", () => {
   it("does not mutate the series", () => {
     const weekly = series({ recurrence: "weekly" });
     const before = structuredClone(weekly);
-    expandOccurrences(weekly, new Date("2027-01-01T00:00:00Z"), new Date("2027-06-01T00:00:00Z"));
+    occ(weekly, new Date("2027-01-01T00:00:00Z"), new Date("2027-06-01T00:00:00Z"));
     expect(weekly).toEqual(before);
   });
 });

@@ -13,6 +13,7 @@ function WeekCard({ events, proposeEnabled }: { events: HomeData["events"]; prop
       id="week-heading"
       title="This week"
       className="lg:col-span-2"
+      headerAlign="baseline"
       action={
         <>
           <ButtonLink href="/portal/calendar" variant="quiet">
@@ -152,7 +153,7 @@ export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { dat
         </div>
         <WeekCard events={data.events} proposeEnabled={proposeEnabled} />
         <KeyDatesCard dates={data.keyDates} />
-        <PostsCard id="church-heading" title="Announcements" posts={data.churchPosts} empty="No church-wide announcements yet" more="All announcements" />
+        <PostsCard id="church-heading" title="Announcements" posts={data.churchPosts} empty="No announcements yet" more="All announcements" />
         <PostsCard id="ministry-heading" title="Ministry updates" posts={data.ministryPosts} empty="No ministry updates yet" more="All ministry updates" />
         <QuickLinksCard links={data.quickLinks} />
       </div>

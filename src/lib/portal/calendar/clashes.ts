@@ -5,6 +5,15 @@ import type { Clash, DateWindow, EventSeries } from "./types";
 const DEFAULT_WINDOW_MONTHS = 12;
 
 /**
+ * `truncated` means some series had more repeats in the window than the cap,
+ * so the list may be missing clashes: callers must say the check is incomplete.
+ */
+export type ClashCheck = { clashes: Clash[]; truncated: boolean };
+
+/** Clashes with one event, for "Clashes with Youth Night, 12 dates". */
+export type ClashGroup = { eventId: string; title: string; count: number; first: Date };
+
+/**
  * Occurrences of `existing` series that overlap any occurrence of `candidate`
  * in the window, in time order. Only counts when both are at a bookable
  * location and neither is declined; the candidate never clashes with itself.
@@ -14,17 +23,29 @@ export function findClashes(
   candidate: EventSeries,
   existing: EventSeries[],
   window: DateWindow = defaultWindow(candidate),
-): Clash[] {
-  if (!holdsTheRoom(candidate)) return [];
+): ClashCheck {
+  if (!holdsTheRoom(candidate)) return { clashes: [], truncated: false };
   const mine = expandOccurrences(candidate, window.from, window.to);
-  if (mine.length === 0) return [];
-
-  return existing
+  const theirs = existing
     .filter((other) => other.id !== candidate.id && holdsTheRoom(other))
-    .flatMap((other) => expandOccurrences(other, window.from, window.to))
-    .filter((theirs) => mine.some((m) => overlaps(m.startsAt, m.endsAt, theirs.startsAt, theirs.endsAt)))
-    .map((theirs) => ({ eventId: theirs.eventId, title: theirs.title, startsAt: theirs.startsAt }))
+    .map((other) => expandOccurrences(other, window.from, window.to));
+  const truncated = mine.truncated || theirs.some((t) => t.truncated);
+
+  const clashes = theirs
+    .flatMap((t) => t.occurrences)
+    .filter((o) => mine.occurrences.some((m) => overlaps(m.startsAt, m.endsAt, o.startsAt, o.endsAt)))
+    .map((o) => ({ eventId: o.eventId, title: o.title, startsAt: o.startsAt }))
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  return { clashes, truncated };
+}
+
+/** One entry per clashing event, in order of its first clash, with the number of dates. */
+export function groupClashes(clashes: readonly Clash[]): ClashGroup[] {
+  return clashes.reduce<ClashGroup[]>((groups, c) => {
+    const found = groups.find((g) => g.eventId === c.eventId);
+    if (!found) return [...groups, { eventId: c.eventId, title: c.title, count: 1, first: c.startsAt }];
+    return groups.map((g) => (g === found ? { ...g, count: g.count + 1 } : g));
+  }, []);
 }
 
 function holdsTheRoom(e: EventSeries): boolean {

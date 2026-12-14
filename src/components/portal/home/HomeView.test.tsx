@@ -47,7 +47,7 @@ describe("HomeView", () => {
   });
 
   it("hides Propose an event while the switch is off, keeping Open calendar", () => {
-    render(<HomeView data={base} />);
+    render(<HomeView data={base} proposeEnabled={false} />);
     const week = screen.getByRole("region", { name: "This week" });
     expect(within(week).queryByRole("link", { name: "Propose an event" })).toBeNull();
     expect(within(week).getByRole("link", { name: "Open calendar" }).getAttribute("href")).toBe("/portal/calendar");
@@ -122,7 +122,7 @@ describe("HomeView", () => {
   it("shows empty states when RLS returns nothing", () => {
     render(<HomeView data={{ ...base, events: [], churchPosts: [], ministryPosts: [], keyDates: [] }} />);
     expect(screen.getByText("Nothing on the calendar in the next seven days")).toBeTruthy();
-    expect(screen.getByText("No church-wide announcements yet")).toBeTruthy();
+    expect(screen.getByText("No announcements yet")).toBeTruthy();
     expect(screen.getByText("No ministry updates yet")).toBeTruthy();
     expect(screen.getByText("No key dates coming up")).toBeTruthy();
   });
@@ -145,4 +145,26 @@ describe("HomeView", () => {
     const { container } = render(<HomeView data={{ ...base, events: [], churchPosts: [], ministryPosts: [], keyDates: [] }} />);
     expect(container.textContent).not.toContain("—");
   });
+
+  it("never starts a wrapped priorities line with a middot: each separator ends the label before it", () => {
+    render(<HomeView data={base} />);
+    const hero = screen.getByRole("region", { name: "Consecration" });
+    const items = within(hero).getAllByRole("listitem");
+    expect(items.map((li) => li.textContent?.trim().startsWith("·"))).toEqual([false, false, false]);
+    expect(items[0].textContent?.trim().endsWith("·")).toBe(true);
+    expect(items[2].textContent).not.toContain("·");
+  });
+
+  it("aligns the This week header on the text baseline", () => {
+    render(<HomeView data={base} />);
+    const heading = screen.getByRole("heading", { name: "This week" });
+    expect(heading.closest("header")?.className).toContain("items-baseline");
+  });
+
+  it("shows Propose an event by default now the form exists", () => {
+    render(<HomeView data={base} />);
+    const week = screen.getByRole("region", { name: "This week" });
+    expect(within(week).getByRole("link", { name: "Propose an event" }).getAttribute("href")).toBe("/portal/calendar/new");
+  });
 });
+

@@ -37,16 +37,20 @@ export function toLocalMs(instant: Date): number {
 }
 
 /**
- * The instant Toronto reads as `localMs`. A wall-clock time inside the spring
- * gap resolves to a nearby instant; an ambiguous fall-back time resolves to one
- * of its two readings.
+ * The instant Toronto reads as `localMs`.
+ * - A wall-clock time inside the spring-forward gap (2:00 to 2:59 AM on the
+ *   March change day) doesn't exist; it resolves to the LATER instant, the way
+ *   clocks move: 2:30 AM becomes 3:30 AM EDT.
+ * - An ambiguous fall-back time (1:00 to 1:59 AM on the November change day)
+ *   takes its first, daylight-time reading.
  */
 export function fromLocalMs(localMs: number): Date {
   const offsetAt = (instant: number) => toLocalMs(new Date(instant)) - instant;
   const firstOffset = offsetAt(localMs);
-  const guess = localMs - firstOffset;
-  const secondOffset = offsetAt(guess);
-  return new Date(secondOffset === firstOffset ? guess : localMs - secondOffset);
+  const secondOffset = offsetAt(localMs - firstOffset);
+  const candidates = [localMs - firstOffset, localMs - secondOffset];
+  const exact = candidates.filter((c) => toLocalMs(new Date(c)) === localMs);
+  return new Date(exact.length > 0 ? Math.min(...exact) : Math.max(...candidates));
 }
 
 /** YYYY-MM-DD of a local ms value. */

@@ -9,20 +9,26 @@ import { DAY_MS, torontoDateString, torontoMidnight } from "./zone";
 export type BlackoutHit = { date: string; label: string };
 
 /**
- * Blackout dates covered by any occurrence of `e`, sorted by date then label.
- * Without a window, checks from the series' start through the last blackout.
+ * `truncated` means the window held more repeats than the cap, so some were
+ * never checked: callers must refuse rather than treat the list as complete.
  */
-export function findBlackoutHits(
-  e: EventSeries,
-  keyDates: KeyDate[],
-  window?: DateWindow,
-): BlackoutHit[] {
-  const blackouts = keyDates.filter((k) => k.isBlackout);
-  if (blackouts.length === 0) return [];
+export type BlackoutCheck = { hits: BlackoutHit[]; truncated: boolean };
 
-  const range = window ?? { from: e.startsAt, to: dayAfter(latest(blackouts)) };
+/**
+ * Blackout dates covered by any occurrence of `e`, sorted by date then label.
+ * Without a window, checks from Toronto midnight on the earliest blackout date
+ * through the end of the latest, so a long-running series is only expanded
+ * where blackouts can be.
+ */
+export function findBlackoutHits(e: EventSeries, keyDates: KeyDate[], window?: DateWindow): BlackoutCheck {
+  const blackouts = keyDates.filter((k) => k.isBlackout);
+  if (blackouts.length === 0) return { hits: [], truncated: false };
+
+  const dates = blackouts.map((k) => k.date).sort();
+  const range = window ?? { from: torontoMidnight(dates[0]), to: dayAfter(dates[dates.length - 1]) };
+  const { occurrences, truncated } = expandOccurrences(e, range.from, range.to);
   const hits = new Map<string, BlackoutHit>();
-  for (const o of expandOccurrences(e, range.from, range.to)) {
+  for (const o of occurrences) {
     const first = torontoDateString(o.startsAt);
     const last = torontoDateString(new Date(o.endsAt.getTime() - 1));
     for (const k of blackouts) {
@@ -31,13 +37,8 @@ export function findBlackoutHits(
       }
     }
   }
-  return [...hits.values()].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label),
-  );
-}
-
-function latest(keyDates: KeyDate[]): string {
-  return keyDates.reduce((max, k) => (k.date > max ? k.date : max), keyDates[0].date);
+  const sorted = [...hits.values()].sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
+  return { hits: sorted, truncated };
 }
 
 /** Toronto midnight at the end of a YYYY-MM-DD date. */

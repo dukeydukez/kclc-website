@@ -43,4 +43,12 @@ describe("formatTorontoRange", () => {
     expect(out).toContain(" – ");
     expect(out).not.toContain("—");
   });
+
+  it("a timed event ending at Toronto midnight reads 12:00 AM without repeating the date", () => {
+    // Saturday April 24, 2027, 10 PM EDT to Sunday 00:00 EDT.
+    expect(
+      formatTorontoRange(new Date("2027-04-25T02:00:00Z"), new Date("2027-04-25T04:00:00Z"), false),
+    ).toBe("Saturday, April 24, 2027, 10:00 PM – 12:00 AM");
+  });
 });
+

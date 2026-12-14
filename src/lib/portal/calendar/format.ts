@@ -47,8 +47,15 @@ export function formatTorontoRange(start: Date, end: Date, allDay: boolean): str
     return first === last ? first : `${first}${RANGE}${last}`;
   }
   const opening = `${formatTorontoDate(start)}, ${formatTorontoTime(start)}`;
-  if (torontoDateString(start) === torontoDateString(end)) {
+  // Ending exactly at midnight still belongs to the start day: "10:00 PM – 12:00 AM".
+  const lastMoment = new Date(end.getTime() - 1);
+  if (torontoDateString(start) === torontoDateString(end) || isMidnightAfter(start, end, lastMoment)) {
     return `${opening}${RANGE}${formatTorontoTime(end)}`;
   }
   return `${opening}${RANGE}${formatTorontoDate(end)}, ${formatTorontoTime(end)}`;
+}
+
+/** True when `end` is the Toronto midnight that closes the start's own day. */
+function isMidnightAfter(start: Date, end: Date, lastMoment: Date): boolean {
+  return torontoDateString(lastMoment) === torontoDateString(start) && formatTorontoTime(end) === "12:00 AM";
 }

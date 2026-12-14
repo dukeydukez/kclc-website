@@ -58,6 +58,7 @@ export function Card({
   eyebrow,
   action,
   className = "",
+  headerAlign = "end",
   children,
 }: {
   id: string;
@@ -65,11 +66,13 @@ export function Card({
   eyebrow?: string;
   action?: ReactNode;
   className?: string;
+  /** "baseline" lines the title up with text actions beside it. */
+  headerAlign?: "end" | "baseline";
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className={`min-w-0 rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7 ${className}`.trim()}>
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-silver/70 pb-3">
+      <header className={`mb-5 flex flex-wrap ${headerAlign === "baseline" ? "items-baseline" : "items-end"} justify-between gap-x-4 gap-y-3 border-b border-silver/70 pb-3`}>
         <div>
           {eyebrow ? <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{eyebrow}</p> : null}
           <h2 id={id} className="font-[family-name:var(--font-display)] text-2xl text-navy">

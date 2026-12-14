@@ -140,8 +140,8 @@ describe("plainExcerpt", () => {
 });
 
 describe("quickLinks", () => {
-  it("keeps Propose an event switched off until Task 11 builds the form", () => {
-    expect(PROPOSE_EVENT_ENABLED).toBe(false);
+  it("switches Propose an event on now /portal/calendar/new exists", () => {
+    expect(PROPOSE_EVENT_ENABLED).toBe(true);
   });
 
   it("ships with an empty planning form URL until Dwayne supplies it", () => {

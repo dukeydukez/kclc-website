@@ -1,0 +1,91 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// No horizontal scroll and no clipped text at phone and desktop widths
+// (WCAG 1.4.10 reflow). Fixture routes render without Supabase under `next dev`.
+const ROUTES = [
+  "/portal/preview",
+  "/portal/preview?state=empty",
+  "/portal/sign-in",
+  "/portal/preview/calendar",
+  "/portal/preview/calendar?view=agenda",
+  "/portal/preview/calendar?view=queue",
+  "/portal/preview/calendar/new",
+  "/portal/preview/calendar/new?state=warnings",
+  "/portal/preview/calendar/event",
+];
+
+const WIDTHS = [390, 1440];
+
+type Clip = { text: string; reason: string };
+
+/**
+ * Text whose box leaves the viewport horizontally, or leaves an ancestor that
+ * clips its overflow. Screen-reader-only text is clipped on purpose and skipped.
+ */
+async function clippedText(page: Page): Promise<Clip[]> {
+  return page.evaluate(() => {
+    const out: { text: string; reason: string }[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const SLACK = 1;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const text = (node.textContent ?? "").trim();
+      const el = node.parentElement;
+      if (!text || !el || el.closest(".sr-only")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of Array.from(range.getClientRects())) {
+        if (r.width === 0 || r.height === 0) continue;
+        if (r.left < -SLACK || r.right > window.innerWidth + SLACK) {
+          out.push({ text: text.slice(0, 60), reason: "outside the viewport" });
+          break;
+        }
+        for (let a: HTMLElement | null = el; a && a !== document.body; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+          const box = a.getBoundingClientRect();
+          const outside =
+            r.left < box.left - SLACK ||
+            r.right > box.right + SLACK ||
+            r.top < box.top - SLACK ||
+            r.bottom > box.bottom + SLACK;
+          if (outside) {
+            out.push({ text: text.slice(0, 60), reason: `clipped by <${a.tagName.toLowerCase()} class="${a.className}">` });
+            break;
+          }
+        }
+      }
+    }
+    return out;
+  });
+}
+
+test("the guard itself catches clipped and overflowing text", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.setContent(`<body style="margin:0">
+    <div style="width:80px;overflow:hidden;white-space:nowrap">A title far too long for its box</div>
+    <p style="white-space:nowrap;margin-left:300px">Runs past the right edge of a phone screen</p>
+  </body>`);
+  const clips = await clippedText(page);
+  expect(clips.map((c) => c.text)).toEqual([
+    "A title far too long for its box",
+    "Runs past the right edge of a phone screen",
+  ]);
+});
+
+for (const width of WIDTHS) {
+  for (const route of ROUTES) {
+    test(`${route} at ${width}px: no horizontal overflow, no clipped text`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const response = await page.goto(route, { waitUntil: "networkidle" });
+      expect(response?.status(), `${route} should load`).toBe(200);
+
+      const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(scrollWidth, "page must not scroll sideways").toBeLessThanOrEqual(innerWidth);
+      expect(await clippedText(page)).toEqual([]);
+    });
+  }
+}
