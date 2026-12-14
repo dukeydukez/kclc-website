@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstName, unbreakableName } from "./names";
+import { firstName, oneLine, unbreakableName } from "./names";
 
 describe("unbreakableName", () => {
   it("swaps every hyphen for a non-breaking hyphen (U+2011)", () => {
@@ -39,5 +39,11 @@ describe("firstName", () => {
 
   it("reads a name split over lines as one line", () => {
     expect(firstName("Nia\nThompson")).toBe("Nia");
+  });
+});
+
+describe("oneLine", () => {
+  it("folds every kind of line break into one space and trims", () => {
+    expect(oneLine("  Youth\r\nNight Out Again\u0085now ")).toBe("Youth Night Out Again now");
   });
 });

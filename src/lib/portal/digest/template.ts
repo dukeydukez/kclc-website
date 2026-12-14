@@ -6,7 +6,7 @@ import type { KeyDate } from "../calendar/types";
 import { torontoMidnight } from "../calendar/zone";
 import { DISPLAY_FONT, type PortalEmail, button, layout } from "../email/templates";
 import { categoryInfo } from "../forum/categories";
-import { firstName } from "../names";
+import { firstName, oneLine } from "../names";
 import { escapeHtml } from "../updates/markdown";
 
 export type DigestView = {
@@ -40,7 +40,6 @@ const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", day: "numer
 
 /** "2027-03-15" -> "March 15, 2027". Read as UTC so it never shifts a day. */
 const formatDay = (date: string) => DAY_FORMAT.format(new Date(`${date}T00:00:00Z`));
-const oneLine = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/gu, " ").trim();
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const keyDateLine = (k: KeyDate) => `${formatTorontoDate(torontoMidnight(k.date))}: ${k.label}${k.isBlackout ? " (blackout)" : ""}`;
 

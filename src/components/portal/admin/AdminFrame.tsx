@@ -25,7 +25,7 @@ export function AdminFrame({
   title: string;
   current: string;
   load: Load;
-  /** Shown before the title, such as the person's Avatar on their pages. */
+  /** Shown before the title, such as the person's Avatar on the offboarding page. */
   leading?: ReactNode;
   children: ReactNode;
 }) {

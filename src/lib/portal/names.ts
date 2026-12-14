@@ -10,7 +10,8 @@ export const unbreakableName = (name: string) => name.replace(/-/g, "‑");
 const HONORIFIC =
   /^(pastor|rev|reverend|elder|deacon|deaconess|minister|bishop|apostle|evangelist|dr|mr|mrs|ms|miss|sister|brother|sis|bro)\.?$/i;
 
-const oneLine = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/gu, " ").trim();
+/** Every line break (CR, LF, U+2028, U+2029, NEL) becomes one space; the ends are trimmed. */
+export const oneLine = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/gu, " ").trim();
 
 /**
  * The first word of the name, past one leading honorific. Invisible format
