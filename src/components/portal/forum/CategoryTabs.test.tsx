@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CategoryGuidance, CategoryTabs } from "./CategoryTabs";
+import { CategoryGuidance, CategoryTabs, forumListHref } from "./CategoryTabs";
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
@@ -22,5 +22,13 @@ describe("CategoryTabs", () => {
   it("sets the Prayer & Needs guidance at the 56ch intro measure", () => {
     render(<CategoryGuidance category="prayer" />);
     expect(screen.getByText(/private details/).closest("p")?.className).toMatch(/max-w-\[56ch\]/);
+  });
+});
+
+describe("forumListHref", () => {
+  it("keeps q with category and page", () => {
+    expect(forumListHref("/portal/forum", "prayer", 2, "good news")).toBe("/portal/forum?category=prayer-and-needs&page=2&q=good+news");
+    expect(forumListHref("/portal/forum", null, 1, "x y")).toBe("/portal/forum?q=x+y");
+    expect(forumListHref("/portal/forum", null)).toBe("/portal/forum");
   });
 });

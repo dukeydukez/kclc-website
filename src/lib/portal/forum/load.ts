@@ -35,12 +35,22 @@ export type ForumListPage = {
   category: ForumCategory | null;
   page: number;
   hasMore: boolean;
+  /** The normalized search, or null when the list isn't a search. */
+  q: string | null;
 };
 
 /** `moreReplies`: the thread has more than REPLY_LIMIT replies and only the first ones are shown. */
 export type ThreadDetail = { thread: ThreadEntry; replies: ReplyEntry[]; moreReplies?: boolean };
 
 export const PAGE_SIZE = 30;
+export const SEARCH_MIN = 2;
+export const SEARCH_MAX = 100;
+
+/** The trimmed query, or null when it's outside 2 to 100 characters (the normal list then shows). */
+export function normalizeQuery(raw: string): string | null {
+  const q = raw.trim();
+  return q.length >= SEARCH_MIN && q.length <= SEARCH_MAX ? q : null;
+}
 const REPLY_LIMIT = 500;
 
 type ListRow = ThreadListRow & { forum_replies: { count: number }[] | null };
@@ -81,12 +91,27 @@ async function people(caller: ForumCaller, authorIds: readonly (string | null)[]
  * from an embedded count, which runs under the replies RLS, so staff counts
  * leave out removed replies (admin counts include them).
  */
-export function loadForumList({ category, page }: { category: ForumCategory | null; page: number }): Promise<ForumLoad<ForumListPage>> {
+export function loadForumList({
+  category,
+  page,
+  q: rawQ = null,
+}: {
+  category: ForumCategory | null;
+  page: number;
+  q?: string | null;
+}): Promise<ForumLoad<ForumListPage>> {
   const current = Number.isSafeInteger(page) && page >= 1 ? page : 1;
+  const q = rawQ === null ? null : normalizeQuery(rawQ);
   return withCaller<ForumListPage>("forum list", async (caller) => {
     const from = (current - 1) * PAGE_SIZE;
+    // The query goes only to the RPC as an argument, never into a filter string.
+    const ids = q === null ? null : must<string[]>(await caller.supabase.schema("portal").rpc("search_forum", { p_q: q }));
+    if (ids !== null && (ids ?? []).length === 0) {
+      return { kind: "ok", data: { threads: [], category, page: current, hasMore: false, q } };
+    }
     const base = caller.supabase.from("forum_threads").select(`${THREAD_LIST_COLUMNS}, forum_replies(count)`);
-    const filtered = category ? base.eq("category", category) : base;
+    const searched = ids ? base.in("id", ids) : base;
+    const filtered = category ? searched.eq("category", category) : searched;
     // One extra row says whether there's a next page.
     const rows = must<ListRow[]>(
       await filtered
@@ -103,6 +128,7 @@ export function loadForumList({ category, page }: { category: ForumCategory | nu
         category,
         page: current,
         hasMore: (rows ?? []).length > PAGE_SIZE,
+        q,
       },
     };
   });

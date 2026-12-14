@@ -31,9 +31,44 @@ const entry = (over: Partial<ThreadListEntry> = {}): ThreadListEntry => ({
   ...over,
 });
 
-const page = (over: Partial<ForumListPage> = {}): ForumListPage => ({ threads: [entry()], category: null, page: 1, hasMore: false, ...over });
+const page = (over: Partial<ForumListPage> = {}): ForumListPage => ({ threads: [entry()], category: null, page: 1, hasMore: false, q: null, ...over });
 
 afterEach(cleanup);
+
+describe("ForumScreen search", () => {
+  it("shows the search box with its label and the current query", () => {
+    const { container } = render(<ForumScreen basePath="/portal/forum" data={page({ category: "prayer", q: "worship" })} />);
+    const box = screen.getByLabelText("Search the forum") as HTMLInputElement;
+    expect(box.value).toBe("worship");
+    expect(box.placeholder).toBe("Search the forum");
+    expect(box.name).toBe("q");
+    expect(box.className).toMatch(/min-h-11/);
+    const form = box.closest("form")!;
+    expect(form.method).toBe("get");
+    expect(form.getAttribute("action")).toBe("/portal/forum");
+    expect((container.querySelector("input[type=hidden][name=category]") as HTMLInputElement).value).toBe("prayer-and-needs");
+    expect(within(form).getByRole("button", { name: "Search" }).className).toMatch(/min-h-11/);
+    expect(screen.getByRole("heading", { name: "Threads matching “worship”" })).toBeTruthy();
+  });
+
+  it("has no hidden category on All", () => {
+    const { container } = render(<ForumScreen basePath="/portal/forum" data={page()} />);
+    expect(container.querySelector("input[name=category]")).toBeNull();
+  });
+
+  it("shows \"No threads match\" and Clear search when empty", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ threads: [], category: "ideas", q: "zzz" })} />);
+    expect(screen.getByText("No threads match “zzz”.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Clear search" }).getAttribute("href")).toBe("/portal/forum?category=ideas");
+  });
+
+  it("category tabs and paging keep the query", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ q: "choir", page: 2, hasMore: true })} />);
+    expect(screen.getByRole("link", { name: "Prayer & Needs" }).getAttribute("href")).toBe("/portal/forum?category=prayer-and-needs&q=choir");
+    expect(screen.getByRole("link", { name: "Newer threads" }).getAttribute("href")).toBe("/portal/forum?q=choir");
+    expect(screen.getByRole("link", { name: "Older threads" }).getAttribute("href")).toBe("/portal/forum?page=3&q=choir");
+  });
+});
 
 describe("ForumScreen", () => {
   it("shows a former member's thread with a neutral circle", () => {

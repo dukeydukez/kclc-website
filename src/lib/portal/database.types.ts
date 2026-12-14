@@ -291,6 +291,7 @@ export type Database = {
         }
         Returns: string
       }
+      search_forum: { Args: { p_q: string }; Returns: string[] }
       session_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_own_avatar: { Args: { p_path: string | null }; Returns: string | null }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -646,6 +647,7 @@ export type Database = {
           id: string
           removed_at: string | null
           removed_by: string | null
+          search: unknown
           thread_id: string
         }
         ComputedFields: never
@@ -657,6 +659,7 @@ export type Database = {
           id?: string
           removed_at?: string | null
           removed_by?: string | null
+          search?: never
           thread_id: string
         }
         Update: {
@@ -667,6 +670,7 @@ export type Database = {
           id?: string
           removed_at?: string | null
           removed_by?: string | null
+          search?: never
           thread_id?: string
         }
         Relationships: [
@@ -706,6 +710,7 @@ export type Database = {
           pinned: boolean
           removed_at: string | null
           removed_by: string | null
+          search: unknown
           title: string
         }
         ComputedFields: never
@@ -721,6 +726,7 @@ export type Database = {
           pinned?: boolean
           removed_at?: string | null
           removed_by?: string | null
+          search?: never
           title: string
         }
         Update: {
@@ -735,6 +741,7 @@ export type Database = {
           pinned?: boolean
           removed_at?: string | null
           removed_by?: string | null
+          search?: never
           title?: string
         }
         Relationships: [

@@ -1,0 +1,40 @@
+-- Forum search: full-text columns and portal.search_forum.
+--
+-- search_forum is security invoker, so the forum RLS decides what is
+-- searchable, the same as the list: a staff member only finds threads they can
+-- already see. Removed replies are excluded explicitly (an admin can read them,
+-- but they must not surface a thread). Removed threads follow the list: RLS
+-- hides them from staff and shows them to an admin at aal2.
+--
+-- The `search` columns are stored generated columns, so no insert, update or
+-- trigger writes them. They are never selected by a list query.
+
+alter table public.forum_threads
+  add column search tsvector generated always as (
+    setweight(to_tsvector('english', coalesce(title, '')), 'A')
+    || setweight(to_tsvector('english', coalesce(body, '')), 'B')
+  ) stored;
+
+alter table public.forum_replies
+  add column search tsvector generated always as (to_tsvector('english', coalesce(body, ''))) stored;
+
+create index forum_threads_search_idx on public.forum_threads using gin (search);
+create index forum_replies_search_idx on public.forum_replies using gin (search);
+
+create function portal.search_forum(p_q text)
+returns setof uuid
+language sql stable security invoker
+set search_path = ''
+as $$
+  with q as (select websearch_to_tsquery('english', p_q) as tsq)
+  select m.id
+  from (
+    select t.id from public.forum_threads t, q where t.search @@ q.tsq
+    union
+    select r.thread_id from public.forum_replies r, q where r.removed_at is null and r.search @@ q.tsq
+  ) m
+  limit 500
+$$;
+
+revoke all on function portal.search_forum(text) from public, anon;
+grant execute on function portal.search_forum(text) to authenticated;

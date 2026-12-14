@@ -130,6 +130,7 @@ export function previewList(category: ForumCategory | null, { admin, empty }: { 
     category,
     page: 1,
     hasMore: false,
+    q: null,
   };
 }
 

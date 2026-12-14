@@ -5,6 +5,7 @@ import type { ThreadListEntry } from "@/lib/portal/forum/view";
 import { Avatar } from "../Avatar";
 import { ThemeLine } from "../ThemeLine";
 import { Alert, ButtonLink, EmptyState, buttonClass, pageClass } from "../ui";
+import { INPUT } from "../calendar/FormControls";
 import { CategoryGuidance, CategoryTabs, forumListHref } from "./CategoryTabs";
 import { MetaLine } from "./MetaLine";
 import { unbreakableName } from "@/lib/portal/names";
@@ -76,18 +77,44 @@ function Pager({ basePath, data }: { basePath: string; data: ForumListPage }) {
   return (
     <nav aria-label="Pages" className="mt-6 flex flex-wrap items-center justify-between gap-3">
       {data.page > 1 ? (
-        <Link href={forumListHref(basePath, data.category, data.page - 1)} className={buttonClass("secondary")}>
+        <Link href={forumListHref(basePath, data.category, data.page - 1, data.q)} className={buttonClass("secondary")}>
           Newer threads
         </Link>
       ) : (
         <span />
       )}
       {data.hasMore ? (
-        <Link href={forumListHref(basePath, data.category, data.page + 1)} className={buttonClass("secondary")}>
+        <Link href={forumListHref(basePath, data.category, data.page + 1, data.q)} className={buttonClass("secondary")}>
           Older threads
         </Link>
       ) : null}
     </nav>
+  );
+}
+
+/** A plain GET form, so it works without JavaScript; the category rides along as a hidden field. */
+function SearchForm({ basePath, data }: { basePath: string; data: ForumListPage }) {
+  return (
+    <form method="get" action={basePath} role="search" className="flex gap-2">
+      {data.category ? <input type="hidden" name="category" value={categoryInfo(data.category).slug} /> : null}
+      <label htmlFor="forum-search" className="sr-only">
+        Search the forum
+      </label>
+      <input
+        id="forum-search"
+        type="search"
+        name="q"
+        defaultValue={data.q ?? ""}
+        placeholder="Search the forum"
+        minLength={2}
+        maxLength={100}
+        autoComplete="off"
+        className={`${INPUT} min-w-0 flex-1 border-line`}
+      />
+      <button type="submit" className={`${buttonClass("secondary")} min-h-11 shrink-0`}>
+        Search
+      </button>
+    </form>
   );
 }
 
@@ -111,11 +138,12 @@ export function ForumScreen({ basePath, data, error, threadHref, themeDate }: Pr
       {error ? <Alert>{error}</Alert> : null}
       {data ? (
         <div className="space-y-5">
-          <CategoryTabs basePath={basePath} current={data.category} />
+          <SearchForm basePath={basePath} data={data} />
+          <CategoryTabs basePath={basePath} current={data.category} q={data.q} />
           <CategoryGuidance category={data.category} />
           <section aria-labelledby="forum-threads">
             <h2 id="forum-threads" className="sr-only">
-              Threads
+              {data.q ? `Threads matching “${data.q}”` : "Threads"}
             </h2>
             {data.threads.length > 0 ? (
               <ul className="divide-y divide-silver/70 overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-navy/5">
@@ -123,6 +151,12 @@ export function ForumScreen({ basePath, data, error, threadHref, themeDate }: Pr
                   <ThreadRow key={t.id} thread={t} href={hrefOf(t.id)} showCategory={data.category === null} />
                 ))}
               </ul>
+            ) : data.q ? (
+              <EmptyState title={`No threads match “${data.q}”.`}>
+                <Link href={forumListHref(basePath, data.category)} className="font-semibold text-navy underline underline-offset-4">
+                  Clear search
+                </Link>
+              </EmptyState>
             ) : (
               <EmptyState title="No threads here yet. Start the first one." />
             )}

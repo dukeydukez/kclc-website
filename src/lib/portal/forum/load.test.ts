@@ -22,6 +22,9 @@ function builder(table: string) {
   return chain;
 }
 
+const rpc = vi.fn<(fn: string, args: unknown) => Promise<Result>>();
+const schema = vi.fn((_name: string) => ({ rpc }));
+
 const UID = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 const createSignedUrls = vi.fn(async (paths: string[], _seconds: number) => ({
@@ -36,7 +39,7 @@ vi.mock("./session", async () => {
   return { ...real, forumCaller: async () => caller };
 });
 
-const { loadForumList, loadThread } = await import("./load");
+const { loadForumList, loadThread, normalizeQuery } = await import("./load");
 
 const row = (id: string, over = {}) => ({
   id,
@@ -57,10 +60,65 @@ const ops = (table: string, op: string) => calls.filter((c) => c.table === table
 
 beforeEach(() => {
   calls = [];
-  caller = { uid: UID, admin: false, leadership: false, supabase: { from: builder, storage: { from: () => ({ createSignedUrls }) } } };
+  caller = { uid: UID, admin: false, leadership: false, supabase: { from: builder, schema, storage: { from: () => ({ createSignedUrls }) } } };
   createSignedUrls.mockClear();
+  rpc.mockReset();
+  schema.mockClear();
   results = { profiles: { data: [{ id: UID, full_name: "Keisha" }], error: null } };
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("normalizeQuery", () => {
+  it("trims, and accepts 2 to 100 characters", () => {
+    expect(normalizeQuery("  worship  ")).toBe("worship");
+    expect(normalizeQuery("ab")).toBe("ab");
+    expect(normalizeQuery("x".repeat(100))).toBe("x".repeat(100));
+  });
+  it("ignores anything shorter or longer", () => {
+    expect(normalizeQuery("a")).toBeNull();
+    expect(normalizeQuery("  a  ")).toBeNull();
+    expect(normalizeQuery("")).toBeNull();
+    expect(normalizeQuery("x".repeat(101))).toBeNull();
+  });
+});
+
+describe("loadForumList search", () => {
+  const A = "aaaaaaaa-0000-4000-8000-000000000000";
+  const B = "bbbbbbbb-0000-4000-8000-000000000000";
+
+  it("search passes the query only as the rpc argument and filters by the ids", async () => {
+    rpc.mockResolvedValue({ data: [A, B], error: null });
+    results.forum_threads = { data: [row(A)], error: null };
+    const out = await loadForumList({ category: "prayer", page: 1, q: '  "a b" -c); drop  ' });
+    expect(schema).toHaveBeenCalledWith("portal");
+    expect(rpc).toHaveBeenCalledWith("search_forum", { p_q: '"a b" -c); drop' });
+    expect(ops("forum_threads", "in")[0].args).toEqual(["id", [A, B]]);
+    expect(ops("forum_threads", "eq")[0].args).toEqual(["category", "prayer"]);
+    const sent = JSON.stringify(calls.map((c) => c.args));
+    expect(sent).not.toContain("drop");
+    expect(out.kind).toBe("ok");
+    if (out.kind === "ok") expect(out.data).toMatchObject({ q: '"a b" -c); drop', threads: [{ id: A }] });
+  });
+
+  it("no matches returns an empty page without querying threads", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    const out = await loadForumList({ category: null, page: 1, q: "nothing" });
+    expect(calls.filter((c) => c.table === "forum_threads")).toHaveLength(0);
+    expect(out).toEqual({ kind: "ok", data: { threads: [], category: null, page: 1, hasMore: false, q: "nothing" } });
+  });
+
+  it("a one-letter query is ignored", async () => {
+    results.forum_threads = { data: [row(A)], error: null };
+    const out = await loadForumList({ category: null, page: 1, q: "a" });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(ops("forum_threads", "in")).toHaveLength(0);
+    expect(out.kind === "ok" && out.data.q).toBeNull();
+  });
+
+  it("a failed search reads as an error", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "XX000" } });
+    expect((await loadForumList({ category: null, page: 1, q: "worship" })).kind).toBe("error");
+  });
 });
 
 describe("loadForumList", () => {
