@@ -27,6 +27,10 @@ function EmailText({ email }: { email: string }) {
   );
 }
 
+/** A 44px-tall hit area for each contact link (WCAG 2.5.8 asks for 24). */
+const CONTACT_LINK =
+  "inline-flex min-h-11 items-center rounded text-navy underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+
 function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: boolean; onContact: (el: HTMLButtonElement) => void }) {
   return (
     <li className="flex min-w-0 flex-col rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5">
@@ -44,22 +48,22 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
         </ul>
       ) : null}
       {card.email || card.phone ? (
-        <dl className="mt-4 space-y-1 text-sm">
+        <dl className="mt-3 text-sm">
           {card.email ? (
-            <div className="flex min-w-0 gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <dt className="font-semibold text-burgundy">Email</dt>
               <dd className="min-w-0 [overflow-wrap:anywhere]">
-                <a href={`mailto:${card.email}`} className="text-navy underline underline-offset-2">
+                <a href={`mailto:${card.email}`} className={CONTACT_LINK}>
                   <EmailText email={card.email} />
                 </a>
               </dd>
             </div>
           ) : null}
           {card.phone ? (
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <dt className="font-semibold text-burgundy">Phone</dt>
               <dd>
-                <a href={`tel:${card.phone.replace(/[^\d+]/g, "")}`} className="text-navy underline underline-offset-2">
+                <a href={`tel:${card.phone.replace(/[^\d+]/g, "")}`} className={CONTACT_LINK}>
                   {card.phone}
                 </a>
               </dd>

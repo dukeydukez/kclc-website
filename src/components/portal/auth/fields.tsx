@@ -61,18 +61,17 @@ export function TextField({ name, id: idProp, label, type = "text", hint, error,
 export function Checkbox({ name, label, defaultChecked }: { name: string; label: string; defaultChecked?: boolean }) {
   const id = `field-${name}`;
   return (
-    <div className="mb-4 flex items-center gap-2">
+    // The whole 44px row is the label, so a tap anywhere on it toggles the box.
+    <label htmlFor={id} className="mb-4 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-darktext">
       <input
         id={id}
         name={name}
         type="checkbox"
         defaultChecked={defaultChecked}
-        className={`h-4 w-4 accent-navy ${FOCUS}`}
+        className={`h-5 w-5 shrink-0 accent-navy ${FOCUS}`}
       />
-      <label htmlFor={id} className="text-sm text-darktext">
-        {label}
-      </label>
-    </div>
+      <span>{label}</span>
+    </label>
   );
 }
 
