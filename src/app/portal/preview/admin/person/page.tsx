@@ -10,7 +10,9 @@ import { unbreakableName } from "@/lib/portal/names";
 // Dev-only fixture screen for screenshots and design review. Production 404s.
 // ?state=picture (default) shows a placeholder picture, none shows no picture,
 // broken shows a stored picture whose link didn't sign, missing shows an
-// unknown person. The editor runs in preview mode and calls no server action.
+// unknown person, self shows the viewer's own page (policy line, no consent
+// line, no Account card) and pending a pending applicant (no Account card).
+// The editor runs in preview mode and calls no server action.
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -18,6 +20,15 @@ const JORDAN = "33333333-3333-4333-8333-333333333333";
 
 function previewPerson(state: string | undefined): PersonPageData {
   if (state === "missing") return { person: null, isSelf: false };
+  if (state === "self") {
+    return {
+      person: { id: PREVIEW_VIEWER.id, fullName: PREVIEW_VIEWER.fullName, status: "approved", avatarUrl: null, hasPicture: false },
+      isSelf: true,
+    };
+  }
+  if (state === "pending") {
+    return { person: { id: JORDAN, fullName: "Jordan Clarke", status: "pending", avatarUrl: null, hasPicture: false }, isSelf: false };
+  }
   const avatarUrl = state === "none" || state === "broken" ? null : PREVIEW_AVATARS.weave;
   return {
     person: { id: JORDAN, fullName: "Jordan Clarke", status: "approved", avatarUrl, hasPicture: state !== "none" },
