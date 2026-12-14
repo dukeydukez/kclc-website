@@ -55,6 +55,13 @@ begin
        and not portal.can_pin(old.ministry_id) then
       raise exception 'only an admin or the ministry lead can pin updates' using errcode = '42501';
     end if;
+    -- A pinned post that moves, or is pinned while moving, must be pinnable
+    -- where it lands too: a lead can't carry a pin into church-wide.
+    if new.pinned
+       and (new.pinned is distinct from old.pinned or new.ministry_id is distinct from old.ministry_id)
+       and not portal.can_pin(new.ministry_id) then
+      raise exception 'only an admin or the ministry lead can pin updates' using errcode = '42501';
+    end if;
   end if;
 
   if new.title is distinct from old.title

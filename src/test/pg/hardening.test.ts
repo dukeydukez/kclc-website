@@ -125,6 +125,57 @@ describe("stamp_post pin rule", () => {
     await expect((await asUser(db, lead))(insertPinned, [lead])).rejects.toThrow(/pin/);
   });
 
+  describe("moving a post can't carry or add a pin the caller couldn't set", () => {
+    const MOVE = "update public.posts set ministry_id = $2, pinned = $3 where id = $1 returning ministry_id, pinned";
+
+    async function leadOfA() {
+      const a = await ministry("youth");
+      const b = await ministry("choir");
+      const lead = await person("lead@kclc.test", "leadership");
+      await join(a, lead, "lead");
+      return { a, b, lead };
+    }
+
+    it("(a) the lead of A can't move their own A post to church-wide and pin it in one update", async () => {
+      const { a, lead } = await leadOfA();
+      const id = await postBy(lead, a);
+      await expect((await asUser(db, lead))(MOVE, [id, null, true])).rejects.toThrow(/pin/);
+      expect(await pinned(id)).toBe(false);
+    });
+
+    it("(b) the lead of A can't move an already-pinned A post to church-wide", async () => {
+      const { a, lead } = await leadOfA();
+      const id = await postBy(lead, a);
+      await db.query("update public.posts set pinned = true where id = $1", [id]);
+      await expect((await asUser(db, lead))(MOVE, [id, null, true])).rejects.toThrow(/pin|ministry/);
+      const { rows } = await db.query<{ ministry_id: string | null }>("select ministry_id from public.posts where id = $1", [id]);
+      expect(rows[0].ministry_id).toBe(a);
+    });
+
+    it("(c) the lead of A can't move a pinned A post to ministry B they don't lead", async () => {
+      const { a, b, lead } = await leadOfA();
+      const id = await postBy(lead, a);
+      await db.query("update public.posts set pinned = true where id = $1", [id]);
+      await expect((await asUser(db, lead))(MOVE, [id, b, true])).rejects.toThrow(/pin|ministry/);
+      const { rows } = await db.query<{ ministry_id: string | null }>("select ministry_id from public.posts where id = $1", [id]);
+      expect(rows[0].ministry_id).toBe(a);
+    });
+
+    it("(d) an admin can move and pin in one update", async () => {
+      const { a } = await leadOfA();
+      const author = await person("author@kclc.test");
+      const admin = await person("admin@kclc.test", "admin");
+      const id = await postBy(author, a);
+      expect(await (await asUser(db, admin))(MOVE, [id, null, true])).toEqual([{ ministry_id: null, pinned: true }]);
+    });
+
+    it("the lead of A can still move an unpinned A post to church-wide", async () => {
+      const { a, lead } = await leadOfA();
+      const id = await postBy(lead, a);
+      expect(await (await asUser(db, lead))(MOVE, [id, null, false])).toEqual([{ ministry_id: null, pinned: false }]);
+    });
+  });
+
   it("still lets the staff author edit words without touching the pin", async () => {
     const youth = await ministry("youth");
     const staff = await person("staff@kclc.test");
