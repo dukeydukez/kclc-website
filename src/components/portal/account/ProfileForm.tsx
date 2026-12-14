@@ -11,13 +11,14 @@ export type ProfileDefaults = {
   directoryShowEmail: boolean;
   directoryShowPhone: boolean;
   emailAnnouncements: boolean;
+  emailDigest: boolean;
 };
 
 export function ProfileForm({ initial }: { initial: ProfileDefaults }) {
   const [{ result, values, attempt }, formAction] = usePortalAction(updateProfile);
   // After a submit, the form resets: show what was just entered, not the old props.
   const text = (name: "fullName" | "phone" | "roleTitle") => (attempt > 0 ? (values[name] ?? "") : initial[name]);
-  const flag = (name: "directoryShowEmail" | "directoryShowPhone" | "emailAnnouncements") =>
+  const flag = (name: "directoryShowEmail" | "directoryShowPhone" | "emailAnnouncements" | "emailDigest") =>
     attempt > 0 ? values[name] === "on" : initial[name];
 
   return (
@@ -31,6 +32,7 @@ export function ProfileForm({ initial }: { initial: ProfileDefaults }) {
         <Checkbox name="directoryShowEmail" label="Show my email in the staff directory" defaultChecked={flag("directoryShowEmail")} />
         <Checkbox name="directoryShowPhone" label="Show my phone number in the staff directory" defaultChecked={flag("directoryShowPhone")} />
         <Checkbox name="emailAnnouncements" label="Email me new announcements" defaultChecked={flag("emailAnnouncements")} />
+        <Checkbox name="emailDigest" label="Weekly digest email (Monday mornings)" defaultChecked={flag("emailDigest")} />
       </fieldset>
       <SubmitButton>Save profile</SubmitButton>
     </form>

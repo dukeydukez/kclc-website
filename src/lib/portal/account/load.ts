@@ -16,6 +16,7 @@ export type AccountView = {
     directoryShowEmail: boolean;
     directoryShowPhone: boolean;
     emailAnnouncements: boolean;
+    emailDigest: boolean;
   };
   feed: { exists: boolean; ministryIds: string[] };
   ministries: { id: string; name: string }[];
@@ -33,7 +34,7 @@ export async function loadAccount(): Promise<AccountLoad> {
 
     const [profile, access, contact, factors, feed, ministries] = await Promise.all([
       // Only the shared columns are selectable by `authenticated` (migration 0800): the
-      // two-step date and email preference come from my_access(), contact from the rpc.
+      // two-step date and email preferences come from my_access(), contact from the rpc.
       supabase
         .from("profiles")
         .select("full_name, role_title, church_role, directory_show_email, directory_show_phone")
@@ -68,6 +69,7 @@ export async function loadAccount(): Promise<AccountLoad> {
           directoryShowEmail: p.directory_show_email,
           directoryShowPhone: p.directory_show_phone,
           emailAnnouncements: own.email_announcements,
+          emailDigest: own.email_digest,
         },
         feed: { exists: Boolean(feed.data), ministryIds: feed.data?.ministry_ids ?? [] },
         ministries: ministries.data ?? [],

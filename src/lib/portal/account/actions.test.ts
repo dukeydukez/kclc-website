@@ -145,7 +145,7 @@ describe("updateProfile", () => {
   const fields = { fullName: "Marsha Brown", phone: "416-555-0100", roleTitle: "", directoryShowEmail: "on" };
 
   it("updates only the listed columns on the caller's own row, with no select", async () => {
-    const result = await updateProfile(form({ ...fields, church_role: "admin" }));
+    const result = await updateProfile(form({ ...fields, emailDigest: "on", church_role: "admin" }));
     expect(result).toEqual({ ok: true, message: "Your profile is saved." });
     const update = calls.find((c) => c.op === "update");
     expect(update?.args[0]).toEqual({
@@ -155,6 +155,7 @@ describe("updateProfile", () => {
       directory_show_email: true,
       directory_show_phone: false,
       email_announcements: false,
+      email_digest: true,
     });
     expect(calls).toContainEqual({ table: "profiles", op: "eq", args: ["id", UID] });
     expect(opsOn("profiles")).not.toContain("select");

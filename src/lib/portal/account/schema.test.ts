@@ -8,6 +8,7 @@ const valid = {
   directoryShowEmail: true,
   directoryShowPhone: false,
   emailAnnouncements: true,
+  emailDigest: true,
 };
 
 function form(values: Record<string, string>): FormData {
@@ -26,6 +27,12 @@ describe("profileSchema", () => {
       expect(profileSchema.safeParse({ ...valid, directoryShowEmail: bad }).success).toBe(false);
       expect(profileSchema.safeParse({ ...valid, directoryShowPhone: bad }).success).toBe(false);
       expect(profileSchema.safeParse({ ...valid, emailAnnouncements: bad }).success).toBe(false);
+    }
+  });
+
+  it("rejects a non-boolean emailDigest", () => {
+    for (const bad of ["on", "true", 1, null, undefined]) {
+      expect(profileSchema.safeParse({ ...valid, emailDigest: bad }).success).toBe(false);
     }
   });
 
@@ -54,6 +61,11 @@ describe("profileInputFromForm", () => {
       form({ fullName: "A B", phone: "", roleTitle: "", directoryShowEmail: "on", emailAnnouncements: "on" }),
     );
     expect(input).toMatchObject({ directoryShowEmail: true, directoryShowPhone: false, emailAnnouncements: true });
+  });
+
+  it("reads the weekly digest checkbox", () => {
+    expect(profileInputFromForm(form({ fullName: "A B", emailDigest: "on" }))).toMatchObject({ emailDigest: true });
+    expect(profileInputFromForm(form({ fullName: "A B" }))).toMatchObject({ emailDigest: false });
   });
 
   it("passes any other checkbox value through so the schema rejects it", () => {

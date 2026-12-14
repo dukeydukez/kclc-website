@@ -49,6 +49,7 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
         directory_show_email: input.directoryShowEmail,
         directory_show_phone: input.directoryShowPhone,
         email_announcements: input.emailAnnouncements,
+        email_digest: input.emailDigest,
       })
       .eq("id", session.uid);
     if (error) {

@@ -11,8 +11,9 @@
 //   means church-wide), and forum_path_thread (null on a malformed path).
 //   Treat those as nullable at call sites.
 // - Phase 2 hand-edits, in the generated format, until the push step allows a
-//   regenerate: the forum (migration 20261215000100) and the plan tracker
-//   (migration 20261215000200).
+//   regenerate: the forum (migration 20261215000100), the plan tracker
+//   (migration 20261215000200) and the digest opt-out and run ledger
+//   (migration 20261215000300).
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
@@ -71,6 +72,34 @@ export type Database = {
           recipient_id?: string
           sender_id?: string
           sent_at?: string
+        }
+        Relationships: []
+      }
+      digest_runs: {
+        Row: {
+          claimed_at: string
+          failed: number
+          finished_at: string | null
+          sent: number
+          skipped: number
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          failed?: number
+          finished_at?: string | null
+          sent?: number
+          skipped?: number
+          week_start: string
+        }
+        Update: {
+          claimed_at?: string
+          failed?: number
+          finished_at?: string | null
+          sent?: number
+          skipped?: number
+          week_start?: string
         }
         Relationships: []
       }
@@ -152,6 +181,7 @@ export type Database = {
         Returns: boolean
       }
       can_upload_to: { Args: { folder: string }; Returns: boolean }
+      claim_digest_week: { Args: { p_week: string }; Returns: boolean }
       directory_contacts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -161,6 +191,15 @@ export type Database = {
         }[]
       }
       file_row_exists: { Args: { path: string }; Returns: boolean }
+      finish_digest_week: {
+        Args: {
+          p_failed: number
+          p_sent: number
+          p_skipped: number
+          p_week: string
+        }
+        Returns: undefined
+      }
       forum_path_thread: { Args: { path: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -177,6 +216,7 @@ export type Database = {
         Returns: {
           church_role: Database["public"]["Enums"]["church_role"]
           email_announcements: boolean
+          email_digest: boolean
           mfa_required_from: string
           status: Database["public"]["Enums"]["account_status"]
         }[]
@@ -891,6 +931,7 @@ export type Database = {
           email: string
           email_announcements: boolean
           email_confirmed: boolean
+          email_digest: boolean
           full_name: string
           id: string
           keep_signed_in_default: boolean
@@ -911,6 +952,7 @@ export type Database = {
           email?: string
           email_announcements?: boolean
           email_confirmed?: boolean
+          email_digest?: boolean
           full_name?: string
           id: string
           keep_signed_in_default?: boolean
@@ -930,6 +972,7 @@ export type Database = {
           email?: string
           email_announcements?: boolean
           email_confirmed?: boolean
+          email_digest?: boolean
           full_name?: string
           id?: string
           keep_signed_in_default?: boolean

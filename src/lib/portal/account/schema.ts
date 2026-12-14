@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { PHONE_MESSAGE, normalizePhone } from "../phone";
 
-const FLAGS = ["directoryShowEmail", "directoryShowPhone", "emailAnnouncements"] as const;
+const FLAGS = ["directoryShowEmail", "directoryShowPhone", "emailAnnouncements", "emailDigest"] as const;
 export const MAX_FEED_MINISTRIES = 50;
 
 /** Trimmed text; blank becomes null so a saved value can be cleared. */
@@ -32,6 +32,7 @@ export const profileSchema = z.object({
   directoryShowEmail: z.boolean(),
   directoryShowPhone: z.boolean(),
   emailAnnouncements: z.boolean(),
+  emailDigest: z.boolean(),
 });
 
 export type ProfileInput = z.infer<typeof profileSchema>;
