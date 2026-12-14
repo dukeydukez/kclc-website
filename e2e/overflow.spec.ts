@@ -169,3 +169,38 @@ test.describe("404 without JavaScript", () => {
     }
   });
 });
+
+// WCAG 2.4.11: at 390 the fixed tab bar must never cover the focused control.
+test("tabbing through the directory at 390 never hides focus under the tab bar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/portal/preview/directory", { waitUntil: "networkidle" });
+  let checked = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    // Wait for any focus scroll (smooth scrolling) to settle.
+    await page.waitForFunction(
+      () =>
+        new Promise((done) => {
+          let last = scrollY;
+          let still = 0;
+          const tick = () => {
+            if (scrollY === last) still++;
+            else [still, last] = [0, scrollY];
+            if (still > 5) done(true);
+            else requestAnimationFrame(tick);
+          };
+          tick();
+        }),
+    );
+    const focus = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
+      if (!el || !el.closest("#portal-content")) return null;
+      return { name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim(), bottom: el.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top };
+    });
+    if (!focus) continue;
+    checked++;
+    expect(focus.bottom, `"${focus.name}" must sit above the tab bar`).toBeLessThanOrEqual(focus.barTop);
+  }
+  expect(checked).toBeGreaterThan(10);
+});
