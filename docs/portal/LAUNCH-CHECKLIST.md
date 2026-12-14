@@ -5,14 +5,17 @@ Phase 1 goes live on December 31, 2026. Work top to bottom. Tick a line only whe
 ## 1. Task 0 accounts (with Dwayne)
 
 - [ ] KCLC Supabase project on the Pro plan before December 28.
-- [ ] Push migrations 20261214000100 to 20261214000700 in order.
-- [ ] Expose the `portal` schema in the Data API.
-- [ ] Enable the session inactivity timeout.
+- [ ] Push migrations 20261214000100 to 20261214000800 in order. 0800 backfills any admin or leadership row with no two-step date to today and then refuses new ones.
+- [ ] Expose the `portal` schema in the Data API. This is intended: the helper functions in it check the caller themselves (0800 gates `blackout_label` and `file_row_exists` on an approved caller).
+- [ ] Session inactivity timeout 12 hours, and a time-box of 30 days (Auth, Sessions).
 - [ ] Email templates use the token_hash confirm link (signup type=signup).
 - [ ] Redirect allow-list: `/portal/auth/confirm**`.
 - [ ] Regenerate `database.types.ts`.
 - [ ] Confirm `storage.objects.owner_id` is stamped on signed uploads.
-- [ ] Schedule `portal.prune_logs()` daily with pg_cron.
+- [ ] Schedule `portal.prune_logs()` daily with pg_cron. It clears the contact log, the announcement email log and, since 0800, the upload log.
+- [ ] Turn on Supabase Auth CAPTCHA with Turnstile (same site key as the sign-up form) and set the Auth rate limits (sign-ups, sign-ins, OTP and verify) to the lowest values that still let a pilot group through.
+- [ ] Turn on the "MFA factor enrolled" security notification email, so a person hears about a second factor they didn't add.
+- [ ] Bootstrap the first admin by hand in the SQL editor: approved, `church_role = 'admin'`, `mfa_required_from = current_date`. Sign in as them and enrol the authenticator app straight away, before inviting anyone else.
 - [ ] Resend domain and keys.
 - [ ] Google Workspace SPF, DKIM and DMARC plus the Resend records in the TMDHosting cPanel DNS Zone Editor (the domain currently has no TXT records).
 - [ ] Vercel environment variables.
@@ -33,6 +36,11 @@ Phase 1 goes live on December 31, 2026. Work top to bottom. Tick a line only whe
 - [ ] Lighthouse mobile on sign-in. Local baseline below; rerun on the Vercel preview.
 - [ ] Apple Calendar and Google Calendar subscribe to the .ics feed.
 - [ ] A real-phone check of every screen (Design Office).
+- [ ] On the Vercel preview, check the portal CSP in the browser console: sign-in with Turnstile, authenticator setup and a file upload all work with no blocked requests. Church Center's script is blocked on portal pages by design.
+
+### Known residual risk: session cookies readable by JavaScript
+
+The portal still uses the Supabase browser client for authenticator setup and verify and for direct-to-storage uploads, so the `sb-*` session cookies aren't HttpOnly. Moving those flows server-side was tried in the final fix wave and stopped: the aal2 cookie refresh after a server-side verify can't be proven without a live project, and uploads need the browser client. The CSP on `/portal` (no third-party scripts, `connect-src` limited to the site and Supabase) is the compensating control. Revisit in Phase 2 with a staging project.
 
 ### Lighthouse baseline (December 13, 2026, Lighthouse 13.8.0, mobile)
 
@@ -47,7 +55,7 @@ Notes on these numbers:
 - The preview routes redirect (proxy) or 404 (page) in a production build by design, so they were scored on the dev server. Treat their performance as a rough guide only.
 - SEO is 63 everywhere because the portal is `noindex` on purpose. That's correct for a staff portal.
 - Best practices loses points for one console 404: `/_vercel/insights/script.js` only exists on Vercel. It should clear on the preview deploy.
-- Accessibility on the calendar preview flags `heading-order`: the day panel uses an `h3` with no `h2` above it. Fix before launch or accept with a note.
+- Accessibility on the calendar preview flagged `heading-order` (an `h3` day panel with no `h2` above it). Fixed in the final fix wave: day headings are now `h2`. Rerun to confirm.
 - The local build had no Supabase variables, so `/portal` redirected to `/portal/sign-in?error=1`. On the preview, with variables set, it should redirect to plain sign-in.
 
 ## 4. Gates
@@ -58,9 +66,10 @@ Notes on these numbers:
 
 ## 5. Rollout
 
-- [ ] 3 to 5 test leaders, December 28 to 30.
+- [ ] 3 to 5 test leaders, December 28 to 30. Each leader enrols the authenticator app during the pilot, not on launch day.
 - [ ] Merge to main on December 31 with Dwayne's go-ahead.
 
 ## 6. After launch
 
 - [ ] The yearly access review every January.
+- [ ] Monthly orphan sweep: storage objects in the `portal-files` bucket older than a day with no row in `portal.files` (an upload that was signed and never recorded). List them in the SQL editor, check, then delete.
