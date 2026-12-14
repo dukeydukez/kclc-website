@@ -82,7 +82,9 @@ function useMoreBelow(box: RefObject<HTMLElement | null>): boolean {
     el.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
-    observer?.observe(el);
+    // The box and each child: a late font or a wrapped row can change scrollHeight
+    // without resizing the box itself.
+    for (const target of [el, ...Array.from(el.children)]) observer?.observe(target);
     return () => {
       el.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
@@ -266,14 +268,20 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
           <div className="mt-4 border-t border-white/10 pt-4">
             <FollowKingsway tone="onNavy" />
           </div>
-          {/* A 24px fade at the fold says there's more below; it goes once the end is reached. Opacity only. */}
+          {/*
+            A 24px fade at the fold says there's more below; it goes once the end is reached. Opacity only.
+            The fade shows only when content passes under it, so a lit rule at the fold (over the account
+            row's white/10 line) carries the cue when the fold falls between items.
+          */}
           <div
             aria-hidden="true"
             data-scroll-fade=""
             className={`pointer-events-none sticky -bottom-4 -mx-5 -mt-6 h-6 shrink-0 bg-linear-to-t from-navy to-transparent transition-opacity duration-200 ease-standard ${
               moreBelow ? "opacity-100" : "opacity-0"
             }`}
-          />
+          >
+            <div data-fold-cue="" className="absolute inset-x-5 bottom-0 h-px bg-white/25" />
+          </div>
         </div>
         <div className="flex flex-none items-center justify-between border-t border-white/10 pt-4">
           <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-3 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>

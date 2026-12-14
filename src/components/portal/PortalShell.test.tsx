@@ -157,6 +157,36 @@ describe("PortalShell", () => {
     expect(fade.className).toMatch(/\bopacity-0\b/);
   });
 
+  it("lights the fold with a rule while there's more below, so the cue shows even with nothing passing under the fade", () => {
+    render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    const middle = document.querySelector("aside > div.overflow-y-auto") as HTMLElement;
+    const fade = middle.querySelector("[data-scroll-fade]") as HTMLElement;
+    // Inside the fade, so it shares the fade's opacity: shown while there's more below, gone at the end.
+    const cue = fade.querySelector("[data-fold-cue]") as HTMLElement;
+    expect(cue).toBeTruthy();
+    expect(cue.className.split(" ")).toEqual(expect.arrayContaining(["absolute", "bottom-0", "h-px", "bg-white/25"]));
+    expect(cue.className).not.toMatch(/\btransition/);
+  });
+
+  it("re-checks the fade when the scrolling content changes size, not just the box", () => {
+    const observed: Element[] = [];
+    const Original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      observe(el: Element) { observed.push(el); }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+      const middle = document.querySelector("aside > div.overflow-y-auto") as HTMLElement;
+      expect(observed).toContain(middle);
+      expect(observed).toContain(within(middle).getByRole("navigation", { name: "Portal" }));
+      expect(observed).toContain(within(middle).getByText("Follow Kingsway").closest("aside > div > div"));
+    } finally {
+      globalThis.ResizeObserver = Original;
+    }
+  });
+
   it("opening More toggles aria-expanded and moves focus to the first sheet item", () => {
     render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
     const more = within(navs()[1]).getByRole("button", { name: "More" });
