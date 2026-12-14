@@ -213,7 +213,7 @@ export async function reinstatePerson(profileId: string): Promise<ActionResult> 
 
   const refused = await updateProfile(ctx, { status: "approved" });
   if (refused) return refused;
-  return done(`${ctx.target.full_name} is reinstated.`);
+  return done(`${ctx.target.full_name} is reinstated. Add them back to their ministries from People.`);
 }
 
 export async function setChurchRole(profileId: string, role: ChurchRole): Promise<ActionResult> {

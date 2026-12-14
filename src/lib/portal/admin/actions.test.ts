@@ -230,6 +230,14 @@ describe("reinstatePerson", () => {
     expect(updates("profiles")[0].args[0]).toEqual({ status: "approved" });
   });
 
+  it("tells the admin to add memberships back", async () => {
+    queueProfiles(target({ status: "suspended" }));
+    expect(await reinstatePerson(OTHER)).toEqual({
+      ok: true,
+      message: "Marsha Brown is reinstated. Add them back to their ministries from People.",
+    });
+  });
+
   it("keeps them suspended when the unban fails", async () => {
     queueProfiles(target({ status: "suspended" }));
     updateUserById.mockResolvedValue({ data: null, error: { code: "x" } });

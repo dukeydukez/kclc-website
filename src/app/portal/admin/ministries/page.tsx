@@ -18,23 +18,30 @@ export default async function MinistriesPage() {
           </Panel>
           {load.data.ministries.length === 0 ? <Empty>No ministries yet.</Empty> : null}
           {load.data.ministries.map((m) => (
-            <Panel key={m.id} title={m.archived ? `${m.name} (archived)` : m.name}>
-              <details className="mb-4">
-                <summary className="cursor-pointer text-sm font-semibold text-burgundy">Edit details</summary>
-                <div className="mt-3">
-                  <MinistryForm ministry={m} />
+            <div key={m.id} id={`ministry-${m.id}`} className="scroll-mt-6">
+              <Panel title={m.archived ? `${m.name} (archived)` : m.name}>
+                {!m.archived && !m.members.some((x) => x.role === "lead") ? (
+                  <p className="mb-4 inline-block rounded border border-burgundy/30 bg-burgundy/5 px-2 py-0.5 text-xs font-semibold text-burgundy">
+                    No lead
+                  </p>
+                ) : null}
+                <details className="mb-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-burgundy">Edit details</summary>
+                  <div className="mt-3">
+                    <MinistryForm ministry={m} />
+                  </div>
+                </details>
+                <MinistryMembers ministry={m} people={load.data.people} />
+                <div className="mt-4 border-t border-silver pt-4">
+                  <ActionButton
+                    label={m.archived ? "Restore ministry" : "Archive ministry"}
+                    tone={m.archived ? "plain" : "danger"}
+                    confirm={m.archived ? undefined : `Archive ${m.name}? It drops out of menus, but its posts, files and members stay.`}
+                    action={setMinistryArchived.bind(null, m.id, !m.archived)}
+                  />
                 </div>
-              </details>
-              <MinistryMembers ministry={m} people={load.data.people} />
-              <div className="mt-4 border-t border-silver pt-4">
-                <ActionButton
-                  label={m.archived ? "Restore ministry" : "Archive ministry"}
-                  tone={m.archived ? "plain" : "danger"}
-                  confirm={m.archived ? undefined : `Archive ${m.name}? It drops out of menus, but its posts, files and members stay.`}
-                  action={setMinistryArchived.bind(null, m.id, !m.archived)}
-                />
-              </div>
-            </Panel>
+              </Panel>
+            </div>
           ))}
         </>
       ) : null}

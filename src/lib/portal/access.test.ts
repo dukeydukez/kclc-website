@@ -431,6 +431,34 @@ describe("API paths", () => {
   });
 });
 
+describe("decidePortalAccess: an offboarded (suspended) person", () => {
+  it.each(["/portal/forum", "/portal/plans", "/portal/admin"])("is signed out from %s", (path) => {
+    expect(decidePortalAccess(staff(path, { status: "suspended" }))).toMatchObject({
+      kind: "signout",
+      reason: "blocked",
+    });
+  });
+
+  it("is signed out even as a former admin at aal2", () => {
+    const decision = decidePortalAccess(
+      staff("/portal/admin", {
+        status: "suspended",
+        churchRole: "admin",
+        mfaRequiredFrom: "2027-01-15",
+        aal: { current: "aal2", next: "aal2" },
+      }),
+    );
+    expect(decision).toMatchObject({ kind: "signout", reason: "blocked" });
+  });
+
+  it.each(["/api/portal/files", "/api/portal/forum", "/api/portal/plans"])("gets the API denial on %s", (path) => {
+    expect(apiDenial(decidePortalAccess(staff(path, { status: "suspended" })))).toEqual({
+      status: 401,
+      body: { error: "unauthenticated", reason: "blocked" },
+    });
+  });
+});
+
 describe("cookie parsing", () => {
   it("mode defaults to shared", () => {
     expect(parseSessionMode(undefined)).toBe("shared");

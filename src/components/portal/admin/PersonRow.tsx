@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   reinstatePerson,
@@ -95,6 +96,16 @@ export function PersonRow({ person, isSelf }: { person: PersonEntry; isSelf: boo
             action={() => suspendPerson(person.id)}
           />
         )}
+        {!isSelf && person.status === "approved" ? (
+          <div>
+            <Link
+              href={`/portal/admin/people/${person.id}/offboard`}
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-burgundy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+            >
+              Offboard<span className="sr-only"> {person.fullName}</span>
+            </Link>
+          </div>
+        ) : null}
         {isSelf ? (
           <p className="text-xs text-subtext">Another admin manages your account.</p>
         ) : (

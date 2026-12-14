@@ -106,6 +106,13 @@ describe("GET /api/portal/calendar/[token]", () => {
     expect((await call(TOKEN)).status).toBe(404);
   });
 
+  it("an offboarded staff owner's token is a 404 (suspended, feed row still there)", async () => {
+    tables.profiles = [{ id: "p1", status: "suspended", church_role: "staff", mfa_required_from: null }];
+    const res = await call(`${TOKEN}.ics`);
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain("BEGIN:VCALENDAR");
+  });
+
   it("an owner promoted to leadership sees leadership events on the next fetch", async () => {
     tables.profiles = [{ id: "p1", status: "approved", church_role: "leadership" }];
     expect(await (await call(TOKEN)).text()).toContain("Board preparation");

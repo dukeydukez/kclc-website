@@ -31,6 +31,8 @@ If you're not sure whether something belongs, ask before you post it. If you see
 
 When a person steps down from a role or leaves the church, we suspend their portal account within a week. A suspended person can't sign in or see anything. Their past posts and files stay where they are so the team keeps its history.
 
+We keep a suspended account rather than deleting it, so the record of who did what stays intact. An admin can reinstate it if the person returns.
+
 Leads, please tell an admin as soon as someone on your team steps down. We'd rather hear it twice than not at all.
 
 ## Two-step sign-in

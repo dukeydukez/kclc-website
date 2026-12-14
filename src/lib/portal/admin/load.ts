@@ -7,7 +7,7 @@ export type AdminLoad<T> = { kind: "ok"; data: T } | { kind: "forbidden" } | { k
 type Outcome = { error: unknown };
 
 /** Gate on portal.can_administer(), run the reads as the admin, and fail closed. */
-async function adminLoad<T>(
+export async function adminLoad<T>(
   where: string,
   read: (session: AdminSession) => Promise<{ results: Outcome[]; build: () => T }>,
 ): Promise<AdminLoad<T>> {
