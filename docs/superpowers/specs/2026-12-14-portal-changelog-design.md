@@ -3,11 +3,11 @@
 Approved approach: A, chosen by Dwayne on December 14, 2026.
 
 ## Why
-Staff ask Dwayne for features. When one ships, they should see it landed, and see that it came from their request. Today portal changes only reach staff if someone writes a church Update, and those get buried among church news.
+Staff ask Dwayne for features. When one ships, they should see it landed. Today portal changes only reach staff if someone writes a church Update, and those get buried among church news.
 
 ## Goals
 - One page listing portal changes, newest first, in plain language.
-- Credit the person who asked: "Requested by Celine Robb".
+- No credit lines. Dwayne, Dec 14: "There doesn't need to be any credit. Just a staff portal update."
 - Staff notice when there's something new: the same gold dot as the other sections, and a line on the Home card.
 - A clear place to ask for a feature.
 
@@ -27,8 +27,8 @@ Jargon ("RLS", "migration", "refactor"), entries nobody would notice, and naming
 ## Design
 - **Page:** `/portal/changes`, titled "What's new in the portal", with the eyebrow "Staff portal" and the theme line like other sections.
   - Entries are grouped by date, newest first.
-  - Each entry has a short title, one or two sentences on what you can now do and where, an optional "Requested by <name>", and an optional "Try it" link to the place in the portal.
-- **Entries:** a typed list in `src/lib/portal/changes/entries.ts` of `{ date, title, body, requestedBy?, href? }`. A test checks the dates are valid, the list is sorted, and the copy has no em dashes.
+  - Each entry has a short title, one or two sentences on what you can now do and where, and an optional "Try it" link to the place in the portal.
+- **Entries:** a typed list in `src/lib/portal/changes/entries.ts` of `{ date, title, body, href? }`. A test checks the dates are valid, the list is sorted, and the copy has no em dashes.
 - **Unread dot:** add `changes` to the `portal_section` enum in one small migration. Visiting the page marks it seen through the existing mark-seen path. "New" means any entry dated after your last visit.
   - The dot appears on the nav link and on More on phones, using the same rules as today, gold-deep on white surfaces included.
 - **Nav:** a "What's new" link at the end of the sidebar sections. On phones it sits in the More sheet.
@@ -44,7 +44,7 @@ Jargon ("RLS", "migration", "refactor"), entries nobody would notice, and naming
   - Follow Kingsway links;
   - Beta badge.
 
-  Each is dated to the day it went live, with requesters only where Dwayne names them.
+  Each is dated to the day it went live.
 - **Release workflow:** every future feature deploy adds an entry in the same commit. The plan includes a checklist line for it.
 
 ## Left to the builder
