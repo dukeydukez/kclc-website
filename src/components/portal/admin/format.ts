@@ -1,23 +1,21 @@
 // Display helpers for the admin pages. Dates read Month Day, Year in America/Toronto.
+import { formatTorontoTime } from "@/lib/portal/calendar/format";
 
 const dayFormat = new Intl.DateTimeFormat("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
-const stampFormat = new Intl.DateTimeFormat("en-CA", {
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "America/Toronto",
-});
+const stampDay = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Toronto" });
 
 /** "2027-01-31" -> "January 31, 2027". Date-only values are read as UTC so they never shift a day. */
 export function formatDay(day: string): string {
   return dayFormat.format(new Date(`${day.slice(0, 10)}T00:00:00Z`));
 }
 
-/** A timestamptz in Toronto time, e.g. "December 13, 2026, 5:40 p.m.". */
+/**
+ * A timestamptz in Toronto time, in the house style the calendar and the digest
+ * use: "December 13, 2026, 5:40 PM". Never ends in a full stop.
+ */
 export function formatStamp(iso: string): string {
-  return stampFormat.format(new Date(iso));
+  const at = new Date(iso);
+  return `${stampDay.format(at)}, ${formatTorontoTime(at)}`;
 }
 
 export const ROLE_LABELS = { admin: "Admin", leadership: "Leadership", staff: "Staff", member: "Member" } as const;
