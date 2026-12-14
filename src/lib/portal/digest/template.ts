@@ -68,13 +68,16 @@ const a = (href: string, label: string, style = LINK) => `<a href="${escapeHtml(
 
 const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
 /**
- * Escaped text with a no-break space between a month and its day, and between a
- * clock time and its AM or PM, so "March / 15" and "7:00 / AM" never split.
+ * Escaped text with a no-break space between a month and its day, between a
+ * clock time and its AM or PM, and on both sides of a range's en dash, so
+ * "March / 15", "7:00 / AM" and "7:00 PM – / 9:30 PM" never split. Escaped
+ * first, then the entities go in, so they're never escaped themselves.
  */
 const unbroken = (value: string) =>
   escapeHtml(value)
     .replace(new RegExp(`\\b(${MONTHS}) (\\d)`, "g"), "$1&nbsp;$2")
-    .replace(/(\d) (AM|PM)\b/g, "$1&nbsp;$2");
+    .replace(/(\d) (AM|PM)\b/g, "$1&nbsp;$2")
+    .replace(/ – /g, "&nbsp;–&nbsp;");
 /** Escaped text with its last two words joined, so a wrapped line never holds one word alone. */
 const keepLastPair = (value: string) => escapeHtml(value.trim()).replace(/ (\S+)$/, "&nbsp;$1");
 

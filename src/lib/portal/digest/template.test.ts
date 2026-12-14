@@ -124,10 +124,25 @@ describe("renderDigest", () => {
   it("keeps a clock time with its AM or PM in the HTML, and plain spaces in the text", () => {
     const when = "Wednesday, March 17, 2027, 7:00 AM – 8:30 AM";
     const email = renderDigest(view({ events: [{ ...EVENT, when }] }), SITE);
-    expect(email.html).toContain("7:00&nbsp;AM – 8:30&nbsp;AM");
+    expect(email.html).toContain("7:00&nbsp;AM&nbsp;–&nbsp;8:30&nbsp;AM");
     expect(email.html).not.toMatch(/\d (AM|PM)/);
     expect(email.text).toContain("  Wednesday, March 17, 2027, 7:00 AM – 8:30 AM (Youth)");
     expect(email.text).not.toContain("&nbsp;");
+  });
+
+  it("never splits a range at its dash: no-break spaces on both sides, for times and for dates", () => {
+    const timed = renderDigest(view({ events: [{ ...EVENT, when: "Friday, March 19, 2027, 7:00 PM – 9:30 PM" }] }), SITE);
+    expect(timed.html).toContain("7:00&nbsp;PM&nbsp;–&nbsp;9:30&nbsp;PM");
+    expect(timed.html).not.toMatch(/ –|– /);
+    const days = renderDigest(view({ events: [{ ...EVENT, when: "Friday, March 19, 2027 – Sunday, March 21, 2027" }] }), SITE);
+    expect(days.html).toContain("2027&nbsp;–&nbsp;Sunday");
+    expect(days.text).toContain("Friday, March 19, 2027 – Sunday, March 21, 2027");
+  });
+
+  it("escapes the time line before adding no-break spaces, so a stray ampersand never becomes a fake entity", () => {
+    const email = renderDigest(view({ events: [{ ...EVENT, when: "7:00 PM – 9:30 PM & later" }] }), SITE);
+    expect(email.html).toContain("9:30&nbsp;PM &amp; later");
+    expect(email.html).not.toContain("&amp;nbsp;");
   });
 
   it("joins the last two words of the theme so one word is never stranded", () => {
@@ -185,7 +200,7 @@ describe("renderDigest", () => {
   it("puts the date and time on one line and the labels on the next, with no leading dot", () => {
     const email = renderDigest(view({ events: [{ ...EVENT, labels: ["Youth", "Manifest Growth"] }] }), SITE);
     expect(email.html).toContain(
-      `<br>${SMALL}Friday, March&nbsp;19, 2027, 6:30&nbsp;PM – 9:30&nbsp;PM</span><br>${SMALL}${NOWRAP("Youth&nbsp;·")} ${NOWRAP("Manifest Growth")}</span>`,
+      `<br>${SMALL}Friday, March&nbsp;19, 2027, 6:30&nbsp;PM&nbsp;–&nbsp;9:30&nbsp;PM</span><br>${SMALL}${NOWRAP("Youth&nbsp;·")} ${NOWRAP("Manifest Growth")}</span>`,
     );
     expect(email.html).not.toContain("· Youth");
     expect(email.text).toContain("(Youth · Manifest Growth)");
