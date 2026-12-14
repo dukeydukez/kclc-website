@@ -114,12 +114,21 @@ describe("PortalShell", () => {
     expect(within(sheet).getAllByRole("link", { name: /^Kingsway on / })).toHaveLength(3);
   });
 
-  it("lets the desktop sidebar scroll on short windows, with room for the gold focus ring", () => {
+  it("pins the brand and the account row, and scrolls only the middle (nav and Follow Kingsway) on short windows", () => {
     render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
-    const classes = (document.querySelector("aside") as HTMLElement).className.split(" ");
-    expect(classes).toContain("overflow-y-auto");
-    // The scroll box clips at its padding edge; px-5 and py-6 keep a 4px outline inside it.
-    expect(classes).toEqual(expect.arrayContaining(["px-5", "py-6"]));
+    const aside = document.querySelector("aside") as HTMLElement;
+    expect(aside.className.split(" ")).not.toContain("overflow-y-auto");
+    const [brand, middle, account] = [...aside.children] as HTMLElement[];
+    expect(aside.children).toHaveLength(3);
+    expect(brand.className.split(" ")).toContain("flex-none");
+    expect(account.className.split(" ")).toContain("flex-none");
+    expect(middle.className.split(" ")).toEqual(expect.arrayContaining(["min-h-0", "flex-1", "overflow-y-auto"]));
+    expect(within(middle).getByRole("navigation", { name: "Portal" })).toBeTruthy();
+    expect(within(middle).getByText("Follow Kingsway")).toBeTruthy();
+    expect(within(account).getByRole("link", { name: "My account" })).toBeTruthy();
+    expect(within(account).getByRole("button", { name: /sign out/i })).toBeTruthy();
+    // The scroll box clips at its padding edge; px-5 and py-4 keep a 4px outline inside it.
+    expect(middle.className.split(" ")).toEqual(expect.arrayContaining(["-mx-5", "px-5"]));
   });
 
   it("opening More toggles aria-expanded and moves focus to the first sheet item", () => {

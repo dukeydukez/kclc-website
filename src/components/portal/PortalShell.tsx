@@ -198,41 +198,49 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
         Skip to content
       </a>
 
-      {/* Desktop sidebar. Scrolls on short windows; the padding keeps the gold focus ring inside the scroll box. */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto bg-navy px-5 py-6 lg:flex">
-        <Wordmark />
-        <div className="mt-6 h-px bg-linear-to-r from-gold via-gold/40 to-transparent" aria-hidden="true" />
-        <nav aria-label="Portal" className="mt-6 flex-1">
-          <ul className="space-y-1">
-            {items.map((item) => {
-              const active = isNavActive(item.href, path);
-              return (
-                <li key={item.key}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={`group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-nav ${FOCUS_ON_NAVY} ${
-                      active ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:text-white"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`absolute inset-y-2 left-0 w-1 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard ${
-                        active ? "scale-y-100" : "scale-y-0"
-                      }`}
-                    />
-                    <NavIcon name={item.key} className="h-5 w-5 shrink-0" />
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-        <div className="border-t border-white/10 pt-4">
-          <FollowKingsway tone="onNavy" />
+      {/*
+        Desktop sidebar. The brand and the account row (My account, Sign out) are pinned;
+        on short windows only the middle (sections and Follow Kingsway) scrolls, and its
+        padding keeps the gold focus ring inside the scroll box.
+      */}
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-navy px-5 py-6 lg:flex">
+        <div className="flex-none">
+          <Wordmark />
+          <div className="mt-6 h-px bg-linear-to-r from-gold via-gold/40 to-transparent" aria-hidden="true" />
         </div>
-        <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-4">
+        <div className="-mx-5 mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-4">
+          <nav aria-label="Portal" className="flex-1">
+            <ul className="space-y-1">
+              {items.map((item) => {
+                const active = isNavActive(item.href, path);
+                return (
+                  <li key={item.key}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-nav ${FOCUS_ON_NAVY} ${
+                        active ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:text-white"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-y-2 left-0 w-1 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard ${
+                          active ? "scale-y-100" : "scale-y-0"
+                        }`}
+                      />
+                      <NavIcon name={item.key} className="h-5 w-5 shrink-0" />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="mt-4 border-t border-white/10 pt-4">
+            <FollowKingsway tone="onNavy" />
+          </div>
+        </div>
+        <div className="flex flex-none items-center justify-between border-t border-white/10 pt-4">
           <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-3 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>
             My account
           </Link>

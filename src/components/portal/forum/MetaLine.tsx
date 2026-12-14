@@ -19,7 +19,7 @@ export function MetaLine({ parts, className }: { parts: MetaPart[]; className: s
         <span className="-ms-[1.25em] flex flex-wrap">
           {parts.map((p) => (
             <span key={p.key} data-meta-part="" className="whitespace-nowrap">
-              <span aria-hidden="true" data-clip-ok="" className="inline-block w-[1.25em] text-center">
+              <span aria-hidden="true" data-clip-ok="" className="inline-block w-[1.25em] select-none text-center">
                 ·
               </span>
               <span data-meta-text="" className={p.className}>

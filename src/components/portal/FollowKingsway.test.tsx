@@ -11,10 +11,15 @@ describe("FollowKingsway", () => {
     expect(screen.getByText("Follow Kingsway")).toBeTruthy();
     const links = screen.getAllByRole("link");
     expect(links.map((a) => a.getAttribute("aria-label"))).toEqual([
-      "Kingsway on Instagram",
-      "Kingsway on Facebook",
-      "Kingsway on YouTube",
+      "Kingsway on Instagram (opens in a new tab)",
+      "Kingsway on Facebook (opens in a new tab)",
+      "Kingsway on YouTube (opens in a new tab)",
     ]);
+  });
+
+  it("keeps list semantics in Safari with role=list", () => {
+    render(<FollowKingsway tone="light" />);
+    expect(screen.getByRole("list").getAttribute("role")).toBe("list");
   });
 
   it("names the list by its heading, uniquely per copy", () => {
