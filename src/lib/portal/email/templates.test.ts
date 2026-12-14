@@ -131,3 +131,13 @@ describe("contactEmail", () => {
     expect(contactEmail({ senderName: "Ada", senderRole: role, message: "Hi" }, SITE).subject).toContain(`Ada (${label})`);
   });
 });
+
+describe("portal email type", () => {
+  const html = approvedEmail("Odette", "https://kclcministries.org/").html;
+  it("sets body text in Calibri, with Carlito and Arial behind it", () => {
+    expect(html).toMatch(/<body style="[^"]*font-family:Calibri, Carlito, 'Segoe UI', Arial, Helvetica, sans-serif;/);
+  });
+  it("sets the heading in Georgia, like the portal", () => {
+    expect(html).toMatch(/<h1 style="[^"]*font-family:Georgia, 'Times New Roman', serif;/);
+  });
+});

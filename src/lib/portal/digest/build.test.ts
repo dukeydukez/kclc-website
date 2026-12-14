@@ -4,7 +4,7 @@ import { type DigestData, type DigestRecipient, buildDigest } from "./build";
 
 const SITE = "https://kclcministries.org/";
 const staff: DigestRecipient = { email: "staff@example.com", name: "Odette", leadership: false };
-const leader: DigestRecipient = { email: "lead@example.com", name: "Pastor Holness", leadership: true };
+const leader: DigestRecipient = { email: "lead@example.com", name: "Pastor Okoro", leadership: true };
 
 type DigestEvent = Occurrence & { ministryName: string | null };
 
@@ -40,6 +40,18 @@ function data(over: Partial<DigestData> = {}): DigestData {
 const both = (email: { html: string; text: string }) => `${email.html}\n${email.text}`;
 
 describe("buildDigest", () => {
+  it("labels a leadership-only event with no ministry as Leadership only, not Church-wide", () => {
+    const d = data({ events: [event({ title: "Budget review", visibility: "leadership", ministryId: null, ministryName: null })] });
+    const email = buildDigest(d, leader, SITE)!;
+    expect(email.text).toContain("(Leadership only)");
+    expect(email.text).not.toContain("(Church-wide)");
+  });
+
+  it("still labels a staff event with no ministry Church-wide", () => {
+    const d = data({ events: [event({ title: "Staff prayer", ministryId: null, ministryName: null })] });
+    expect(buildDigest(d, staff, SITE)!.text).toContain("(Church-wide)");
+  });
+
   it("staff recipient never sees a leadership-visibility event; a leadership recipient does", () => {
     const d = data({
       events: [event({ eventId: "e1", title: "Elders Retreat", visibility: "leadership" }), event({ eventId: "e2", title: "Youth Night" })],

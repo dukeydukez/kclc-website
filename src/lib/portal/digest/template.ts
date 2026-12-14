@@ -4,7 +4,7 @@ import { formatTorontoDate } from "../calendar/format";
 import type { MonthTheme } from "../calendar/themes";
 import type { KeyDate } from "../calendar/types";
 import { torontoMidnight } from "../calendar/zone";
-import { type PortalEmail, button, layout } from "../email/templates";
+import { DISPLAY_FONT, type PortalEmail, button, layout } from "../email/templates";
 import { categoryInfo } from "../forum/categories";
 import { escapeHtml } from "../updates/markdown";
 
@@ -27,10 +27,12 @@ export type DigestView = {
 const NAVY = "#131537";
 const BURGUNDY = "#6B2640";
 const MUTED = "#555566";
-const H2 = `margin:28px 0 8px;font-size:17px;color:${BURGUNDY};`;
+const H2 = `margin:28px 0 8px;font-family:${DISPLAY_FONT};font-size:19px;font-weight:normal;color:${BURGUNDY};`;
 const LI = "margin:0 0 12px;";
 const SMALL = `font-size:14px;color:${MUTED};`;
 const LINK = `color:${NAVY};`;
+/** A link on its own line: 24px of text plus 10px above and below is a 44px tap target. */
+const BLOCK_LINK = `${LINK}display:inline-block;padding:10px 0;`;
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -60,7 +62,7 @@ function urls(siteUrl: string) {
   };
 }
 
-const a = (href: string, label: string) => `<a href="${escapeHtml(href)}" style="${LINK}">${label}</a>`;
+const a = (href: string, label: string, style = LINK) => `<a href="${escapeHtml(href)}" style="${style}">${label}</a>`;
 
 function themeHtml(theme: MonthTheme): string {
   const verse = theme.verse
@@ -76,7 +78,7 @@ function sectionsHtml(v: DigestView, u: Urls): string {
       (e) =>
         `<li style="${LI}">${a(u.event(e.eventId), `<strong>${escapeHtml(e.title)}</strong>`)}<br><span style="${SMALL}">${escapeHtml(e.when)} · ${escapeHtml(e.ministry)}</span></li>`,
     );
-    const more = v.moreEvents > 0 ? `<p style="${SMALL}">${a(u.calendar, MORE(v.moreEvents))}</p>` : "";
+    const more = v.moreEvents > 0 ? `<p style="margin:0;${SMALL}">${a(u.calendar, MORE(v.moreEvents), BLOCK_LINK)}</p>` : "";
     out.push(`<h2 style="${H2}">The week ahead</h2><ul style="padding-left:20px;margin:0;">${items.join("")}</ul>${more}`);
   }
   if (v.keyDates.length > 0) {
@@ -93,12 +95,12 @@ function sectionsHtml(v: DigestView, u: Urls): string {
     const items = v.threads.map(
       (t) => `<li style="${LI}">${a(u.thread(t.id), escapeHtml(t.title))}<br><span style="${SMALL}">${escapeHtml(t.category)}</span></li>`,
     );
-    const prayer = v.prayerCount > 0 ? `<p style="margin:0 0 12px;">${a(u.prayer, prayerLine(v.prayerCount))}</p>` : "";
+    const prayer = v.prayerCount > 0 ? `<p style="margin:0 0 12px;">${a(u.prayer, prayerLine(v.prayerCount), BLOCK_LINK)}</p>` : "";
     const list = items.length > 0 ? `<ul style="padding-left:20px;margin:0;">${items.join("")}</ul>` : "";
     out.push(`<h2 style="${H2}">New in the forum</h2>${list}${prayer}`);
   }
   if (v.pendingApprovals !== null) {
-    out.push(`<h2 style="${H2}">Waiting for you</h2><p style="margin:0;">${a(u.queue, pendingLine(v.pendingApprovals))}</p>`);
+    out.push(`<h2 style="${H2}">Waiting for you</h2><p style="margin:0;">${a(u.queue, pendingLine(v.pendingApprovals), BLOCK_LINK)}</p>`);
   }
   return out.join("\n");
 }

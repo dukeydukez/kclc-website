@@ -15,7 +15,10 @@ const NAVY = "#131537";
 const GOLD = "#E8B820";
 const BURGUNDY = "#6B2640";
 const OFFWHITE = "#F5F5F0";
-const FONT = "Arial, Helvetica, sans-serif";
+// The portal's type, as far as mail apps allow: Calibri (Windows, Outlook), Carlito
+// where it's installed, then Arial. Headings in Georgia, the portal's display face.
+const FONT = "Calibri, Carlito, 'Segoe UI', Arial, Helvetica, sans-serif";
+export const DISPLAY_FONT = "Georgia, 'Times New Roman', serif";
 
 /** Subjects are headers: no line breaks, kept short. */
 // CR, LF, U+2028, U+2029 and NEL all end a line somewhere; none belong in a header.
@@ -29,7 +32,7 @@ export function layout(heading: string, body: string): string {
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-top:4px solid ${GOLD};">
 <tr><td style="background:${NAVY};color:#ffffff;padding:20px 28px;font-size:14px;letter-spacing:1px;">KCLC STAFF PORTAL</td></tr>
 <tr><td style="padding:28px;font-size:16px;line-height:1.5;">
-<h1 style="margin:0 0 16px;font-size:22px;color:${NAVY};">${heading}</h1>
+<h1 style="margin:0 0 16px;font-family:${DISPLAY_FONT};font-size:24px;font-weight:normal;color:${NAVY};">${heading}</h1>
 ${body}
 </td></tr></table></td></tr></table></body></html>`;
 }

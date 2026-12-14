@@ -16,6 +16,10 @@ export const EVENT_LIMIT = 15;
 export const UPDATE_LIMIT = 8;
 export const THREAD_LIMIT = 6;
 const CHURCH_WIDE = "Church-wide";
+const LEADERSHIP_ONLY = "Leadership only";
+
+/** The label after an event: its ministry, or for a church event who it's for. */
+const eventLabel = (e: DigestEvent) => e.ministryName ?? (e.visibility === "leadership" ? LEADERSHIP_ONLY : CHURCH_WIDE);
 
 export type DigestEvent = Occurrence & { ministryName: string | null };
 export type DigestUpdate = { id: string; title: string; ministryName: string | null; createdAt: Date };
@@ -79,7 +83,7 @@ export function selectDigest(data: DigestData, recipient: DigestRecipient): Dige
       eventId: e.eventId,
       title: e.title,
       when: formatTorontoRange(e.startsAt, e.endsAt, e.allDay),
-      ministry: e.ministryName ?? CHURCH_WIDE,
+      ministry: eventLabel(e),
     })),
     moreEvents: Math.max(0, events.length - EVENT_LIMIT),
     keyDates,

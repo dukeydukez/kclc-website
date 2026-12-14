@@ -51,4 +51,19 @@ describe("renderDigest", () => {
     expect(email.text.startsWith("Hi Odette")).toBe(true);
     expect(email.subject).toBe("This week at Kingsway: March 15, 2027");
   });
+
+  it("makes the standalone summary links 44px tap targets", () => {
+    const email = renderDigest(view({ prayerCount: 2, pendingApprovals: 3, moreEvents: 4, events: [{ eventId: "e1", title: "Youth night", when: "Friday", ministry: "Youth" }] }), SITE);
+    for (const label of ["2 new prayer requests in the forum", "3 events waiting for approval", "and 4 more on the calendar"]) {
+      const link = email.html.match(new RegExp(`<a [^>]*style="([^"]*)"[^>]*>${label}</a>`));
+      expect(link, label).not.toBeNull();
+      expect(link![1]).toContain("display:inline-block");
+      expect(link![1]).toContain("padding:10px 0");
+    }
+  });
+
+  it("sets section headings in the portal's display serif", () => {
+    const email = renderDigest(view({ prayerCount: 1 }), SITE);
+    expect(email.html).toMatch(/<h2 style="[^"]*font-family:Georgia/);
+  });
 });
