@@ -210,7 +210,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
       </div>
       <div className="min-w-0 flex-1">
         {/*
-          Always rendered and never display:none, so it's in the accessibility tree before a
+          Always rendered and never display:none, so it is in the accessibility tree before a
           picture fails after load and the text change is announced. Its spacing sits on itself,
           so an empty note takes no room.
         */}
