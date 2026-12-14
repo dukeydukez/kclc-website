@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { type NavItem, isNavActive, mobileTabs, navItems } from "@/lib/portal/shell/nav";
 import { NavIcon } from "./NavIcon";
 import { SignOutButton } from "./SignOutButton";
@@ -48,31 +48,54 @@ function TabMark({ active }: { active: boolean }) {
 }
 
 /**
- * The tab bar's More button and the sheet it opens above the bar. Closes on
- * Escape, on a tap outside, and when the route changes.
+ * The tab bar's More button and the sheet it opens above the bar. The sheet
+ * follows the button in the DOM, so Tab runs forward into it; opening moves
+ * focus to its first item. Escape, a tap on the backdrop and choosing an item
+ * close it and return focus to the button. A route change closes it too.
  */
 function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
   const [open, setOpen] = useState(false);
   const sheetId = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const firstItem = useRef<HTMLAnchorElement>(null);
   const current = items.some((i) => isNavActive(i.href, path));
+
+  const close = useCallback(() => {
+    setOpen(false);
+    button.current?.focus();
+  }, []);
 
   useEffect(() => setOpen(false), [path]);
 
   useEffect(() => {
     if (!open) return;
+    firstItem.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") close();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, close]);
 
   if (items.length === 0) return null;
   return (
     <li className="flex-1">
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? sheetId : undefined}
+        data-current={current ? "true" : undefined}
+        onClick={() => setOpen((v) => !v)}
+        className={`${TAB} ${FOCUS} ${current || open ? "font-semibold text-burgundy" : "text-subtext"}`}
+      >
+        <TabMark active={current} />
+        <NavIcon name="more" className="h-6 w-6" />
+        More
+      </button>
       {open ? (
         <>
-          <div aria-hidden="true" className="fixed inset-0 -z-10 bg-navy/20" onClick={() => setOpen(false)} />
+          <div aria-hidden="true" data-more-backdrop className="fixed inset-0 -z-10 bg-navy/20" onClick={close} />
           <div
             id={sheetId}
             role="region"
@@ -80,14 +103,15 @@ function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
             className="absolute inset-x-0 bottom-full border-t border-silver bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(19,21,55,0.08)]"
           >
             <ul className="grid gap-1">
-              {items.map((item) => {
+              {items.map((item, index) => {
                 const active = isNavActive(item.href, path);
                 return (
                   <li key={item.key}>
                     <Link
+                      ref={index === 0 ? firstItem : undefined}
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      onClick={() => setOpen(false)}
+                      onClick={close}
                       className={`flex min-h-12 items-center gap-3 rounded-md px-3 text-nav ${FOCUS} ${
                         active ? "bg-offwhite font-semibold text-burgundy" : "text-navy"
                       }`}
@@ -102,18 +126,6 @@ function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
           </div>
         </>
       ) : null}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={sheetId}
-        data-current={current ? "true" : undefined}
-        onClick={() => setOpen((v) => !v)}
-        className={`${TAB} ${FOCUS} ${current || open ? "font-semibold text-burgundy" : "text-subtext"}`}
-      >
-        <TabMark active={current} />
-        <NavIcon name="more" className="h-6 w-6" />
-        More
-      </button>
     </li>
   );
 }

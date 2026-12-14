@@ -38,6 +38,53 @@ describe("PortalShell", () => {
     expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
   });
 
+  it("opening More toggles aria-expanded and moves focus to the first sheet item", () => {
+    render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    const more = within(navs()[1]).getByRole("button", { name: "More" });
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    const sheet = screen.getByRole("region", { name: "More sections" });
+    expect(more.getAttribute("aria-controls")).toBe(sheet.id);
+    expect(document.activeElement).toBe(within(sheet).getByRole("link", { name: "Forum" }));
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("places the sheet after the More button, so Tab runs forward into it", () => {
+    render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    const more = within(navs()[1]).getByRole("button", { name: "More" });
+    fireEvent.click(more);
+    const first = within(screen.getByRole("region", { name: "More sections" })).getByRole("link", { name: "Forum" });
+    expect(more.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("Escape from inside the sheet returns focus to the More button", () => {
+    render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    const more = within(navs()[1]).getByRole("button", { name: "More" });
+    fireEvent.click(more);
+    const directory = within(screen.getByRole("region", { name: "More sections" })).getByRole("link", { name: "Directory" });
+    directory.focus();
+    fireEvent.keyDown(directory, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
+    expect(document.activeElement).toBe(more);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("choosing an item or tapping the backdrop returns focus to the More button", () => {
+    const { container } = render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
+    const more = within(navs()[1]).getByRole("button", { name: "More" });
+    fireEvent.click(more);
+    fireEvent.click(within(screen.getByRole("region", { name: "More sections" })).getByRole("link", { name: "Plans" }));
+    expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
+    expect(document.activeElement).toBe(more);
+    fireEvent.click(more);
+    const backdrop = container.querySelector("[data-more-backdrop]");
+    expect(backdrop).not.toBeNull();
+    fireEvent.click(backdrop as Element);
+    expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
+    expect(document.activeElement).toBe(more);
+  });
+
   it("marks More as the current tab when a section under it is open", () => {
     pathname = "/portal/forum/abc";
     render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
