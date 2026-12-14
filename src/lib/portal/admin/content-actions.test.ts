@@ -5,17 +5,24 @@ vi.mock("server-only", () => ({}));
 type Result = { data?: unknown; error: { code?: string } | null; count?: number | null };
 let calls: { table: string; op: string; args: unknown[] }[] = [];
 let next: Result = { error: null };
+let read: Result = { data: null, error: null };
 const rpc = vi.fn();
+const auditInsert = vi.fn();
+const revalidatePath = vi.fn();
 const getUser = vi.fn();
 
 function builder(table: string) {
   const chain: Record<string, unknown> = {};
-  for (const op of ["insert", "upsert", "update", "delete", "eq"]) {
+  for (const op of ["insert", "upsert", "update", "delete", "eq", "select"]) {
     chain[op] = (...args: unknown[]) => {
       calls.push({ table, op, args });
       return chain;
     };
   }
+  chain.maybeSingle = async () => {
+    calls.push({ table, op: "maybeSingle", args: [] });
+    return read;
+  };
   chain.then = (resolve: (r: Result) => void) => resolve(next);
   return chain;
 }
@@ -27,11 +34,13 @@ vi.mock("@/lib/portal/supabase/server", () => ({
     schema: () => ({ rpc: (fn: string) => rpc(fn) }),
   }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/portal/supabase/admin", () => ({
+  createPortalAdminClient: () => ({ from: (table: string) => ({ insert: (row: unknown) => auditInsert(table, row) }) }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath }));
 
-const { createFolder, deleteFolder, createKeyDate, setMinistryArchived, removeMinistryMember } = await import(
-  "./content-actions"
-);
+const { createFolder, deleteFolder, createKeyDate, setMinistryArchived, removeMinistryMember, updateMinistry } =
+  await import("./content-actions");
 
 const ID = "22222222-2222-4222-8222-222222222222";
 
@@ -40,6 +49,9 @@ beforeEach(() => {
   next = { error: null };
   getUser.mockReset().mockResolvedValue({ data: { user: { id: "u" } }, error: null });
   rpc.mockReset().mockResolvedValue({ data: true, error: null });
+  read = { data: null, error: null };
+  auditInsert.mockReset().mockResolvedValue({ error: null });
+  revalidatePath.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -65,12 +77,96 @@ describe("content admin actions", () => {
   it("archive a ministry instead of deleting it", async () => {
     next = { error: null, count: 1 };
     expect(await setMinistryArchived(ID, true)).toMatchObject({ ok: true });
-    expect(calls[0]).toMatchObject({ table: "ministries", op: "update", args: [{ archived: true }, { count: "exact" }] });
+    expect(calls.find((c) => c.op === "update")).toMatchObject({ table: "ministries", op: "update", args: [{ archived: true }, { count: "exact" }] });
     expect(calls.some((c) => c.op === "delete")).toBe(false);
   });
 
   it("report a removal that matched nothing", async () => {
     next = { error: null, count: 0 };
     expect(await removeMinistryMember(ID, ID)).toMatchObject({ ok: false });
+  });
+});
+
+// m6: ministry names are public copy on /events, so renaming or archiving one
+// needs aal2, leaves an audit row and refreshes the public page.
+describe("ministry rename and archive (public copy)", () => {
+  const RENAME = { id: ID, name: "Youth Ministry", slug: "youth", description: "", sortOrder: 0 };
+
+  function aal(value: boolean) {
+    rpc.mockImplementation(async (fn: string) => ({ data: fn === "session_aal2" ? value : true, error: null }));
+  }
+
+  it("refuse an admin without aal2 before any table call", async () => {
+    aal(false);
+    const refusal = { ok: false, error: "Turn on two-step sign-in for your account before using this action." };
+    expect(await updateMinistry(RENAME)).toEqual(refusal);
+    expect(await setMinistryArchived(ID, true)).toEqual(refusal);
+    expect(calls).toEqual([]);
+    expect(auditInsert).not.toHaveBeenCalled();
+  });
+
+  it("archiving writes one ministry.archive row with the service role and refreshes /events", async () => {
+    aal(true);
+    read = { data: { name: "Youth" }, error: null };
+    next = { error: null, count: 1 };
+    expect(await setMinistryArchived(ID, true)).toMatchObject({ ok: true });
+    expect(auditInsert).toHaveBeenCalledTimes(1);
+    expect(auditInsert).toHaveBeenCalledWith("audit_log", {
+      actor_id: "u",
+      action: "ministry.archive",
+      target_type: "ministry",
+      target_id: ID,
+      detail: { name: "Youth", archived: true },
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/events");
+  });
+
+  it("restoring is audited the same way, with archived false", async () => {
+    aal(true);
+    read = { data: { name: "Youth" }, error: null };
+    next = { error: null, count: 1 };
+    await setMinistryArchived(ID, false);
+    expect(auditInsert.mock.calls[0][1]).toMatchObject({ action: "ministry.archive", detail: { archived: false } });
+  });
+
+  it("a rename writes ministry.rename with the old and new name and refreshes /events", async () => {
+    aal(true);
+    read = { data: { name: "Youth" }, error: null };
+    next = { error: null, count: 1 };
+    expect(await updateMinistry(RENAME)).toMatchObject({ ok: true });
+    expect(auditInsert).toHaveBeenCalledWith("audit_log", {
+      actor_id: "u",
+      action: "ministry.rename",
+      target_type: "ministry",
+      target_id: ID,
+      detail: { old_name: "Youth", name: "Youth Ministry" },
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/events");
+  });
+
+  it("an edit that keeps the name writes no rename row", async () => {
+    aal(true);
+    read = { data: { name: "Youth Ministry" }, error: null };
+    next = { error: null, count: 1 };
+    expect(await updateMinistry(RENAME)).toMatchObject({ ok: true });
+    expect(auditInsert).not.toHaveBeenCalled();
+  });
+
+  it("a failed save writes no audit row and leaves /events alone", async () => {
+    aal(true);
+    read = { data: { name: "Youth" }, error: null };
+    next = { error: { code: "23505" } };
+    expect(await updateMinistry(RENAME)).toEqual({ ok: false, error: "A ministry with that short name already exists." });
+    expect(auditInsert).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalledWith("/events");
+  });
+
+  it("a failed audit insert is logged by code and the save still reports success", async () => {
+    aal(true);
+    read = { data: { name: "Youth" }, error: null };
+    next = { error: null, count: 1 };
+    auditInsert.mockResolvedValue({ error: { code: "42501" } });
+    expect(await setMinistryArchived(ID, true)).toMatchObject({ ok: true });
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("ministry.archive"), "42501");
   });
 });
