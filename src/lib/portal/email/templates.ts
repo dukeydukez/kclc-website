@@ -177,3 +177,31 @@ ${button(postUrl, "Read it in the portal")}
   ].join("\n");
   return { subject: subjectSafe(notice.title), html, text };
 }
+
+export type ContactNotice = { senderName: string; message: string };
+
+/**
+ * A "Contact me" message relayed from the directory. Plain text in, escaped
+ * for HTML; line breaks kept. The sender's address goes in reply-to, never here.
+ */
+export function contactEmail(notice: ContactNotice, siteUrl: string): PortalEmail {
+  const directoryUrl = `${origin(siteUrl)}/portal/directory`;
+  const sender = notice.senderName.replace(/[\r\n]+/g, " ").trim() || "A KCLC staff member";
+  const bodyHtml = escapeHtml(notice.message).replace(/\r?\n/g, "<br>");
+  const html = layout(
+    "A message through the directory",
+    `<p><strong>${escapeHtml(sender)}</strong> sent you this through the staff portal directory.</p>
+<div style="margin:16px 0;padding:16px;background:${OFFWHITE};border-left:4px solid ${GOLD};">${bodyHtml}</div>
+<p>Reply to this email to answer them directly.</p>
+<p style="font-size:13px;color:#555566;">Your own address isn’t shown to them until you reply. <a href="${escapeHtml(directoryUrl)}" style="color:${NAVY};">Open the directory</a></p>`,
+  );
+  const text = [
+    `${sender} sent you this through the staff portal directory.`,
+    "",
+    notice.message,
+    "",
+    "Reply to this email to answer them directly.",
+    `Your own address isn't shown to them until you reply. Directory: ${directoryUrl}`,
+  ].join("\n");
+  return { subject: subjectSafe(`Message from ${sender} via the KCLC staff portal`), html, text };
+}

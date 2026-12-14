@@ -1,0 +1,172 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import type { DirectoryData } from "@/lib/portal/directory/load";
+import { type DirectoryCard, ROLE_LABEL, filterCards } from "@/lib/portal/directory/view";
+import { INPUT } from "../calendar/FormControls";
+import { Badge, Button, EmptyState } from "../ui";
+import { ContactDialog, type ContactPreview, type ContactTarget } from "./ContactDialog";
+
+type Props = {
+  data: DirectoryData;
+  /** Dev preview only: open the form for this person on load, in this state. */
+  preview?: { openFor?: string; contact?: ContactPreview };
+};
+
+/** Lets a long address wrap after the @ before it breaks mid-word. */
+function EmailText({ email }: { email: string }) {
+  const at = email.lastIndexOf("@");
+  if (at < 1) return <>{email}</>;
+  return (
+    <>
+      {email.slice(0, at + 1)}
+      <wbr />
+      {email.slice(at + 1)}
+    </>
+  );
+}
+
+function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: boolean; onContact: (el: HTMLButtonElement) => void }) {
+  return (
+    <li className="flex min-w-0 flex-col rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5">
+      <h2 className="text-lg font-semibold text-navy">{card.name}</h2>
+      {card.roleTitle ? <p className="text-sm text-subtext">{card.roleTitle}</p> : null}
+      {card.ministries.length > 0 ? (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label={`${card.name}’s ministries`}>
+          {card.ministries.map((m) => (
+            <li key={m.id}>
+              <Badge tone={m.role === "lead" ? "gold" : "neutral"} dot={m.role === "lead"}>
+                {m.name} · {ROLE_LABEL[m.role]}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {card.email || card.phone ? (
+        <dl className="mt-4 space-y-1 text-sm">
+          {card.email ? (
+            <div className="flex min-w-0 gap-2">
+              <dt className="font-semibold text-burgundy">Email</dt>
+              <dd className="min-w-0 [overflow-wrap:anywhere]">
+                <a href={`mailto:${card.email}`} className="text-navy underline underline-offset-2">
+                  <EmailText email={card.email} />
+                </a>
+              </dd>
+            </div>
+          ) : null}
+          {card.phone ? (
+            <div className="flex gap-2">
+              <dt className="font-semibold text-burgundy">Phone</dt>
+              <dd>
+                <a href={`tel:${card.phone.replace(/[^\d+]/g, "")}`} className="text-navy underline underline-offset-2">
+                  {card.phone}
+                </a>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
+      <div className="mt-auto pt-4">
+        {self ? (
+          <p className="text-sm text-subtext">
+            This is you. Change what others see in{" "}
+            <Link href="/portal/account" className="text-navy underline underline-offset-2">
+              My account
+            </Link>
+            .
+          </p>
+        ) : (
+          <Button variant="secondary" onClick={(e) => onContact(e.currentTarget)} aria-label={`Contact ${card.name}`}>
+            Contact me
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function DirectoryScreen({ data, preview }: Props) {
+  const [query, setQuery] = useState("");
+  const [ministryId, setMinistryId] = useState("");
+  const initial = preview?.openFor ? data.cards.find((c) => c.id === preview.openFor) : undefined;
+  const [target, setTarget] = useState<ContactTarget | null>(initial ? { id: initial.id, name: initial.name } : null);
+  const opener = useRef<HTMLElement | null>(null);
+  const cards = useMemo(() => filterCards(data.cards, { ministryId, query }), [data.cards, ministryId, query]);
+  const people = cards.length === 1 ? "1 person" : `${cards.length} people`;
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+      <header className="mb-6">
+        <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Who leads what</p>
+        <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Directory</h1>
+        <p className="mt-2 max-w-2xl text-subtext">
+          Contact details show only when someone chooses to share them. Contact me sends your message by email without
+          showing you their address.
+        </p>
+      </header>
+
+      <div role="search" aria-label="Filter the directory" className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1 basis-56 sm:max-w-xs">
+          <label htmlFor="directory-name" className="mb-1 block text-sm font-semibold text-navy">
+            Name
+          </label>
+          <input
+            id="directory-name"
+            type="text"
+            enterKeyHint="search"
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            className={`${INPUT} border-line`}
+            autoComplete="off"
+          />
+        </div>
+        <div className="min-w-0 flex-1 basis-56 sm:max-w-xs">
+          <label htmlFor="directory-ministry" className="mb-1 block text-sm font-semibold text-navy">
+            Ministry
+          </label>
+          <select
+            id="directory-ministry"
+            value={ministryId}
+            onChange={(e) => setMinistryId(e.currentTarget.value)}
+            className={`${INPUT} border-line`}
+          >
+            <option value="">All ministries</option>
+            {data.ministries.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <p className="mt-4 text-sm text-subtext" aria-live="polite">
+        Showing {people}.
+      </p>
+
+      {cards.length > 0 ? (
+        <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {cards.map((card) => (
+            <PersonCard
+              key={card.id}
+              card={card}
+              self={card.id === data.viewerId}
+              onContact={(el) => {
+                opener.current = el;
+                setTarget({ id: card.id, name: card.name });
+              }}
+            />
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-4">
+          <EmptyState title={data.cards.length === 0 ? "Nobody is in the directory yet." : "Nobody matches that search."}>
+            {data.cards.length === 0 ? "Approved people appear here." : "Try another name or ministry."}
+          </EmptyState>
+        </div>
+      )}
+
+      <ContactDialog target={target} returnFocus={opener} onClose={() => setTarget(null)} preview={preview?.contact} />
+    </main>
+  );
+}

@@ -582,6 +582,14 @@ export type Database = {
         Args: { ministry: string | null };
         Returns: boolean;
       };
+      directory_contacts: {
+        Args: Record<PropertyKey, never>;
+        Returns: { profile_id: string; email: string | null; phone: string | null }[];
+      };
+      record_contact: {
+        Args: { p_to: string };
+        Returns: boolean;
+      };
       profile_contact: {
         Args: { p_profile: string };
         Returns: {

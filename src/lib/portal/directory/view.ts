@@ -1,0 +1,85 @@
+// Pure directory rules: who appears, in what order, and which contact fields
+// a card may show. Contact values come only from portal.directory_contacts
+// (portal.profile_contact per person); the flag check below is a second lock,
+// so a card never shows a field its owner didn't opt into.
+
+export type MinistryRole = "lead" | "team";
+
+export type DirectoryProfile = {
+  id: string;
+  fullName: string;
+  roleTitle: string | null;
+  showEmail: boolean;
+  showPhone: boolean;
+  /** From portal.directory_contacts only. */
+  email?: string | null;
+  phone?: string | null;
+};
+
+export type DirectoryMembership = { ministryId: string; ministryName: string; role: MinistryRole };
+export type ProfileMembership = DirectoryMembership & { profileId: string };
+
+export type DirectoryCard = {
+  id: string;
+  name: string;
+  roleTitle: string;
+  ministries: { id: string; name: string; role: MinistryRole }[];
+  email?: string;
+  phone?: string;
+  canContact: true;
+};
+
+export type DirectoryFilter = { ministryId?: string; query?: string };
+
+const collator = new Intl.Collator("en-CA", { sensitivity: "base" });
+
+const ROLE_ORDER: Record<MinistryRole, number> = { lead: 0, team: 1 };
+
+/** Lowercase, accents stripped, trimmed: "  Chloé " -> "chloe". */
+const fold = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+
+const shown = (flag: boolean, value: string | null | undefined): string | undefined => {
+  const v = value?.trim();
+  return flag && v ? v : undefined;
+};
+
+/** One person's card. Email and phone appear only when their own flag is on. */
+export function directoryCard(profile: DirectoryProfile, memberships: readonly DirectoryMembership[]): DirectoryCard {
+  const ministries = [...memberships]
+    .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || collator.compare(a.ministryName, b.ministryName))
+    .map((m) => ({ id: m.ministryId, name: m.ministryName, role: m.role }));
+  const email = shown(profile.showEmail, profile.email);
+  const phone = shown(profile.showPhone, profile.phone);
+  return {
+    id: profile.id,
+    name: profile.fullName,
+    roleTitle: profile.roleTitle?.trim() ?? "",
+    ministries,
+    ...(email ? { email } : {}),
+    ...(phone ? { phone } : {}),
+    canContact: true,
+  };
+}
+
+/** Every card, sorted by name. Callers pass approved people only. */
+export function directoryCards(
+  profiles: readonly DirectoryProfile[],
+  memberships: readonly ProfileMembership[],
+): DirectoryCard[] {
+  return [...profiles]
+    .sort((a, b) => collator.compare(a.fullName, b.fullName))
+    .map((p) => directoryCard(p, memberships.filter((m) => m.profileId === p.id)));
+}
+
+/** Ministry filter plus a name search that ignores case and accents. */
+export function filterCards(cards: readonly DirectoryCard[], filter: DirectoryFilter): DirectoryCard[] {
+  const query = fold(filter.query ?? "");
+  return cards.filter(
+    (c) =>
+      (!filter.ministryId || c.ministries.some((m) => m.id === filter.ministryId)) &&
+      (!query || fold(c.name).includes(query)),
+  );
+}
+
+/** "Lead" / "Team" for display. */
+export const ROLE_LABEL: Record<MinistryRole, string> = { lead: "Lead", team: "Team" };

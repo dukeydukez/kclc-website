@@ -1,0 +1,108 @@
+import "server-only";
+
+// Directory reads, made as the signed-in person so RLS and the definer gate
+// decide. Contact details come only from portal.directory_contacts. Fails
+// closed: any read error is "error", never a partial directory.
+import { unstable_rethrow } from "next/navigation";
+import { calendarCaller } from "../calendar/session";
+import { type DirectoryCard, type MinistryRole, type ProfileMembership, directoryCards } from "./view";
+
+export type DirectoryData = {
+  cards: DirectoryCard[];
+  ministries: { id: string; name: string }[];
+  viewerId: string;
+};
+
+export type DirectoryLoad = { kind: "ok"; data: DirectoryData } | { kind: "signed_out" } | { kind: "error" };
+
+type ProfileRow = {
+  id: string;
+  full_name: string;
+  role_title: string | null;
+  directory_show_email: boolean;
+  directory_show_phone: boolean;
+};
+type MinistryRow = { id: string; name: string; archived: boolean };
+type MemberRow = { ministry_id: string; profile_id: string; role: MinistryRole };
+type ContactRow = { profile_id: string; email: string | null; phone: string | null };
+
+/** At ~60 people this is generous; a full page means someone should paginate. */
+const PEOPLE_LIMIT = 1000;
+
+class ReadFailed extends Error {
+  constructor(readonly where: string, readonly code: string) {
+    super(where);
+  }
+}
+
+function must<T>(where: string, res: { data: unknown; error: { code?: string } | null }): T {
+  if (res.error) throw new ReadFailed(where, res.error.code ?? "unknown");
+  return (res.data ?? []) as T;
+}
+
+export function assembleDirectory(
+  viewerId: string,
+  profiles: readonly ProfileRow[],
+  ministries: readonly MinistryRow[],
+  members: readonly MemberRow[],
+  contacts: readonly ContactRow[],
+): DirectoryData {
+  const live = new Map(ministries.filter((m) => !m.archived).map((m) => [m.id, m.name]));
+  const byId = new Map(contacts.map((c) => [c.profile_id, c]));
+  const memberships: ProfileMembership[] = members.flatMap((m) => {
+    const name = live.get(m.ministry_id);
+    return name ? [{ profileId: m.profile_id, ministryId: m.ministry_id, ministryName: name, role: m.role }] : [];
+  });
+  const cards = directoryCards(
+    profiles.map((p) => ({
+      id: p.id,
+      fullName: p.full_name,
+      roleTitle: p.role_title,
+      showEmail: p.directory_show_email,
+      showPhone: p.directory_show_phone,
+      email: byId.get(p.id)?.email ?? null,
+      phone: byId.get(p.id)?.phone ?? null,
+    })),
+    memberships,
+  );
+  const used = new Set(memberships.map((m) => m.ministryId));
+  const options = [...live]
+    .filter(([id]) => used.has(id))
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en-CA"));
+  return { cards, ministries: options, viewerId };
+}
+
+export async function loadDirectory(): Promise<DirectoryLoad> {
+  try {
+    const caller = await calendarCaller();
+    if (!caller) return { kind: "signed_out" };
+    const db = caller.supabase;
+    const [profiles, ministries, members, contacts] = await Promise.all([
+      db
+        .from("profiles")
+        .select("id, full_name, role_title, directory_show_email, directory_show_phone")
+        .eq("status", "approved")
+        .order("full_name")
+        .limit(PEOPLE_LIMIT),
+      db.from("ministries").select("id, name, archived"),
+      db.from("ministry_members").select("ministry_id, profile_id, role"),
+      db.schema("portal").rpc("directory_contacts"),
+    ]);
+    return {
+      kind: "ok",
+      data: assembleDirectory(
+        caller.uid,
+        must<ProfileRow[]>("profiles", profiles),
+        must<MinistryRow[]>("ministries", ministries),
+        must<MemberRow[]>("members", members),
+        must<ContactRow[]>("contacts", contacts),
+      ),
+    };
+  } catch (err) {
+    unstable_rethrow(err);
+    const detail = err instanceof ReadFailed ? `${err.where} ${err.code}` : err instanceof Error ? err.name : "unknown";
+    console.error("[portal directory] load failed", detail);
+    return { kind: "error" };
+  }
+}

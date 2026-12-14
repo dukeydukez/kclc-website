@@ -27,6 +27,11 @@ const ROUTES = [
   "/portal/preview/updates/new?state=done",
   "/portal/preview/updates/new?state=edit",
   "/portal/preview/ministries",
+  "/portal/preview/directory",
+  "/portal/preview/directory?state=empty",
+  "/portal/preview/directory?state=contact",
+  "/portal/preview/directory?state=limit",
+  "/portal/preview/directory?state=sent",
 ];
 
 const WIDTHS = [390, 1440];

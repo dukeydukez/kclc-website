@@ -1,0 +1,48 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+const { assembleDirectory } = await import("./load");
+
+const profile = (id: string, name: string, flags: Partial<{ e: boolean; p: boolean }> = {}) => ({
+  id,
+  full_name: name,
+  role_title: null,
+  directory_show_email: flags.e ?? false,
+  directory_show_phone: flags.p ?? false,
+});
+
+describe("assembleDirectory", () => {
+  const data = assembleDirectory(
+    "me",
+    [profile("b", "Bo Chen"), profile("a", "Ada Brown", { e: true })],
+    [
+      { id: "y", name: "Youth", archived: false },
+      { id: "old", name: "Old choir", archived: true },
+      { id: "w", name: "Worship", archived: false },
+    ],
+    [
+      { ministry_id: "y", profile_id: "a", role: "team" },
+      { ministry_id: "old", profile_id: "a", role: "lead" },
+      { ministry_id: "y", profile_id: "b", role: "lead" },
+    ],
+    [
+      { profile_id: "a", email: "ada@kclc.test", phone: "416" },
+      { profile_id: "b", email: null, phone: null },
+    ],
+  );
+
+  it("takes contact values from directory_contacts and still applies the flags", () => {
+    expect(data.cards[0]).toMatchObject({ id: "a", email: "ada@kclc.test" });
+    expect("phone" in data.cards[0]).toBe(false);
+  });
+
+  it("drops archived ministries from cards and the filter, and lists only ministries with people", () => {
+    expect(data.cards[0].ministries.map((m) => m.name)).toEqual(["Youth"]);
+    expect(data.ministries).toEqual([{ id: "y", name: "Youth" }]);
+  });
+
+  it("carries the viewer id so the page can tell their own card apart", () => {
+    expect(data.viewerId).toBe("me");
+  });
+});
