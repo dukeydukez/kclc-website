@@ -92,6 +92,13 @@ describe("forum view rules", () => {
     expect(frozen).toMatchObject({ canEdit: false, canRemove: false, removedBy: ME });
   });
 
+  it("thread and reply bodies turn bare web addresses into links", () => {
+    const t = threadEntry(thread({ body: "Forms at www.kclc.org." }), { viewer: staff, people, attachments: new Map() });
+    expect(t.html).toContain('<a href="https://www.kclc.org" rel="noopener noreferrer nofollow ugc" target="_blank">www.kclc.org</a>.');
+    const r = replyEntry(reply({ body: "See https://example.com/x" }), { viewer: staff, people, attachments: new Map() });
+    expect(r.html).toContain('href="https://example.com/x"');
+  });
+
   it("a locked thread takes replies from admins only", () => {
     expect(threadEntry(thread({ locked: true }), { viewer: staff, people, attachments: new Map() }).canReply).toBe(false);
     expect(threadEntry(thread({ locked: true }), { viewer: admin, people, attachments: new Map() }).canReply).toBe(true);

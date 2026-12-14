@@ -42,4 +42,15 @@ describe("formatting hint", () => {
       for (const c of (summary.parentElement as HTMLElement).querySelectorAll("code")) expect(c.className).toMatch(/\bfont-mono\b/);
     });
   }
+
+  it("forum forms say pasted web addresses become links; the updates form doesn't promise it", () => {
+    const pasted = /Paste a web address and it becomes a link\./;
+    for (const form of [FORMS["new thread"], FORMS.reply]) {
+      render(form());
+      expect(screen.getByText(pasted)).toBeTruthy();
+      cleanup();
+    }
+    render(FORMS["updates post"]());
+    expect(screen.queryByText(pasted)).toBeNull();
+  });
 });

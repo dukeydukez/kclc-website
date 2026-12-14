@@ -10,6 +10,9 @@ import { formatDay, kindOf } from "../files/view";
 import { renderPostMarkdown } from "../updates/markdown";
 import { categoryInfo } from "./categories";
 
+// Forum posts link bare web addresses as well as Markdown links.
+const FORUM_MARKDOWN = { autolink: true } as const;
+
 const FORMER = "A former member";
 
 export const THREAD_LIST_COLUMNS =
@@ -192,7 +195,7 @@ export function threadEntry(row: ThreadRow, ctx: EntryContext): ThreadEntry {
   const canEdit = live && canEditPost(ctx.viewer, row.author_id);
   return {
     ...base,
-    html: renderPostMarkdown(row.body),
+    html: renderPostMarkdown(row.body, FORUM_MARKDOWN),
     source: canEdit ? row.body : null,
     postedOn: formatDay(row.created_at),
     edited: row.edited_at !== null,
@@ -211,7 +214,7 @@ export function replyEntry(row: ReplyRow, ctx: EntryContext): ReplyEntry {
   return {
     id: row.id,
     threadId: row.thread_id,
-    html: renderPostMarkdown(row.body),
+    html: renderPostMarkdown(row.body, FORUM_MARKDOWN),
     source: canEdit ? row.body : null,
     author: authorOf(row.author_id, ctx.people),
     authorId: row.author_id,

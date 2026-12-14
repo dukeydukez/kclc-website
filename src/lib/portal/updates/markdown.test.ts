@@ -133,3 +133,49 @@ describe("renderPostMarkdown scripture references", () => {
     );
   });
 });
+
+describe("renderPostMarkdown autolink (forum)", () => {
+  const AUTO = { autolink: true };
+  const A = 'rel="noopener noreferrer nofollow ugc" target="_blank"';
+
+  it("leaves bare addresses as text unless asked", () => {
+    expect(renderPostMarkdown("see https://example.com")).not.toContain("<a");
+  });
+
+  it("links bare https, http and www. addresses, stripping trailing punctuation", () => {
+    const html = renderPostMarkdown("See https://example.com/a, http://old.ca and www.kclc.org!", AUTO);
+    expect(html).toContain(`<a href="https://example.com/a" ${A}>https://example.com/a</a>,`);
+    expect(html).toContain(`<a href="http://old.ca" ${A}>http://old.ca</a>`);
+    expect(html).toContain(`<a href="https://www.kclc.org" ${A}>www.kclc.org</a>!`);
+  });
+
+  it("keeps underscores and asterisks in a link out of emphasis", () => {
+    const html = renderPostMarkdown("https://example.com/a_b_c and *this*", AUTO);
+    expect(html).toContain('href="https://example.com/a_b_c"');
+    expect(html).toContain(">https://example.com/a_b_c</a>");
+    expect(html).toContain("<em>this</em>");
+  });
+
+  it("escapes the link and its label", () => {
+    const html = renderPostMarkdown("https://example.com/?a=1&b=2", AUTO);
+    expect(html).toContain('href="https://example.com/?a=1&amp;b=2"');
+    expect(html).toContain(">https://example.com/?a=1&amp;b=2</a>");
+  });
+
+  it("never links javascript: or data:", () => {
+    const html = renderPostMarkdown("javascript:alert(1) data:text/html,x", AUTO);
+    expect(html).not.toContain("<a");
+  });
+
+  it("leaves Markdown links alone and doesn't double-link their labels", () => {
+    const html = renderPostMarkdown("[https://a.com](https://a.com) then https://b.com", AUTO);
+    expect(html.match(/<a /g)).toHaveLength(2);
+    expect(html).toContain('<a href="https://a.com" rel="noopener noreferrer" target="_blank">https://a.com</a>');
+  });
+
+  it("keeps line breaks, paragraphs and lists", () => {
+    const html = renderPostMarkdown("one https://a.com\ntwo\n\n- www.b.org", AUTO);
+    expect(html).toContain("</a><br>two</p>");
+    expect(html).toContain('<ul><li><a href="https://www.b.org"');
+  });
+});

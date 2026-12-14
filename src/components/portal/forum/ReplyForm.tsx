@@ -63,7 +63,7 @@ export function ReplyForm({ threadId, replyId, initialBody = "", onDone, preview
       <Control id={id} label={replyId ? "Edit reply" : "Your reply"} hint={replyId ? undefined : FORMAT_HINT} error={fieldError}>
         {(p) => <textarea {...p} name="body" defaultValue={initialBody} required maxLength={BODY_MAX} rows={replyId ? 5 : 4} className={`${p.className} min-h-28`} />}
       </Control>
-      {replyId ? null : <FormattingHelp />}
+      {replyId ? null : <FormattingHelp autolinks />}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : replyId ? "Save changes" : "Post reply"}

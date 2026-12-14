@@ -1,14 +1,18 @@
 // A small, safe Markdown subset for update bodies: paragraphs, line breaks,
 // **bold**, *italic* or _italic_, bulleted and numbered lists, and
-// [links](https://...) or [links](mailto:...). Everything else is text.
+// [links](https://...) or [links](mailto:...). Everything else is text. With
+// `autolink` (the forum), bare http(s):// and www. addresses become links too.
 //
 // Safety model: no raw HTML survives. Every piece of text is HTML-escaped
 // before any markup is added, entities are never decoded, and a link is only
 // emitted when its raw URL starts with https:// or mailto: and contains no
 // quotes, angle brackets, backslashes, whitespace or control characters.
+// Autolinks (forum only) follow linkify.ts: http(s):// or www. only, with the
+// same stop characters, and are escaped like everything else.
 // The output is the only HTML the updates screens pass to
 // dangerouslySetInnerHTML.
 
+import { linkSegments } from "../linkify";
 import { bindScripture } from "../scripture";
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -45,9 +49,23 @@ function emphasis(escaped: string): string {
 }
 
 /** Escaped, emphasised text with scripture references bound so they never break. */
-const text = (raw: string) => emphasis(escapeHtml(bindScripture(raw)));
+const plain = (raw: string) => emphasis(escapeHtml(bindScripture(raw)));
 
-function inline(raw: string): string {
+export type MarkdownOptions = { autolink?: boolean };
+
+/** Text with bare addresses as links. Links skip emphasis and scripture binding, so "a_b_c" stays a URL. */
+function autolinked(raw: string): string {
+  return linkSegments(raw)
+    .map((s) =>
+      s.kind === "text"
+        ? plain(s.value)
+        : `<a href="${escapeHtml(s.href)}" rel="noopener noreferrer nofollow ugc" target="_blank">${escapeHtml(s.label)}</a>`,
+    )
+    .join("");
+}
+
+function inline(raw: string, opts: MarkdownOptions): string {
+  const text = opts.autolink ? autolinked : plain;
   let out = "";
   let last = 0;
   for (const match of raw.matchAll(LINK)) {
@@ -57,10 +75,10 @@ function inline(raw: string): string {
     const link = safeLink(url);
     if (link) {
       const target = link.external ? ' target="_blank"' : "";
-      out += `<a href="${escapeHtml(link.href)}" rel="noopener noreferrer"${target}>${text(label)}</a>`;
+      out += `<a href="${escapeHtml(link.href)}" rel="noopener noreferrer"${target}>${plain(label)}</a>`;
     } else {
       // A refused link keeps its words and drops the URL entirely.
-      out += text(label);
+      out += plain(label);
     }
     last = at + whole.length;
   }
@@ -101,12 +119,12 @@ function blocksOf(md: string): Block[] {
   return blocks;
 }
 
-function renderBlock(block: Block): string {
-  if (block.kind === "p") return block.lines.length ? `<p>${block.lines.map(inline).join("<br>")}</p>` : "";
-  return `<${block.kind}>${block.items.map((i) => `<li>${inline(i.trim())}</li>`).join("")}</${block.kind}>`;
+function renderBlock(block: Block, opts: MarkdownOptions): string {
+  if (block.kind === "p") return block.lines.length ? `<p>${block.lines.map((l) => inline(l, opts)).join("<br>")}</p>` : "";
+  return `<${block.kind}>${block.items.map((i) => `<li>${inline(i.trim(), opts)}</li>`).join("")}</${block.kind}>`;
 }
 
-/** Safe HTML for an update body. */
-export function renderPostMarkdown(md: string): string {
-  return blocksOf(md).map(renderBlock).join("");
+/** Safe HTML for an update or forum body. */
+export function renderPostMarkdown(md: string, opts: MarkdownOptions = {}): string {
+  return blocksOf(md).map((b) => renderBlock(b, opts)).join("");
 }

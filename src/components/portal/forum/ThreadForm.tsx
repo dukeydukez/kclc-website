@@ -92,7 +92,7 @@ export function ThreadForm({ basePath, initial, threadId, onDone, preview }: Pro
       <Control id={`${prefix}body`} label="Message" hint={FORMAT_HINT} error={errors.body}>
         {(p) => <textarea {...p} name="body" defaultValue={initial.body} required maxLength={BODY_MAX} rows={8} className={`${p.className} min-h-40`} />}
       </Control>
-      <FormattingHelp />
+      <FormattingHelp autolinks />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : editing ? "Save changes" : "Post thread"}

@@ -13,7 +13,8 @@ const SAMPLES = [
   { code: "[link text](https://…)", gives: "a link" },
 ] as const;
 
-export function FormattingHelp() {
+/** `autolinks`: the forum, where a pasted web address becomes a link on its own. */
+export function FormattingHelp({ autolinks = false }: { autolinks?: boolean }) {
   return (
     <details className="group">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded text-sm font-semibold text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy [&::-webkit-details-marker]:hidden">
@@ -28,6 +29,7 @@ export function FormattingHelp() {
             <code className={CHIP}>{s.code}</code> gives {s.gives}
           </li>
         ))}
+        {autolinks ? <li>Paste a web address and it becomes a link.</li> : null}
       </ul>
     </details>
   );
