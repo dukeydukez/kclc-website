@@ -110,8 +110,8 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
 ### Database housekeeping
 
 - [ ] `portal.prune_logs()` now also clears `portal.forum_log` (rows older than a day). The daily pg_cron job from section 1 covers it; no new schedule needed.
-- [ ] Schedule `portal.sweep_forum_orphans()` hourly with pg_cron, next to the `prune_logs` job (migration 0600). It deletes forum objects with no attachment row that are over 3 hours old. Before relying on it, confirm on staging that a SQL delete from `storage.objects` is allowed on this Supabase version and that the stored bytes go with the row; if either fails, move the sweep to a service-role job that calls the Storage API with the paths it finds.
-- [ ] Schedule `portal.sweep_avatar_orphans()` hourly with pg_cron, next to the `sweep_forum_orphans` job (migration 1000). It deletes `portal-avatars` objects that no profile's `avatar_path` names and that are over 3 hours old. The same staging check applies, and it also covers `portal.set_own_avatar` and `portal.admin_set_avatar`, which delete the picture they replace with a SQL delete from `storage.objects`. If that delete is refused or leaves the bytes behind, the replaced pictures need the same Storage API cleanup.
+- [ ] The storage sweep runs through Vercel Cron, not pg_cron: `vercel.json` calls `GET /api/portal/storage-sweep` hourly at :17 with `CRON_SECRET` (the Pro plan allows hourly runs). Hosted Supabase blocks SQL deletes on `storage.objects`, so the database only lists orphans (`portal.forum_orphan_paths()`, migration 1200: forum objects with no attachment row, over 3 hours old; `portal.avatar_orphan_paths()`, migration 1000: pictures no profile uses, over 3 hours old) and the route removes them through the Storage API. Nothing to schedule in the database.
+- [ ] Confirm the storage sweep route removes a test orphan on staging: upload a file to `portal-avatars` (or a forum file with no attachment row), backdate or wait past 3 hours, call the route with the bearer, and check it reports the file and the file is gone from the bucket.
 
 ### Verification
 

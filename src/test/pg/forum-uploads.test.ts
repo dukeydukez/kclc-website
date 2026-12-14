@@ -76,8 +76,8 @@ describe("hourly upload cap on forum storage", () => {
   });
 });
 
-describe("orphan sweep", () => {
-  it("deletes only forum objects with no attachment row that are over 3 hours old", async () => {
+describe("orphan listing (migration 1200 replaced the SQL sweep)", () => {
+  it("lists only forum objects with no attachment row that are over 3 hours old, and deletes nothing", async () => {
     const author = await person("s@kclc.test");
     const thread = await seedThread(author);
     const meta = { size: 10, mimetype: "application/pdf" };
@@ -87,15 +87,17 @@ describe("orphan sweep", () => {
     await storeObject(`ministry/old-library-file.pdf`, author, meta, "4 hours");
     await db.query(ATTACH, [thread, `forum/${thread}/attached.pdf`, "attached.pdf", 10, "application/pdf", author]);
 
-    const swept = await (await asService(db))<{ n: number }>("select portal.sweep_forum_orphans() as n");
-    expect(swept[0].n).toBe(1);
-    const { rows } = await db.query<{ name: string }>("select name from storage.objects order by name");
-    expect(rows.map((r) => r.name)).toEqual([`forum/${thread}/attached.pdf`, `forum/${thread}/new-orphan.pdf`, "ministry/old-library-file.pdf"]);
+    const listed = await (await asService(db))<{ p: string }>("select p from portal.forum_orphan_paths() p");
+    expect(listed).toEqual([{ p: `forum/${thread}/old-orphan.pdf` }]);
+    const { rows } = await db.query("select name from storage.objects");
+    expect(rows).toHaveLength(4);
   });
 
-  it("is for the service role only", async () => {
+  it("is for the service role only, and the old SQL sweep is gone", async () => {
     const author = await person("s@kclc.test");
-    expect(await sqlState((await asUser(db, author))("select portal.sweep_forum_orphans()"))).toBe("42501");
+    expect(await sqlState((await asUser(db, author))("select portal.forum_orphan_paths()"))).toBe("42501");
+    const { rows } = await db.query("select 1 from pg_proc where proname = 'sweep_forum_orphans'");
+    expect(rows).toEqual([]);
   });
 });
 

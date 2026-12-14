@@ -9,6 +9,7 @@ import {
   decidePortalAccess,
   isCalendarFeedPath,
   isDigestRoutePath,
+  isStorageSweepRoutePath,
   parseLastActivity,
   parseSessionMode,
   safePortalNext,
@@ -407,6 +408,13 @@ describe("API paths", () => {
     expect(isDigestRoutePath("/api/portal/digestx")).toBe(false);
     expect(isDigestRoutePath("/api/portal/digest/extra")).toBe(false);
     expect(isDigestRoutePath("/api/portal/other")).toBe(false);
+  });
+
+  it("recognizes only the storage sweep route", () => {
+    expect(isStorageSweepRoutePath("/api/portal/storage-sweep")).toBe(true);
+    expect(isStorageSweepRoutePath("/api/portal/storage-sweepx")).toBe(false);
+    expect(isStorageSweepRoutePath("/api/portal/storage-sweep/extra")).toBe(false);
+    expect(decidePortalAccess(signedOut("/api/portal/storage-sweep")).kind).toBe("allow");
   });
 
   it("decidePortalAccess lets /api/portal/digest through with no session; /api/portal/other still needs one", () => {

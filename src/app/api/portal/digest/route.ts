@@ -1,6 +1,5 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { cronSecret } from "@/lib/portal/env";
+import { isCronAuthorized } from "@/lib/portal/cron-auth";
 import { liveScheduleDeps } from "@/lib/portal/digest/live";
 import { runDigestSchedule } from "@/lib/portal/digest/schedule";
 import { logPortalFailure } from "@/lib/portal/log";
@@ -15,18 +14,8 @@ export const maxDuration = 60;
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-const digest = (value: string) => createHash("sha256").update(value).digest();
-
-/** Constant-time bearer check. Hashing first gives equal-length buffers whatever was sent. Unset secret: always false. */
-function authorized(request: Request): boolean {
-  const secret = cronSecret();
-  if (!secret) return false;
-  const header = request.headers.get("authorization") ?? "";
-  return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
-}
-
 export async function GET(request: Request): Promise<Response> {
-  if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
+  if (!isCronAuthorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
   try {
     const outcome = await runDigestSchedule(new Date(), liveScheduleDeps());
     // 500 only so the Vercel cron log shows a failed run; Vercel never retries a cron.

@@ -11,20 +11,28 @@
 --    own picture. portal.admin_set_avatar(p_profile, p_path): an admin at
 --    aal2 sets or clears anyone's, audited as profile.avatar_set or
 --    profile.avatar_removed through portal.log_admin_event (0900), which
---    stamps auth.uid() as the actor. A non-null path must sit in the owner's
---    folder and exist in storage, otherwise 22023. Both delete the object
---    they replace, so a replaced or removed picture isn't orphaned.
--- 4. Storage policies on portal-avatars: approved staff read; approved staff
---    past the two-step gate and under the hourly cap upload into their own
---    folder, or any folder when they're an admin at aal2; delete on the same
---    terms without the cap (the app cleans up an upload whose save failed).
+--    stamps auth.uid() as the actor, only when the picture actually changes,
+--    with {"from", "to"} paths in the detail. A non-null path must sit in the
+--    owner's folder and exist in storage, otherwise 22023.
+--    Nothing here deletes from storage.objects: hosted Supabase blocks SQL
+--    deletes there (and one that got through would orphan the bytes). Both
+--    setters return the path they replaced, or null, and the app removes it
+--    through the Storage API. If that fails, the orphan listing catches it.
+-- 4. Storage policies on portal-avatars:
+--    * select: approved staff past the two-step gate, for pictures of
+--      approved people (admins see every picture, so suspended people's
+--      pictures are never served to other staff);
+--    * insert: approved staff past the two-step gate and under the hourly
+--      cap, into their own folder, or any folder for an admin at aal2;
+--    * delete: the same terms without the cap, and never the picture a
+--      profile currently uses (that goes through the setters, so an admin's
+--      removal is always audited).
 -- 5. portal.under_upload_cap() now counts portal-files and portal-avatars
 --    together against portal.upload_hourly_cap().
--- 6. portal.sweep_avatar_orphans(): deletes avatar objects that no profile
---    names and that are more than 3 hours old, and returns how many it
---    deleted. service_role only. Schedule it with pg_cron next to
---    portal.sweep_forum_orphans() (LAUNCH-CHECKLIST); this migration
---    schedules nothing.
+-- 6. portal.avatar_orphan_paths(): names of avatar objects that no profile
+--    uses and that are more than 3 hours old. service_role only. The
+--    /api/portal/storage-sweep cron route removes them through the Storage
+--    API (LAUNCH-CHECKLIST).
 
 -- 1 ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -94,9 +102,10 @@ $$;
 
 -- 3 ---------------------------------------------------------------------------
 -- Shared by both setters, which have already checked who may act. Checks the
--- path, swaps it in under a row lock and deletes the object it replaced.
+-- path, swaps it in under a row lock and returns the path it replaced (null
+-- when there was none). It deletes nothing.
 create function portal.store_avatar_path(p_profile uuid, p_path text)
-returns void
+returns text
 language plpgsql volatile security definer
 set search_path = ''
 as $$
@@ -123,17 +132,15 @@ begin
     end if;
   end if;
 
-  update public.profiles set avatar_path = p_path where id = p_profile;
-
-  if previous is not null and previous is distinct from p_path then
-    delete from storage.objects o
-    where o.bucket_id = 'portal-avatars' and o.name = previous;
+  if previous is distinct from p_path then
+    update public.profiles set avatar_path = p_path where id = p_profile;
   end if;
+  return previous;
 end
 $$;
 
 create function portal.set_own_avatar(p_path text)
-returns void
+returns text
 language plpgsql volatile security definer
 set search_path = ''
 as $$
@@ -143,23 +150,28 @@ begin
   if me is null or not portal.is_approved() or not portal.mfa_satisfied() then
     raise exception 'only approved staff can set a profile picture' using errcode = '42501';
   end if;
-  perform portal.store_avatar_path(me, p_path);
+  return portal.store_avatar_path(me, p_path);
 end
 $$;
 
 create function portal.admin_set_avatar(p_profile uuid, p_path text)
-returns void
+returns text
 language plpgsql volatile security definer
 set search_path = ''
 as $$
+declare
+  previous text;
 begin
   if not (portal.is_admin() and portal.session_aal2()) then
     raise exception 'only an admin at aal2 can set someone''s profile picture' using errcode = '42501';
   end if;
-  perform portal.store_avatar_path(p_profile, p_path);
-  perform portal.log_admin_event(
-    case when p_path is null then 'profile.avatar_removed' else 'profile.avatar_set' end,
-    'profile', p_profile, '{}'::jsonb);
+  previous := portal.store_avatar_path(p_profile, p_path);
+  if previous is distinct from p_path then
+    perform portal.log_admin_event(
+      case when p_path is null then 'profile.avatar_removed' else 'profile.avatar_set' end,
+      'profile', p_profile, jsonb_build_object('from', previous, 'to', p_path));
+  end if;
+  return previous;
 end
 $$;
 
@@ -171,6 +183,14 @@ create policy portal_avatars_select on storage.objects
     bucket_id = 'portal-avatars'
     and (select portal.is_approved())
     and (select portal.mfa_satisfied())
+    and (
+      portal.avatar_path_owner(name) = (select auth.uid())
+      or (select portal.is_admin())
+      or exists (
+        select 1 from public.profiles p
+        where p.id = portal.avatar_path_owner(name) and p.status = 'approved'
+      )
+    )
   );
 
 create policy portal_avatars_insert on storage.objects
@@ -198,6 +218,7 @@ create policy portal_avatars_delete on storage.objects
       or (portal.avatar_path_owner(name) is not null
           and (select portal.is_admin()) and (select portal.session_aal2()))
     )
+    and not exists (select 1 from public.profiles p where p.avatar_path = objects.name)
   );
 
 -- 5 ---------------------------------------------------------------------------
@@ -217,21 +238,17 @@ as $$
 $$;
 
 -- 6 ---------------------------------------------------------------------------
-create function portal.sweep_avatar_orphans()
-returns integer
-language plpgsql volatile security definer
+create function portal.avatar_orphan_paths()
+returns setof text
+language sql stable security definer
 set search_path = ''
 as $$
-declare
-  swept integer;
-begin
-  delete from storage.objects o
+  select o.name
+  from storage.objects o
   where o.bucket_id = 'portal-avatars'
     and o.created_at < now() - interval '3 hours'
-    and not exists (select 1 from public.profiles p where p.avatar_path = o.name);
-  get diagnostics swept = row_count;
-  return swept;
-end
+    and not exists (select 1 from public.profiles p where p.avatar_path = o.name)
+  order by o.name
 $$;
 
 -- Privileges: revoke first, then grant only what callers need. The storage
@@ -243,7 +260,7 @@ revoke all on function
   portal.store_avatar_path(uuid, text),
   portal.set_own_avatar(text),
   portal.admin_set_avatar(uuid, text),
-  portal.sweep_avatar_orphans(),
+  portal.avatar_orphan_paths(),
   portal.under_upload_cap()
 from public, anon, authenticated;
 grant execute on function
@@ -254,4 +271,4 @@ grant execute on function
   portal.set_own_avatar(text),
   portal.admin_set_avatar(uuid, text)
 to authenticated;
-grant execute on function portal.sweep_avatar_orphans() to service_role;
+grant execute on function portal.avatar_orphan_paths() to service_role;

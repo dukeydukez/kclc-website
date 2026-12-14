@@ -102,13 +102,14 @@ describe("GET /api/portal/digest", () => {
 });
 
 describe("vercel.json", () => {
-  it("schedules /api/portal/digest at 0 11 * * 1, 0 12 * * 1 and 0 16 * * 1", () => {
+  it("schedules /api/portal/digest at 0 11 * * 1, 0 12 * * 1 and 0 16 * * 1, and the storage sweep hourly at :17", () => {
     const file = path.resolve(__dirname, "../../../../../vercel.json");
     const config = JSON.parse(readFileSync(file, "utf8")) as { crons?: { path: string; schedule: string }[] };
     expect(config.crons).toEqual([
       { path: "/api/portal/digest", schedule: "0 11 * * 1" },
       { path: "/api/portal/digest", schedule: "0 12 * * 1" },
       { path: "/api/portal/digest", schedule: "0 16 * * 1" },
+      { path: "/api/portal/storage-sweep", schedule: "17 * * * *" },
     ]);
   });
 });

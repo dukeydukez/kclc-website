@@ -32,6 +32,7 @@ const MFA_VERIFY = "/portal/security/verify";
 const AUTH_LINKS = "/portal/auth";
 const CALENDAR_FEED_PREFIX = "/api/portal/calendar/";
 const DIGEST_ROUTE = "/api/portal/digest";
+const STORAGE_SWEEP_ROUTE = "/api/portal/storage-sweep";
 /** Fixture-only screen for screenshots. Never public: see isDevPreview. */
 export const DEV_PREVIEW_PATH = "/portal/preview";
 const MFA_ROLES: readonly ChurchRole[] = ["admin", "leadership"];
@@ -111,6 +112,11 @@ export function isDigestRoutePath(path: string): boolean {
   return path === DIGEST_ROUTE;
 }
 
+/** The hourly storage sweep's cron route uses the same bearer secret, so the session proxy skips it. */
+export function isStorageSweepRoutePath(path: string): boolean {
+  return path === STORAGE_SWEEP_ROUTE;
+}
+
 /**
  * A same-origin path under /portal, or "/portal". Use for every `next` value,
  * both when building it here and when the sign-in page reads it back.
@@ -185,7 +191,7 @@ function approvedDecision(i: AccessInput): AccessDecision {
 }
 
 export function decidePortalAccess(i: AccessInput): AccessDecision {
-  if (isCalendarFeedPath(i.path) || isDigestRoutePath(i.path)) return ALLOW;
+  if (isCalendarFeedPath(i.path) || isDigestRoutePath(i.path) || isStorageSweepRoutePath(i.path)) return ALLOW;
   if (isDevPreview(i.path, i.nodeEnv)) return ALLOW;
   if (!i.signedIn) return signedOutDecision(i);
 

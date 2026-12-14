@@ -3,6 +3,7 @@
   "crons": [
     { "path": "/api/portal/digest", "schedule": "0 11 * * 1" },
     { "path": "/api/portal/digest", "schedule": "0 12 * * 1" },
-    { "path": "/api/portal/digest", "schedule": "0 16 * * 1" }
+    { "path": "/api/portal/digest", "schedule": "0 16 * * 1" },
+    { "path": "/api/portal/storage-sweep", "schedule": "17 * * * *" }
   ]
 }

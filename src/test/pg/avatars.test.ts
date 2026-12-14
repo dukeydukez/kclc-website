@@ -1,11 +1,15 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { asService, asUser, createTestDb } from "./db";
+import { asAnon, asService, asUser, createTestDb } from "./db";
 
 // Migration 20261215001000: profile pictures. The portal-avatars bucket,
 // profiles.avatar_path, the definer setters, the shared upload cap and the
-// orphan sweep.
+// orphan listing. Fix round 1: nothing in SQL deletes from storage.objects
+// (hosted Supabase blocks it); the setters return the replaced path and the
+// app removes it through the Storage API.
 
 const BUCKET = "portal-avatars";
 
@@ -131,21 +135,54 @@ describe("own picture", () => {
     await (await asUser(db, me))("update public.profiles set role_title = 'Usher' where id = $1", [me]);
   });
 
-  it("replacing a picture deletes the previous object", async () => {
+  it("set_own_avatar returns the previous path and deletes nothing", async () => {
     const me = await person("s@kclc.test");
     const q = await asUser(db, me);
     const first = avatarName(me);
     const second = avatarName(me, "jpg");
     await q(UPLOAD, [BUCKET, first, me]);
-    await q(SET_OWN, [first]);
+    expect(await q<{ old: string | null }>("select portal.set_own_avatar($1) as old", [first])).toEqual([{ old: null }]);
     await q(UPLOAD, [BUCKET, second, me]);
-    await q(SET_OWN, [second]);
+    expect(await q<{ old: string | null }>("select portal.set_own_avatar($1) as old", [second])).toEqual([{ old: first }]);
     expect(await avatarOf(me)).toBe(second);
-    expect(await objectNames()).toEqual([second]);
+    expect(await objectNames()).toEqual([first, second].sort());
 
-    await q(SET_OWN, [null]);
+    expect(await q<{ old: string | null }>("select portal.set_own_avatar($1) as old", [null])).toEqual([{ old: second }]);
     expect(await avatarOf(me)).toBeNull();
-    expect(await objectNames()).toEqual([]);
+    expect(await objectNames()).toEqual([first, second].sort());
+  });
+
+  it("a suspended person is refused on select, insert and set_own_avatar", async () => {
+    const gone = await person("g@kclc.test");
+    const name = avatarName(gone);
+    await storeObject(name, gone);
+    await db.query("update public.profiles set status = 'suspended' where id = $1", [gone]);
+    const q = await asUser(db, gone);
+    expect(await q("select name from storage.objects where bucket_id = $1", [BUCKET])).toEqual([]);
+    await expect(q(UPLOAD, [BUCKET, avatarName(gone), gone])).rejects.toThrow(/row-level security/);
+    expect(await sqlState(q(SET_OWN, [name]))).toBe("42501");
+  });
+
+  it("anon can't call the setters, and authenticated can't call store_avatar_path", async () => {
+    const me = await person("s@kclc.test");
+    const anon = await asAnon(db);
+    expect(await sqlState(anon(SET_OWN, [null]))).toBe("42501");
+    expect(await sqlState(anon(ADMIN_SET, [me, null]))).toBe("42501");
+    expect(await sqlState((await asUser(db, me))("select portal.store_avatar_path($1::uuid, null)", [me]))).toBe("42501");
+  });
+
+  it("a person can delete their own unused upload but not the picture in use", async () => {
+    const me = await person("s@kclc.test");
+    const q = await asUser(db, me);
+    const used = avatarName(me);
+    const spare = avatarName(me);
+    await q(UPLOAD, [BUCKET, used, me]);
+    await q(UPLOAD, [BUCKET, spare, me]);
+    await q(SET_OWN, [used]);
+    const del = "delete from storage.objects where bucket_id = $1 and name = $2 returning name";
+    expect(await q(del, [BUCKET, used])).toEqual([]);
+    expect(await q(del, [BUCKET, spare])).toEqual([{ name: spare }]);
+    expect(await objectNames()).toEqual([used]);
   });
 });
 
@@ -193,20 +230,45 @@ describe("admin picture", () => {
     await expect(q(UPLOAD, [BUCKET, avatarName(staff), admin])).rejects.toThrow(/row-level security/);
   });
 
-  it("admin_set_avatar(null) writes profile.avatar_removed and deletes the object", async () => {
+  it("admin_set_avatar(null) returns the old path, writes profile.avatar_removed with from and to, and deletes nothing", async () => {
     const admin = await person("a@kclc.test", { role: "admin" });
     const staff = await person("s@kclc.test");
     const name = avatarName(staff);
     await storeObject(name, staff);
     await (await asUser(db, staff))(SET_OWN, [name]);
 
-    await (await asUser(db, admin, { aal: "aal2" }))(ADMIN_SET, [staff, null]);
+    const q = await asUser(db, admin, { aal: "aal2" });
+    expect(await q<{ old: string | null }>("select portal.admin_set_avatar($1::uuid, null) as old", [staff])).toEqual([{ old: name }]);
     expect(await avatarOf(staff)).toBeNull();
-    expect(await objectNames()).toEqual([]);
-    const { rows } = await db.query<{ actor_id: string; action: string; target_id: string }>(
-      "select actor_id, action, target_id from public.audit_log",
+    expect(await objectNames()).toEqual([name]);
+    const { rows } = await db.query<{ actor_id: string; action: string; target_id: string; detail: unknown }>(
+      "select actor_id, action, target_id, detail from public.audit_log",
     );
-    expect(rows).toEqual([{ actor_id: admin, action: "profile.avatar_removed", target_id: staff }]);
+    expect(rows).toEqual([{ actor_id: admin, action: "profile.avatar_removed", target_id: staff, detail: { from: name, to: null } }]);
+  });
+
+  it("admin_set_avatar writes no audit row when nothing changes", async () => {
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const staff = await person("s@kclc.test");
+    const name = avatarName(staff);
+    await storeObject(name, staff);
+    const q = await asUser(db, admin, { aal: "aal2" });
+    expect(await q<{ old: string | null }>("select portal.admin_set_avatar($1::uuid, null) as old", [staff])).toEqual([{ old: null }]);
+    await q(ADMIN_SET, [staff, name]);
+    await q(ADMIN_SET, [staff, name]);
+    const { rows } = await db.query<{ action: string; detail: unknown }>("select action, detail from public.audit_log");
+    expect(rows).toEqual([{ action: "profile.avatar_set", detail: { from: null, to: name } }]);
+  });
+
+  it("an admin at aal2 can't delete someone's picture in use through storage", async () => {
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const staff = await person("s@kclc.test");
+    const name = avatarName(staff);
+    await storeObject(name, staff);
+    await (await asUser(db, staff))(SET_OWN, [name]);
+    const q = await asUser(db, admin, { aal: "aal2" });
+    expect(await q("delete from storage.objects where bucket_id = $1 and name = $2 returning name", [BUCKET, name])).toEqual([]);
+    expect(await objectNames()).toEqual([name]);
   });
 });
 
@@ -223,7 +285,7 @@ describe("storage rules, cap and sweep", () => {
     await expect(q(UPLOAD, [BUCKET, avatarName(me), me])).rejects.toThrow(/row-level security/);
   });
 
-  it("sweep_avatar_orphans deletes only unreferenced objects older than 3 hours", async () => {
+  it("avatar_orphan_paths lists only unreferenced objects older than 3 hours", async () => {
     const me = await person("s@kclc.test");
     const current = avatarName(me);
     const oldOrphan = avatarName(me);
@@ -234,12 +296,23 @@ describe("storage rules, cap and sweep", () => {
     await storeObject("forum/x/old.pdf", me, "4 hours", "portal-files");
     await (await asUser(db, me))(SET_OWN, [current]);
 
-    const swept = await (await asService(db))<{ n: number }>("select portal.sweep_avatar_orphans() as n");
-    expect(swept[0].n).toBe(1);
-    expect(await objectNames()).toEqual([current, newOrphan].sort());
-    const { rows } = await db.query("select 1 from storage.objects where bucket_id = 'portal-files'");
-    expect(rows).toHaveLength(1);
-    expect(await sqlState((await asUser(db, me))("select portal.sweep_avatar_orphans()"))).toBe("42501");
+    const listed = await (await asService(db))<{ p: string }>("select p from portal.avatar_orphan_paths() p");
+    expect(listed).toEqual([{ p: oldOrphan }]);
+    expect(await objectNames()).toEqual([current, oldOrphan, newOrphan].sort());
+    expect(await sqlState((await asUser(db, me))("select portal.avatar_orphan_paths()"))).toBe("42501");
+    expect(await sqlState((await asUser(db, me))("select portal.forum_orphan_paths()"))).toBe("42501");
+  });
+
+  it("a suspended person's picture isn't readable by other staff; admins and the owner's own folder rules still apply", async () => {
+    const gone = await person("g@kclc.test");
+    const staff = await person("s@kclc.test");
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const name = avatarName(gone);
+    await storeObject(name, gone);
+    await db.query("update public.profiles set status = 'suspended' where id = $1", [gone]);
+    const select = "select name from storage.objects where bucket_id = $1";
+    expect(await (await asUser(db, staff))(select, [BUCKET])).toEqual([]);
+    expect(await (await asUser(db, admin, { aal: "aal2" }))(select, [BUCKET])).toEqual([{ name }]);
   });
 
   it("an unapproved caller cannot select from portal-avatars", async () => {
@@ -255,5 +328,15 @@ describe("storage rules, cap and sweep", () => {
   it("the bucket is private, 2 MB, WebP and JPEG only", async () => {
     const { rows } = await db.query("select public, file_size_limit, allowed_mime_types from storage.buckets where id = $1", [BUCKET]);
     expect(rows).toEqual([{ public: false, file_size_limit: 2097152, allowed_mime_types: ["image/webp", "image/jpeg"] }]);
+  });
+});
+
+describe("no SQL deletes from storage", () => {
+  it("no migration from 1000 onward deletes from storage.objects", () => {
+    const dir = path.resolve(__dirname, "../../../supabase/migrations");
+    const offenders = readdirSync(dir)
+      .filter((f) => f.endsWith(".sql") && f >= "20261215001000")
+      .filter((f) => /delete\s+from\s+storage\.objects/i.test(readFileSync(path.join(dir, f), "utf8")));
+    expect(offenders).toEqual([]);
   });
 });

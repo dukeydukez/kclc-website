@@ -159,8 +159,9 @@ export type Database = {
       }
       admin_set_avatar: {
         Args: { p_path: string | null; p_profile: string }
-        Returns: undefined
+        Returns: string | null
       }
+      avatar_orphan_paths: { Args: Record<PropertyKey, never>; Returns: string[] }
       avatar_path_owner: { Args: { name: string }; Returns: string | null }
       blackout_label: {
         Args: { ends: string; starts: string }
@@ -196,6 +197,7 @@ export type Database = {
         }[]
       }
       file_row_exists: { Args: { path: string }; Returns: boolean }
+      forum_orphan_paths: { Args: Record<PropertyKey, never>; Returns: string[] }
       finish_digest_week: {
         Args: {
           p_failed: number
@@ -282,9 +284,7 @@ export type Database = {
         Returns: string
       }
       session_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
-      set_own_avatar: { Args: { p_path: string | null }; Returns: undefined }
-      sweep_avatar_orphans: { Args: Record<PropertyKey, never>; Returns: number }
-      sweep_forum_orphans: { Args: Record<PropertyKey, never>; Returns: number }
+      set_own_avatar: { Args: { p_path: string | null }; Returns: string | null }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
       upload_hourly_cap: { Args: Record<PropertyKey, never>; Returns: number }
     }
