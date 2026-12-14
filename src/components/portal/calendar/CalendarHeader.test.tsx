@@ -38,23 +38,27 @@ describe("CalendarHeader tabs", () => {
 });
 
 describe("CalendarHeader theme", () => {
-  it("prints the month's theme under the h1 with the Manifest legend", () => {
+  it("prints the month's theme under the h1 with the year's priorities", () => {
     render(<CalendarHeader {...props} />);
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.nextElementSibling?.textContent).toBe("March theme: Life Management");
-    const legend = screen.getByRole("list", { name: "Manifest priorities" });
-    expect(legend.textContent).toBe("Manifest GrowthManifest ProvisionManifest Impact");
+    const priorities = screen.getByRole("list", { name: "2027 priorities" });
+    expect(priorities.textContent).toBe("Manifest GrowthManifest ProvisionManifest Impact");
+    // Nothing in the grid is keyed to them, so no legend or key wording, visible or not.
+    const header = priorities.closest("header") as HTMLElement;
+    expect(header.textContent).not.toMatch(/legend|\bkey\b/i);
+    expect(header.innerHTML).not.toMatch(/aria-label="[^"]*(legend|key)/i);
   });
 
-  it("drops the theme outside 2027 but keeps the legend", () => {
+  it("drops the theme outside 2027 but keeps the priorities", () => {
     render(<CalendarHeader {...props} month="2026-12" monthLabel="December 2026" />);
     expect(screen.queryByText(/theme:/)).toBeNull();
-    expect(screen.getByRole("list", { name: "Manifest priorities" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "2027 priorities" })).toBeTruthy();
   });
 
   it("shows neither on the approval queue", () => {
     render(<CalendarHeader {...props} tab="queue" />);
     expect(screen.queryByText(/theme:/)).toBeNull();
-    expect(screen.queryByRole("list", { name: "Manifest priorities" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "2027 priorities" })).toBeNull();
   });
 });

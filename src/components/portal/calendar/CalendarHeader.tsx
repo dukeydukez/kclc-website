@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { themeForMonth } from "@/lib/portal/calendar/themes";
-import { ManifestLegend, themeLabel } from "../ThemeLine";
+import { themeLabel, YearPriorities } from "../ThemeLine";
 import { ButtonLink } from "../ui";
 
 export type CalendarTab = "month" | "agenda" | "queue";
@@ -54,11 +54,11 @@ export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, l
           <h1 id="month-heading" className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">
             {tab === "queue" ? "Waiting for approval" : monthLabel}
           </h1>
-          {/* The month's theme from the home page's data, and the priorities events are tagged with. */}
+          {/* The month's theme from the home page's data, and the year's three priorities. */}
           {theme ? <p className="mt-1 font-semibold text-burgundy">{themeLabel(theme)}</p> : null}
           {tab === "queue" ? null : (
             <div className="mt-2">
-              <ManifestLegend />
+              <YearPriorities />
             </div>
           )}
         </div>

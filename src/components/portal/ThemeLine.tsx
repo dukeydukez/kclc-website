@@ -32,17 +32,23 @@ export function ThemeLine({ date = new Date(), tone = "light", className = "" }:
   );
 }
 
-/** The three Manifest priorities as a legend for the priority badges on events. */
-export function ManifestLegend() {
+/**
+ * The year's three Manifest priorities, labelled as such. Events don't carry a
+ * priority tag yet, so this keys nothing and makes no legend claim.
+ */
+export function YearPriorities() {
   return (
-    <ul aria-label="Manifest priorities" className="flex flex-wrap gap-2">
-      {MANIFEST_PRIORITIES.map((p) => (
-        <li key={p}>
-          <Badge tone="burgundy" dot>
-            {p}
-          </Badge>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <p id="year-priorities" className="text-xs font-semibold uppercase tracking-eyebrow text-subtext">
+        2027 priorities
+      </p>
+      <ul aria-labelledby="year-priorities" className="flex flex-wrap gap-2">
+        {MANIFEST_PRIORITIES.map((p) => (
+          <li key={p}>
+            <Badge tone="burgundy">{p}</Badge>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
