@@ -8,6 +8,12 @@ export const MFA_ROLES = ["admin", "leadership"] as const;
 /** Pending applicants are declined on Approvals, never reset or offboarded; the server refuses both. */
 export const PENDING_NO_RESET = "Someone waiting for approval has no two-step sign-in to reset. Approve or decline them first.";
 export const PENDING_NO_OFFBOARD = "Someone waiting for approval can’t be offboarded. Decline them on Approvals instead.";
+/**
+ * The exact text portal.offboard_person raises (42501) for a pending applicant, from migration
+ * 20261215001300. offboard.ts matches it to tell this refusal from the generic 42501, and the
+ * pglite test pins it, so a change to either side fails a test.
+ */
+export const PENDING_OFFBOARD_DB_MESSAGE = "pending applicants cannot be offboarded";
 
 const uuid = z.uuid("Choose a valid record.");
 

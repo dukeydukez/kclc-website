@@ -22,6 +22,7 @@ vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { offboardPerson, retryOffboardBan } = await import("./offboard");
+const { PENDING_OFFBOARD_DB_MESSAGE } = await import("./schema");
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const OTHER = "33333333-3333-4333-8333-333333333333";
@@ -129,7 +130,7 @@ describe("offboardPerson and pending applicants", () => {
   });
 
   it("maps the database's own pending refusal (42501 with its message) to the same copy, ahead of the generic 42501", async () => {
-    offboardResult = { data: null, error: { code: "42501", message: "pending applicants cannot be offboarded" } };
+    offboardResult = { data: null, error: { code: "42501", message: PENDING_OFFBOARD_DB_MESSAGE } };
     expect(await offboardPerson({ profileId: OTHER, successorId: null })).toEqual({ ok: false, error: PENDING });
     expect(updateUserById).not.toHaveBeenCalled();
   });

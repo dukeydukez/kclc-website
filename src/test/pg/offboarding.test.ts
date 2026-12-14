@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { PENDING_OFFBOARD_DB_MESSAGE } from "../../lib/portal/admin/schema";
 import type { PGlite } from "@electric-sql/pglite";
 import { asAnon, asService, asUser, createTestDb } from "./db";
 
@@ -172,6 +173,9 @@ describe("pending applicants", () => {
     await member(youth, applicant, "team");
 
     expect(await sqlState(offboard(admin, applicant))).toBe("42501");
+    // offboard.ts matches this exact text to show its own copy, so the wording is pinned here.
+    const error = await offboard(admin, applicant).then(() => null, (e: { message?: string }) => e);
+    expect(error?.message).toBe(PENDING_OFFBOARD_DB_MESSAGE);
     expect(await statusOf(applicant)).toBe("pending");
     expect(await membershipCount(applicant)).toBe(1);
     expect(await count("select count(*)::int as n from public.audit_log where action = 'profile.offboard'")).toBe(0);

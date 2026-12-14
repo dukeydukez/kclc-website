@@ -5,7 +5,12 @@
 -- cannot be offboarded") for one, before anything is written, so no status,
 -- membership, event or audit change happens. The app checks first and shows
 -- its own copy; this is the database's half. The function is otherwise the
--- one in 20261215000500, unchanged; its grants carry over with create or replace.
+-- one in 20261215000500, unchanged. The grants are restated at the end, as in
+-- 000500, so the function's access doesn't rest on create or replace keeping it.
+--
+-- The app matches the message text exactly, not just the code: the raise text
+-- must equal PENDING_OFFBOARD_DB_MESSAGE in src/lib/portal/admin/schema.ts (used by
+-- src/lib/portal/admin/offboard.ts). src/test/pg/offboarding.test.ts pins it.
 
 create or replace function portal.offboard_person(p_profile uuid, p_successor uuid default null)
 returns jsonb
@@ -140,3 +145,6 @@ begin
   return detail;
 end
 $$;
+
+revoke all on function portal.offboard_person(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function portal.offboard_person(uuid, uuid) to authenticated, service_role;

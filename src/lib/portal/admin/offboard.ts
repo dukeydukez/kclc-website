@@ -5,7 +5,7 @@ import { z } from "zod";
 import { BAN_FOREVER, setBan } from "./auth-admin";
 import { GENERIC, NEEDS_AAL2, NOT_ADMIN, NOT_FOUND, logAdminAction, logFailure, requireAal2, requireAdmin } from "./guard";
 import { type OffboardSummary, parseOffboardSummary } from "./offboard-checklist";
-import { PENDING_NO_OFFBOARD, profileIdSchema } from "./schema";
+import { PENDING_NO_OFFBOARD, PENDING_OFFBOARD_DB_MESSAGE, profileIdSchema } from "./schema";
 
 export type OffboardResult =
   | {
@@ -100,7 +100,7 @@ export async function offboardPerson(input: { profileId: string; successorId: st
     .rpc("offboard_person", { p_profile: profileId, p_successor: successorId ?? undefined });
   if (error) {
     // The pending refusal shares 42501 with the admin check, so it's matched by message first.
-    const pending = error.code === "42501" && error.message === "pending applicants cannot be offboarded";
+    const pending = error.code === "42501" && error.message === PENDING_OFFBOARD_DB_MESSAGE;
     const known = pending ? PENDING_NO_OFFBOARD : error.code ? DB_ERRORS[error.code] : undefined;
     if (!known) logFailure("offboard", error);
     return fail(known ?? GENERIC);
