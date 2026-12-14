@@ -67,6 +67,14 @@ const FULL: HomeRaw = {
   ],
   brandFolderId: "preview-brand-folder",
   fullName: PREVIEW_VIEWER.fullName,
+  whatsNew: {
+    items: [
+      { section: "calendar", id: "preview-e1", title: "Worship team rehearsal", createdAt: new Date("2027-01-04T14:12:00Z"), href: "/portal/calendar/preview-e1" },
+      { section: "updates", id: "preview-p1", title: "Watch Night recap", createdAt: new Date("2027-01-02T15:00:00Z"), href: "/portal/updates#post-preview-p1" },
+      { section: "forum", id: "preview-t1", title: "Parking after service", createdAt: new Date("2027-01-01T15:00:00Z"), href: "/portal/forum/preview-t1" },
+    ],
+    more: 4,
+  },
 };
 
 const EMPTY: HomeRaw = { ministries: [], events: [], churchPosts: [], ministryPosts: [], keyDates: [], brandFolderId: null, fullName: null };

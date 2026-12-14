@@ -14,6 +14,7 @@ import {
   buildHome,
   weekWindow,
 } from "./select";
+import { loadWhatsNew } from "../seen/load";
 import { seriesReachingFilter } from "../calendar/series-filter";
 
 type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
@@ -55,7 +56,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
   try {
     const supabase = await createPortalServerClient();
     const { from, to } = weekWindow(now);
-    const [events, churchPosts, ministryPosts, keyDates, ministries, folders, fullName] = await Promise.all([
+    const [events, churchPosts, ministryPosts, keyDates, ministries, folders, fullName, whatsNew] = await Promise.all([
       supabase
         .from("events")
         .select(EVENT_COLUMNS)
@@ -85,6 +86,8 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
       supabase.from("ministries").select("id, name"),
       supabase.from("folders").select("id").eq("name", BRAND_FOLDER_NAME).is("ministry_id", null).limit(1),
       readOwnName(supabase),
+      // Never throws: a failed read is an empty card, not a broken Home.
+      loadWhatsNew(now),
     ]);
 
     const failed = [events, churchPosts, ministryPosts, keyDates, ministries, folders].find((r) => r.error);
@@ -105,6 +108,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
       ministries: ministries.data ?? [],
       brandFolderId: folders.data?.[0]?.id ?? null,
       fullName,
+      whatsNew,
     };
     return { kind: "ok", data: buildHome(raw, now, planningFormUrl()) };
   } catch (err) {

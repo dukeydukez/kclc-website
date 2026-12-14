@@ -4,6 +4,7 @@ import { formatTorontoDate, formatTorontoRange } from "../calendar/format";
 import { type MonthTheme, themeFor } from "../calendar/themes";
 import type { EventSeries } from "../calendar/types";
 import type { ManifestPriority, Tables } from "../database.aliases";
+import type { WhatsNewItem } from "../seen/sections";
 import { type QuickLink, quickLinks } from "./links";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -39,6 +40,8 @@ export type HomeRaw = {
   brandFolderId: string | null;
   /** The signed-in person's name, for the greeting. Missing is fine. */
   fullName?: string | null;
+  /** What's new since the last visit. Missing means nothing new. */
+  whatsNew?: { items: WhatsNewItem[]; more: number };
 };
 
 export const PRIORITY_LABELS: Readonly<Record<ManifestPriority, string>> = {
@@ -67,6 +70,7 @@ export type HomeData = {
   ministryPosts: HomePost[];
   keyDates: HomeKeyDate[];
   quickLinks: QuickLink[];
+  whatsNew: { items: WhatsNewItem[]; more: number };
 };
 
 /** Now to now + 7 days. */
@@ -200,5 +204,6 @@ export function buildHome(raw: HomeRaw, now: Date, planningFormUrl: string | nul
     ministryPosts: toPosts(raw.ministryPosts, MINISTRY_POST_LIMIT, names),
     keyDates: upcomingKeyDates(raw.keyDates, TODAY_FORMAT.format(now)),
     quickLinks: quickLinks({ planningFormUrl, brandFolderId: raw.brandFolderId }),
+    whatsNew: raw.whatsNew ?? { items: [], more: 0 },
   };
 }

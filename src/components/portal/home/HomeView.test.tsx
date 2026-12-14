@@ -8,6 +8,7 @@ import { HomeView } from "./HomeView";
 
 // Records which hrefs went through next/link (client navigation, prefetch).
 const linked = vi.hoisted(() => [] as string[]);
+vi.mock("@/lib/portal/seen/actions", () => ({ markAllSeen: vi.fn() }));
 vi.mock("next/link", async (importOriginal) => {
   const real = (await importOriginal()) as { default: ElementType };
   return {
@@ -35,6 +36,10 @@ const base: HomeData = {
     { id: "k2", date: "February 14, 2027", label: "Valentine’s banquet", proposed: false, blackout: false },
   ],
   quickLinks: quickLinks({ planningFormUrl: "", brandFolderId: "f1" }),
+  whatsNew: {
+    items: [{ section: "forum", id: "t1", title: "Parking after service", createdAt: new Date("2027-01-03T15:00:00Z"), href: "/portal/forum/t1" }],
+    more: 0,
+  },
 };
 
 describe("HomeView", () => {

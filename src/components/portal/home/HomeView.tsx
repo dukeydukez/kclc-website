@@ -4,6 +4,7 @@ import type { HomeData, HomePost } from "@/lib/portal/home/select";
 import { Badge, ButtonLink, Card, EmptyState, pageClass } from "../ui";
 import { ThemeCard } from "./ThemeCard";
 import { ThemeStrip } from "./ThemeStrip";
+import { WhatsNew } from "./WhatsNew";
 
 const LINK = "rounded text-navy underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
@@ -173,6 +174,9 @@ export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { dat
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{data.todayLabel}</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">{data.greeting}</h1>
       </header>
+      <div className="mb-6 min-w-0">
+        <WhatsNew items={data.whatsNew.items} more={data.whatsNew.more} />
+      </div>
       {/* grid-cols-1 + min-w-0 on every child: an implicit auto track would size to the widest unbreakable content and overflow at 390. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-3 lg:col-span-3">

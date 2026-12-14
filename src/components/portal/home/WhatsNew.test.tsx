@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { WhatsNewItem } from "@/lib/portal/seen/sections";
+
+const markAllSeen = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/portal/seen/actions", () => ({ markAllSeen }));
+
+import { SEEN_EVENT } from "@/lib/portal/seen/events";
+import { WhatsNew } from "./WhatsNew";
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+// Dec 14, 2026 at 3:30 PM Toronto (EST, UTC-5).
+const NOW = new Date("2026-12-14T20:30:00Z");
+
+const event: WhatsNewItem = {
+  section: "calendar",
+  id: "e1",
+  title: "Prayer breakfast",
+  createdAt: new Date("2026-12-14T20:12:00Z"),
+  href: "/portal/calendar/e1",
+};
+const post: WhatsNewItem = {
+  section: "updates",
+  id: "p1",
+  title: "Watch Night recap",
+  createdAt: new Date("2026-12-12T15:00:00Z"),
+  href: "/portal/updates#post-p1",
+};
+const thread: WhatsNewItem = {
+  section: "forum",
+  id: "t1",
+  title: "Parking after service",
+  createdAt: new Date("2026-12-13T15:00:00Z"),
+  href: "/portal/forum/t1",
+};
+
+describe("WhatsNew", () => {
+  it("lists items with their section label and link", () => {
+    render(<WhatsNew items={[event, post, thread]} more={0} now={NOW} />);
+    expect(screen.getByRole("heading", { name: "New since your last visit" })).toBeTruthy();
+    expect(screen.getByText("Event")).toBeTruthy();
+    expect(screen.getByText("Update")).toBeTruthy();
+    expect(screen.getByText("Thread")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Prayer breakfast" }).getAttribute("href")).toBe("/portal/calendar/e1");
+    expect(screen.getByRole("link", { name: "Watch Night recap" }).getAttribute("href")).toBe("/portal/updates#post-p1");
+  });
+
+  it("shows \"You're all caught up.\" and no button when empty", () => {
+    render(<WhatsNew items={[]} more={0} now={NOW} />);
+    expect(screen.getByText("You’re all caught up.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("shows \"and 4 more\" when more is 4", () => {
+    render(<WhatsNew items={[event]} more={4} now={NOW} />);
+    expect(screen.getByText("and 4 more")).toBeTruthy();
+  });
+
+  it("formats today's time as \"Today, 3:12 PM\" and older dates as \"December 12\"", () => {
+    render(<WhatsNew items={[event, post]} more={0} now={NOW} />);
+    expect(screen.getByText("Today, 3:12 PM")).toBeTruthy();
+    expect(screen.getByText("December 12")).toBeTruthy();
+  });
+
+  it("Mark all as seen calls markAllSeen, then shows \"You're all caught up.\" and announces all three sections", async () => {
+    markAllSeen.mockResolvedValue({ ok: true });
+    const heard: unknown[] = [];
+    const on = (e: Event) => heard.push((e as CustomEvent).detail);
+    window.addEventListener(SEEN_EVENT, on);
+    render(<WhatsNew items={[event, post]} more={2} now={NOW} />);
+    fireEvent.click(screen.getByRole("button", { name: "Mark all as seen" }));
+    await waitFor(() => expect(screen.getByText("You’re all caught up.")).toBeTruthy());
+    expect(markAllSeen).toHaveBeenCalledTimes(1);
+    expect(heard).toEqual([{ sections: ["updates", "calendar", "forum"] }]);
+    expect(screen.queryByRole("button")).toBeNull();
+    window.removeEventListener(SEEN_EVENT, on);
+  });
+
+  it("keeps the items and stays quiet when markAllSeen fails or rejects", async () => {
+    const heard: unknown[] = [];
+    const on = (e: Event) => heard.push((e as CustomEvent).detail);
+    window.addEventListener(SEEN_EVENT, on);
+    render(<WhatsNew items={[event]} more={0} now={NOW} />);
+    markAllSeen.mockResolvedValueOnce({ ok: false });
+    fireEvent.click(screen.getByRole("button", { name: "Mark all as seen" }));
+    await waitFor(() => expect(markAllSeen).toHaveBeenCalledTimes(1));
+    markAllSeen.mockRejectedValueOnce(new Error("deploy skew"));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Mark all as seen" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Mark all as seen" }));
+    await waitFor(() => expect(markAllSeen).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Mark all as seen" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByRole("link", { name: "Prayer breakfast" })).toBeTruthy();
+    expect(heard).toEqual([]);
+    window.removeEventListener(SEEN_EVENT, on);
+  });
+});
