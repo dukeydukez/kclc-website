@@ -1,6 +1,6 @@
 # KCLC Staff Portal: launch checklist
 
-Phase 1 goes live on December 31, 2026. Work top to bottom. Tick a line only when it's done and checked, not when it's started.
+Phase 1 merges to the live site around December 26, 2026, for an unannounced pilot on kclcministries.org (decided by Dwayne, December 14). The public launch is December 31. Work top to bottom. Tick a line only when it's done and checked, not when it's started.
 
 ## 1. Task 0 accounts (with Dwayne)
 
@@ -13,7 +13,7 @@ Phase 1 goes live on December 31, 2026. Work top to bottom. Tick a line only whe
   - Magic link: `type=magiclink`;
   - Reset password: `type=recovery`;
   - Invite: `type=invite`.
-- [ ] The Supabase Site URL equals `PORTAL_SITE_URL`. During the pilot that's the preview alias; switch both to `https://kclcministries.org` at the merge.
+- [ ] The Supabase Site URL equals `PORTAL_SITE_URL`. Until the merge that's the preview alias; switch both to `https://kclcministries.org` (and add `https://kclcministries.org/portal/auth/confirm**` to the redirect allow-list) at the merge, before the pilot starts.
 - [ ] Magic links land on `/portal`: the template carries no `next`, so the sign-in page's return path isn't kept.
 - [ ] Redirect allow-list: `/portal/auth/confirm**`.
 - [ ] Regenerate `database.types.ts`.
@@ -72,8 +72,11 @@ Notes on these numbers:
 
 ## 5. Rollout
 
-- [ ] 3 to 5 test leaders, December 28 to 30. Each leader enrols the authenticator app during the pilot, not on launch day.
-- [ ] Merge to main on December 31 with Dwayne's go-ahead.
+- [ ] Merge to main around December 26 with Dwayne's go-ahead, only once every gate in section 4 has passed. Vercel instant rollback is the way back if the public site misbehaves.
+- [ ] Switch the Supabase Site URL and `PORTAL_SITE_URL` (Production) to `https://kclcministries.org`, then run one sign-up on the live site end to end.
+- [ ] 3 to 5 test leaders, December 28 to 30, at kclcministries.org/portal. Don't announce the portal publicly yet. Each leader enrols the authenticator app during the pilot, not on launch day.
+- [ ] Public launch December 31: announce to all approved staff.
+- [ ] Fallback if a gate isn't passed by December 26: run the pilot on the preview instead, with Vercel preview protection switched off for the pilot window only.
 
 ## 6. After launch
 
