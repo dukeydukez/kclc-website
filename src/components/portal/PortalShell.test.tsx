@@ -83,7 +83,7 @@ describe("PortalShell", () => {
     render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
     const [sidebar] = navs();
     const labels = within(sidebar).getAllByRole("link").map((a) => a.textContent);
-    expect(labels).toEqual(["Home", "Updates", "Calendar", "Files", "Forum", "Directory"]);
+    expect(labels).toEqual(["Home", "Updates", "Calendar", "Files", "Forum", "Directory", "What’s new"]);
   });
 
   it("keeps four tabs in the mobile bar and the rest under More", () => {
@@ -96,7 +96,7 @@ describe("PortalShell", () => {
     expect(more.getAttribute("aria-expanded")).toBe("true");
     const sheet = screen.getByRole("region", { name: "More sections" });
     const sectionLinks = within(sheet).getAllByRole("link").filter((a) => !/^Kingsway on /.test(a.getAttribute("aria-label") ?? ""));
-    expect(sectionLinks.map((a) => a.textContent)).toEqual(["Forum", "Plans", "Directory", "Admin"]);
+    expect(sectionLinks.map((a) => a.textContent)).toEqual(["Forum", "Plans", "Directory", "Admin", "What’s new"]);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("region", { name: "More sections" })).toBeNull();
   });
@@ -340,6 +340,23 @@ describe("PortalShell unread dots", () => {
     const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
     const more = within(bar).getByRole("button", { name: /^More\s*, new items$/ });
     expect(more.querySelector("[data-unread-dot]")).not.toBeNull();
+  });
+
+  it("shows one dot on the sidebar What\u2019s new link when changes is unread", () => {
+    render(<PortalShell isAdmin={false} unread={{ ...NONE.unread, changes: true }}><p>body</p></PortalShell>);
+    const side = document.querySelector("aside") as HTMLElement;
+    const link = within(side).getByRole("link", { name: /^What\u2019s new\s*, new items$/ });
+    expect(link.querySelectorAll("[data-unread-dot]")).toHaveLength(1);
+  });
+
+  it("puts a dot on More and a gold-deep dot on What\u2019s new in the More sheet when changes is unread", () => {
+    render(<PortalShell isAdmin={false} unread={{ ...NONE.unread, changes: true }}><p>body</p></PortalShell>);
+    const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
+    const more = within(bar).getByRole("button", { name: /^More\s*, new items$/ });
+    expect(more.querySelector("[data-unread-dot]")).not.toBeNull();
+    fireEvent.click(more);
+    const link = within(bar).getByRole("link", { name: /^What\u2019s new\s*, new items$/ });
+    expect(link.querySelector("[data-unread-dot]")?.className).toMatch(/\bbg-gold-deep\b/);
   });
 
   it("leaves More plain when the unread section is a tab, not under More", () => {

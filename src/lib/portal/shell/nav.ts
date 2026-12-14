@@ -1,8 +1,8 @@
 // Pure navigation rules for the signed-in portal shell.
 import { DEV_PREVIEW_PATH, isPublicPortalPath } from "../access";
-import type { Section, UnreadFlags } from "../seen/sections";
+import { SEEN_SECTIONS, type SeenSection, type UnreadFlags } from "../seen/sections";
 
-export type NavKey = "home" | "updates" | "calendar" | "files" | "forum" | "plans" | "directory" | "admin";
+export type NavKey = "home" | "updates" | "calendar" | "files" | "forum" | "plans" | "directory" | "admin" | "changes";
 export type NavItem = { key: NavKey; href: string; label: string };
 
 const HOME = "/portal";
@@ -24,6 +24,7 @@ const HEAD_ITEMS: readonly NavItem[] = [
 const PLANS_ITEM: NavItem = { key: "plans", href: "/portal/plans", label: "Plans" };
 const DIRECTORY_ITEM: NavItem = { key: "directory", href: "/portal/directory", label: "Directory" };
 const ADMIN_ITEM: NavItem = { key: "admin", href: "/portal/admin", label: "Admin" };
+const CHANGES_ITEM: NavItem = { key: "changes", href: "/portal/changes", label: "What’s new" };
 
 /** How many items the mobile tab bar holds before the More sheet. */
 const MOBILE_TAB_COUNT = 4;
@@ -37,17 +38,17 @@ function under(path: string, prefix: string): boolean {
 
 /**
  * The sections in order: Home, Updates, Calendar, Files, Forum, Plans (when
- * `plans`), Directory, Admin (when `admin`). Navigation only; pages check again.
+ * `plans`), Directory, Admin (when `admin`), What’s new. Navigation only; pages check again.
  */
 export function navItems({ admin, plans }: Pick<ShellViewer, "admin" | "plans">): readonly NavItem[] {
-  return [...HEAD_ITEMS, ...(plans ? [PLANS_ITEM] : []), DIRECTORY_ITEM, ...(admin ? [ADMIN_ITEM] : [])];
+  return [...HEAD_ITEMS, ...(plans ? [PLANS_ITEM] : []), DIRECTORY_ITEM, ...(admin ? [ADMIN_ITEM] : []), CHANGES_ITEM];
 }
 
-const UNREAD_SECTIONS: ReadonlySet<NavKey> = new Set<Section>(["updates", "calendar", "forum"]);
+const UNREAD_SECTIONS: ReadonlySet<NavKey> = new Set<SeenSection>(SEEN_SECTIONS);
 
-/** Whether a nav item shows its "new items" dot: only the three tracked sections can. */
+/** Whether a nav item shows its "new items" dot: only the tracked sections can. */
 export function hasUnread(key: NavKey, unread: UnreadFlags): boolean {
-  return UNREAD_SECTIONS.has(key) && unread[key as Section];
+  return UNREAD_SECTIONS.has(key) && unread[key as SeenSection];
 }
 
 /** The mobile tab bar keeps the first four; the rest go in the More sheet. */
