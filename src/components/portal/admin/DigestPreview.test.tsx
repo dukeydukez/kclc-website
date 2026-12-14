@@ -66,6 +66,13 @@ describe("DigestPreview", () => {
     expect(screen.getByText("Test mode: digest goes only to dwayne@example.org.")).toBeTruthy();
   });
 
+  it("shows the test-mode banner and the unfinished-run warning together for ?state=test-unfinished", () => {
+    render(<DigestPreview model={previewDigest("test-unfinished", false)} basePath={BASE} />);
+    expect(screen.getByText("Test mode: digest goes only to dwayne@example.org.")).toBeTruthy();
+    expect(screen.getByText("A run started this week and didn’t finish. Check the audit log or your inbox before sending again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send this week’s digest" })).toBeTruthy();
+  });
+
   it("says so when this view of the week is empty", () => {
     render(<DigestPreview model={previewDigest("empty", true)} basePath={BASE} />);
     expect(screen.queryByTitle("Digest email preview")).toBeNull();
