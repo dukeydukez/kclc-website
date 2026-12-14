@@ -19,6 +19,14 @@ const ROUTES = [
   "/portal/preview/files/folder?state=error",
   "/portal/preview/files/folder?as=leadership",
   "/portal/preview/files/folder?state=empty",
+  "/portal/preview/updates",
+  "/portal/preview/updates?ministry=church-wide",
+  "/portal/preview/updates?state=empty",
+  "/portal/preview/updates/new",
+  "/portal/preview/updates/new?state=error",
+  "/portal/preview/updates/new?state=done",
+  "/portal/preview/updates/new?state=edit",
+  "/portal/preview/ministries",
 ];
 
 const WIDTHS = [390, 1440];

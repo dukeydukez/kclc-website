@@ -143,3 +143,37 @@ ${button(calendarUrl, "Open the calendar")}`,
   ].join("\n");
   return { subject: subjectSafe(`Not approved: ${notice.title}`), html, text };
 }
+
+export type AnnouncementNotice = {
+  postId: string;
+  title: string;
+  /** Already safe HTML from renderPostMarkdown. */
+  bodyHtml: string;
+  bodyText: string;
+  authorName: string | null;
+};
+
+/** A church-wide update. Links to the post and to /portal/account to turn these off. */
+export function announcementEmail(notice: AnnouncementNotice, siteUrl: string): PortalEmail {
+  const postUrl = `${origin(siteUrl)}/portal/updates#post-${encodeURIComponent(notice.postId)}`;
+  const accountUrl = `${origin(siteUrl)}/portal/account`;
+  const byline = notice.authorName ? `Posted by ${notice.authorName}` : "A church-wide update";
+  const html = layout(
+    escapeHtml(notice.title),
+    `<p style="margin:0 0 16px;font-size:14px;color:${BURGUNDY};">${escapeHtml(byline)}</p>
+<div>${notice.bodyHtml}</div>
+${button(postUrl, "Read it in the portal")}
+<p style="font-size:13px;color:#555566;">You get these because announcement emails are on for your account. <a href="${escapeHtml(accountUrl)}" style="color:${NAVY};">Turn them off in My account</a>.</p>`,
+  );
+  const text = [
+    notice.title,
+    byline,
+    "",
+    notice.bodyText.trim(),
+    "",
+    `Read it in the portal: ${postUrl}`,
+    "",
+    `To stop these emails, turn off announcement emails in My account: ${accountUrl}`,
+  ].join("\n");
+  return { subject: subjectSafe(notice.title), html, text };
+}

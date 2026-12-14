@@ -1,0 +1,103 @@
+// A small, safe Markdown subset for update bodies: paragraphs, line breaks,
+// **bold**, *italic* or _italic_, bulleted and numbered lists, and
+// [links](https://...) or [links](mailto:...). Everything else is text.
+//
+// Safety model: no raw HTML survives. Every piece of text is HTML-escaped
+// before any markup is added, entities are never decoded, and a link is only
+// emitted when its raw URL starts with https:// or mailto: and contains no
+// quotes, angle brackets, backslashes, whitespace or control characters.
+// The output is the only HTML the updates screens pass to
+// dangerouslySetInnerHTML.
+
+const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
+}
+
+const LINK = /\[([^\]\n]+)\]\(([^)\n]*)\)/g;
+const UNSAFE_URL_CHAR = /[\s"'<>\\`\u0000-\u001f\u007f]/;
+const HTTPS = /^https:\/\/[a-z0-9]/i;
+const MAILTO = /^mailto:[^@]+@[^@]+$/i;
+
+type SafeLink = { href: string; external: boolean };
+
+/** The link's URL when it is allowed, else null (the label renders as text). */
+export function safeLink(url: string): SafeLink | null {
+  if (url === "" || UNSAFE_URL_CHAR.test(url)) return null;
+  if (HTTPS.test(url)) return { href: url, external: true };
+  if (MAILTO.test(url)) return { href: url, external: false };
+  return null;
+}
+
+/** Bold and italic on already-escaped text. Asterisks and underscores are never escaped. */
+function emphasis(escaped: string): string {
+  return escaped
+    .replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*\s][^*\n]*?)\*/g, "<em>$1</em>")
+    .replace(/(^|[^A-Za-z0-9_])_([^_\n]+?)_(?![A-Za-z0-9_])/g, "$1<em>$2</em>");
+}
+
+function inline(raw: string): string {
+  let out = "";
+  let last = 0;
+  for (const match of raw.matchAll(LINK)) {
+    const [whole, label, url] = match;
+    const at = match.index ?? 0;
+    out += emphasis(escapeHtml(raw.slice(last, at)));
+    const link = safeLink(url);
+    if (link) {
+      const target = link.external ? ' target="_blank"' : "";
+      out += `<a href="${escapeHtml(link.href)}" rel="noopener noreferrer"${target}>${emphasis(escapeHtml(label))}</a>`;
+    } else {
+      // A refused link keeps its words and drops the URL entirely.
+      out += emphasis(escapeHtml(label));
+    }
+    last = at + whole.length;
+  }
+  return out + emphasis(escapeHtml(raw.slice(last)));
+}
+
+type ListKind = "ul" | "ol";
+type Block = { kind: "p"; lines: string[] } | { kind: ListKind; items: string[] };
+
+const BULLET = /^\s*[-*+]\s+(.*)$/;
+const NUMBERED = /^\s*\d{1,9}[.)]\s+(.*)$/;
+
+function listItem(line: string): { kind: ListKind; text: string } | null {
+  const bullet = BULLET.exec(line);
+  if (bullet) return { kind: "ul", text: bullet[1] };
+  const numbered = NUMBERED.exec(line);
+  return numbered ? { kind: "ol", text: numbered[1] } : null;
+}
+
+function blocksOf(md: string): Block[] {
+  const blocks: Block[] = [];
+  for (const line of md.replace(/\r\n?/g, "\n").split("\n")) {
+    const current = blocks.at(-1);
+    if (line.trim() === "") {
+      if (current && !(current.kind === "p" && current.lines.length === 0)) blocks.push({ kind: "p", lines: [] });
+      continue;
+    }
+    const item = listItem(line);
+    if (item) {
+      if (current && current.kind === item.kind) current.items.push(item.text);
+      else blocks.push({ kind: item.kind, items: [item.text] });
+    } else if (current && current.kind === "p") {
+      current.lines.push(line.trim());
+    } else {
+      blocks.push({ kind: "p", lines: [line.trim()] });
+    }
+  }
+  return blocks;
+}
+
+function renderBlock(block: Block): string {
+  if (block.kind === "p") return block.lines.length ? `<p>${block.lines.map(inline).join("<br>")}</p>` : "";
+  return `<${block.kind}>${block.items.map((i) => `<li>${inline(i.trim())}</li>`).join("")}</${block.kind}>`;
+}
+
+/** Safe HTML for an update body. */
+export function renderPostMarkdown(md: string): string {
+  return blocksOf(md).map(renderBlock).join("");
+}
