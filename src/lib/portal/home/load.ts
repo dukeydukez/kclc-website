@@ -1,6 +1,6 @@
 import "server-only";
 import { torontoDate } from "../access";
-import { logFailure } from "../admin/guard";
+import { logPortalFailure, logPortalNotice } from "../log";
 import { createPortalServerClient } from "../supabase/server";
 import { PLANNING_FORM_URL } from "./links";
 import {
@@ -25,12 +25,12 @@ async function readOwnName(supabase: PortalClient): Promise<string | null> {
     if (!uid) return null;
     const { data, error } = await supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle();
     if (error) {
-      logFailure("home name read", error);
+      logPortalFailure("home name read", error);
       return null;
     }
     return data?.full_name ?? null;
   } catch (err) {
-    logFailure("home name read", err);
+    logPortalFailure("home name read", err);
     return null;
   }
 }
@@ -61,6 +61,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
         .neq("status", "declined")
         .lt("starts_at", to.toISOString())
         .or(`recurrence.neq.none,ends_at.gt.${from.toISOString()}`)
+        .order("starts_at")
         .limit(EVENT_SERIES_LIMIT),
       supabase
         .from("posts")
@@ -87,8 +88,12 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
 
     const failed = [events, churchPosts, ministryPosts, keyDates, ministries, folders].find((r) => r.error);
     if (failed) {
-      logFailure("home load", failed.error);
+      logPortalFailure("home load", failed.error);
       return { kind: "error" };
+    }
+
+    if ((events.data?.length ?? 0) >= EVENT_SERIES_LIMIT) {
+      logPortalNotice(`home events hit the ${EVENT_SERIES_LIMIT}-series cap; later series may be missing`);
     }
 
     const raw = {
@@ -102,7 +107,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
     };
     return { kind: "ok", data: buildHome(raw, now, PLANNING_FORM_URL) };
   } catch (err) {
-    logFailure("home load", err);
+    logPortalFailure("home load", err);
     return { kind: "error" };
   }
 }

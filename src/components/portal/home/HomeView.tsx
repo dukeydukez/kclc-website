@@ -79,26 +79,44 @@ function KeyDatesCard({ dates }: { dates: HomeData["keyDates"] }) {
   );
 }
 
+const QUICK_LINK =
+  "group flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-2 hover:bg-offwhite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+
+function QuickLinkBody({ link }: { link: HomeData["quickLinks"][number] }) {
+  return (
+    <>
+      <span>
+        <span className="block font-semibold text-navy">{link.label}</span>
+        <span className="block text-xs text-subtext">{link.description}</span>
+        {link.external ? <span className="sr-only"> (opens in a new tab)</span> : null}
+      </span>
+      <span aria-hidden="true" className="text-burgundy transition-transform duration-200 ease-standard group-hover:translate-x-1">
+        {link.external ? "↗" : "→"}
+      </span>
+    </>
+  );
+}
+
+/** App routes go through next/link; static pages load in full; external links open a new tab. */
 function QuickLinksCard({ links }: { links: HomeData["quickLinks"] }) {
   return (
     <Card id="links-heading" title="Quick links">
       <ul className="-mx-2">
         {links.map((l) => (
           <li key={l.label}>
-            <a
-              href={l.href}
-              {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="group flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-2 hover:bg-offwhite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
-            >
-              <span>
-                <span className="block font-semibold text-navy">{l.label}</span>
-                <span className="block text-xs text-subtext">{l.description}</span>
-                {l.external ? <span className="sr-only"> (opens in a new tab)</span> : null}
-              </span>
-              <span aria-hidden="true" className="text-burgundy transition-transform duration-200 ease-standard group-hover:translate-x-1">
-                {l.external ? "↗" : "→"}
-              </span>
-            </a>
+            {l.external ? (
+              <a href={l.href} target="_blank" rel="noopener noreferrer" className={QUICK_LINK}>
+                <QuickLinkBody link={l} />
+              </a>
+            ) : l.staticPage ? (
+              <a href={l.href} className={QUICK_LINK}>
+                <QuickLinkBody link={l} />
+              </a>
+            ) : (
+              <Link href={l.href} className={QUICK_LINK}>
+                <QuickLinkBody link={l} />
+              </Link>
+            )}
           </li>
         ))}
       </ul>

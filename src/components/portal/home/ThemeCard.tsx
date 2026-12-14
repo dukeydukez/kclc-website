@@ -22,24 +22,26 @@ export function ThemeCard({ theme }: { theme: MonthTheme | null }) {
         {theme ? theme.theme : "2027 themes begin in January"}
       </h2>
       <div className="mt-5 h-0.5 w-16 bg-gold" aria-hidden="true" />
+      {/* A supplied KJV verse takes the instruction's place. */}
       {theme?.verse ? (
         <figure className="relative mt-5 min-w-0 max-w-[46ch]">
           <blockquote className="font-[family-name:var(--font-display)] text-lg italic text-offwhite/85">{theme.verse.text}</blockquote>
           <figcaption className="mt-1 text-sm text-offwhite/85">{`${theme.verse.ref} (KJV)`}</figcaption>
         </figure>
-      ) : null}
-      <p className="relative mt-5 min-w-0 max-w-[46ch] text-base text-white/80">
-        {theme
-          ? "Plan this month’s ministry work with the theme in view, and tag each event with the priority it serves."
-          : "January opens the year with Consecration. Each month after has its own theme for planning and events."}
-      </p>
-      <ul role="list" className="relative mt-5 flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-white/90">
-        {/* Each separator ends the label before it, inside the same nowrap item, so a wrapped line never starts with one. */}
+      ) : (
+        <p className="relative mt-5 min-w-0 max-w-[46ch] text-base text-white/80">
+          {theme
+            ? "Plan this month’s ministry work with the theme in view, and tag each event with the priority it serves."
+            : "January opens the year with Consecration. Each month after has its own theme for planning and events."}
+        </p>
+      )}
+      <ul role="list" className="relative mt-5 flex min-w-0 flex-col gap-y-1 text-sm font-semibold text-white/90 sm:flex-row sm:flex-wrap sm:gap-x-2">
+        {/* Stacked below sm. From sm each separator ends the label before it, inside the same nowrap item, so a wrapped line never starts with one. */}
         {PRIORITIES.map((p, i) => (
           <li key={p} className="whitespace-nowrap">
             {p}
             {i < PRIORITIES.length - 1 ? (
-              <span aria-hidden="true" className="ml-2 text-gold">
+              <span aria-hidden="true" className="ml-2 hidden text-gold sm:inline">
                 ·
               </span>
             ) : null}

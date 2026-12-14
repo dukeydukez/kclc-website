@@ -5,7 +5,6 @@ vi.mock("server-only", () => ({}));
 const requireAdmin = vi.fn();
 vi.mock("@/lib/portal/admin/guard", () => ({
   requireAdmin: () => requireAdmin(),
-  logFailure: (where: string, err: unknown) => console.error(`[portal admin] ${where} failed`, String(err)),
 }));
 
 const { loadIsAdmin } = await import("./load");
@@ -27,6 +26,6 @@ describe("loadIsAdmin", () => {
   it("fails closed and logs when the lookup throws", async () => {
     requireAdmin.mockRejectedValue(new Error("boom"));
     expect(await loadIsAdmin()).toBe(false);
-    expect(errorSpy).toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith("[portal] shell admin check failed", "Error");
   });
 });

@@ -2,6 +2,7 @@ import "server-only";
 import type { Json } from "../database.types";
 import type { ChurchRole, AccountStatus } from "../database.types";
 import { createPortalServerClient } from "../supabase/server";
+import { errorCode } from "../log";
 
 export type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
 export type AdminSession = { supabase: PortalClient; uid: string };
@@ -23,13 +24,7 @@ export const NOT_FOUND = "We couldn’t find that person.";
 export const NEEDS_AAL2 = "Turn on two-step sign-in for your account before using this action.";
 
 export const logFailure = (where: string, err: unknown) => {
-  const code =
-    err && typeof err === "object" && "code" in err
-      ? String((err as { code: unknown }).code)
-      : err instanceof Error
-        ? err.name
-        : "unknown";
-  console.error(`[portal admin] ${where} failed`, code);
+  console.error(`[portal admin] ${where} failed`, errorCode(err));
 };
 
 /**

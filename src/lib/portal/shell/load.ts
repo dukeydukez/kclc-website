@@ -1,5 +1,6 @@
 import "server-only";
-import { logFailure, requireAdmin } from "../admin/guard";
+import { requireAdmin } from "../admin/guard";
+import { logPortalFailure } from "../log";
 
 /**
  * Whether to show the Admin tab: portal.can_administer() for this session.
@@ -9,7 +10,7 @@ export async function loadIsAdmin(): Promise<boolean> {
   try {
     return (await requireAdmin()) !== null;
   } catch (err) {
-    logFailure("shell admin check", err);
+    logPortalFailure("shell admin check", err);
     return false;
   }
 }

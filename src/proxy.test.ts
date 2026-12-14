@@ -122,3 +122,17 @@ describe("proxy two-step redirects carry next", () => {
     expect(to.searchParams.get("next")).toBe("/portal/admin");
   });
 });
+
+describe("proxy NODE_ENV", () => {
+  it("passes NODE_ENV through, so the fixture preview opens only under next dev", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const dev = await proxy(request("/portal/preview"));
+    expect(dev.status).toBe(200);
+    expect(dev.headers.get("location")).toBeNull();
+
+    vi.stubEnv("NODE_ENV", "production");
+    const prod = await proxy(request("/portal/preview"));
+    expect(prod.status).toBe(307);
+    expect(prod.headers.get("location")).toContain("/portal/sign-in");
+  });
+});

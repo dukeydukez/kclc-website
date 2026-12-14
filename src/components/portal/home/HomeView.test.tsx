@@ -1,9 +1,22 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { createElement, type ElementType } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HomeData } from "@/lib/portal/home/select";
 import { quickLinks } from "@/lib/portal/home/links";
 import { HomeView } from "./HomeView";
+
+// Records which hrefs went through next/link (client navigation, prefetch).
+const linked = vi.hoisted(() => [] as string[]);
+vi.mock("next/link", async (importOriginal) => {
+  const real = (await importOriginal()) as { default: ElementType };
+  return {
+    default: (props: { href: string }) => {
+      linked.push(String(props.href));
+      return createElement(real.default, props);
+    },
+  };
+});
 
 afterEach(cleanup);
 
@@ -133,6 +146,17 @@ describe("HomeView", () => {
     expect(screen.getByRole("link", { name: /Brand & Media folder/ }).getAttribute("href")).toBe("/portal/files/f1");
   });
 
+  it("routes internal quick links through next/link and keeps external ones plain", () => {
+    linked.length = 0;
+    const data = { ...base, quickLinks: quickLinks({ planningFormUrl: "https://forms.example/plan", brandFolderId: "f1" }) };
+    render(<HomeView data={data} />);
+    expect(linked).toEqual(expect.arrayContaining(["/announcements", "/portal/files/f1"]));
+    expect(linked).not.toContain("https://forms.example/plan");
+    // The signature builder is a static file behind a rewrite: a plain link, full page load.
+    expect(linked).not.toContain("/signature");
+    expect(screen.getByRole("link", { name: /Email signature/ }).getAttribute("href")).toBe("/signature");
+  });
+
   it("opens the planning form in a new tab once it's set", () => {
     const data = { ...base, quickLinks: quickLinks({ planningFormUrl: "https://forms.example/plan", brandFolderId: null }) };
     render(<HomeView data={data} />);
@@ -153,6 +177,29 @@ describe("HomeView", () => {
     expect(items.map((li) => li.textContent?.trim().startsWith("·"))).toEqual([false, false, false]);
     expect(items[0].textContent?.trim().endsWith("·")).toBe(true);
     expect(items[2].textContent).not.toContain("·");
+  });
+
+  it("stacks the priorities below sm and hides the middots until they sit in a row", () => {
+    render(<HomeView data={base} />);
+    const hero = screen.getByRole("region", { name: "Consecration" });
+    const list = within(hero).getByRole("list");
+    expect(list.className).toMatch(/(^| )flex-col( |$)/);
+    expect(list.className).toContain("sm:flex-row");
+    const dots = Array.from(list.querySelectorAll("[aria-hidden='true']"));
+    expect(dots.length).toBe(2);
+    for (const dot of dots) expect(dot.className).toMatch(/(^| )hidden( |$).*sm:inline|sm:inline.*(^| )hidden( |$)/);
+  });
+
+  it("lets a supplied KJV verse replace the planning instruction", () => {
+    const instruction = /Plan this month’s ministry work/;
+    render(<HomeView data={base} />);
+    expect(screen.getByText(instruction)).toBeTruthy();
+    cleanup();
+
+    const theme = { month: "January", theme: "Consecration", verse: { text: "Sanctify yourselves.", ref: "Joshua 3:5" } };
+    render(<HomeView data={{ ...base, theme }} />);
+    expect(screen.getByText("Sanctify yourselves.")).toBeTruthy();
+    expect(screen.queryByText(instruction)).toBeNull();
   });
 
   it("aligns the This week header on the text baseline", () => {

@@ -73,6 +73,35 @@ describe("loadHome", () => {
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("home"), "42501");
   });
 
+  it("logs under the neutral portal prefix, not the admin one", async () => {
+    results = { "posts:ministry": { data: null, error: { code: "42501" } } };
+    await loadHome(NOW);
+    const first = String(errorSpy.mock.calls[0]?.[0]);
+    expect(first.startsWith("[portal] ")).toBe(true);
+    expect(first).not.toContain("[portal admin]");
+  });
+
+  it("reads event series in start order, so a cap cuts the latest ones", async () => {
+    await loadHome(NOW);
+    const order = calls.find((c) => c.table === "events" && c.op === "order");
+    expect(order?.args[0]).toBe("starts_at");
+  });
+
+  it("warns when the event series read hits its cap", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    results = { events: { data: Array.from({ length: 500 }, () => null).map((_, i) => ({ id: `e${i}` })), error: null } };
+    await loadHome(NOW).catch(() => undefined);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[portal\] .*500/));
+    warn.mockRestore();
+  });
+
+  it("stays quiet under the cap", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await loadHome(NOW);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it("fails closed when the client can't be built", async () => {
     clientThrows = true;
     expect(await loadHome(NOW)).toEqual({ kind: "error" });
