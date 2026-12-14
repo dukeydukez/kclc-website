@@ -143,6 +143,8 @@ function MoreTab({ items, path }: { items: readonly NavItem[]; path: string }) {
 export function PortalShell({ isAdmin, plans = false, children, currentPath }: Props) {
   const routerPath = usePathname();
   const path = currentPath ?? routerPath ?? "";
+  // Fixture previews (dev only) show Sign out but never call the server.
+  const preview = (routerPath ?? "").startsWith("/portal/preview");
   const items = navItems({ admin: isAdmin, plans });
   const { tabs, more } = mobileTabs(items);
 
@@ -190,7 +192,7 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
           <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-3 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>
             My account
           </Link>
-          <SignOutButton look="onNavy" />
+          <SignOutButton look="onNavy" preview={preview} />
         </div>
       </aside>
 

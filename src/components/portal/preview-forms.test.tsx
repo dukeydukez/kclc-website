@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
-// Previews never call the server: every form on the account, admin Ministries
-// and offboard previews returns before its action when `preview` is set.
+// Previews never call the server. Every case runs the same interaction twice:
+// live (the action is called, so the interaction really reaches it) and with
+// `preview` set (it isn't).
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { Mock } from "vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { previewOffboard } from "@/app/portal/preview/admin/offboard/fixtures";
 import * as accountActions from "@/lib/portal/account/actions";
 import * as contentActions from "@/lib/portal/admin/content-actions";
 import * as offboardActions from "@/lib/portal/admin/offboard";
+import * as authActions from "@/lib/portal/auth/actions";
+import * as fileActions from "@/lib/portal/files/actions";
+import * as forumActions from "@/lib/portal/forum/actions";
+import * as forumAttachments from "@/lib/portal/forum/attachments";
+import * as planActions from "@/lib/portal/plans/actions";
 import { CalendarFeedSection } from "./account/CalendarFeedSection";
 import { ProfileForm } from "./account/ProfileForm";
 import { ActionButton } from "./admin/ActionButton";
@@ -15,11 +22,18 @@ import { MinistryForm } from "./admin/MinistryForm";
 import { MinistryMembers } from "./admin/MinistryMembers";
 import { OffboardForm } from "./admin/OffboardForm";
 import { OffboardScreen } from "./admin/OffboardScreen";
+import { ForumAttachments } from "./forum/ForumAttachments";
+import { ModerationBar } from "./forum/ModerationBar";
+import { ReplyForm } from "./forum/ReplyForm";
+import { ThreadForm } from "./forum/ThreadForm";
+import { PlanRowEditor } from "./plans/PlanRowEditor";
+import { SignOutButton } from "./SignOutButton";
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
   return { default: ({ href, ...rest }: { href: string }) => createElement("a", { href, ...rest }) };
 });
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/portal/account/actions", () => ({
   updateProfile: vi.fn(async () => ({ ok: true, message: "Saved." })),
@@ -37,6 +51,25 @@ vi.mock("@/lib/portal/admin/offboard", () => ({
   offboardPerson: vi.fn(async () => ({ ok: true, banned: true, feedRevoked: true })),
   retryOffboardBan: vi.fn(async () => ({ ok: true, banned: true, feedRevoked: true })),
 }));
+vi.mock("@/lib/portal/auth/actions", () => ({ signOut: vi.fn(async () => undefined) }));
+vi.mock("@/lib/portal/forum/actions", () => ({
+  createThread: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  editThread: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  createReply: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  editReply: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  moderateThread: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  removeReply: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  restoreReply: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+}));
+vi.mock("@/lib/portal/forum/attachments", () => ({
+  beginForumAttachment: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  finishForumAttachment: vi.fn(),
+  abandonForumAttachment: vi.fn(),
+  forumAttachmentUrl: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+}));
+vi.mock("@/lib/portal/supabase/browser", () => ({ createPortalBrowserClient: vi.fn() }));
+vi.mock("@/lib/portal/plans/actions", () => ({ updatePlan: vi.fn(async () => ({ ok: false, error: "Stopped in test." })) }));
+vi.mock("@/lib/portal/files/actions", () => ({ downloadUrl: vi.fn(async () => ({ ok: false, error: "Stopped in test." })) }));
 
 const PROFILE = {
   fullName: "Keisha Campbell-Richards",
@@ -49,6 +82,19 @@ const PROFILE = {
 };
 const MINISTRY = { id: "youth", slug: "youth", name: "Youth", description: null, sortOrder: 1, archived: false, members: [{ profileId: "p-k", fullName: "Keisha Campbell-Richards", role: "lead" as const }] };
 const PEOPLE = [{ id: "p-bo", name: "Bo Chen" }];
+const PERSON = { id: "p-j", fullName: "Jordan Clarke" };
+const FILE = { id: "a1", name: "rota.pdf", kind: "PDF", size: "120 KB" };
+const PLAN_ROW = {
+  ministryId: "youth",
+  ministryName: "Youth",
+  status: "initial" as const,
+  updatedAt: null,
+  updatedByName: null,
+  file: { id: "f1", name: "youth-plan.pdf" },
+  editable: true,
+  hasFolder: true,
+  fileChoices: [{ id: "f1", name: "youth-plan.pdf" }],
+};
 
 const click = async (name: string | RegExp) => {
   await act(async () => {
@@ -56,81 +102,201 @@ const click = async (name: string | RegExp) => {
   });
 };
 
+type Case = { name: string; actions: () => Mock[]; run: (preview: boolean) => Promise<void> };
+
+const CASES: Case[] = [
+  {
+    name: "ProfileForm",
+    actions: () => [accountActions.updateProfile as Mock],
+    run: async (preview) => {
+      render(<ProfileForm initial={PROFILE} preview={preview} />);
+      await click("Save profile");
+    },
+  },
+  {
+    name: "CalendarFeedSection: create link",
+    actions: () => [accountActions.rotateCalendarFeedToken as Mock],
+    run: async (preview) => {
+      render(<CalendarFeedSection hasFeed={false} ministries={[]} selected={[]} preview={preview} />);
+      await click("Create my calendar link");
+    },
+  },
+  {
+    name: "CalendarFeedSection: new link and save filter",
+    actions: () => [accountActions.rotateCalendarFeedToken as Mock, accountActions.setFeedMinistries as Mock],
+    run: async (preview) => {
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      render(<CalendarFeedSection hasFeed ministries={[{ id: "y", name: "Youth" }]} selected={[]} preview={preview} />);
+      await click("Get a new link");
+      await click("Save calendar filter");
+    },
+  },
+  {
+    name: "MinistryForm: add",
+    actions: () => [contentActions.createMinistry as Mock],
+    run: async (preview) => {
+      render(<MinistryForm preview={preview} />);
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Prayer Team" } });
+      await click("Add ministry");
+    },
+  },
+  {
+    name: "MinistryForm: edit",
+    actions: () => [contentActions.updateMinistry as Mock],
+    run: async (preview) => {
+      render(<MinistryForm ministry={MINISTRY} preview={preview} />);
+      await click("Save ministry");
+    },
+  },
+  {
+    name: "MinistryMembers: add and remove",
+    actions: () => [contentActions.addMinistryMember as Mock, contentActions.removeMinistryMember as Mock],
+    run: async (preview) => {
+      render(<MinistryMembers ministry={MINISTRY} people={PEOPLE} preview={preview} />);
+      fireEvent.change(screen.getByLabelText("Add or change a member"), { target: { value: "p-bo" } });
+      await click("Save member");
+      await click("Remove");
+      await click("Confirm");
+    },
+  },
+  {
+    name: "MinistriesScreen passes preview to every form",
+    actions: () => [contentActions.setMinistryArchived as Mock],
+    run: async (preview) => {
+      render(<MinistriesScreen data={{ ministries: [MINISTRY], people: PEOPLE }} preview={preview} />);
+      await click("Archive ministry");
+      await click("Confirm");
+    },
+  },
+  {
+    name: "OffboardForm: first run",
+    actions: () => [offboardActions.offboardPerson as Mock],
+    run: async (preview) => {
+      render(<OffboardForm person={PERSON} successors={[]} preview={preview} />);
+      await click("Offboard Jordan Clarke");
+      await click("Confirm");
+    },
+  },
+  {
+    name: "OffboardForm: retry",
+    actions: () => [offboardActions.retryOffboardBan as Mock],
+    run: async (preview) => {
+      render(<OffboardForm person={PERSON} successors={[]} again preview={preview} />);
+      await click("Offboard Jordan Clarke again");
+      await click("Confirm");
+    },
+  },
+  {
+    name: "OffboardScreen passes preview to its form",
+    actions: () => [offboardActions.offboardPerson as Mock],
+    run: async (preview) => {
+      render(<OffboardScreen data={previewOffboard("confirm")} preview={preview} />);
+      await click(/^Offboard /);
+      await click("Confirm");
+    },
+  },
+  {
+    name: "SignOutButton",
+    actions: () => [authActions.signOut as Mock],
+    run: async (preview) => {
+      render(<SignOutButton preview={preview} />);
+      await click("Sign out");
+    },
+  },
+  {
+    name: "ThreadForm: new thread",
+    actions: () => [forumActions.createThread as Mock],
+    run: async (preview) => {
+      render(<ThreadForm basePath="/portal/forum" initial={{ category: "general", title: "Rota for the welcome table", body: "Who can cover the first Sunday?" }} preview={preview ? {} : undefined} />);
+      await click("Post thread");
+    },
+  },
+  {
+    name: "ThreadForm: edit",
+    actions: () => [forumActions.editThread as Mock],
+    run: async (preview) => {
+      render(<ThreadForm basePath="/portal/forum" threadId="t1" initial={{ category: "general", title: "Rota for the welcome table", body: "Who can cover?" }} preview={preview ? {} : undefined} />);
+      await click("Save changes");
+    },
+  },
+  {
+    name: "ReplyForm: new reply",
+    actions: () => [forumActions.createReply as Mock],
+    run: async (preview) => {
+      render(<ReplyForm threadId="t1" preview={preview ? {} : undefined} />);
+      fireEvent.change(screen.getByLabelText("Your reply"), { target: { value: "I can do the first Sunday." } });
+      await click("Post reply");
+    },
+  },
+  {
+    name: "ReplyForm: edit",
+    actions: () => [forumActions.editReply as Mock],
+    run: async (preview) => {
+      render(<ReplyForm threadId="t1" replyId="r1" initialBody="I can do it." preview={preview ? {} : undefined} />);
+      await click("Save changes");
+    },
+  },
+  {
+    name: "ModerationBar",
+    actions: () => [forumActions.moderateThread as Mock],
+    run: async (preview) => {
+      render(<ModerationBar kind="thread" id="t1" label="Thread actions" flags={{ canEdit: false, canRemove: true, canModerate: true, removed: false }} listHref="/portal/forum" preview={preview} />);
+      await click("Pin");
+    },
+  },
+  {
+    name: "ForumAttachments: download",
+    actions: () => [forumAttachments.forumAttachmentUrl as Mock],
+    run: async (preview) => {
+      render(<ForumAttachments threadId="t1" attachments={[FILE]} canAttach={false} preview={preview} />);
+      await click("Download rota.pdf");
+    },
+  },
+  {
+    name: "ForumAttachments: attach",
+    actions: () => [forumAttachments.beginForumAttachment as Mock],
+    run: async (preview) => {
+      render(<ForumAttachments threadId="t1" attachments={[]} canAttach preview={preview} />);
+      const input = screen.getByLabelText("Choose a file") as HTMLInputElement;
+      Object.defineProperty(input, "files", { value: [new File(["%PDF"], "rota.pdf", { type: "application/pdf" })] });
+      fireEvent.change(input);
+      await click("Upload file");
+    },
+  },
+  {
+    name: "PlanRowEditor: save",
+    actions: () => [planActions.updatePlan as Mock],
+    run: async (preview) => {
+      render(<PlanRowEditor row={PLAN_ROW} preview={preview} />);
+      await click("Save Youth plan");
+    },
+  },
+  {
+    name: "PlanRowEditor: open the plan file",
+    actions: () => [fileActions.downloadUrl as Mock],
+    run: async (preview) => {
+      render(<PlanRowEditor row={PLAN_ROW} preview={preview} />);
+      await click("Open youth-plan.pdf");
+    },
+  },
+];
+
 beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("preview forms never call server actions", () => {
-  it("ProfileForm", async () => {
-    render(<ProfileForm initial={PROFILE} preview />);
-    await click("Save profile");
-    expect(accountActions.updateProfile).not.toHaveBeenCalled();
-  });
+  describe.each(CASES)("$name", ({ actions, run }) => {
+    it("calls the action when live", async () => {
+      await run(false);
+      for (const a of actions()) expect(a).toHaveBeenCalled();
+    });
 
-  it("CalendarFeedSection: create link and save filter", async () => {
-    const { unmount } = render(<CalendarFeedSection hasFeed={false} ministries={[]} selected={[]} preview />);
-    await click("Create my calendar link");
-    expect(accountActions.rotateCalendarFeedToken).not.toHaveBeenCalled();
-    unmount();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<CalendarFeedSection hasFeed ministries={[{ id: "y", name: "Youth" }]} selected={[]} preview />);
-    await click("Get a new link");
-    await click("Save calendar filter");
-    expect(accountActions.rotateCalendarFeedToken).not.toHaveBeenCalled();
-    expect(accountActions.setFeedMinistries).not.toHaveBeenCalled();
-  });
-
-  it("MinistryForm: add and edit", async () => {
-    render(<MinistryForm preview />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Prayer Team" } });
-    await click("Add ministry");
-    cleanup();
-    render(<MinistryForm ministry={MINISTRY} preview />);
-    await click("Save ministry");
-    expect(contentActions.createMinistry).not.toHaveBeenCalled();
-    expect(contentActions.updateMinistry).not.toHaveBeenCalled();
-  });
-
-  it("MinistryMembers: add and remove", async () => {
-    render(<MinistryMembers ministry={MINISTRY} people={PEOPLE} preview />);
-    fireEvent.change(screen.getByLabelText("Add or change a member"), { target: { value: "p-bo" } });
-    await click("Save member");
-    await click("Remove");
-    await click("Confirm");
-    expect(contentActions.addMinistryMember).not.toHaveBeenCalled();
-    expect(contentActions.removeMinistryMember).not.toHaveBeenCalled();
-  });
-
-  it("ActionButton", async () => {
-    const action = vi.fn(async () => ({ ok: true as const, message: "Done." }));
-    render(<ActionButton label="Archive ministry" action={action} preview />);
-    await click("Archive ministry");
-    expect(action).not.toHaveBeenCalled();
-  });
-
-  it("MinistriesScreen passes preview to every form", async () => {
-    render(<MinistriesScreen data={{ ministries: [MINISTRY], people: PEOPLE }} preview />);
-    await click("Archive ministry");
-    await click("Confirm");
-    expect(contentActions.setMinistryArchived).not.toHaveBeenCalled();
-  });
-
-  it("OffboardForm: first run and retry", async () => {
-    const person = { id: "p-j", fullName: "Jordan Clarke" };
-    render(<OffboardForm person={person} successors={[]} preview />);
-    await click("Offboard Jordan Clarke");
-    await click("Confirm");
-    cleanup();
-    render(<OffboardForm person={person} successors={[]} again preview />);
-    await click("Offboard Jordan Clarke again");
-    await click("Confirm");
-    expect(offboardActions.offboardPerson).not.toHaveBeenCalled();
-    expect(offboardActions.retryOffboardBan).not.toHaveBeenCalled();
-  });
-
-  it("OffboardScreen passes preview to its form", async () => {
-    render(<OffboardScreen data={previewOffboard("confirm")} preview />);
-    await click(/^Offboard /);
-    await click("Confirm");
-    expect(offboardActions.offboardPerson).not.toHaveBeenCalled();
+    it("never calls it in preview", async () => {
+      await run(true);
+      for (const a of actions()) expect(a).not.toHaveBeenCalled();
+    });
   });
 });

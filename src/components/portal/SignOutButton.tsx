@@ -9,7 +9,15 @@ const LOOKS = {
     "inline-flex min-h-11 items-center rounded px-3 text-sm font-semibold text-white/80 hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
 } as const;
 
-export function SignOutButton({ look = "block" }: { look?: keyof typeof LOOKS }) {
+/** `preview`: the fixture previews render the button but never sign anyone out. */
+export function SignOutButton({ look = "block", preview = false }: { look?: keyof typeof LOOKS; preview?: boolean }) {
+  if (preview) {
+    return (
+      <button type="button" className={LOOKS[look]}>
+        Sign out
+      </button>
+    );
+  }
   return (
     <form action={signOut}>
       <button type="submit" className={LOOKS[look]}>

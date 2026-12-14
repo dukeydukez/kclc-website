@@ -17,6 +17,25 @@ afterEach(cleanup);
 const navs = () => screen.getAllByRole("navigation", { name: "Portal" });
 
 describe("PortalShell", () => {
+  it("never wires Sign out to the server on a fixture preview", () => {
+    pathname = "/portal/preview/forum";
+    try {
+      render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
+      const out = screen.getByRole("button", { name: "Sign out" });
+      expect(out.getAttribute("type")).toBe("button");
+      expect(out.closest("form")).toBeNull();
+    } finally {
+      pathname = "/portal";
+    }
+  });
+
+  it("signs out through its form on real pages", () => {
+    render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
+    const out = screen.getByRole("button", { name: "Sign out" });
+    expect(out.getAttribute("type")).toBe("submit");
+    expect(out.closest("form")).not.toBeNull();
+  });
+
   it("lists every staff section in the sidebar, and no Plans or Admin for plain staff", () => {
     render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
     const [sidebar] = navs();

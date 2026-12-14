@@ -82,7 +82,7 @@ export function AccountScreen({ loaded, preview = false }: { loaded: Exclude<Acc
       <Section id="sign-out" title="Sign out">
         <p className="mb-4 text-sm text-subtext">On a shared or church device, sign out when you’re done.</p>
         <div className="max-w-xs">
-          <SignOutButton />
+          <SignOutButton preview={preview} />
         </div>
       </Section>
     </div>
