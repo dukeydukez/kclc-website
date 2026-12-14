@@ -24,7 +24,10 @@ import { InitialsCircle } from "../Avatar";
 import { AvatarCropDialog } from "./AvatarCropDialog";
 import { previewPhoto } from "./preview-photo";
 
-export type AvatarTarget = { mode: "own" } | { mode: "admin"; profileId: string; name: string };
+export type AvatarTarget =
+  | { mode: "own" }
+  /** `consent`: show the "only with their OK" line. Off when an admin edits their own picture. Defaults to true. */
+  | { mode: "admin"; profileId: string; name: string; consent?: boolean };
 export type AvatarEditorProps = AvatarTarget & {
   /** Your name, for the initials shown when there's no picture (own mode; admin mode uses the target's name). */
   name?: string;
@@ -217,7 +220,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
         <p id={noteId} role="status" className="mb-3 max-w-[56ch] text-sm text-subtext empty:mb-0">
           {broken ? (admin ? AVATAR_COPY.brokenAdmin : AVATAR_COPY.brokenOwn) : null}
         </p>
-        {admin ? <p className="mb-1 max-w-[56ch] text-sm text-subtext">{AVATAR_COPY.consent(admin.name)}</p> : null}
+        {admin && admin.consent !== false ? <p className="mb-1 max-w-[56ch] text-sm text-subtext">{AVATAR_COPY.consent(admin.name)}</p> : null}
         <p className="mb-3 max-w-[56ch] text-sm text-subtext">
           {admin ? FORMATS : `${POLICY} ${FORMATS}`}
         </p>

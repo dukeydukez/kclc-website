@@ -50,6 +50,14 @@ describe("PersonScreen", () => {
     expect(screen.getByRole("button", { name: "Add a picture for Jordan Clarke" })).toBeTruthy();
   });
 
+  it("asks for the person's OK on someone else's page, but not on your own", () => {
+    render(<PersonScreen data={{ person: person("approved"), isSelf: false }} />);
+    expect(screen.getByText(/only with Jordan’s OK/)).toBeTruthy();
+    cleanup();
+    render(<PersonScreen data={{ person: person("approved"), isSelf: true }} />);
+    expect(screen.queryByText(/only with .* OK/)).toBeNull();
+  });
+
   it("says when the person can't be found", () => {
     render(<PersonScreen data={{ person: null, isSelf: false }} />);
     expect(screen.getByText("We couldn’t find that person.")).toBeTruthy();
@@ -132,6 +140,12 @@ describe("PersonScreen account actions (moved from the People row)", () => {
     expect(screen.queryByRole("region", { name: "Account" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reset two-step sign-in" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Offboard/ })).toBeNull();
+  });
+
+  it("shows no Account section for a pending applicant: there's nothing to reset or offboard yet", () => {
+    render(<PersonScreen data={{ person: person("pending"), isSelf: false }} />);
+    expect(screen.queryByRole("region", { name: "Account" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset two-step sign-in" })).toBeNull();
   });
 
   it("never runs the reset in preview", async () => {

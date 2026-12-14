@@ -8,7 +8,7 @@ import { STATUS_LABELS } from "./format";
 const BACK =
   "inline-flex min-h-11 items-center text-sm text-navy underline underline-offset-4 hover:text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-/** One person's admin page: who they are, their profile picture (any status, yourself included) and, for anyone else, the two-step reset and offboarding. */
+/** One person's admin page: who they are, their profile picture (any status, yourself included) and, for anyone else past the queue, the two-step reset and offboarding. */
 export function PersonScreen({ data, preview = false }: { data: PersonPageData; preview?: boolean }) {
   const back = (
     <Link href="/portal/admin/people" className={BACK}>
@@ -32,12 +32,13 @@ export function PersonScreen({ data, preview = false }: { data: PersonPageData; 
           mode="admin"
           profileId={person.id}
           name={person.fullName}
+          consent={!data.isSelf}
           current={person.avatarUrl}
           hasPicture={person.hasPicture}
           preview={preview}
         />
       </section>
-      {data.isSelf ? null : (
+      {data.isSelf || person.status === "pending" ? null : (
         <section aria-labelledby="person-account" className="mb-6 rounded-lg bg-white p-6 shadow-sm">
           <h2 id="person-account" className="mb-4 font-[family-name:var(--font-display)] text-xl text-navy">
             Account
