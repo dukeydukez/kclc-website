@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { BetaBadge } from "./BetaBadge";
 import type { ReactNode } from "react";
 import { ThemeLine } from "./ThemeLine";
 
@@ -24,7 +25,10 @@ export function AuthCard({ title, intro, children, footer, themeDate }: AuthCard
         <div className="h-1.5 bg-gold" aria-hidden="true" />
         <div className="px-6 py-8 sm:px-10">
           <div className="mb-6 flex flex-col items-center text-center">
-            <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal</p>
+            <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">
+              Staff Portal
+              <BetaBadge tone="light" />
+            </p>
             <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl text-navy">{title}</h1>
             {intro ? <div className="mt-2 text-sm text-subtext">{intro}</div> : null}
           </div>

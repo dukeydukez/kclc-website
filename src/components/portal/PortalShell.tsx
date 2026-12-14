@@ -7,6 +7,7 @@ import { type ReactNode, type RefObject, useCallback, useEffect, useId, useRef, 
 import { NO_UNREAD, type UnreadFlags } from "@/lib/portal/seen/sections";
 import { type NavItem, hasUnread, isNavActive, mobileTabs, navItems } from "@/lib/portal/shell/nav";
 import { hasMoreBelow } from "@/lib/portal/shell/scroll";
+import { BetaBadge } from "./BetaBadge";
 import { FollowKingsway } from "./FollowKingsway";
 import { NavIcon } from "./NavIcon";
 import { SignOutButton } from "./SignOutButton";
@@ -59,7 +60,10 @@ function Wordmark() {
       <Image src="/logo-shield.png" alt="" width={40} height={40} className="h-10 w-10" />
       <span className="leading-tight">
         <span className="block font-[family-name:var(--font-display)] text-lg text-white">Kingsway</span>
-        <span className="block text-tab font-semibold uppercase tracking-eyebrow text-gold">Staff Portal</span>
+        <span className="block text-tab font-semibold uppercase tracking-eyebrow text-gold">
+          Staff Portal
+          <BetaBadge tone="navy" />
+        </span>
       </span>
     </Link>
   );
