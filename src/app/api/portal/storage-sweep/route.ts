@@ -29,15 +29,28 @@ async function sweep(listing: "forum_orphan_paths" | "avatar_orphan_paths", buck
   return paths.length;
 }
 
+/** One bucket's sweep: its count, or null when it failed (logged). Never throws. */
+async function sweepLogged(
+  name: "forum" | "avatars",
+  listing: "forum_orphan_paths" | "avatar_orphan_paths",
+  bucket: string,
+): Promise<number | null> {
+  try {
+    return await sweep(listing, bucket);
+  } catch (err) {
+    logPortalFailure(`storage sweep (${name})`, err);
+    return null;
+  }
+}
+
 export async function GET(request: Request): Promise<Response> {
   if (!isCronAuthorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
-  try {
-    const forum = await sweep("forum_orphan_paths", "portal-files");
-    const avatars = await sweep("avatar_orphan_paths", "portal-avatars");
-    return NextResponse.json({ forum, avatars }, { headers: NO_STORE });
-  } catch (err) {
+  // Each bucket runs whatever happens to the other, so one failure can't strand the other's orphans.
+  const forum = await sweepLogged("forum", "forum_orphan_paths", "portal-files");
+  const avatars = await sweepLogged("avatars", "avatar_orphan_paths", "portal-avatars");
+  if (forum === null || avatars === null) {
     // 500 so the Vercel cron log shows a failed run; the next hourly run retries.
-    logPortalFailure("storage sweep", err);
-    return NextResponse.json({ status: "failed" }, { status: 500, headers: NO_STORE });
+    return NextResponse.json({ status: "failed", forum, avatars }, { status: 500, headers: NO_STORE });
   }
+  return NextResponse.json({ forum, avatars }, { headers: NO_STORE });
 }
