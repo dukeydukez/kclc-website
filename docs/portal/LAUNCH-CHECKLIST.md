@@ -114,6 +114,27 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
 - [ ] Profile pictures on a real iPhone (Safari) and a real Android phone: pick a camera photo, crop, save, and see it appear. Safari's `createImageBitmap` options support is the risk; the code falls back to a plain decode plus canvas downscale, and this check proves the fallback works.
 - [ ] Confirm the storage sweep route removes a test orphan on staging: upload a file to `portal-avatars` (or a forum file with no attachment row), backdate or wait past 3 hours, call the route with the bearer, and check it reports the file and the file is gone from the bucket.
 
+### Design Office follow-ups (December 14, 2026)
+
+Profile pictures, `/events`, the admin digest page and Follow Kingsway have SHIP from all three Design Office heads on the maker's side (`docs/design-office/portal-pictures.md`). The SHIP stamp in the project LEDGER waits on the real-phone log below.
+
+- [ ] **Real-phone check (canon #29). Blocks the Design Office SHIP stamp.** Dwayne, on a real iPhone (Safari) and a real Android phone (Chrome), before the December 28 pilot. Log the phone, browser, date and result for each line in the pack under "Photo consent" or a new "Real-phone log":
+  - The picture crop flow: pick a camera photo, drag and zoom in the crop dialog, save, and see it appear (this is the `createImageBitmap` check above).
+  - The People cards below 1280px: circles stay round, "Youth Pastor · You" on your own row.
+  - The pinned sidebar on a short window (a laptop at about 600px tall, or a tablet in landscape): the fade and the lit rule at the fold show while there's more below and go at the end. Safari and Firefox were never measured; the worst case is a fade 16px off the edge.
+  - `/events` scrolled: the countdown bar's blur, and no seam between it and the nav.
+- [ ] **Lighthouse on `/events`.** One mobile rerun, 3 runs, on the Vercel preview or a local `next start`, before December 31 for the AODA record. Round 1's 98 accessibility was the `heading-order` audit, which the footer h2s fix; the rerun confirms it. Save the JSON beside the December 13 baseline.
+- [ ] **Public site AODA ticket, before December 31.**
+  - Sweep `transition-all` from the 10 public files (17 uses at 5a4adcf: the home `page.tsx`, `HeroSection`, visit, watch, give, connect, `SermonGrid`, `TestimonialCarousel`, `LiveOrCountdown`, `ServiceRequestForm`). Use `transition-colors`, or `transition-[transform,box-shadow]` where there's a hover lift. Code review M5.
+  - Replace any remaining browser-default focus rings on the public site. The header logo, Open menu and Scroll to top were fixed in the follow-up wave; the desktop header links and Give Now are next to check, then every page body.
+- [ ] **`/events` hero photo.** Dwayne confirmed consent verbally on December 14, 2026. The media team files a written OK from the person in `/community.jpg` with the other photo releases.
+- [ ] **Sign-in page hydration warning.** Check whether it predates Phase 2 (run `feat/staff-portal` and this branch side by side), find the cause and fix it.
+- [ ] **Flaky tests under load.** The pglite tests (`digest.test.ts`, `plans.test.ts`) and the PlanBoard tests time out now and then in a full `npm test` and pass alone. Find out why before the pilot: worker count, pglite start-up time, or a real wait in the code.
+- [ ] **Migration 20261215001300** (offboarding refuses pending applicants) is new in the follow-up wave. The push gate's list of Phase 2 migrations has to include it.
+- Parked, not blocking the pilot:
+  - M7: a weekly series on `/events` reads "Sundays, 10:00 AM" with no end date. Add "until January 24" when the last occurrence falls inside the window.
+  - M9: the People card and the table row each hold their own role and two-step state, so a choice in one doesn't carry across the xl (1280px) breakpoint before a refresh. Accept it, or lift the state into `PeopleScreen`.
+
 ### Verification
 
 - [ ] e2e Phase 2 flows in `portal.spec.ts` against staging. Status: **SKIPPED**. Last run December 14, 2026 (`npm run e2e`): 61 passed (the overflow project), 14 skipped. All 14 portal tests skipped with "Staging portal not configured: set E2E_BASE_URL, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD." That's 6 Phase 1 and 8 Phase 2 tests. None of them ran, so none of them passed.
