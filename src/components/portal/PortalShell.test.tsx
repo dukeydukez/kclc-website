@@ -179,9 +179,12 @@ describe("PortalShell", () => {
     try {
       render(<PortalShell isAdmin plans><p>body</p></PortalShell>);
       const middle = document.querySelector("aside > div.overflow-y-auto") as HTMLElement;
-      expect(observed).toContain(middle);
-      expect(observed).toContain(within(middle).getByRole("navigation", { name: "Portal" }));
-      expect(observed).toContain(within(middle).getByText("Follow Kingsway").closest("aside > div > div"));
+      // One inner wrapper holds everything that scrolls, so watching it catches any content change.
+      const content = middle.querySelector(":scope > [data-scroll-content]") as HTMLElement;
+      expect(content).toBeTruthy();
+      expect(within(content).getByRole("navigation", { name: "Portal" })).toBeTruthy();
+      expect(within(content).getByText("Follow Kingsway")).toBeTruthy();
+      expect(observed).toEqual([middle, content]);
     } finally {
       globalThis.ResizeObserver = Original;
     }

@@ -82,9 +82,11 @@ function useMoreBelow(box: RefObject<HTMLElement | null>): boolean {
     el.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
-    // The box and each child: a late font or a wrapped row can change scrollHeight
-    // without resizing the box itself.
-    for (const target of [el, ...Array.from(el.children)]) observer?.observe(target);
+    // The box, and the one wrapper holding everything that scrolls: a late font or a
+    // wrapped row can change scrollHeight without resizing the box itself.
+    observer?.observe(el);
+    const content = el.querySelector(":scope > [data-scroll-content]");
+    if (content) observer?.observe(content);
     return () => {
       el.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
@@ -238,35 +240,37 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
           <div className="mt-6 h-px bg-linear-to-r from-gold via-gold/40 to-transparent" aria-hidden="true" />
         </div>
         <div ref={middleRef} className="-mx-5 mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto scroll-pb-10 px-5 py-4">
-          <nav aria-label="Portal" className="flex-1">
-            <ul className="space-y-1">
-              {items.map((item) => {
-                const active = isNavActive(item.href, path);
-                return (
-                  <li key={item.key}>
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={`group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-nav ${FOCUS_ON_NAVY} ${
-                        active ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:text-white"
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`absolute inset-y-2 left-0 w-1 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard ${
-                          active ? "scale-y-100" : "scale-y-0"
+          <div data-scroll-content="" className="flex flex-1 flex-col">
+            <nav aria-label="Portal" className="flex-1">
+              <ul className="space-y-1">
+                {items.map((item) => {
+                  const active = isNavActive(item.href, path);
+                  return (
+                    <li key={item.key}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-nav ${FOCUS_ON_NAVY} ${
+                          active ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:text-white"
                         }`}
-                      />
-                      <NavIcon name={item.key} className="h-5 w-5 shrink-0" />
-                      {item.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-          <div className="mt-4 border-t border-white/10 pt-4">
-            <FollowKingsway tone="onNavy" />
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute inset-y-2 left-0 w-1 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard ${
+                            active ? "scale-y-100" : "scale-y-0"
+                          }`}
+                        />
+                        <NavIcon name={item.key} className="h-5 w-5 shrink-0" />
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+            <div className="mt-4 border-t border-white/10 pt-4">
+              <FollowKingsway tone="onNavy" />
+            </div>
           </div>
           {/*
             A 24px fade at the fold says there’s more below; it goes once the end is reached. Opacity only.
