@@ -6,6 +6,8 @@ vi.mock("server-only", () => ({}));
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};
 let eqCalls: { table: string; column: string; value: unknown }[] = [];
+let factors: { data: { factors: { factor_type: string; status: string }[] } | null; error: { message: string } | null } = { data: { factors: [] }, error: null };
+const listFactors = vi.fn(async (_params: { userId: string }) => factors);
 
 // A tiny in-memory stand-in for the service-role client: eq filters rows,
 // everything else passes through.
@@ -27,7 +29,7 @@ vi.mock("@/lib/portal/supabase/admin", () => ({
   // Mirrors the real client: no service key, no client.
   createPortalAdminClient: () => {
     if (!process.env.SUPABASE_SECRET_KEY) throw new Error("SUPABASE_SECRET_KEY is not set.");
-    return { from: (t: string) => builder(t) };
+    return { from: (t: string) => builder(t), auth: { admin: { mfa: { listFactors } } } };
   },
 }));
 
@@ -61,9 +63,11 @@ beforeEach(() => {
   vi.stubEnv("PORTAL_EMAIL_FROM", "portal@kclcministries.org");
   vi.stubEnv("PORTAL_SITE_URL", "https://kclcministries.org");
   eqCalls = [];
+  factors = { data: { factors: [] }, error: null };
+  listFactors.mockClear();
   tables = {
     calendar_feeds: [{ token: TOKEN, profile_id: "p1", ministry_ids: null }],
-    profiles: [{ id: "p1", status: "approved", church_role: "staff" }],
+    profiles: [{ id: "p1", status: "approved", church_role: "staff", mfa_required_from: null }],
     locations: [{ id: "main", name: "Main church area" }],
     events: [
       event({ notes: "Bring your Bible, a notebook; and a friend. We pray for the city, the church and every family on the list this month." }),
@@ -105,6 +109,42 @@ describe("GET /api/portal/calendar/[token]", () => {
   it("an owner promoted to leadership sees leadership events on the next fetch", async () => {
     tables.profiles = [{ id: "p1", status: "approved", church_role: "leadership" }];
     expect(await (await call(TOKEN)).text()).toContain("Board preparation");
+  });
+
+  describe("two-step sign-in for leadership owners", () => {
+    beforeEach(() => {
+      tables.profiles = [{ id: "p1", status: "approved", church_role: "leadership", mfa_required_from: "2027-01-15" }];
+    });
+
+    it("past the date with only an unverified factor: 404", async () => {
+      factors = { data: { factors: [{ factor_type: "totp", status: "unverified" }] }, error: null };
+      expect((await call(TOKEN)).status).toBe(404);
+      expect(listFactors).toHaveBeenCalledWith({ userId: "p1" });
+    });
+
+    it("past the date with a verified TOTP factor: served", async () => {
+      factors = { data: { factors: [{ factor_type: "totp", status: "verified" }] }, error: null };
+      expect((await call(TOKEN)).status).toBe(200);
+    });
+
+    it("a verified phone factor doesn't count: 404", async () => {
+      factors = { data: { factors: [{ factor_type: "phone", status: "verified" }] }, error: null };
+      expect((await call(TOKEN)).status).toBe(404);
+    });
+
+    it("before the date: served without asking Auth", async () => {
+      tables.profiles = [{ id: "p1", status: "approved", church_role: "leadership", mfa_required_from: "2027-06-01" }];
+      expect((await call(TOKEN)).status).toBe(200);
+      expect(listFactors).not.toHaveBeenCalled();
+    });
+
+    it("a factor lookup error fails closed: 503, no-store", async () => {
+      factors = { data: null, error: { message: "auth down" } };
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const res = await call(TOKEN);
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+    });
   });
 
   it("without the service key it answers 503, not a crash", async () => {

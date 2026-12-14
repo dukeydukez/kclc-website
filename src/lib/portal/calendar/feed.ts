@@ -10,7 +10,7 @@ import type { AccountStatus, ChurchRole, Tables } from "../database.types";
 import { buildIcs, type FeedOccurrence } from "./ics";
 import { expandOccurrences } from "./occurrences";
 import type { DateWindow, EventSeries, Occurrence } from "./types";
-import { DAY_MS } from "./zone";
+import { DAY_MS, torontoDateString } from "./zone";
 
 export const FEED_DAYS_BACK = 30;
 export const FEED_MONTHS_FORWARD = 12;
@@ -39,9 +39,23 @@ export type FeedEventRow = Pick<
 export const FEED_EVENT_COLUMNS =
   "id, title, notes, starts_at, ends_at, all_day, recurrence, recurrence_until, status, visibility, ministry_id, location_id, support_teams";
 
+export type FeedOwner = { status: AccountStatus; churchRole: ChurchRole; mfaRequiredFrom: string | null };
+
+/**
+ * Mirrors portal.mfa_satisfied(): leadership and admins on or past their
+ * two-step date must have two-step sign-in. A feed has no session, so a
+ * verified TOTP factor stands in for aal2; without one the app shows them
+ * nothing, and neither does the feed.
+ */
+export function ownerNeedsTotp(owner: FeedOwner, now: Date): boolean {
+  return LEADERSHIP_ROLES.includes(owner.churchRole) && owner.mfaRequiredFrom !== null && owner.mfaRequiredFrom <= torontoDateString(now);
+}
+
 export type FeedDeps = {
   findFeed: (token: string) => Promise<{ profileId: string; ministryIds: string[] | null } | null>;
-  findOwner: (profileId: string) => Promise<{ status: AccountStatus; churchRole: ChurchRole } | null>;
+  findOwner: (profileId: string) => Promise<FeedOwner | null>;
+  /** True when the person has a verified TOTP factor. Throws if the lookup fails. */
+  hasVerifiedTotp: (profileId: string) => Promise<boolean>;
   /** Non-declined series that can reach the window. */
   loadEvents: (window: DateWindow) => Promise<FeedEventRow[]>;
   loadLocations: () => Promise<{ id: string; name: string }[]>;
@@ -117,7 +131,7 @@ function occurrencesOf(rows: FeedEventRow[], window: DateWindow, locations: Map<
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 }
 
-/** The whole feed request: 404 for unknown tokens or owners who aren't approved. */
+/** The whole feed request: 404 for unknown tokens, owners who aren't approved, or owners short of two-step. */
 export async function feedResponse(segment: string, deps: FeedDeps, now: Date = new Date()): Promise<FeedResponse> {
   const token = parseFeedToken(segment);
   if (!token) return notFound();
@@ -126,6 +140,7 @@ export async function feedResponse(segment: string, deps: FeedDeps, now: Date = 
     if (!feed) return notFound();
     const owner = await deps.findOwner(feed.profileId);
     if (!owner || owner.status !== "approved") return notFound();
+    if (ownerNeedsTotp(owner, now) && !(await deps.hasVerifiedTotp(feed.profileId))) return notFound();
 
     const window = feedWindow(now);
     const [rows, locations] = await Promise.all([deps.loadEvents(window), deps.loadLocations()]);

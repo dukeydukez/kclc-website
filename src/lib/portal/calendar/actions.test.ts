@@ -205,7 +205,33 @@ describe("approveEvent and declineEvent", () => {
     role = "leadership";
     expect(await approveEvent("not-a-uuid")).toMatchObject({ ok: false });
     results["events.update"] = [{ data: null, error: null }];
+    results["events.select"] = [{ data: null, error: null }];
     expect(await approveEvent(EVENT)).toEqual({ ok: false, error: "We couldn’t find that event." });
+  });
+
+  it("only updates when the status actually changes", async () => {
+    role = "leadership";
+    results["events.update"] = [{ data: ROW, error: null }];
+    await approveEvent(EVENT);
+    expect(calls).toContainEqual({ table: "events", op: "neq", args: ["status", "confirmed"] });
+  });
+
+  it("a repeat approve is a no-op that sends no email", async () => {
+    role = "leadership";
+    results["events.update"] = [{ data: null, error: null }];
+    results["events.select"] = [{ data: { status: "confirmed" }, error: null }];
+    const out = await approveEvent(EVENT);
+    expect(out).toEqual({ ok: true, message: "Already approved. No email sent." });
+    expect(sendPortalEmail).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalledWith("portal", "event_owner_contact", expect.anything());
+  });
+
+  it("a repeat decline is a no-op that sends no email", async () => {
+    role = "leadership";
+    results["events.update"] = [{ data: null, error: null }];
+    results["events.select"] = [{ data: { status: "declined" }, error: null }];
+    expect(await declineEvent(EVENT)).toEqual({ ok: true, message: "Already declined. No email sent." });
+    expect(sendPortalEmail).not.toHaveBeenCalled();
   });
 
   it("caps the decline reason at 500 characters", async () => {

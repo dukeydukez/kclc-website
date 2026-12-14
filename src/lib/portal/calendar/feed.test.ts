@@ -90,7 +90,8 @@ function deps(over: Partial<FeedDeps> = {}): FeedDeps & { windows: unknown[] } {
   return {
     windows,
     findFeed: async () => ({ profileId: "p1", ministryIds: null }),
-    findOwner: async () => ({ status: "approved", churchRole: "staff" }),
+    findOwner: async () => ({ status: "approved", churchRole: "staff", mfaRequiredFrom: null }),
+    hasVerifiedTotp: async () => false,
     loadEvents: async (w) => {
       windows.push(w);
       return [row({}), row({ id: "lead", title: "Board prep", visibility: "leadership" }), row({ id: "p", title: "Picnic", status: "proposed" })];
@@ -115,8 +116,54 @@ describe("feedResponse", () => {
   });
 
   it.each(["pending", "suspended", "declined"] as const)("an owner who is %s gets 404", async (status) => {
-    const res = await feedResponse(TOKEN, deps({ findOwner: async () => ({ status, churchRole: "leadership" }) }), NOW);
+    const res = await feedResponse(TOKEN, deps({ findOwner: async () => ({ status, churchRole: "leadership", mfaRequiredFrom: null }) }), NOW);
     expect(res.status).toBe(404);
+  });
+
+  describe("two-step sign-in", () => {
+    const leader = (mfaRequiredFrom: string | null) => async () => ({ status: "approved" as const, churchRole: "leadership" as const, mfaRequiredFrom });
+    const today = () => NOW.toISOString().slice(0, 10);
+
+    it("past the two-step date without a verified factor: 404", async () => {
+      const res = await feedResponse(TOKEN, deps({ findOwner: leader("2026-01-01"), hasVerifiedTotp: async () => false }), NOW);
+      expect(res.status).toBe(404);
+    });
+
+    it("on the two-step date itself without a verified factor: 404", async () => {
+      const res = await feedResponse(TOKEN, deps({ findOwner: leader(today()), hasVerifiedTotp: async () => false }), NOW);
+      expect(res.status).toBe(404);
+    });
+
+    it("past the two-step date with a verified factor: served", async () => {
+      const res = await feedResponse(TOKEN, deps({ findOwner: leader("2026-01-01"), hasVerifiedTotp: async () => true }), NOW);
+      expect(res.status).toBe(200);
+    });
+
+    it("before the two-step date: served without a factor lookup", async () => {
+      let looked = false;
+      const res = await feedResponse(TOKEN, deps({ findOwner: leader("2099-01-01"), hasVerifiedTotp: async () => ((looked = true), false) }), NOW);
+      expect(res.status).toBe(200);
+      expect(looked).toBe(false);
+    });
+
+    it("staff are outside the two-step rule, as in mfa_satisfied()", async () => {
+      const res = await feedResponse(
+        TOKEN,
+        deps({ findOwner: async () => ({ status: "approved", churchRole: "staff", mfaRequiredFrom: "2026-01-01" }), hasVerifiedTotp: async () => false }),
+        NOW,
+      );
+      expect(res.status).toBe(200);
+    });
+
+    it("a failed factor lookup fails closed: 503, no-store", async () => {
+      const res = await feedResponse(
+        TOKEN,
+        deps({ findOwner: leader("2026-01-01"), hasVerifiedTotp: async () => Promise.reject(new Error("auth down")) }),
+        NOW,
+      );
+      expect(res.status).toBe(503);
+      expect(res.headers["Cache-Control"]).toBe("no-store");
+    });
   });
 
   it("a missing owner gets 404", async () => {
@@ -138,9 +185,9 @@ describe("feedResponse", () => {
   });
 
   it("uses the owner's CURRENT role: a leader demoted to staff loses leadership events", async () => {
-    const lead = await feedResponse(TOKEN, deps({ findOwner: async () => ({ status: "approved", churchRole: "leadership" }) }), NOW);
+    const lead = await feedResponse(TOKEN, deps({ findOwner: async () => ({ status: "approved", churchRole: "leadership", mfaRequiredFrom: null }) }), NOW);
     expect(lead.body).toContain("Board prep");
-    const demoted = await feedResponse(TOKEN, deps({ findOwner: async () => ({ status: "approved", churchRole: "staff" }) }), NOW);
+    const demoted = await feedResponse(TOKEN, deps({ findOwner: async () => ({ status: "approved", churchRole: "staff", mfaRequiredFrom: null }) }), NOW);
     expect(demoted.body).not.toContain("Board prep");
   });
 

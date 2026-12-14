@@ -184,8 +184,21 @@ async function notifyOwner(caller: CalendarCaller, row: DecidedRow, reason: stri
   }
 }
 
+/** Whether a decision that changed nothing was already in place. */
+async function alreadyDecided(caller: CalendarCaller, id: string, status: "confirmed" | "declined"): Promise<boolean> {
+  const { data, error } = await caller.supabase.from("events").select("status").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return (data as { status?: string } | null)?.status === status;
+}
+
+/**
+ * Approve or decline. The update only runs when the status changes, so a
+ * repeat click writes nothing and emails no one; the owner-contact lookup
+ * also only answers the leader who just made the decision.
+ */
 async function decide(id: string, status: "confirmed" | "declined", reason: string | null): Promise<ActionResult> {
   if (!eventId.safeParse(id).success) return { ok: false, error: NOT_FOUND };
+  const verb = status === "confirmed" ? "Approved" : "Declined";
   let row: DecidedRow;
   let caller: CalendarCaller;
   try {
@@ -197,13 +210,18 @@ async function decide(id: string, status: "confirmed" | "declined", reason: stri
       .from("events")
       .update({ status })
       .eq("id", id)
+      .neq("status", status)
       .select("id, title, starts_at, ends_at, all_day, recurrence, recurrence_until")
       .maybeSingle();
     if (error) {
       logCalendarFailure(`event ${status}`, error);
       return { ok: false, error: mapEventWriteError(error).error };
     }
-    if (!data) return { ok: false, error: NOT_FOUND };
+    if (!data) {
+      return (await alreadyDecided(caller, id, status))
+        ? { ok: true, message: `Already ${verb.toLowerCase()}. No email sent.` }
+        : { ok: false, error: NOT_FOUND };
+    }
     row = data as DecidedRow;
   } catch (err) {
     logCalendarFailure(`event ${status}`, err);
@@ -212,7 +230,6 @@ async function decide(id: string, status: "confirmed" | "declined", reason: stri
   const emailed = await notifyOwner(caller, row, reason, status === "confirmed");
   revalidatePath(CALENDAR, "layout");
   revalidatePath("/portal");
-  const verb = status === "confirmed" ? "Approved" : "Declined";
   return { ok: true, message: emailed ? `${verb}. We emailed the owner.` : `${verb}. We couldn’t email the owner.` };
 }
 

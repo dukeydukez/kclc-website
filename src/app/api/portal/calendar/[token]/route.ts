@@ -21,9 +21,14 @@ function adminDeps(): FeedDeps {
       return data ? { profileId: data.profile_id, ministryIds: data.ministry_ids } : null;
     },
     findOwner: async (profileId) => {
-      const { data, error } = await admin.from("profiles").select("status, church_role").eq("id", profileId).maybeSingle();
+      const { data, error } = await admin.from("profiles").select("status, church_role, mfa_required_from").eq("id", profileId).maybeSingle();
       if (error) throw error;
-      return data ? { status: data.status, churchRole: data.church_role as ChurchRole } : null;
+      return data ? { status: data.status, churchRole: data.church_role as ChurchRole, mfaRequiredFrom: data.mfa_required_from } : null;
+    },
+    hasVerifiedTotp: async (profileId) => {
+      const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: profileId });
+      if (error) throw error;
+      return data.factors.some((f) => f.factor_type === "totp" && f.status === "verified");
     },
     loadEvents: async (window) => {
       const { data, error } = await admin
