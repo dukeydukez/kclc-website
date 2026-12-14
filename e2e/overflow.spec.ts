@@ -33,6 +33,28 @@ const ROUTES = [
   "/portal/preview/directory?state=contact",
   "/portal/preview/directory?state=limit",
   "/portal/preview/directory?state=sent",
+  // Phase 2
+  "/portal/preview/forum",
+  "/portal/preview/forum?category=prayer-and-needs",
+  "/portal/preview/forum?state=empty",
+  "/portal/preview/forum?as=admin",
+  "/portal/preview/forum/new?category=prayer-and-needs",
+  "/portal/preview/forum/new?category=prayer-and-needs&state=error",
+  "/portal/preview/forum/thread",
+  "/portal/preview/forum/thread?state=locked",
+  "/portal/preview/forum/thread?state=removed",
+  "/portal/preview/forum/thread?state=limit",
+  "/portal/preview/forum/thread?state=attachments",
+  "/portal/preview/plans",
+  "/portal/preview/plans?as=lead",
+  "/portal/preview/plans?form=none",
+  "/portal/preview/admin/offboard",
+  "/portal/preview/admin/offboard?state=done",
+  "/portal/preview/admin/offboard?state=clear",
+  "/portal/preview/admin/offboard?state=retry",
+  "/portal/preview/admin/ministries",
+  "/portal/preview/account",
+  "/portal/preview/calendar/new?as=leadership",
 ];
 
 const WIDTHS = [390, 1440];
@@ -172,38 +194,61 @@ test.describe("404 without JavaScript", () => {
 });
 
 // WCAG 2.4.11: at 390 the fixed tab bar must never cover the focused control.
-test("tabbing through the directory at 390 never hides focus under the tab bar", async ({ page }) => {
+const TAB_WALKS: [route: string, minStops: number][] = [
+  ["/portal/preview/directory", 10],
+  ["/portal/preview/forum", 10],
+  ["/portal/preview/forum/thread?state=attachments", 5],
+  ["/portal/preview/plans", 5],
+];
+
+for (const [route, minStops] of TAB_WALKS) {
+  test(`tabbing through ${route} at 390 never hides focus under the tab bar`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(route, { waitUntil: "networkidle" });
+    let checked = 0;
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press("Tab");
+      // Wait for any focus scroll (smooth scrolling) to settle.
+      await page.waitForFunction(
+        () =>
+          new Promise((done) => {
+            let last = scrollY;
+            let still = 0;
+            const tick = () => {
+              if (scrollY === last) still++;
+              else [still, last] = [0, scrollY];
+              if (still > 5) done(true);
+              else requestAnimationFrame(tick);
+            };
+            tick();
+          }),
+      );
+      const focus = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
+        if (!el || !el.closest("#portal-content")) return null;
+        return { name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim(), bottom: el.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top };
+      });
+      if (!focus) continue;
+      checked++;
+      expect(focus.bottom, `"${focus.name}" must sit above the tab bar`).toBeLessThanOrEqual(focus.barTop);
+    }
+    expect(checked).toBeGreaterThan(minStops);
+  });
+}
+
+// The More sheet at 390: open, nothing clipped or overflowing, Escape closes it.
+test("the More sheet opens at 390 with nothing clipped, and Escape closes it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/portal/preview/directory", { waitUntil: "networkidle" });
-  let checked = 0;
-  for (let i = 0; i < 40; i++) {
-    await page.keyboard.press("Tab");
-    // Wait for any focus scroll (smooth scrolling) to settle.
-    await page.waitForFunction(
-      () =>
-        new Promise((done) => {
-          let last = scrollY;
-          let still = 0;
-          const tick = () => {
-            if (scrollY === last) still++;
-            else [still, last] = [0, scrollY];
-            if (still > 5) done(true);
-            else requestAnimationFrame(tick);
-          };
-          tick();
-        }),
-    );
-    const focus = await page.evaluate(() => {
-      const el = document.activeElement as HTMLElement | null;
-      const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
-      if (!el || !el.closest("#portal-content")) return null;
-      return { name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim(), bottom: el.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top };
-    });
-    if (!focus) continue;
-    checked++;
-    expect(focus.bottom, `"${focus.name}" must sit above the tab bar`).toBeLessThanOrEqual(focus.barTop);
-  }
-  expect(checked).toBeGreaterThan(10);
+  await page.goto("/portal/preview/forum?as=admin", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "More" }).click();
+  const sheet = page.getByRole("region", { name: "More sections" });
+  await expect(sheet).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await clippedText(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "More" })).toBeFocused();
 });
 
 // Church Center's giving modal belongs to the public site; portal pages never fetch it.
