@@ -11,7 +11,8 @@
 //   means church-wide), and forum_path_thread (null on a malformed path).
 //   Treat those as nullable at call sites.
 // - Phase 2 hand-edits, in the generated format, until the push step allows a
-//   regenerate: the forum (migration 20261215000100).
+//   regenerate: the forum (migration 20261215000100) and the plan tracker
+//   (migration 20261215000200).
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
@@ -139,6 +140,13 @@ export type Database = {
       can_see_folder: { Args: { folder: string }; Returns: boolean }
       can_see_reply: { Args: { reply: string }; Returns: boolean }
       can_see_thread: { Args: { thread: string }; Returns: boolean }
+      can_set_plan_status: {
+        Args: {
+          ministry: string
+          status: Database["public"]["Enums"]["plan_status"]
+        }
+        Returns: boolean
+      }
       can_start_thread: {
         Args: { category: Database["public"]["Enums"]["forum_category"] }
         Returns: boolean
@@ -770,6 +778,56 @@ export type Database = {
           },
         ]
       }
+      ministry_plans: {
+        Row: {
+          created_at: string
+          file_id: string | null
+          ministry_id: string
+          status: Database["public"]["Enums"]["plan_status"]
+          updated_at: string | null
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_id?: string | null
+          ministry_id: string
+          status?: Database["public"]["Enums"]["plan_status"]
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_id?: string | null
+          ministry_id?: string
+          status?: Database["public"]["Enums"]["plan_status"]
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ministry_plans_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ministry_plans_ministry_id_fkey"
+            columns: ["ministry_id"]
+            isOneToOne: true
+            referencedRelation: "ministries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ministry_plans_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           author_id: string | null
@@ -908,6 +966,7 @@ export type Database = {
       forum_category: "general" | "prayer" | "ideas" | "upcoming" | "help"
       manifest_priority: "growth" | "provision" | "impact"
       ministry_role: "lead" | "team"
+      plan_status: "not_started" | "initial" | "revised" | "final"
       support_team: "operations" | "events" | "media" | "administration"
     }
     CompositeTypes: {
@@ -1048,6 +1107,7 @@ export const Constants = {
       forum_category: ["general", "prayer", "ideas", "upcoming", "help"],
       manifest_priority: ["growth", "provision", "impact"],
       ministry_role: ["lead", "team"],
+      plan_status: ["not_started", "initial", "revised", "final"],
       support_team: ["operations", "events", "media", "administration"],
     },
   },
