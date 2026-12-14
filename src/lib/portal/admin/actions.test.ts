@@ -34,11 +34,13 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   }),
 }));
 
+let sessionAal2 = true;
 const updateUserById = vi.fn();
+const getUserById = vi.fn();
 const listFactors = vi.fn();
 const deleteFactor = vi.fn();
 const createPortalAdminClient = vi.fn(() => ({
-  auth: { admin: { updateUserById, mfa: { listFactors, deleteFactor } } },
+  auth: { admin: { updateUserById, getUserById, mfa: { listFactors, deleteFactor } } },
 }));
 vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient }));
 
@@ -58,8 +60,23 @@ const rpcCalls = (fn: string) => rpc.mock.calls.filter((c) => c[1] === fn);
 const tableCalls = () => calls.filter((c) => c.table !== "");
 const updates = (table: string) => calls.filter((c) => c.table === table && c.op === "update");
 
-function target(over: Partial<{ id: string; status: string; church_role: string; mfa_required_from: string | null }> = {}) {
-  return { id: OTHER, full_name: "Marsha Brown", status: "approved", church_role: "staff", mfa_required_from: null, ...over };
+type TargetOver = Partial<{
+  id: string;
+  status: string;
+  church_role: string;
+  mfa_required_from: string | null;
+  approved_at: string | null;
+}>;
+function target(over: TargetOver = {}) {
+  return {
+    id: OTHER,
+    full_name: "Marsha Brown",
+    status: "approved",
+    church_role: "staff",
+    mfa_required_from: null,
+    approved_at: "2026-12-01T15:00:00Z",
+    ...over,
+  };
 }
 
 /** Queue the profile read, then (optionally) the admin count, then the update. */
@@ -80,10 +97,13 @@ beforeEach(() => {
   getUser.mockReset().mockResolvedValue({ data: { user: { id: ME } }, error: null });
   rpc.mockReset().mockImplementation(async (_schema: string, fn: string) => {
     if (fn === "can_administer") return { data: true, error: null };
+    if (fn === "session_aal2") return { data: sessionAal2, error: null };
     if (fn === "profile_contact") return { data: [{ email: "marsha@example.com", phone: null }], error: null };
     return { data: 1, error: null };
   });
+  sessionAal2 = true;
   updateUserById.mockReset().mockResolvedValue({ data: { user: {} }, error: null });
+  getUserById.mockReset().mockResolvedValue({ data: { user: { id: OTHER } }, error: null });
   listFactors.mockReset().mockResolvedValue({ data: { factors: [] }, error: null });
   deleteFactor.mockReset().mockResolvedValue({ data: {}, error: null });
   createPortalAdminClient.mockClear();
@@ -290,7 +310,7 @@ describe("declinePerson", () => {
 
 describe("setMfaRequiredFrom", () => {
   it("writes the date through the session client", async () => {
-    queueProfiles(target({ church_role: "leadership" }));
+    queueProfiles(target({ church_role: "staff" }));
     expect(await setMfaRequiredFrom(OTHER, "2027-01-08")).toMatchObject({ ok: true });
     expect(updates("profiles")[0].args[0]).toEqual({ mfa_required_from: "2027-01-08" });
   });
@@ -298,5 +318,131 @@ describe("setMfaRequiredFrom", () => {
   it("rejects a date that doesn't exist", async () => {
     expect(await setMfaRequiredFrom(OTHER, "2027-02-30")).toMatchObject({ ok: false });
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+const AAL2_COPY = "Turn on two-step sign-in for your account before using this action.";
+
+describe("service-role actions need the caller at aal2", () => {
+  const guarded: [string, () => Promise<unknown>, string][] = [
+    ["suspendPerson", () => suspendPerson(OTHER), "approved"],
+    ["reinstatePerson", () => reinstatePerson(OTHER), "suspended"],
+    ["resetTwoFactor", () => resetTwoFactor(OTHER), "approved"],
+  ];
+
+  it.each(guarded)("%s is refused at aal1 before any change", async (_name, run, status) => {
+    sessionAal2 = false;
+    queueProfiles(target({ status }));
+    expect(await run()).toEqual({ ok: false, error: AAL2_COPY });
+    expect(updates("profiles")).toEqual([]);
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
+  });
+
+  it.each(guarded)("%s goes ahead at aal2", async (_name, run, status) => {
+    queueProfiles(target({ status }));
+    expect(await run()).toMatchObject({ ok: true });
+    expect(rpcCalls("session_aal2")).toHaveLength(1);
+  });
+
+  it("approvals and role changes still work at aal1", async () => {
+    sessionAal2 = false;
+    queueProfiles(target({ status: "pending" }));
+    expect(await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] })).toMatchObject({ ok: true });
+    calls = [];
+    queueProfiles(target({ church_role: "member" }));
+    expect(await setChurchRole(OTHER, "staff")).toMatchObject({ ok: true });
+    expect(rpcCalls("session_aal2")).toEqual([]);
+  });
+});
+
+describe("setMfaRequiredFrom limits", () => {
+  beforeEach(() => vi.useFakeTimers({ now: Date.UTC(2026, 11, 13, 17), toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+
+  it("refuses the caller's own date", async () => {
+    expect(await setMfaRequiredFrom(ME, "2026-12-14")).toMatchObject({ ok: false });
+    expect(tableCalls()).toEqual([]);
+  });
+
+  it("refuses clearing an admin's or leader's date", async () => {
+    queueProfiles(target({ church_role: "leadership", mfa_required_from: "2026-12-15" }));
+    expect(await setMfaRequiredFrom(OTHER, null)).toMatchObject({ ok: false });
+    expect(updates("profiles")).toEqual([]);
+  });
+
+  it("refuses moving a leader's date later", async () => {
+    queueProfiles(target({ church_role: "admin", mfa_required_from: "2026-12-15" }));
+    expect(await setMfaRequiredFrom(OTHER, "2027-03-01")).toMatchObject({ ok: false });
+    expect(updates("profiles")).toEqual([]);
+  });
+
+  it("allows bringing a leader's date earlier", async () => {
+    queueProfiles(target({ church_role: "leadership", mfa_required_from: "2027-01-10" }));
+    expect(await setMfaRequiredFrom(OTHER, "2026-12-14")).toMatchObject({ ok: true });
+    expect(updates("profiles")[0].args[0]).toEqual({ mfa_required_from: "2026-12-14" });
+  });
+
+  it("lets staff dates be cleared", async () => {
+    queueProfiles(target({ church_role: "staff", mfa_required_from: "2026-12-15" }));
+    expect(await setMfaRequiredFrom(OTHER, null)).toMatchObject({ ok: true });
+    expect(updates("profiles")[0].args[0]).toEqual({ mfa_required_from: null });
+  });
+
+  it("caps a far-off date when promoting to leadership", async () => {
+    queueProfiles(target({ church_role: "staff", mfa_required_from: "2099-01-01" }));
+    expect(await setChurchRole(OTHER, "leadership")).toMatchObject({ ok: true });
+    expect(updates("profiles")[0].args[0]).toEqual({ church_role: "leadership", mfa_required_from: "2026-12-20" });
+  });
+});
+
+describe("status transitions", () => {
+  it("declines only from pending or approved", async () => {
+    queueProfiles(target({ status: "suspended" }));
+    expect(await declinePerson(OTHER)).toMatchObject({ ok: false });
+    calls = [];
+    queueProfiles(target({ status: "declined" }));
+    expect(await declinePerson(OTHER)).toMatchObject({ ok: false });
+    expect(updates("profiles")).toEqual([]);
+  });
+
+  it("reinstates only someone who was approved before", async () => {
+    queueProfiles(target({ status: "suspended", approved_at: null }));
+    expect(await reinstatePerson(OTHER)).toMatchObject({ ok: false });
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(updates("profiles")).toEqual([]);
+  });
+
+  it("refuses approving a declined person whose sign-in is still blocked", async () => {
+    queueProfiles(target({ status: "declined" }));
+    getUserById.mockResolvedValue({ data: { user: { id: OTHER, banned_until: "2126-01-01T00:00:00Z" } }, error: null });
+    expect(await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] })).toMatchObject({ ok: false });
+    expect(updates("profiles")).toEqual([]);
+  });
+
+  it("refuses approving a declined person when the block can't be checked", async () => {
+    queueProfiles(target({ status: "declined" }));
+    getUserById.mockResolvedValue({ data: { user: null }, error: { code: "x" } });
+    expect(await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] })).toMatchObject({ ok: false });
+    expect(updates("profiles")).toEqual([]);
+  });
+
+  it("approves a declined person who isn't blocked", async () => {
+    queueProfiles(target({ status: "declined" }));
+    expect(await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] })).toMatchObject({ ok: true });
+    expect(getUserById).toHaveBeenCalledWith(OTHER);
+  });
+
+  it("never checks Auth when approving a pending person", async () => {
+    queueProfiles(target({ status: "pending" }));
+    await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] });
+    expect(getUserById).not.toHaveBeenCalled();
+  });
+
+  it("turns the database's last-admin refusal into plain copy", async () => {
+    results["profiles.select"] = [{ data: target({ church_role: "admin" }), error: null }, { data: null, error: null, count: 3 }];
+    results["profiles.update"] = [{ data: null, error: { code: "23514", message: "There must always be at least one approved admin." } }];
+    const result = await setChurchRole(OTHER, "staff");
+    expect(result).toMatchObject({ ok: false });
+    expect(JSON.stringify(result)).toMatch(/last admin/i);
   });
 });

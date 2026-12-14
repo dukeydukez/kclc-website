@@ -65,6 +65,33 @@ export function defaultMfaRequiredFrom(nowMs: number): string {
   return today.toISOString().slice(0, 10);
 }
 
+const isMfaRole = (role: string) => (MFA_ROLES as readonly string[]).includes(role);
+
+const dayLabel = (day: string) =>
+  new Intl.DateTimeFormat("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
+
+/**
+ * Whether an admin may set this two-step date. Admin and leadership dates can't
+ * be cleared and can only move earlier: never later than their current date or
+ * Toronto today + 7, whichever is later. Staff and member dates are free.
+ * Returns the refusal copy, or null when allowed. YYYY-MM-DD strings compare in order.
+ */
+export function mfaDateChangeError(role: string, current: string | null, next: string | null, nowMs: number): string | null {
+  if (!isMfaRole(role)) return null;
+  if (next === null) return "Two-step sign-in is required for admins and leadership, so their date can't be cleared.";
+  const soonest = defaultMfaRequiredFrom(nowMs);
+  const latest = current && current > soonest ? current : soonest;
+  return next > latest ? `Choose a date on or before ${dayLabel(latest)}.` : null;
+}
+
+/** The two-step date to keep when someone becomes admin or leadership: never later than today + 7. */
+export function promotionMfaDate(current: string | null, nowMs: number): string {
+  const cap = defaultMfaRequiredFrom(nowMs);
+  return current && current <= cap ? current : cap;
+}
+
 export const ministrySchema = z.object({
   name: z.string().trim().min(1, "Enter a name.").max(120, "Use 120 characters or fewer."),
   slug: z

@@ -8,6 +8,8 @@ import {
   keyDateSchema,
   ministrySchema,
   mfaDateSchema,
+  mfaDateChangeError,
+  promotionMfaDate,
 } from "./schema";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -125,5 +127,42 @@ describe("ministrySchema and keyDateSchema", () => {
     expect(keyDateSchema.safeParse({ date: "2027-01-31", label: "All-staff meeting (proposed)" }).success).toBe(true);
     expect(keyDateSchema.safeParse({ date: "2027-13-01", label: "x" }).success).toBe(false);
     expect(keyDateSchema.safeParse({ date: "2027-01-31", label: "  " }).success).toBe(false);
+  });
+});
+
+describe("mfaDateChangeError", () => {
+  // December 13, 2026 in Toronto: today + 7 is 2026-12-20.
+  const NOW = Date.UTC(2026, 11, 13, 17);
+
+  it("refuses clearing the date for admin and leadership", () => {
+    expect(mfaDateChangeError("admin", "2026-12-15", null, NOW)).toMatch(/can't be cleared/);
+    expect(mfaDateChangeError("leadership", null, null, NOW)).toMatch(/can't be cleared/);
+  });
+
+  it("refuses moving the date later than today + 7 or the current date, whichever is later", () => {
+    expect(mfaDateChangeError("admin", "2026-12-15", "2026-12-21", NOW)).toMatch(/December 20, 2026/);
+    expect(mfaDateChangeError("leadership", "2027-01-10", "2027-01-11", NOW)).toMatch(/January 10, 2027/);
+    expect(mfaDateChangeError("leadership", null, "2027-06-01", NOW)).not.toBeNull();
+  });
+
+  it("allows bringing the date earlier, or keeping it", () => {
+    expect(mfaDateChangeError("admin", "2027-01-10", "2026-12-14", NOW)).toBeNull();
+    expect(mfaDateChangeError("leadership", "2027-01-10", "2027-01-10", NOW)).toBeNull();
+    expect(mfaDateChangeError("leadership", null, "2026-12-20", NOW)).toBeNull();
+  });
+
+  it("lets staff and member dates be set or cleared freely", () => {
+    expect(mfaDateChangeError("staff", "2026-12-15", null, NOW)).toBeNull();
+    expect(mfaDateChangeError("member", null, "2099-01-01", NOW)).toBeNull();
+  });
+});
+
+describe("promotionMfaDate", () => {
+  const NOW = Date.UTC(2026, 11, 13, 17);
+
+  it("keeps an earlier date, and caps a missing or far-off one at today + 7", () => {
+    expect(promotionMfaDate("2026-12-01", NOW)).toBe("2026-12-01");
+    expect(promotionMfaDate(null, NOW)).toBe("2026-12-20");
+    expect(promotionMfaDate("2099-01-01", NOW)).toBe("2026-12-20");
   });
 });

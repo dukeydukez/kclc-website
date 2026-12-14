@@ -6,10 +6,11 @@ import type { ChurchRole, TablesUpdate } from "../database.types";
 import { portalEnv } from "../env";
 import { sendPortalEmail } from "../email/send";
 import { approvedEmail, declinedEmail, type PortalEmail } from "../email/templates";
-import { createPortalAdminClient } from "../supabase/admin";
+import { BAN_FOREVER, deleteAllFactors, isBanned, setBan } from "./auth-admin";
 import {
   type AdminSession,
   GENERIC,
+  NEEDS_AAL2,
   NOT_ADMIN,
   NOT_FOUND,
   type TargetProfile,
@@ -18,6 +19,7 @@ import {
   logAdminAction,
   logFailure,
   readTarget,
+  requireAal2,
   requireAdmin,
 } from "./guard";
 import {
@@ -26,15 +28,15 @@ import {
   approveSchema,
   canRemoveAdmin,
   churchRoleSchema,
-  defaultMfaRequiredFrom,
+  mfaDateChangeError,
   mfaDateSchema,
   profileIdSchema,
+  promotionMfaDate,
 } from "./schema";
 
-// Auth's ban_duration takes Go durations; "h" is the largest unit (about 100 years).
-const BAN_FOREVER = "876000h";
 const STALE = "That person's details just changed. Refresh the page and try again.";
 const LAST_ADMIN = "You're the last admin. Make someone else an admin first.";
+const BLOCKED = "This person's sign-in is still blocked from an earlier suspension. Ask the portal developer to lift it before approving them.";
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
 const done = (message: string): ActionResult => {
@@ -43,26 +45,36 @@ const done = (message: string): ActionResult => {
 };
 
 type Ctx = { session: AdminSession; target: TargetProfile };
+type BeginOpts = { notSelf?: string; aal2?: boolean };
 
-/** Validates the id, checks the caller is an admin, then loads the target. */
-async function begin(profileId: string, opts: { notSelf?: string } = {}): Promise<Ctx | ActionResult> {
+/** Validates the id, checks the caller is an admin (and at aal2 when asked), then loads the target. */
+async function begin(profileId: string, opts: BeginOpts = {}): Promise<Ctx | ActionResult> {
   const id = profileIdSchema.safeParse(profileId);
   if (!id.success) return fail(NOT_FOUND);
   const session = await requireAdmin();
   if (!session) return fail(NOT_ADMIN);
   if (opts.notSelf && id.data === session.uid) return fail(opts.notSelf);
+  if (opts.aal2 && !(await requireAal2(session))) return fail(NEEDS_AAL2);
   const target = await readTarget(session, id.data);
   return target ? { session, target } : fail(NOT_FOUND);
 }
 
 const isResult = (v: Ctx | ActionResult): v is ActionResult => "ok" in v;
+const isMfaRole = (role: ChurchRole) => (MFA_ROLES as readonly ChurchRole[]).includes(role);
 
-/** True when removing this person's admin access is allowed right now. */
+/** Null when removing this person's admin access is allowed right now. The database guard backs this up. */
 async function adminRemovalAllowed({ session, target }: Ctx): Promise<ActionResult | null> {
   if (target.church_role !== "admin" || target.status !== "approved") return null;
   const count = await countApprovedAdmins(session);
   if (count === null) return fail(GENERIC);
   return canRemoveAdmin(count, target.id === session.uid) ? null : fail(LAST_ADMIN);
+}
+
+/** The two-step date change that goes with becoming admin or leadership, if any. */
+function promotionPatch(target: TargetProfile, role: ChurchRole): TablesUpdate<"profiles"> {
+  if (!isMfaRole(role)) return {};
+  const date = promotionMfaDate(target.mfa_required_from, Date.now());
+  return date === target.mfa_required_from ? {} : { mfa_required_from: date };
 }
 
 /** Updates the target's row only if its status hasn't moved since we read it. */
@@ -73,6 +85,8 @@ async function updateProfile(ctx: Ctx, patch: TablesUpdate<"profiles">): Promise
     .eq("id", ctx.target.id)
     .eq("status", ctx.target.status)
     .select("id");
+  // 23514 from portal.guard_last_admin: the database refused to leave zero admins.
+  if (error?.code === "23514") return fail(LAST_ADMIN);
   if (error) {
     logFailure("profile update", error);
     return fail(GENERIC);
@@ -92,17 +106,6 @@ async function notify(ctx: Ctx, build: (siteUrl: string) => PortalEmail): Promis
   }
 }
 
-async function setBan(userId: string, banDuration: string): Promise<boolean> {
-  try {
-    const { error } = await createPortalAdminClient().auth.admin.updateUserById(userId, { ban_duration: banDuration });
-    if (error) logFailure("auth ban", error);
-    return !error;
-  } catch (err) {
-    logFailure("auth ban", err);
-    return false;
-  }
-}
-
 export async function approvePerson(input: ApproveInput): Promise<ActionResult> {
   const parsed = approveSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? GENERIC);
@@ -112,6 +115,12 @@ export async function approvePerson(input: ApproveInput): Promise<ActionResult> 
   if (isResult(ctx)) return ctx;
   if (ctx.target.status !== "pending" && ctx.target.status !== "declined") {
     return fail("This person isn't waiting for approval.");
+  }
+  // A declined person may still carry an Auth ban; approving them must not leave them locked out unknowingly.
+  if (ctx.target.status === "declined") {
+    const banned = await isBanned(ctx.target.id, Date.now());
+    if (banned === null) return fail(GENERIC);
+    if (banned) return fail(BLOCKED);
   }
 
   // Memberships first: a pending person can't read them, and a failed approval leaves nothing visible.
@@ -126,11 +135,10 @@ export async function approvePerson(input: ApproveInput): Promise<ActionResult> 
     }
   }
 
-  const needsDate = (MFA_ROLES as readonly ChurchRole[]).includes(churchRole) && !ctx.target.mfa_required_from;
   const refused = await updateProfile(ctx, {
     status: "approved",
     church_role: churchRole,
-    ...(needsDate ? { mfa_required_from: defaultMfaRequiredFrom(Date.now()) } : {}),
+    ...promotionPatch(ctx.target, churchRole),
   });
   if (refused) return refused;
 
@@ -146,7 +154,9 @@ export async function approvePerson(input: ApproveInput): Promise<ActionResult> 
 export async function declinePerson(profileId: string): Promise<ActionResult> {
   const ctx = await begin(profileId, { notSelf: "You can't decline your own account." });
   if (isResult(ctx)) return ctx;
-  if (ctx.target.status === "declined") return fail("This person is already declined.");
+  if (ctx.target.status !== "pending" && ctx.target.status !== "approved") {
+    return fail("Only someone waiting or approved can be declined.");
+  }
   const guard = await adminRemovalAllowed(ctx);
   if (guard) return guard;
 
@@ -165,7 +175,7 @@ export async function declinePerson(profileId: string): Promise<ActionResult> {
 }
 
 export async function suspendPerson(profileId: string): Promise<ActionResult> {
-  const ctx = await begin(profileId, { notSelf: "You can't suspend your own account." });
+  const ctx = await begin(profileId, { notSelf: "You can't suspend your own account.", aal2: true });
   if (isResult(ctx)) return ctx;
   const guard = await adminRemovalAllowed(ctx);
   if (guard) return guard;
@@ -188,9 +198,10 @@ export async function suspendPerson(profileId: string): Promise<ActionResult> {
 }
 
 export async function reinstatePerson(profileId: string): Promise<ActionResult> {
-  const ctx = await begin(profileId);
+  const ctx = await begin(profileId, { aal2: true });
   if (isResult(ctx)) return ctx;
   if (ctx.target.status !== "suspended") return fail("Only a suspended person can be reinstated.");
+  if (!ctx.target.approved_at) return fail("This person was never approved. Review them from the approval queue instead.");
 
   const unbanned = await setBan(ctx.target.id, "none");
   await logAdminAction(ctx.session, "auth.unban", ctx.target.id, { ok: unbanned });
@@ -204,7 +215,6 @@ export async function reinstatePerson(profileId: string): Promise<ActionResult> 
 export async function setChurchRole(profileId: string, role: ChurchRole): Promise<ActionResult> {
   const parsedRole = churchRoleSchema.safeParse(role);
   if (!parsedRole.success) return fail("Choose a church role.");
-  if (!profileIdSchema.safeParse(profileId).success) return fail(NOT_FOUND);
 
   const ctx = await begin(profileId);
   if (isResult(ctx)) return ctx;
@@ -214,10 +224,9 @@ export async function setChurchRole(profileId: string, role: ChurchRole): Promis
     if (guard) return guard;
   }
 
-  const needsDate = (MFA_ROLES as readonly ChurchRole[]).includes(parsedRole.data) && !ctx.target.mfa_required_from;
   const refused = await updateProfile(ctx, {
     church_role: parsedRole.data,
-    ...(needsDate ? { mfa_required_from: defaultMfaRequiredFrom(Date.now()) } : {}),
+    ...promotionPatch(ctx.target, parsedRole.data),
   });
   if (refused) return refused;
   return done(`${ctx.target.full_name}'s role is saved.`);
@@ -226,42 +235,27 @@ export async function setChurchRole(profileId: string, role: ChurchRole): Promis
 export async function setMfaRequiredFrom(profileId: string, date: string | null): Promise<ActionResult> {
   const parsedDate = mfaDateSchema.safeParse(date);
   if (!parsedDate.success) return fail(parsedDate.error.issues[0]?.message ?? "Use a real date.");
-  if (!profileIdSchema.safeParse(profileId).success) return fail(NOT_FOUND);
 
-  const ctx = await begin(profileId);
+  const ctx = await begin(profileId, { notSelf: "You can't change your own two-step date. Ask another admin." });
   if (isResult(ctx)) return ctx;
+  const refusal = mfaDateChangeError(ctx.target.church_role, ctx.target.mfa_required_from, parsedDate.data, Date.now());
+  if (refusal) return fail(refusal);
+
   const refused = await updateProfile(ctx, { mfa_required_from: parsedDate.data });
   if (refused) return refused;
   return done(parsedDate.data ? "Two-step sign-in date saved." : "Two-step sign-in date cleared.");
 }
 
 export async function resetTwoFactor(profileId: string): Promise<ActionResult> {
-  const ctx = await begin(profileId, { notSelf: "You can't reset your own two-step sign-in. Ask another admin." });
+  const ctx = await begin(profileId, {
+    notSelf: "You can't reset your own two-step sign-in. Ask another admin.",
+    aal2: true,
+  });
   if (isResult(ctx)) return ctx;
 
-  let deleted = 0;
-  let failed = 0;
-  try {
-    const admin = createPortalAdminClient();
-    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: ctx.target.id });
-    if (error) {
-      logFailure("factor list", error);
-      return fail(GENERIC);
-    }
-    for (const factor of data?.factors ?? []) {
-      const res = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId: ctx.target.id });
-      if (res.error) {
-        logFailure("factor delete", res.error);
-        failed += 1;
-      } else {
-        deleted += 1;
-      }
-    }
-  } catch (err) {
-    logFailure("two-step reset", err);
-    return fail(GENERIC);
-  }
-
+  const outcome = await deleteAllFactors(ctx.target.id);
+  if (!outcome) return fail(GENERIC);
+  const { deleted, failed } = outcome;
   await logAdminAction(ctx.session, "auth.mfa_reset", ctx.target.id, { deleted, failed });
   if (failed > 0) return fail(`We removed ${deleted} of ${deleted + failed} sign-in apps. Try the reset again.`);
   return done(`${ctx.target.full_name}'s two-step sign-in is reset. They'll set it up again at their next sign-in.`);

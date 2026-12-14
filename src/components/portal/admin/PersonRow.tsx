@@ -41,6 +41,8 @@ function MfaControl({ person }: { person: PersonEntry }) {
   const [date, setDate] = useState(person.mfaRequiredFrom ?? "");
   const { result, pending, run } = useAdminRun();
   const id = `mfa-${person.id}`;
+  // Admin and leadership dates can only move earlier, and can't be cleared.
+  const requiredRole = person.churchRole === "admin" || person.churchRole === "leadership";
   return (
     <div className="space-y-1">
       <p className="text-xs text-subtext">{person.mfaRequiredFrom ? `Required from ${formatDay(person.mfaRequiredFrom)}` : "Not required"}</p>
@@ -50,14 +52,23 @@ function MfaControl({ person }: { person: PersonEntry }) {
         <button type="button" className={SECONDARY} disabled={pending || !date} onClick={() => run(() => setMfaRequiredFrom(person.id, date))}>
           Save
         </button>
-        {person.mfaRequiredFrom ? (
+        {person.mfaRequiredFrom && !requiredRole ? (
           <button type="button" className={SECONDARY} disabled={pending} onClick={() => run(() => setMfaRequiredFrom(person.id, null))}>
             Clear
           </button>
         ) : null}
       </div>
+      {requiredRole ? <p className="text-xs text-subtext">Can only be moved earlier.</p> : null}
       <FormMessage result={result} />
     </div>
+  );
+}
+
+function MfaSummary({ person }: { person: PersonEntry }) {
+  return (
+    <p className="text-xs text-subtext">
+      {person.mfaRequiredFrom ? `Required from ${formatDay(person.mfaRequiredFrom)}` : "Not required"}. Another admin manages your date.
+    </p>
   );
 }
 
@@ -72,7 +83,7 @@ export function PersonRow({ person, isSelf }: { person: PersonEntry; isSelf: boo
       <td className="py-3 pr-4 text-sm">{STATUS_LABELS[person.status]}</td>
       <td className="py-3 pr-4"><RoleControl person={person} /></td>
       <td className="py-3 pr-4 text-sm">{person.ministries.length ? person.ministries.join(", ") : "None"}</td>
-      <td className="py-3 pr-4"><MfaControl person={person} /></td>
+      <td className="py-3 pr-4">{isSelf ? <MfaSummary person={person} /> : <MfaControl person={person} />}</td>
       <td className="space-y-2 py-3">
         {isSelf ? null : person.status === "suspended" ? (
           <ActionButton label="Reinstate" confirm={`Let ${person.fullName} sign in again?`} action={() => reinstatePerson(person.id)} />

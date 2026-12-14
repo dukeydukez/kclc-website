@@ -1,13 +1,17 @@
 -- KCLC staff portal: admin tools support.
 --
---   * portal.can_administer(): the server-side gate for every admin action. True
---     only for an approved admin who is past the two-factor gate. Actions that
---     then use the service-role client (ban, factor reset) rely on it, because
---     that client bypasses RLS.
+--   * portal.can_administer(): the server-side gate for every admin action:
+--     is_admin() and mfa_satisfied(), so an approved admin who is either at
+--     aal2 or has no two-step date yet / a date still in the future. Because
+--     that admits aal1 during the notice period, ban, unban and two-step resets
+--     (service-role work that bypasses RLS) also require portal.session_aal2().
 --   * portal.log_admin_action(): audit rows for admin work the triggers can't
 --     see (Supabase Auth bans, two-factor resets, approval and decline emails).
 --     `authenticated` still has no INSERT on audit_log; this definer function is
 --     the only way in, and it records auth.uid() as the actor.
+--   * portal.session_aal2(): service-role actions also need the caller's own
+--     session at aal2, even during their two-step notice period.
+--   * A guard so no UPDATE leaves zero approved admins.
 --   * Audit triggers for ministry membership changes and for
 --     profiles.mfa_required_from (Task 2 deferred items).
 
@@ -18,6 +22,48 @@ set search_path = ''
 as $$
   select portal.is_admin() and portal.mfa_satisfied()
 $$;
+
+-- True when the caller's session is at aal2. Ban, unban and two-step resets
+-- (service-role work) need this even inside an admin's two-step notice period.
+create function portal.session_aal2()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select coalesce((select auth.jwt()) ->> 'aal', '') = 'aal2'
+$$;
+
+-- No single UPDATE may leave the church without an approved admin, whoever
+-- runs it (API, service_role or a dashboard query). Locks every approved admin
+-- row first, so two admins demoting each other at once can't both pass: the
+-- second waits for the first, then sees its committed change. A deadlock
+-- between them aborts one, which is also safe. Row deletes aren't covered.
+create function portal.guard_last_admin()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if old.status = 'approved' and old.church_role = 'admin'
+     and not (new.status = 'approved' and new.church_role = 'admin') then
+    perform 1 from public.profiles p
+      where p.status = 'approved' and p.church_role = 'admin'
+      order by p.id
+      for update;
+    if not exists (
+      select 1 from public.profiles p
+      where p.id <> old.id and p.status = 'approved' and p.church_role = 'admin'
+    ) then
+      raise exception 'There must always be at least one approved admin.' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end
+$$;
+
+create trigger guard_last_admin
+  before update of status, church_role on public.profiles
+  for each row execute function portal.guard_last_admin();
 
 create function portal.log_admin_action(p_action text, p_target uuid, p_detail jsonb)
 returns bigint
@@ -122,11 +168,14 @@ create trigger audit_profile_change
 -- Privileges: revoke first, then grant only what the app calls.
 revoke all on function
   portal.can_administer(),
+  portal.session_aal2(),
+  portal.guard_last_admin(),
   portal.log_admin_action(text, uuid, jsonb),
   portal.audit_ministry_member_change(),
   portal.audit_profile_change()
 from public, anon, authenticated, service_role;
 grant execute on function
   portal.can_administer(),
+  portal.session_aal2(),
   portal.log_admin_action(text, uuid, jsonb)
 to authenticated, service_role;

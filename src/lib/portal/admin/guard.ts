@@ -14,11 +14,13 @@ export type TargetProfile = {
   status: AccountStatus;
   church_role: ChurchRole;
   mfa_required_from: string | null;
+  approved_at: string | null;
 };
 
 export const NOT_ADMIN = "Only an approved admin can do that.";
 export const GENERIC = "Something went wrong. Please try again.";
 export const NOT_FOUND = "We couldn't find that person.";
+export const NEEDS_AAL2 = "Turn on two-step sign-in for your account before using this action.";
 
 export const logFailure = (where: string, err: unknown) => {
   const code =
@@ -48,7 +50,18 @@ export async function requireAdmin(): Promise<AdminSession | null> {
   return gate.data === true ? { supabase, uid } : null;
 }
 
-const TARGET_COLUMNS = "id, full_name, status, church_role, mfa_required_from";
+/**
+ * True only when the admin's own session is at aal2 (portal.session_aal2 reads
+ * the verified JWT). can_administer() admits aal1 during the notice period, so
+ * service-role work (bans, two-step resets) checks this as well.
+ */
+export async function requireAal2(session: AdminSession): Promise<boolean> {
+  const { data, error } = await session.supabase.schema("portal").rpc("session_aal2");
+  if (error) logFailure("aal check", error);
+  return !error && data === true;
+}
+
+const TARGET_COLUMNS = "id, full_name, status, church_role, mfa_required_from, approved_at";
 
 export async function readTarget(session: AdminSession, profileId: string): Promise<TargetProfile | null> {
   const { data, error } = await session.supabase

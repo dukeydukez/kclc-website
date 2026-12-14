@@ -554,6 +554,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
       };
+      session_aal2: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       log_admin_action: {
         Args: { p_action: string; p_target: string; p_detail: Json };
         Returns: number;

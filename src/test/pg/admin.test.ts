@@ -166,3 +166,61 @@ describe("audit triggers added for admin work", () => {
     expect((await auditRows()).map((r) => r.action)).toEqual(["profile.status"]);
   });
 });
+
+describe("portal.session_aal2", () => {
+  it("reads the session's assurance level from the JWT", async () => {
+    const admin = await person("admin@example.com", "approved", "admin");
+    const at = async (aal: "aal1" | "aal2") =>
+      (await (await asUser(db, admin, { aal }))<{ ok: boolean }>("select portal.session_aal2() as ok"))[0].ok;
+    expect(await at("aal1")).toBe(false);
+    expect(await at("aal2")).toBe(true);
+  });
+});
+
+describe("last approved admin guard", () => {
+  const LAST = /at least one approved admin/;
+
+  it("refuses demoting, suspending or declining the last approved admin, even through service_role", async () => {
+    const admin = await person("admin@example.com", "approved", "admin");
+    const q = await asUser(db, admin);
+    await expect(q("update public.profiles set church_role = 'leadership' where id = $1", [admin])).rejects.toThrow(LAST);
+    await expect(q("update public.profiles set status = 'suspended' where id = $1", [admin])).rejects.toThrow(LAST);
+    const svc = await asService(db);
+    await expect(svc("update public.profiles set status = 'declined' where id = $1", [admin])).rejects.toThrow(LAST);
+
+    const { rows } = await db.query<{ status: string; church_role: string }>(
+      "select status, church_role from public.profiles where id = $1",
+      [admin],
+    );
+    expect(rows[0]).toEqual({ status: "approved", church_role: "admin" });
+  });
+
+  it("allows the demotion when another approved admin exists", async () => {
+    const a = await person("a@example.com", "approved", "admin");
+    await person("b@example.com", "approved", "admin");
+    const q = await asUser(db, a);
+    await q("update public.profiles set church_role = 'leadership' where id = $1", [a]);
+    const { rows } = await db.query<{ church_role: string }>("select church_role from public.profiles where id = $1", [a]);
+    expect(rows[0].church_role).toBe("leadership");
+  });
+
+  it("doesn't count a suspended admin as the other admin", async () => {
+    const a = await person("a@example.com", "approved", "admin");
+    await person("b@example.com", "suspended", "admin");
+    const q = await asUser(db, a);
+    await expect(q("update public.profiles set church_role = 'staff' where id = $1", [a])).rejects.toThrow(LAST);
+  });
+
+  it("refuses a single statement that demotes every admin at once", async () => {
+    await person("a@example.com", "approved", "admin");
+    await person("b@example.com", "approved", "admin");
+    const svc = await asService(db);
+    await expect(svc("update public.profiles set church_role = 'staff' where church_role = 'admin'")).rejects.toThrow(LAST);
+  });
+
+  it("leaves other updates to an admin alone", async () => {
+    const admin = await person("admin@example.com", "approved", "admin");
+    const q = await asUser(db, admin);
+    await q("update public.profiles set full_name = 'Renamed' where id = $1", [admin]);
+  });
+});
