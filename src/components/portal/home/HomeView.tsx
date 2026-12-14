@@ -19,10 +19,13 @@ function WeekCard({ events, proposeEnabled }: { events: HomeData["events"]; prop
           <ButtonLink href="/portal/calendar" variant="quiet">
             Open calendar
           </ButtonLink>
+          {/* Phones get Propose under the list, so the title row stays one line and the first event clears the tab bar. */}
           {proposeEnabled ? (
-            <ButtonLink href="/portal/calendar/new" variant="primary">
-              Propose an event
-            </ButtonLink>
+            <span className="hidden sm:inline-flex">
+              <ButtonLink href="/portal/calendar/new" variant="primary">
+                Propose an event
+              </ButtonLink>
+            </span>
           ) : null}
         </>
       }
@@ -52,6 +55,13 @@ function WeekCard({ events, proposeEnabled }: { events: HomeData["events"]; prop
           ))}
         </ul>
       )}
+      {proposeEnabled ? (
+        <div className="mt-5 sm:hidden">
+          <ButtonLink href="/portal/calendar/new" variant="primary">
+            Propose an event
+          </ButtonLink>
+        </div>
+      ) : null}
     </Card>
   );
 }
@@ -159,7 +169,7 @@ function PostsCard({ id, title, posts, empty, more }: PostsCardProps) {
 export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { data: HomeData; proposeEnabled?: boolean }) {
   return (
     <div className={pageClass()}>
-      <header className="mb-6">
+      <header className="mb-4 sm:mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{data.todayLabel}</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">{data.greeting}</h1>
       </header>

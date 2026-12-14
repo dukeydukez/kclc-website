@@ -74,7 +74,11 @@ describe("HomeView", () => {
   it("shows Propose an event once switched on", () => {
     render(<HomeView data={base} proposeEnabled />);
     const week = screen.getByRole("region", { name: "This week" });
-    expect(within(week).getByRole("link", { name: "Propose an event" }).getAttribute("href")).toBe("/portal/calendar/new");
+    // One copy in the header from sm, one under the list on phones; CSS shows exactly one.
+    const links = within(week).getAllByRole("link", { name: "Propose an event" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/portal/calendar/new", "/portal/calendar/new"]);
+    expect(links[0].parentElement?.className).toBe("hidden sm:inline-flex");
+    expect(links[1].parentElement?.className).toMatch(/\bsm:hidden\b/);
   });
 
   it("marks blackout key dates Reserved, the calendar's word, without repeating the date", () => {
@@ -225,7 +229,11 @@ describe("HomeView", () => {
   it("shows Propose an event by default now the form exists", () => {
     render(<HomeView data={base} />);
     const week = screen.getByRole("region", { name: "This week" });
-    expect(within(week).getByRole("link", { name: "Propose an event" }).getAttribute("href")).toBe("/portal/calendar/new");
+    // One copy in the header from sm, one under the list on phones; CSS shows exactly one.
+    const links = within(week).getAllByRole("link", { name: "Propose an event" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/portal/calendar/new", "/portal/calendar/new"]);
+    expect(links[0].parentElement?.className).toBe("hidden sm:inline-flex");
+    expect(links[1].parentElement?.className).toMatch(/\bsm:hidden\b/);
   });
 });
 
