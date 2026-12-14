@@ -1,0 +1,120 @@
+import "server-only";
+import { logPortalFailure } from "../log";
+import { createPortalServerClient } from "../supabase/server";
+import {
+  NO_UNREAD,
+  SECTIONS,
+  type Section,
+  type UnreadFlags,
+  WHATS_NEW_LIMIT,
+  type WhatsNewItem,
+  hrefFor,
+  mergeWhatsNew,
+  seenSince,
+} from "./sections";
+
+type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
+type LooseQuery = PromiseLike<{ data: unknown[] | null; error: unknown; count?: number | null }> & {
+  gt(column: string, value: string): LooseQuery;
+  neq(column: string, value: string): LooseQuery;
+  is(column: string, value: null): LooseQuery;
+  order(column: string, opts: { ascending: boolean }): LooseQuery;
+  limit(n: number): LooseQuery;
+};
+type LooseTable = { select(columns: string, opts?: { count: "exact"; head: boolean }): LooseQuery };
+type WhatsNew = { items: WhatsNewItem[]; more: number };
+
+const EMPTY: WhatsNew = { items: [], more: 0 };
+
+// Each section's table, the column naming who added it, and its extra filters.
+const SOURCES = {
+  updates: { table: "posts", author: "author_id" },
+  calendar: { table: "events", author: "created_by" },
+  forum: { table: "forum_threads", author: "author_id" },
+} as const satisfies Record<Section, { table: string; author: string }>;
+
+/**
+ * One section's "new to you" query: added after `since`, by someone else,
+ * and (per section) not declined or removed. RLS decides what is visible.
+ */
+function newItems(supabase: PortalClient, section: Section, uid: string, since: Date, columns: string, opts?: { count: boolean }) {
+  const { table, author } = SOURCES[section];
+  // The three tables share these filters but not a row type, so the builder is typed loosely.
+  const base = supabase.from(table) as unknown as LooseTable;
+  const select = opts?.count
+    ? base.select(columns, { count: "exact", head: false })
+    : base.select(columns);
+  let q = select.gt("created_at", since.toISOString()).neq(author, uid);
+  if (section === "calendar") q = q.neq("status", "declined");
+  if (section === "forum") q = q.is("removed_at", null);
+  return q;
+}
+
+async function readContext(supabase: PortalClient, now: Date) {
+  const { data: auth } = await supabase.auth.getUser();
+  const uid = auth?.user?.id;
+  if (!uid) return null;
+  const { data, error } = await supabase.from("section_visits").select("section, seen_at");
+  if (error) {
+    logPortalFailure("whats new visits", error);
+    return null;
+  }
+  return { uid, since: seenSince(data ?? [], now) };
+}
+
+/** Which sections hold something new. Fails quiet: an error means nothing new. */
+export async function loadUnread(now: Date = new Date()): Promise<UnreadFlags> {
+  try {
+    const supabase = await createPortalServerClient();
+    const ctx = await readContext(supabase, now);
+    if (!ctx) return NO_UNREAD;
+    const flags = await Promise.all(
+      SECTIONS.map(async (section) => {
+        const { data, error } = await newItems(supabase, section, ctx.uid, ctx.since[section], "id").limit(1);
+        if (error) {
+          logPortalFailure(`whats new unread ${section}`, error);
+          return false;
+        }
+        return (data?.length ?? 0) > 0;
+      }),
+    );
+    return { updates: flags[0], calendar: flags[1], forum: flags[2] };
+  } catch (err) {
+    logPortalFailure("whats new unread", err);
+    return NO_UNREAD;
+  }
+}
+
+type Row = { id: string; title: string; created_at: string };
+
+/** The card's items, newest first. Fails quiet per section. */
+export async function loadWhatsNew(now: Date = new Date()): Promise<WhatsNew> {
+  try {
+    const supabase = await createPortalServerClient();
+    const ctx = await readContext(supabase, now);
+    if (!ctx) return EMPTY;
+    const reads = await Promise.all(
+      SECTIONS.map(async (section) => {
+        const { data, error, count } = await newItems(
+          supabase, section, ctx.uid, ctx.since[section], "id, title, created_at", { count: true },
+        )
+          .order("created_at", { ascending: false })
+          .limit(WHATS_NEW_LIMIT + 1);
+        if (error) {
+          logPortalFailure(`whats new items ${section}`, error);
+          return { items: [] as WhatsNewItem[], unseen: 0 };
+        }
+        const rows = (data ?? []) as Row[];
+        const items = rows.map((r) => ({
+          section, id: r.id, title: r.title, createdAt: new Date(r.created_at), href: hrefFor(section, r.id),
+        }));
+        return { items, unseen: Math.max(0, (count ?? rows.length) - rows.length) };
+      }),
+    );
+    const merged = mergeWhatsNew(reads.map((r) => r.items));
+    return { items: merged.items, more: merged.more + reads.reduce((n, r) => n + r.unseen, 0) };
+  } catch (err) {
+    logPortalFailure("whats new items", err);
+    return EMPTY;
+  }
+}
