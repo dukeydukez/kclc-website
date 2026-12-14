@@ -54,6 +54,7 @@ const ROUTES = [
   "/portal/preview/admin/offboard?state=retry",
   "/portal/preview/admin/ministries",
   "/portal/preview/account",
+  "/portal/preview/account?avatar=none",
   "/portal/preview/calendar/new?as=leadership",
   "/portal/preview/admin/digest",
   "/portal/preview/admin/digest?as=staff",
@@ -292,6 +293,31 @@ test("the More sheet opens at 390 with nothing clipped, and Escape closes it", a
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("button", { name: "More" })).toBeFocused();
 });
+
+// The picture crop step at both widths: open on a placeholder, nothing clipped
+// or overflowing, the photo takes focus, arrow keys work, Escape closes it and
+// focus returns to the picture button.
+for (const width of WIDTHS) {
+  test(`the picture crop dialog at ${width}px: nothing clipped, keyboard works, Escape closes it`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/portal/preview/account?state=crop", { waitUntil: "networkidle" });
+    const dialog = page.getByRole("dialog", { name: "Crop your picture" });
+    await expect(dialog).toBeVisible();
+    const stage = dialog.getByRole("group", { name: "Photo position" });
+    await expect(stage).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await clippedText(page)).toEqual([]);
+    const zoom = dialog.getByLabel("Zoom");
+    await zoom.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(zoom).not.toHaveAttribute("aria-valuetext", "100%");
+    await stage.focus();
+    await page.keyboard.press("Shift+ArrowLeft");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Replace picture" })).toBeFocused();
+  });
+}
 
 // Tapping the dimmed scrim behind the More sheet closes it.
 test("tapping the More sheet scrim closes it", async ({ page }) => {

@@ -14,7 +14,7 @@
 const TURNSTILE = "https://challenges.cloudflare.com";
 
 export type HeaderOptions = {
-  /** NEXT_PUBLIC_SUPABASE_URL; the browser talks to it for TOTP and uploads. */
+  /** NEXT_PUBLIC_SUPABASE_URL; the browser talks to it for TOTP and uploads, and loads signed profile pictures from it. */
   supabaseUrl: string | undefined;
   /** Next's dev runtime evaluates code, so dev needs 'unsafe-eval'. */
   dev: boolean;
@@ -42,7 +42,7 @@ export function portalContentSecurityPolicy({ supabaseUrl, dev }: HeaderOptions)
     ["base-uri", ["'self'"]],
     ["form-action", ["'self'"]],
     ["connect-src", supabase ? ["'self'", supabase] : ["'self'"]],
-    ["img-src", ["'self'", "data:", "blob:"]],
+    ["img-src", supabase ? ["'self'", "data:", "blob:", supabase] : ["'self'", "data:", "blob:"]],
     ["script-src", ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), TURNSTILE]],
     ["frame-src", [TURNSTILE]],
     ["style-src", ["'self'", "'unsafe-inline'"]],

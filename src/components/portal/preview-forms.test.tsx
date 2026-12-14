@@ -4,17 +4,19 @@
 // `preview` set (it isn't).
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Mock } from "vitest";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { previewOffboard } from "@/app/portal/preview/admin/offboard/fixtures";
 import * as accountActions from "@/lib/portal/account/actions";
 import * as contentActions from "@/lib/portal/admin/content-actions";
 import * as digestActions from "@/lib/portal/admin/digest-actions";
 import * as offboardActions from "@/lib/portal/admin/offboard";
 import * as authActions from "@/lib/portal/auth/actions";
+import * as avatarActions from "@/lib/portal/avatars/actions";
 import * as fileActions from "@/lib/portal/files/actions";
 import * as forumActions from "@/lib/portal/forum/actions";
 import * as forumAttachments from "@/lib/portal/forum/attachments";
 import * as planActions from "@/lib/portal/plans/actions";
+import { AvatarEditor } from "./account/AvatarEditor";
 import { CalendarFeedSection } from "./account/CalendarFeedSection";
 import { ProfileForm } from "./account/ProfileForm";
 import { DigestSendButton } from "./admin/DigestSendButton";
@@ -54,6 +56,20 @@ vi.mock("@/lib/portal/admin/offboard", () => ({
   retryOffboardBan: vi.fn(async () => ({ ok: true, banned: true, feedRevoked: true })),
 }));
 vi.mock("@/lib/portal/auth/actions", () => ({ signOut: vi.fn(async () => undefined) }));
+vi.mock("@/lib/portal/avatars/actions", () => ({
+  beginOwnAvatarUpload: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  saveOwnAvatar: vi.fn(),
+  removeOwnAvatar: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  beginAdminAvatarUpload: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+  saveAdminAvatar: vi.fn(),
+  removeAdminAvatar: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+}));
+// A decoded photo and its encoding, so the crop step opens without a canvas.
+vi.mock("@/lib/portal/avatars/encode", async (orig) => ({
+  ...(await orig<typeof import("@/lib/portal/avatars/encode")>()),
+  decodeForCrop: vi.fn(async () => ({ width: 1200, height: 900, close: () => undefined })),
+  encodeAvatar: vi.fn(async () => ({ blob: new Blob(["img"], { type: "image/webp" }), ext: "webp" })),
+}));
 vi.mock("@/lib/portal/forum/actions", () => ({
   createThread: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
   editThread: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
@@ -96,6 +112,14 @@ const PLAN_ROW = {
   editable: true,
   hasFolder: true,
   fileChoices: [{ id: "f1", name: "youth-plan.pdf" }],
+};
+
+const pickPhoto = async () => {
+  const input = screen.getByLabelText("Choose a photo") as HTMLInputElement;
+  Object.defineProperty(input, "files", { value: [new File(["x"], "me.jpg", { type: "image/jpeg" })] });
+  await act(async () => {
+    fireEvent.change(input);
+  });
 };
 
 const click = async (name: string | RegExp) => {
@@ -208,6 +232,43 @@ const CASES: Case[] = [
     },
   },
   {
+    name: "AvatarEditor (own): pick, crop and save",
+    actions: () => [avatarActions.beginOwnAvatarUpload as Mock],
+    run: async (preview) => {
+      render(<AvatarEditor mode="own" current={null} preview={preview} />);
+      await pickPhoto();
+      await click("Save picture");
+    },
+  },
+  {
+    name: "AvatarEditor (own): remove after confirm",
+    actions: () => [avatarActions.removeOwnAvatar as Mock],
+    run: async (preview) => {
+      render(<AvatarEditor mode="own" current="data:image/gif;base64,R0lGODlhAQABAAAAACw=" preview={preview} />);
+      await click("Remove picture");
+      await click("Yes, remove");
+    },
+  },
+  {
+    name: "AvatarEditor (admin): pick, crop and save",
+    actions: () => [avatarActions.beginAdminAvatarUpload as Mock],
+    run: async (preview) => {
+      render(<AvatarEditor mode="admin" profileId="p-j" name="Jordan Clarke" current={null} preview={preview} />);
+      await pickPhoto();
+      await click("Save picture");
+    },
+  },
+  {
+    name: "OffboardScreen passes preview to the picture editor",
+    actions: () => [avatarActions.removeAdminAvatar as Mock],
+    run: async (preview) => {
+      const data = previewOffboard("confirm");
+      render(<OffboardScreen data={{ ...data, person: data.person && { ...data.person, avatarUrl: "data:image/gif;base64,R0lGODlhAQABAAAAACw=" } }} preview={preview} />);
+      await click(/^Remove picture/);
+      await click("Yes, remove");
+    },
+  },
+  {
     name: "SignOutButton",
     actions: () => [authActions.signOut as Mock],
     run: async (preview) => {
@@ -292,6 +353,21 @@ const CASES: Case[] = [
     },
   },
 ];
+
+// jsdom has no modal dialog behaviour or canvas.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    if (!this.hasAttribute("open")) return;
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+  HTMLCanvasElement.prototype.getContext = (() => null) as never;
+  URL.createObjectURL = () => "blob:preview";
+  URL.revokeObjectURL = () => undefined;
+});
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => {

@@ -31,7 +31,8 @@ describe("portalContentSecurityPolicy", () => {
     expect(csp.get("connect-src")).toEqual(["'self'", SUPABASE]);
     expect(csp.get("script-src")).toEqual(["'self'", "'unsafe-inline'", "https://challenges.cloudflare.com"]);
     expect(csp.get("frame-src")).toEqual(["https://challenges.cloudflare.com"]);
-    expect(csp.get("img-src")).toEqual(["'self'", "data:", "blob:"]);
+    // Profile pictures load from one-hour signed Supabase Storage links.
+    expect(csp.get("img-src")).toEqual(["'self'", "data:", "blob:", SUPABASE]);
     expect(csp.get("style-src")).toEqual(["'self'", "'unsafe-inline'"]);
   });
 
@@ -40,6 +41,14 @@ describe("portalContentSecurityPolicy", () => {
     expect(directives(portalContentSecurityPolicy({ supabaseUrl: SUPABASE, dev: true })).get("script-src")).toContain(
       "'unsafe-eval'",
     );
+  });
+
+  it("keeps img-src to 'self', data: and blob: when the Supabase URL is missing", () => {
+    expect(directives(portalContentSecurityPolicy({ supabaseUrl: undefined, dev: false })).get("img-src")).toEqual([
+      "'self'",
+      "data:",
+      "blob:",
+    ]);
   });
 
   it("keeps connect-src to 'self' when the Supabase URL is missing or not https", () => {

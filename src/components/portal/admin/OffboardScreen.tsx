@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { OffboardPageData } from "@/lib/portal/admin/offboard-load";
+import { AvatarEditor } from "../account/AvatarEditor";
 import { Empty, Panel } from "./AdminFrame";
 import { OffboardChecklist } from "./OffboardChecklist";
 import { OffboardForm } from "./OffboardForm";
@@ -8,7 +9,7 @@ import { formatStamp } from "./format";
 const BACK =
   "inline-flex min-h-11 items-center text-sm text-navy underline underline-offset-4 hover:text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-/** The confirm step, and afterwards the handover checklist, for one person. */
+/** The confirm step, and afterwards the handover checklist, for one person, plus their picture. */
 export function OffboardScreen({ data, preview = false }: { data: OffboardPageData; preview?: boolean }) {
   const { person, checklist } = data;
   const back = (
@@ -65,6 +66,10 @@ export function OffboardScreen({ data, preview = false }: { data: OffboardPageDa
           <OffboardForm person={person} successors={data.successors} again={suspendedSince} preview={preview} />
         </Panel>
       ) : null}
+
+      <Panel title="Profile picture">
+        <AvatarEditor mode="admin" profileId={person.id} name={person.fullName} current={person.avatarUrl} preview={preview} />
+      </Panel>
       {back}
     </>
   );

@@ -1,5 +1,6 @@
 import "server-only";
 import { unstable_rethrow } from "next/navigation";
+import { signAvatarUrl } from "../avatars/sign";
 import { planTotpSetup } from "../security/factors";
 import { createPortalServerClient } from "../supabase/server";
 import type { ChurchRole } from "../database.aliases";
@@ -9,6 +10,8 @@ export type AccountView = {
   churchRole: ChurchRole;
   mfaRequiredFrom: string | null;
   hasTotp: boolean;
+  /** A one-hour signed link to their own picture, or null. */
+  avatarUrl: string | null;
   profile: {
     fullName: string;
     phone: string;
@@ -37,7 +40,7 @@ export async function loadAccount(): Promise<AccountLoad> {
       // two-step date and email preferences come from my_access(), contact from the rpc.
       supabase
         .from("profiles")
-        .select("full_name, role_title, church_role, directory_show_email, directory_show_phone")
+        .select("full_name, role_title, church_role, directory_show_email, directory_show_phone, avatar_path")
         .eq("id", uid)
         .maybeSingle(),
       supabase.schema("portal").rpc("my_access"),
@@ -55,6 +58,7 @@ export async function loadAccount(): Promise<AccountLoad> {
 
     const p = profile.data;
     const c = contact.data?.[0];
+    const avatarUrl = await signAvatarUrl(supabase, p.avatar_path);
     return {
       kind: "ok",
       view: {
@@ -62,6 +66,7 @@ export async function loadAccount(): Promise<AccountLoad> {
         churchRole: p.church_role,
         mfaRequiredFrom: own.mfa_required_from,
         hasTotp: planTotpSetup(factors.data?.all ?? []).verifiedId !== null,
+        avatarUrl,
         profile: {
           fullName: p.full_name,
           phone: c?.phone ?? "",

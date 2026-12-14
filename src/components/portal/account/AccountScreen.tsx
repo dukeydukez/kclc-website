@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SignOutButton } from "../SignOutButton";
+import { AvatarEditor } from "./AvatarEditor";
 import { CalendarFeedSection } from "./CalendarFeedSection";
 import { ProfileForm } from "./ProfileForm";
 import { TextLink } from "../auth/fields";
@@ -45,8 +46,17 @@ function TwoStepStatus({ view }: { view: AccountView }) {
   );
 }
 
-/** My account: two-step status, profile and email choices, calendar link, sign out. */
-export function AccountScreen({ loaded, preview = false }: { loaded: Exclude<AccountLoad, { kind: "signed_out" }>; preview?: boolean }) {
+/** My account: two-step status, picture, profile and email choices, calendar link, sign out. */
+export function AccountScreen({
+  loaded,
+  preview = false,
+  previewCrop = false,
+}: {
+  loaded: Exclude<AccountLoad, { kind: "signed_out" }>;
+  preview?: boolean;
+  /** Dev preview only: open the picture's crop step. */
+  previewCrop?: boolean;
+}) {
   return (
     <div className={pageClass("3xl")}>
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal</p>
@@ -59,6 +69,9 @@ export function AccountScreen({ loaded, preview = false }: { loaded: Exclude<Acc
         <>
           <Section id="two-step" title="Two-step sign-in">
             <TwoStepStatus view={loaded.view} />
+          </Section>
+          <Section id="picture" title="Profile picture">
+            <AvatarEditor mode="own" current={loaded.view.avatarUrl} preview={preview} previewCrop={previewCrop} />
           </Section>
           <Section id="profile" title="Profile">
             {loaded.view.email ? (

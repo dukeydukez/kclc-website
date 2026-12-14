@@ -18,8 +18,14 @@ const DOWNLOAD_SECONDS = 60;
 /**
  * Durable 50-an-hour limit (portal.record_upload), counted before signing;
  * fails closed. `refused` is the message when storage won't sign the path.
+ * `bucket` defaults to the file library's; profile pictures pass theirs.
  */
-export async function countAndSign(caller: FilesCaller, path: string, refused: string): Promise<BeginResult> {
+export async function countAndSign(
+  caller: Pick<FilesCaller, "supabase">,
+  path: string,
+  refused: string,
+  bucket: string = BUCKET,
+): Promise<BeginResult> {
   const counted = await caller.supabase.schema("portal").rpc("record_upload");
   if (counted.error) {
     logFilesFailure("upload limit", counted.error);
@@ -29,7 +35,7 @@ export async function countAndSign(caller: FilesCaller, path: string, refused: s
   // No upsert: an existing object is never overwritten. This SDK version
   // (storage-js in supabase-js 2.120) takes no expiresIn here; the token
   // lasts the project default (2 hours).
-  const { data, error } = await caller.supabase.storage.from(BUCKET).createSignedUploadUrl(path);
+  const { data, error } = await caller.supabase.storage.from(bucket).createSignedUploadUrl(path);
   if (error || !data) {
     logFilesFailure("sign upload", error);
     return { ok: false, error: refused };

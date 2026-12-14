@@ -1,0 +1,228 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { AVATAR_COPY } from "@/lib/portal/avatars/copy";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
+const actions = {
+  beginOwnAvatarUpload: vi.fn(),
+  saveOwnAvatar: vi.fn(),
+  removeOwnAvatar: vi.fn(),
+  beginAdminAvatarUpload: vi.fn(),
+  saveAdminAvatar: vi.fn(),
+  removeAdminAvatar: vi.fn(),
+};
+vi.mock("@/lib/portal/avatars/actions", () => actions);
+
+const decodeForCrop = vi.fn();
+const encodeAvatar = vi.fn();
+vi.mock("@/lib/portal/avatars/encode", async (orig) => ({
+  ...(await orig<typeof import("@/lib/portal/avatars/encode")>()),
+  decodeForCrop: (f: File) => decodeForCrop(f),
+  encodeAvatar: (b: unknown, box: unknown) => encodeAvatar(b, box),
+}));
+
+const uploadToSignedUrl = vi.fn();
+const storageFrom = vi.fn(() => ({ uploadToSignedUrl }));
+vi.mock("@/lib/portal/supabase/browser", () => ({ createPortalBrowserClient: () => ({ storage: { from: storageFrom } }) }));
+
+const { AvatarEditor } = await import("./AvatarEditor");
+
+// jsdom has no modal dialog behaviour, no canvas and no object URLs.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    if (!this.hasAttribute("open")) return;
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+  HTMLCanvasElement.prototype.getContext = (() => null) as never;
+  URL.createObjectURL = () => "blob:preview";
+  URL.revokeObjectURL = () => undefined;
+});
+
+const OTHER = "33333333-3333-4333-8333-333333333333";
+const PATH = "11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp";
+const BLOB = new Blob(["img"], { type: "image/webp" });
+let bitmap: { width: number; height: number; close: ReturnType<typeof vi.fn> };
+
+const photo = (type = "image/jpeg", size = 2000) => {
+  const f = new File(["x"], "me.jpg", { type });
+  Object.defineProperty(f, "size", { value: size });
+  return f;
+};
+
+async function pick(file = photo()) {
+  const input = screen.getByLabelText("Choose a photo") as HTMLInputElement;
+  Object.defineProperty(input, "files", { value: [file], configurable: true });
+  await act(async () => {
+    fireEvent.change(input);
+  });
+}
+
+const click = async (name: string | RegExp) => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+};
+
+const dialog = () => document.querySelector("dialog") as HTMLDialogElement;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  bitmap = { width: 4000, height: 3000, close: vi.fn() };
+  decodeForCrop.mockResolvedValue(bitmap);
+  encodeAvatar.mockResolvedValue({ blob: BLOB, ext: "webp" });
+  uploadToSignedUrl.mockResolvedValue({ data: {}, error: null });
+  actions.beginOwnAvatarUpload.mockResolvedValue({ ok: true, path: PATH, token: "tok" });
+  actions.saveOwnAvatar.mockResolvedValue({ ok: true });
+  actions.removeOwnAvatar.mockResolvedValue({ ok: true });
+  actions.beginAdminAvatarUpload.mockResolvedValue({ ok: true, path: PATH, token: "tok" });
+  actions.saveAdminAvatar.mockResolvedValue({ ok: true });
+  actions.removeAdminAvatar.mockResolvedValue({ ok: true });
+});
+afterEach(cleanup);
+
+describe("AvatarEditor", () => {
+  it("shows the unsupported-format copy when the photo won't decode, and uploads nothing", async () => {
+    decodeForCrop.mockResolvedValue(null);
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick(photo("image/jpeg"));
+    expect(screen.getByRole("alert").textContent).toBe("This photo format isn’t supported. Try a JPEG or PNG.");
+    expect(dialog().open).toBe(false);
+    expect(actions.beginOwnAvatarUpload).not.toHaveBeenCalled();
+  });
+
+  it("refuses a photo over 10 MB before decoding it", async () => {
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick(photo("image/jpeg", 10 * 1024 * 1024 + 1));
+    expect(screen.getByRole("alert").textContent).toBe(AVATAR_COPY.tooBig);
+    expect(decodeForCrop).not.toHaveBeenCalled();
+  });
+
+  it("opens a labelled crop dialog with focus on the photo, then uploads, saves and announces", async () => {
+    render(<AvatarEditor mode="own" current={null} />);
+    const add = screen.getByRole("button", { name: "Add a picture" });
+    await pick();
+    expect(dialog().open).toBe(true);
+    expect(screen.getByRole("dialog", { name: "Crop your picture" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Photo position" }));
+
+    await click("Save picture");
+    expect(encodeAvatar).toHaveBeenCalledWith(bitmap, { x: 500, y: 0, size: 3000 });
+    expect(actions.beginOwnAvatarUpload).toHaveBeenCalledWith("webp");
+    expect(storageFrom).toHaveBeenCalledWith("portal-avatars");
+    expect(uploadToSignedUrl).toHaveBeenCalledWith(PATH, "tok", BLOB, { contentType: "image/webp" });
+    expect(actions.saveOwnAvatar).toHaveBeenCalledWith(PATH);
+    expect(screen.getByRole("status").textContent).toBe("Picture saved.");
+    expect(dialog().open).toBe(false);
+    expect(bitmap.close).toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalled();
+    expect(document.activeElement).toBe(add);
+    expect(add.textContent).toBe("Replace picture");
+  });
+
+  it("keeps the dialog open with the error when the upload fails, and never saves", async () => {
+    uploadToSignedUrl.mockResolvedValue({ data: null, error: { message: "network" } });
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    await click("Save picture");
+    expect(dialog().open).toBe(true);
+    expect(screen.getByRole("alert").textContent).toBe(AVATAR_COPY.uploadFailed);
+    expect(actions.saveOwnAvatar).not.toHaveBeenCalled();
+  });
+
+  it("shows the action's refusal inside the dialog", async () => {
+    actions.saveOwnAvatar.mockResolvedValue({ ok: false, error: AVATAR_COPY.notSaved });
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    await click("Save picture");
+    expect(dialog().open).toBe(true);
+    expect(screen.getByRole("alert").textContent).toBe(AVATAR_COPY.notSaved);
+  });
+
+  it("moves the photo with the arrow keys, 8 px or 32 px with Shift, and zooms with the slider", async () => {
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    const stage = screen.getByRole("group", { name: "Photo position" });
+    // The stage shows 3000 source px across 320 CSS px: 8 px is 75 source px.
+    fireEvent.keyDown(stage, { key: "ArrowLeft" });
+    fireEvent.keyDown(stage, { key: "ArrowLeft", shiftKey: true });
+    fireEvent.keyDown(stage, { key: "ArrowRight" });
+    await click("Save picture");
+    expect(encodeAvatar).toHaveBeenLastCalledWith(bitmap, { x: 800, y: 0, size: 3000 });
+  });
+
+  it("zooms around the centre with the labelled slider", async () => {
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    const zoom = screen.getByLabelText("Zoom") as HTMLInputElement;
+    expect(zoom.type).toBe("range");
+    fireEvent.change(zoom, { target: { value: "2" } });
+    expect(zoom.getAttribute("aria-valuetext")).toBe("200%");
+    await click("Save picture");
+    expect(encodeAvatar).toHaveBeenLastCalledWith(bitmap, { x: 1250, y: 750, size: 1500 });
+  });
+
+  it("Cancel closes the dialog, frees the photo and calls nothing", async () => {
+    render(<AvatarEditor mode="own" current={null} />);
+    await pick();
+    await click("Cancel");
+    expect(dialog().open).toBe(false);
+    expect(bitmap.close).toHaveBeenCalled();
+    expect(actions.beginOwnAvatarUpload).not.toHaveBeenCalled();
+  });
+
+  it("removes only after the confirm step, and announces it", async () => {
+    render(<AvatarEditor mode="own" current="https://x.test/me.webp" />);
+    expect(screen.getByRole("img", { name: "Your profile picture" })).toBeTruthy();
+    await click("Remove picture");
+    await click("Keep it");
+    expect(actions.removeOwnAvatar).not.toHaveBeenCalled();
+    await click("Remove picture");
+    await click("Yes, remove");
+    expect(actions.removeOwnAvatar).toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("Picture removed.");
+    expect(screen.queryByRole("button", { name: "Remove picture" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a picture" }));
+  });
+
+  it("uses the admin actions and names the person in admin mode", async () => {
+    render(<AvatarEditor mode="admin" profileId={OTHER} name="Jordan Clarke" current="https://x.test/j.webp" />);
+    expect(screen.getByRole("img", { name: "Jordan Clarke’s profile picture" })).toBeTruthy();
+    await pick();
+    expect(screen.getByRole("dialog", { name: "Crop Jordan Clarke’s picture" })).toBeTruthy();
+    await click("Save picture");
+    expect(actions.beginAdminAvatarUpload).toHaveBeenCalledWith(OTHER, "webp");
+    expect(actions.saveAdminAvatar).toHaveBeenCalledWith(OTHER, PATH);
+    expect(actions.beginOwnAvatarUpload).not.toHaveBeenCalled();
+    await click(/Remove picture/);
+    await click("Yes, remove");
+    expect(actions.removeAdminAvatar).toHaveBeenCalledWith(OTHER);
+  });
+
+  it("in preview never calls an action, and still shows the result", async () => {
+    render(<AvatarEditor mode="own" current="https://x.test/me.webp" preview />);
+    await pick();
+    await click("Save picture");
+    await click("Remove picture");
+    await click("Yes, remove");
+    for (const a of Object.values(actions)) expect(a).not.toHaveBeenCalled();
+    expect(uploadToSignedUrl).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("Picture removed.");
+  });
+
+  it("uses the navy primary and 44 px controls", async () => {
+    render(<AvatarEditor mode="own" current={null} />);
+    const add = screen.getByRole("button", { name: "Add a picture" });
+    expect(add.className).toMatch(/\bbg-navy\b/);
+    expect(add.className).toMatch(/\bmin-h-11\b/);
+    await pick();
+    expect(screen.getByRole("button", { name: "Save picture" }).className).toMatch(/\bbg-navy\b/);
+    expect((screen.getByLabelText("Zoom") as HTMLElement).className).toMatch(/\bmin-h-11\b/);
+  });
+});

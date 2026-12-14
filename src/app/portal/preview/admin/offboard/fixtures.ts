@@ -15,7 +15,7 @@ const PICNIC = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 export type OffboardPreviewState = "confirm" | "done" | "retry" | "unknown" | "clear";
 
 const before: OffboardPageData = {
-  person: { id: JORDAN, fullName: "Jordan Clarke", status: "approved" },
+  person: { id: JORDAN, fullName: "Jordan Clarke", status: "approved", avatarUrl: null },
   isSelf: false,
   memberships: [
     { ministryId: MEDIA, name: "Media", role: "lead" },
@@ -40,7 +40,7 @@ const names = {
 
 export function previewOffboard(state: OffboardPreviewState): OffboardPageData {
   if (state === "confirm") return before;
-  const after = { ...before, person: { id: JORDAN, fullName: "Jordan Clarke", status: "suspended" as const }, memberships: [], events: [] };
+  const after = { ...before, person: { id: JORDAN, fullName: "Jordan Clarke", status: "suspended" as const, avatarUrl: null }, memberships: [], events: [] };
   if (state === "clear") {
     return {
       ...after,
