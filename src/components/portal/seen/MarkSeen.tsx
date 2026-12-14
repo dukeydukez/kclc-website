@@ -11,11 +11,15 @@ export function MarkSeen({ section }: { section: Section }) {
   useEffect(() => {
     if (sent.current) return;
     sent.current = true;
-    void markSeen(section).then((res) => {
-      if (!res.ok) return;
-      const detail: SeenDetail = { sections: [section] };
-      window.dispatchEvent(new CustomEvent(SEEN_EVENT, { detail }));
-    });
+    markSeen(section)
+      .then((res) => {
+        if (!res.ok) return;
+        const detail: SeenDetail = { sections: [section] };
+        window.dispatchEvent(new CustomEvent(SEEN_EVENT, { detail }));
+      })
+      .catch(() => {
+        // The call itself failed (network, deploy skew). Stay quiet; the dot just stays.
+      });
   }, [section]);
   return null;
 }

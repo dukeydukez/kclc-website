@@ -39,6 +39,20 @@ describe("MarkSeen", () => {
     stop();
   });
 
+  it("stays silent when the call itself rejects", async () => {
+    markSeen.mockRejectedValue(new Error("x"));
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    const { heard, stop } = listen();
+    render(<MarkSeen section="forum" />);
+    await waitFor(() => expect(markSeen).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(heard).toEqual([]);
+    expect(unhandled).not.toHaveBeenCalled();
+    process.off("unhandledRejection", unhandled);
+    stop();
+  });
+
   it("doesn't mark twice under StrictMode", async () => {
     markSeen.mockResolvedValue({ ok: true });
     render(
