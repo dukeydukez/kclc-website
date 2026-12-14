@@ -290,6 +290,55 @@ describe("authors edit and remove their own posts", () => {
     expect(await q("update public.forum_threads set removed_at = null where id = $1 returning id", [thread])).toHaveLength(0);
   });
 
+  it("an author can't rewrite their own removed thread or reply, with or without a WHERE", async () => {
+    const staff = await person("s@kclc.test");
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const thread = await seedThread(staff);
+    const reply = await seedReply(staff, thread);
+    const a = await asUser(db, admin);
+    await a("update public.forum_replies set removed_at = now() where id = $1", [reply]);
+    await a("update public.forum_threads set removed_at = now() where id = $1", [thread]);
+    const q = await asUser(db, staff);
+
+    // No WHERE: the SELECT policy doesn't filter, so the guard must refuse.
+    let caught: { code?: string; message?: string } = {};
+    try {
+      await q("update public.forum_threads set body = 'Rewritten'");
+    } catch (error) {
+      caught = error as { code?: string; message?: string };
+    }
+    expect(caught).toMatchObject({ code: "42501", message: "this post has been removed" });
+    expect(await sqlState(q("update public.forum_replies set body = 'Rewritten'"))).toBe("42501");
+
+    // With a WHERE: the SELECT policy hides the removed row, so nothing changes.
+    expect(await q("update public.forum_threads set body = 'Rewritten' where id = $1 returning id", [thread])).toHaveLength(0);
+    expect(await q("update public.forum_replies set body = 'Rewritten' where id = $1 returning id", [reply])).toHaveLength(0);
+
+    expect(await count("select count(*)::int as n from public.forum_threads where body = 'Body'")).toBe(1);
+    expect(await count("select count(*)::int as n from public.forum_replies where body = 'Seeded reply'")).toBe(1);
+  });
+
+  it("an admin can still change removed rows", async () => {
+    const staff = await person("s@kclc.test");
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const a = await asUser(db, admin);
+    const thread = await threadAs(a, admin);
+    const reply = await replyAs(a, admin, thread);
+    await a("update public.forum_replies set removed_at = now() where id = $1", [reply]);
+    await a("update public.forum_threads set removed_at = now() where id = $1", [thread]);
+
+    expect(await a("update public.forum_threads set body = 'Edited', locked = true where id = $1 returning id", [thread])).toHaveLength(1);
+    expect(await a("update public.forum_replies set body = 'Edited' where id = $1 returning id", [reply])).toHaveLength(1);
+    expect(await count("select count(*)::int as n from public.forum_threads where body = 'Edited' and locked")).toBe(1);
+    expect(await count("select count(*)::int as n from public.forum_replies where body = 'Edited'")).toBe(1);
+
+    // A staff member's removed post can still be pinned or restored by an admin.
+    const other = await seedThread(staff);
+    await (await asUser(db, staff))("update public.forum_threads set removed_at = now() where id = $1", [other]);
+    expect(await a("update public.forum_threads set pinned = true where id = $1 returning id", [other])).toHaveLength(1);
+    expect(await a("update public.forum_threads set removed_at = null where id = $1 returning id", [other])).toHaveLength(1);
+  });
+
   it("an admin can't edit someone else's title or body", async () => {
     const staff = await person("s@kclc.test");
     const admin = await person("a@kclc.test", { role: "admin" });
@@ -361,6 +410,34 @@ describe("forum attachments and storage (Review Focus 1 and 5)", () => {
     await db.query("update public.forum_threads set removed_at = now() where id = $1", [thread]);
     expect(await q(SELECT_OBJECT, [BUCKET, path])).toHaveLength(0);
     expect(await q(SELECT_OBJECT, [BUCKET, `forum/${thread}/other.pdf`])).toHaveLength(0);
+  });
+
+  it("after a reply is removed, other staff can't read its attachment object; the uploader still can", async () => {
+    const author = await person("s@kclc.test");
+    const reader = await person("r@kclc.test");
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const thread = await seedThread(author);
+    const reply = await seedReply(author, thread);
+    const path = `forum/${thread}/reply.pdf`;
+    await db.query(INSERT_ATTACHMENT, [thread, reply, path, "reply.pdf", author]);
+    await storeObject(path, author);
+    const r = await asUser(db, reader);
+    expect(await r(SELECT_OBJECT, [BUCKET, path])).toHaveLength(1);
+
+    await (await asUser(db, admin))("update public.forum_replies set removed_at = now() where id = $1", [reply]);
+    expect(await r(SELECT_OBJECT, [BUCKET, path])).toHaveLength(0);
+    expect(await (await asUser(db, author))(SELECT_OBJECT, [BUCKET, path])).toHaveLength(1);
+    expect(await (await asUser(db, admin))(SELECT_OBJECT, [BUCKET, path])).toHaveLength(1);
+  });
+
+  it("an orphan object (no attachment row) is readable by its uploader only", async () => {
+    const author = await person("s@kclc.test");
+    const reader = await person("r@kclc.test");
+    const thread = await seedThread(author);
+    const path = `forum/${thread}/orphan.pdf`;
+    await storeObject(path, author);
+    expect(await (await asUser(db, author))(SELECT_OBJECT, [BUCKET, path])).toHaveLength(1);
+    expect(await (await asUser(db, reader))(SELECT_OBJECT, [BUCKET, path])).toHaveLength(0);
   });
 
   it("an author uploads under their own thread; a stranger can upload only where they can reply", async () => {

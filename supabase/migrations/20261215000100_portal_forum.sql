@@ -7,8 +7,9 @@
 --     reply disappears for everyone but admins. The author or an admin removes;
 --     only an admin restores. Pin and lock are admin only. Admins may still
 --     reply in a locked thread; nobody replies in a removed one.
---   * Authors edit their own title and body (edited_at is stamped). Admins
---     moderate by pinning, locking and removing, not by rewriting.
+--   * Authors edit their own title and body (edited_at is stamped) until the
+--     post is removed. Admins moderate by pinning, locking and removing, not by
+--     rewriting.
 --   * API callers always own what they insert. Guard triggers run as the
 --     caller, like portal.guard_event, so current_user tells API roles apart
 --     from trusted writers (definer triggers, service_role, migrations).
@@ -18,8 +19,9 @@
 --   * Pin, lock, remove and restore are audited in public.audit_log.
 --   * Attachments live in the private `portal-files` bucket under
 --     `forum/<thread_id>/<name>`, at most 5 per thread body or reply, uploaded
---     by that post's author. Storage reads follow the thread's visibility, so a
---     guessed path under a removed thread returns nothing. portal.file_row_exists
+--     by that post's author. Storage reads follow the attachment row's
+--     visibility (or the uploader, for an orphan), so a guessed path under a
+--     removed thread or reply returns nothing. portal.file_row_exists
 --     now covers forum_attachments, so the Phase 1 orphan-delete rule can't
 --     remove an object a post still links to.
 --   * No delete grant for `authenticated` on any forum table.
@@ -266,6 +268,12 @@ begin
     end if;
     new.last_activity_at := old.last_activity_at;
 
+    -- A removed post is frozen for everyone but admins, so an author can't
+    -- rewrite what an admin removed. Restore already needs an admin.
+    if old.removed_at is not null and not admin then
+      raise exception 'this post has been removed' using errcode = '42501';
+    end if;
+
     if (new.pinned is distinct from old.pinned or new.locked is distinct from old.locked)
        and not admin then
       raise exception 'only an admin can pin or lock threads' using errcode = '42501';
@@ -356,6 +364,12 @@ begin
        or new.author_id is distinct from old.author_id
        or new.created_at is distinct from old.created_at then
       raise exception 'reply thread, author and created date are read-only' using errcode = '42501';
+    end if;
+
+    -- A removed post is frozen for everyone but admins, so an author can't
+    -- rewrite what an admin removed. Restore already needs an admin.
+    if old.removed_at is not null and not admin then
+      raise exception 'this post has been removed' using errcode = '42501';
     end if;
 
     if new.body is distinct from old.body and old.author_id is distinct from actor then
@@ -632,11 +646,24 @@ create policy forum_attachments_insert on public.forum_attachments
 -- Phase 1's folder policies return nothing for these paths (path_folder is
 -- null). Deletes go through Phase 1's portal_files_delete_own_orphan, which now
 -- waits for the forum_attachments row to go first.
+-- An object is readable while an attachment row the caller can see points at
+-- it (that subquery runs under the caller's RLS, so a removed reply or thread
+-- hides its files too), or by its uploader while the thread is visible to them
+-- (an orphan from an unfinished upload, or their own removed reply's file).
 create policy portal_forum_select on storage.objects
   for select to authenticated
   using (
     bucket_id = 'portal-files'
-    and portal.can_see_thread(portal.forum_path_thread(name))
+    and (
+      exists (
+        select 1 from public.forum_attachments a
+        where a.storage_path = objects.name
+      )
+      or (
+        owner_id = (select auth.uid())::text
+        and portal.can_see_thread(portal.forum_path_thread(objects.name))
+      )
+    )
     and (select portal.mfa_satisfied())
   );
 
