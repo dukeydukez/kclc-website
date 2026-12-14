@@ -124,6 +124,39 @@ describe("createPost", () => {
     expect(ops("posts", "select")[0].args).toEqual(["id, ministry_id"]);
   });
 
+  it("records the church-wide post against the daily limit before inserting", async () => {
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: null }, error: null }];
+    await createPost(post);
+    expect(rpc).toHaveBeenCalledWith("record_announcement", undefined);
+    const order = rpc.mock.invocationCallOrder[rpc.mock.calls.findIndex((c) => c[0] === "record_announcement")];
+    expect(order).toBeLessThan(announceChurchWide.mock.invocationCallOrder[0]);
+    expect(ops("posts", "insert")).toHaveLength(1);
+  });
+
+  it("stops at the daily church-wide limit: nothing inserted, nothing sent", async () => {
+    rpc.mockImplementation(async (fn: string) => ({ data: fn !== "record_announcement", error: null }));
+    const out = await createPost(post);
+    expect(out).toEqual({ ok: false, error: "You’ve reached today’s limit for church-wide posts. Try again tomorrow." });
+    expect(ops("posts", "insert")).toHaveLength(0);
+    expect(announceChurchWide).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the limit check errors", async () => {
+    rpc.mockImplementation(async (fn: string) =>
+      fn === "record_announcement" ? { data: null, error: { code: "500" } } : { data: true, error: null },
+    );
+    expect(await createPost(post)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+    expect(ops("posts", "insert")).toHaveLength(0);
+    expect(announceChurchWide).not.toHaveBeenCalled();
+  });
+
+  it("doesn't count ministry updates against the church-wide limit", async () => {
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: YOUTH }, error: null }];
+    await createPost({ ...post, ministryId: YOUTH });
+    expect(rpc).not.toHaveBeenCalledWith("record_announcement", expect.anything());
+    expect(rpc.mock.calls.map((c) => c[0])).not.toContain("record_announcement");
+  });
+
   it("refuses a channel the caller can't post to before inserting, with a field error", async () => {
     rpc.mockResolvedValue({ data: false, error: null });
     const out = await createPost(post);

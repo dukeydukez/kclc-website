@@ -4,8 +4,9 @@
 // RLS and the storage policies decide. The admin client is never used here.
 //
 // Upload: beginUpload (checks, signs an upload path) -> the browser calls
-// uploadToSignedUrl -> finishUpload (inserts the files row). If finishUpload
-// fails after the bytes landed, the browser calls abandonUpload.
+// uploadToSignedUrl -> finishUpload (inserts the files row). If the row insert
+// fails, finishUpload removes the object as the user (the owner-orphan storage
+// policy allows it); the browser also calls abandonUpload on any refusal.
 // Delete: the audited files row goes first; the storage policy only lets an
 // object go once no row points at it.
 import { revalidatePath } from "next/cache";
@@ -14,7 +15,7 @@ import type { ActionResult } from "../auth/schema";
 import { GENERIC, NO_UPLOAD, UPLOAD_WINDOW_MS, allowed, checkPostAttachment, checkStoredObject, mapUploadError } from "./checks";
 import { ASK_ADMIN_NOTE } from "./copy";
 import { displayName, isUploadPathFor, safeNameOf, storagePathFor, validateUpload } from "./rules";
-import { BUCKET, filesCaller, logFilesFailure } from "./session";
+import { BUCKET, type FilesCaller, filesCaller, logFilesFailure } from "./session";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const NOT_FOUND = "We couldn’t find that file.";
@@ -73,6 +74,18 @@ export async function beginUpload(input: UploadFields): Promise<BeginResult> {
   }
 }
 
+/** Best effort, as the user: the storage policies decide. Never throws. */
+async function removeOrphan(caller: FilesCaller, path: string): Promise<void> {
+  try {
+    const removed = await caller.supabase.storage.from(BUCKET).remove([path]);
+    if (removed.error || !removed.data || removed.data.length === 0) {
+      console.warn("[portal files] failed upload kept as an orphan", removed.error ? "error" : "policy");
+    }
+  } catch (err) {
+    logFilesFailure("orphan clean-up", err);
+  }
+}
+
 export async function finishUpload(input: UploadFields & { path: string }): Promise<ActionResult> {
   const parsed = finishSchema.safeParse(input);
   const checked = checkUpload(input);
@@ -106,6 +119,7 @@ export async function finishUpload(input: UploadFields & { path: string }): Prom
       .single();
     if (error) {
       logFilesFailure("file insert", error);
+      await removeOrphan(caller, path);
       return { ok: false, error: mapUploadError(error) };
     }
   } catch (err) {
@@ -119,8 +133,8 @@ export async function finishUpload(input: UploadFields & { path: string }): Prom
 /**
  * Removes an object whose upload never got its files row. Only a path issued
  * for this folder and name, with no row, created inside the upload window.
- * The storage delete policy still decides: it allows only the folder's lead or
- * an admin, so for anyone else the object stays as a known orphan.
+ * The storage delete policies still decide: the folder's lead, an admin, or
+ * the object's own uploader while no files row points at it.
  */
 export async function abandonUpload(input: { folderId: string; path: string; name: string }): Promise<ActionResult> {
   const parsed = abandonSchema.safeParse(input);

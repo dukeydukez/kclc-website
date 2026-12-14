@@ -22,6 +22,7 @@ const CANT_EDIT = "You can’t edit this update.";
 const CANT_PIN = "Only the ministry’s lead or an admin can pin updates.";
 const NO_CHURCH_WIDE = "Only leadership and admins post church-wide.";
 const NO_MINISTRY = "Only this ministry’s lead or an admin can post here.";
+const DAILY_LIMIT = "You’ve reached today’s limit for church-wide posts. Try again tomorrow.";
 
 const postId = z.uuid();
 
@@ -69,6 +70,12 @@ export async function createPost(input: PostFields): Promise<PostResult> {
     const may = await caller.supabase.schema("portal").rpc("can_post_to", { ministry: v.ministryId });
     if (may.error) throw may.error;
     if (may.data !== true) return refusedChannel(v.ministryId);
+    if (v.ministryId === null) {
+      // Durable 3-per-24-hours limit per sender: a church-wide post emails everyone opted in.
+      const slot = await caller.supabase.schema("portal").rpc("record_announcement");
+      if (slot.error) throw slot.error;
+      if (slot.data !== true) return { ok: false, error: DAILY_LIMIT };
+    }
 
     const { data, error } = await caller.supabase
       .from("posts")

@@ -1,7 +1,8 @@
 "use server";
 
 // Calendar writes, all made as the signed-in person so RLS and the guard_event
-// trigger decide. The admin client is never used here.
+// trigger decide. The admin client is used only in decidedEventOwner, after
+// the decision has been re-read as the user.
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
@@ -16,6 +17,7 @@ import { FIX_FIELDS, GENERIC, blackoutFieldErrors, mapEventWriteError } from "./
 import { formatTorontoRange } from "./format";
 import { type EventFormFields, type EventValues, eventSchema } from "./schema";
 import { type CalendarCaller, calendarCaller, logCalendarFailure } from "./session";
+import { decidedEventOwner } from "./owner-contact";
 import { describeRepeat } from "./view";
 import { torontoDateString } from "./zone";
 
@@ -168,13 +170,9 @@ function whenOf(row: DecidedRow): string {
 /** Emails the owner. Never throws; false when there's no address or the send failed. */
 async function notifyOwner(caller: CalendarCaller, row: DecidedRow, reason: string | null, approved: boolean): Promise<boolean> {
   try {
-    const { data, error } = await caller.supabase.schema("portal").rpc("event_owner_contact", { p_event: row.id });
-    const owner = data?.[0];
-    if (error || !owner?.email) {
-      if (error) logCalendarFailure("owner contact", error);
-      return false;
-    }
-    const notice = { ownerName: owner.full_name || "there", title: row.title, when: whenOf(row), eventId: row.id };
+    const owner = await decidedEventOwner(caller, row.id, approved ? "confirmed" : "declined");
+    if (!owner) return false;
+    const notice = { ownerName: owner.fullName || "there", title: row.title, when: whenOf(row), eventId: row.id };
     const siteUrl = portalEnv().siteUrl;
     const email = approved ? eventApprovedEmail(notice, siteUrl) : eventDeclinedEmail({ ...notice, reason }, siteUrl);
     return await sendPortalEmail({ to: owner.email, ...email });
@@ -193,8 +191,8 @@ async function alreadyDecided(caller: CalendarCaller, id: string, status: "confi
 
 /**
  * Approve or decline. The update only runs when the status changes, so a
- * repeat click writes nothing and emails no one; the owner-contact lookup
- * also only answers the leader who just made the decision.
+ * repeat click writes nothing and emails no one. The owner's address is read
+ * only after a re-read as the user shows this caller's decision in place.
  */
 async function decide(id: string, status: "confirmed" | "declined", reason: string | null): Promise<ActionResult> {
   if (!eventId.safeParse(id).success) return { ok: false, error: NOT_FOUND };

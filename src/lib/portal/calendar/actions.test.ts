@@ -38,6 +38,8 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const createPortalAdminClient = vi.fn(() => ({ from: (table: string) => builder(`admin:${table}`) }));
+vi.mock("../supabase/admin", () => ({ createPortalAdminClient: () => createPortalAdminClient() }));
 vi.mock("../email/send", () => ({ sendPortalEmail: (...a: unknown[]) => sendPortalEmail(...a) }));
 
 const { approveEvent, checkEvent, declineEvent, deleteEvent, saveEvent } = await import("./actions");
@@ -80,11 +82,11 @@ beforeEach(() => {
   rpc.mockReset();
   rpc.mockImplementation(async (_schema: string, fn: string) => {
     if (fn === "my_access") return { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null };
-    if (fn === "event_owner_contact") return { data: [{ full_name: "Marsha Brown", email: "marsha@example.com" }], error: null };
     return { data: null, error: null };
   });
   getUser.mockReset();
   getUser.mockResolvedValue({ data: { user: { id: UID } }, error: null });
+  createPortalAdminClient.mockClear();
   sendPortalEmail.mockReset();
   sendPortalEmail.mockResolvedValue(true);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -172,6 +174,16 @@ describe("saveEvent", () => {
 
 describe("approveEvent and declineEvent", () => {
   const ROW = { id: EVENT, title: "Youth games night", starts_at: "2027-03-14T23:00:00Z", ends_at: "2027-03-15T01:00:00Z", all_day: false, recurrence: "none", recurrence_until: null };
+  const OWNER = "44444444-4444-4444-8444-444444444444";
+  const OWNER_ROW = { data: { full_name: "Marsha Brown", email: "marsha@example.com", status: "approved" }, error: null };
+  const decided = (status: string, approvedBy = UID) => ({ data: { status, approved_by: approvedBy, owner_id: OWNER }, error: null });
+  const adminCalls = () => calls.filter((c) => c.table.startsWith("admin:"));
+
+  /** The re-read as the user, then the owner's address with the admin client. */
+  function decisionStands(status: string) {
+    results["events.select"] = [decided(status)];
+    results["admin:profiles.select"] = [OWNER_ROW];
+  }
 
   it("staff can't approve, and nothing is written", async () => {
     expect(await approveEvent(EVENT)).toEqual({ ok: false, error: "Only leadership can approve or decline events." });
@@ -181,9 +193,12 @@ describe("approveEvent and declineEvent", () => {
   it("leadership approves and the owner is emailed", async () => {
     role = "leadership";
     results["events.update"] = [{ data: ROW, error: null }];
+    decisionStands("confirmed");
     const out = await approveEvent(EVENT);
     expect(updates()[0].args[0]).toEqual({ status: "confirmed" });
-    expect(rpc).toHaveBeenCalledWith("portal", "event_owner_contact", { p_event: EVENT });
+    expect(calls).toContainEqual({ table: "events", op: "select", args: ["status, approved_by, owner_id"] });
+    expect(calls).toContainEqual({ table: "admin:profiles", op: "select", args: ["full_name, email, status"] });
+    expect(calls).toContainEqual({ table: "admin:profiles", op: "eq", args: ["id", OWNER] });
     const message = sendPortalEmail.mock.calls[0][0];
     expect(message.to).toBe("marsha@example.com");
     expect(message.subject).toBe("Approved: Youth games night");
@@ -195,6 +210,7 @@ describe("approveEvent and declineEvent", () => {
     role = "admin";
     sendPortalEmail.mockResolvedValue(false);
     results["events.update"] = [{ data: ROW, error: null }];
+    decisionStands("declined");
     const out = await declineEvent(EVENT, "Clashes with Easter Sunday");
     expect(updates()[0].args[0]).toEqual({ status: "declined" });
     expect(sendPortalEmail.mock.calls[0][0].text).toContain("Reason: Clashes with Easter Sunday");
@@ -223,7 +239,7 @@ describe("approveEvent and declineEvent", () => {
     const out = await approveEvent(EVENT);
     expect(out).toEqual({ ok: true, message: "Already approved. No email sent." });
     expect(sendPortalEmail).not.toHaveBeenCalled();
-    expect(rpc).not.toHaveBeenCalledWith("portal", "event_owner_contact", expect.anything());
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
   });
 
   it("a repeat decline is a no-op that sends no email", async () => {
@@ -231,6 +247,32 @@ describe("approveEvent and declineEvent", () => {
     results["events.update"] = [{ data: null, error: null }];
     results["events.select"] = [{ data: { status: "declined" }, error: null }];
     expect(await declineEvent(EVENT)).toEqual({ ok: true, message: "Already declined. No email sent." });
+    expect(sendPortalEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["someone else made the decision", decided("confirmed", "55555555-5555-4555-8555-555555555555")],
+    ["the status isn't the one just set", decided("declined")],
+    ["the event can't be re-read", { data: null, error: null }],
+    ["the re-read fails", { data: null, error: { code: "500" } }],
+  ])("never reads the owner's email when %s", async (_label, reread) => {
+    role = "leadership";
+    results["events.update"] = [{ data: ROW, error: null }];
+    results["events.select"] = [reread];
+    results["admin:profiles.select"] = [OWNER_ROW];
+    const out = await approveEvent(EVENT);
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
+    expect(adminCalls()).toHaveLength(0);
+    expect(sendPortalEmail).not.toHaveBeenCalled();
+    expect(out).toEqual({ ok: true, message: "Approved. We couldn’t email the owner." });
+  });
+
+  it("sends nothing when the owner is no longer approved", async () => {
+    role = "leadership";
+    results["events.update"] = [{ data: ROW, error: null }];
+    results["events.select"] = [decided("confirmed")];
+    results["admin:profiles.select"] = [{ data: { full_name: "M", email: "m@example.com", status: "suspended" }, error: null }];
+    expect(await approveEvent(EVENT)).toEqual({ ok: true, message: "Approved. We couldn’t email the owner." });
     expect(sendPortalEmail).not.toHaveBeenCalled();
   });
 

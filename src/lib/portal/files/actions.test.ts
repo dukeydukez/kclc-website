@@ -216,6 +216,29 @@ describe("finishUpload", () => {
     expect(out).toEqual({ ok: false, error: "You can’t upload to this folder." });
   });
 
+  it("removes the uploaded object as the user when the row insert fails", async () => {
+    results["storage.info"] = [stored()];
+    results["files.insert"] = [{ data: null, error: { code: "23505", message: "duplicate" } }];
+    results["storage.remove"] = [{ data: [{ name: path }], error: null }];
+    expect((await finishUpload(input)).ok).toBe(false);
+    expect(ops("storage", "remove")).toEqual([{ table: "storage", op: "remove", args: [[path]] }]);
+  });
+
+  it("still returns the insert error, and logs, when that clean-up is refused", async () => {
+    results["storage.info"] = [stored()];
+    results["files.insert"] = [{ data: null, error: { code: "42501", message: "rls" } }];
+    results["storage.remove"] = [{ data: [], error: null }];
+    expect(await finishUpload(input)).toEqual({ ok: false, error: "You can’t upload to this folder." });
+    expect(console.warn).toHaveBeenCalledWith("[portal files] failed upload kept as an orphan", "policy");
+  });
+
+  it("never removes anything when the insert succeeds", async () => {
+    results["storage.info"] = [stored()];
+    results["files.insert"] = [{ data: { id: FILE }, error: null }];
+    await finishUpload(input);
+    expect(ops("storage", "remove")).toEqual([]);
+  });
+
   describe("post attachments", () => {
     const withPost = { ...input, postId: POST };
     const post = (ministry_id: string | null, author_id = UID) => ({ data: { id: POST, ministry_id, author_id }, error: null });

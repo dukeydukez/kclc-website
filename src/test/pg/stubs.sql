@@ -86,6 +86,7 @@ create table storage.objects (
   bucket_id text references storage.buckets (id),
   name text,
   owner uuid,
+  owner_id text,
   metadata jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

@@ -562,10 +562,6 @@ export type Database = {
         Args: { p_action: string; p_target: string; p_detail: Json };
         Returns: number;
       };
-      event_owner_contact: {
-        Args: { p_event: string };
-        Returns: { full_name: string; email: string }[];
-      };
       can_see_folder: {
         Args: { folder: string };
         Returns: boolean;
@@ -589,6 +585,18 @@ export type Database = {
       record_contact: {
         Args: { p_to: string };
         Returns: boolean;
+      };
+      record_announcement: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      can_pin: {
+        Args: { ministry: string | null };
+        Returns: boolean;
+      };
+      prune_logs: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
       };
       profile_contact: {
         Args: { p_profile: string };
