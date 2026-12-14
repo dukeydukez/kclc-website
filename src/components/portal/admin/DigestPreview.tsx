@@ -27,7 +27,16 @@ function SendControl({ control, weekStart, preview }: { control: DigestControl; 
   if (control.kind === "needs-aal2") {
     return <p className="text-sm text-darktext max-w-[60ch] text-pretty">Finish two-step sign-in to send the digest by hand.</p>;
   }
-  return <DigestSendButton weekStart={weekStart} count={control.count} preview={preview} />;
+  return (
+    <>
+      {control.unfinished ? (
+        <p role="status" className="mb-3 max-w-[60ch] rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-pretty text-burgundy">
+          A run started this week and didn’t finish. Check the audit log or your inbox before sending again.
+        </p>
+      ) : null}
+      <DigestSendButton weekStart={weekStart} count={control.count} preview={preview} />
+    </>
+  );
 }
 
 function ViewToggle({ asStaff, basePath }: { asStaff: boolean; basePath: string }) {

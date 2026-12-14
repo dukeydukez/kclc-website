@@ -59,6 +59,10 @@ describe("digestAlert", () => {
     const one = digestAlert({ kind: "partial", sent: 1, failed: 1, skipped: 0 }, "2027-03-15", SITE);
     expect(one.subject).toBe("KCLC digest: 1 email not sent for the week of March 15, 2027");
 
+    const unfinished = digestAlert({ kind: "unfinished" }, "2027-03-15", SITE);
+    expect(unfinished.subject).toBe("KCLC digest: the run didn’t finish for the week of March 15, 2027");
+    expect(unfinished.text).toContain(`${SITE}/portal/admin/digest`);
+
     const missed = digestAlert({ kind: "missed" }, "2027-11-08", SITE);
     expect(missed.subject).toBe("KCLC digest: no run by late morning for the week of November 8, 2027");
     expect(missed.text).toContain("Send this week’s digest");
@@ -165,14 +169,29 @@ describe("runDigestSchedule", () => {
     expect(d.weekRun).toHaveBeenCalledWith("2027-01-04");
     expect(d.sendAlert).toHaveBeenCalledTimes(1);
     expect(d.sendAlert.mock.calls[0][0].subject).toBe("KCLC digest: no run by late morning for the week of January 4, 2027");
+    // A duplicate 16 UTC fire reuses the key, so Resend sends the alert once.
+    expect(d.sendAlert.mock.calls[0][0].idempotencyKey).toBe("portal-digest-missed/2027-01-04");
     expect(d.claim).not.toHaveBeenCalled();
     expect(d.sendBatch).not.toHaveBeenCalled();
   });
 
-  it("the missed-run check stays quiet when the week was claimed", async () => {
+  it("the missed-run check stays quiet only when the week finished", async () => {
     const d = deps({ weekRun: vi.fn(async () => ({ finished: true })) });
     expect(await runDigestSchedule(new Date("2027-03-15T16:00:00Z"), d)).toEqual({ status: "on-time" });
     expect(d.sendAlert).not.toHaveBeenCalled();
+  });
+
+  it("an unfinished claim at the late-morning check sends a didn't-finish alert, once per week", async () => {
+    const d = deps({ weekRun: vi.fn(async () => ({ finished: false })) });
+    expect(await runDigestSchedule(new Date("2027-03-15T16:00:00Z"), d)).toEqual({ status: "unfinished" });
+    expect(d.sendAlert).toHaveBeenCalledTimes(1);
+    expect(d.sendAlert.mock.calls[0][0]).toMatchObject({
+      to: "admin@example.org",
+      subject: "KCLC digest: the run didn’t finish for the week of March 15, 2027",
+      idempotencyKey: "portal-digest-unfinished/2027-03-15",
+    });
+    expect(d.claim).not.toHaveBeenCalled();
+    expect(d.sendBatch).not.toHaveBeenCalled();
   });
 
   it("the missed-run check does nothing when the digest is off, or in test mode", async () => {

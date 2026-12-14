@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { sendDigestNow } from "@/lib/portal/admin/digest-actions";
+import { peopleCount } from "@/lib/portal/digest/preview";
 import { FormMessage } from "../auth/fields";
 import { PRIMARY, SECONDARY } from "./format";
 
@@ -14,7 +15,6 @@ type Props = {
   preview?: boolean;
 };
 
-const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 const LABEL = "Send this week’s digest";
 
 /** The manual send for a missed Monday, behind a confirm step. */
@@ -33,7 +33,7 @@ export function DigestSendButton({ weekStart, count, preview = false }: Props) {
     <div className="space-y-3">
       {asking ? (
         <div role="group" aria-label={LABEL} className="space-y-3 rounded border border-line bg-offwhite p-4">
-          <p className="text-sm text-darktext">Send to {people(count)} now?</p>
+          <p className="text-sm text-darktext">Send to {peopleCount(count)} now?</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={PRIMARY} onClick={go} disabled={pending}>
               Send now

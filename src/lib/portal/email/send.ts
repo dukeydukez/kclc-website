@@ -7,6 +7,8 @@ export type PortalEmailMessage = {
   html: string;
   text: string;
   replyTo?: string;
+  /** Resend's Idempotency-Key: a repeat with the same key and payload within 24 hours isn't sent again. */
+  idempotencyKey?: string;
 };
 
 /**
@@ -29,14 +31,18 @@ export async function sendPortalEmail(message: PortalEmailMessage): Promise<bool
   }
 
   try {
-    const { error } = await new Resend(env.resendKey).emails.send({
+    const payload = {
       from: env.emailFrom,
       to: typeof message.to === "string" ? [message.to] : [...message.to],
       subject: message.subject,
       html: message.html,
       text: message.text,
       ...(message.replyTo ? { replyTo: message.replyTo } : {}),
-    });
+    };
+    const emails = new Resend(env.resendKey).emails;
+    const { error } = message.idempotencyKey
+      ? await emails.send(payload, { idempotencyKey: message.idempotencyKey })
+      : await emails.send(payload);
     if (error) {
       console.error("[portal email] Resend rejected the message", error.name);
       return false;

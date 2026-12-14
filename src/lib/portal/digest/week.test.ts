@@ -46,3 +46,11 @@ describe("isDigestTime", () => {
     expect(isDigestTime(new Date("2027-03-14T11:05:00Z"))).toBe(false);
   });
 });
+
+describe("formatWeekStart", () => {
+  it("reads a week start as Month Day, Year without shifting a day", async () => {
+    const { formatWeekStart } = await import("./week");
+    expect(formatWeekStart("2027-03-15")).toBe("March 15, 2027");
+    expect(formatWeekStart("2027-11-08")).toBe("November 8, 2027");
+  });
+});

@@ -211,6 +211,10 @@ export type Database = {
         Args: { p_action: string; p_detail: Json; p_target: string }
         Returns: number
       }
+      log_admin_event: {
+        Args: { p_action: string; p_detail: Json; p_target_id: string | null; p_target_type: string }
+        Returns: undefined
+      }
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_access: {
         Args: Record<PropertyKey, never>

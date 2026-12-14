@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import type { ActionResult } from "../auth/schema";
 import type { Json } from "../database.types";
-import { createPortalAdminClient } from "../supabase/admin";
-import { type AdminSession, GENERIC, NEEDS_AAL2, NOT_ADMIN, logFailure, requireAal2, requireAdmin } from "./guard";
+import { type AdminSession, GENERIC, NEEDS_AAL2, NOT_ADMIN, logAdminEvent, logFailure, requireAal2, requireAdmin } from "./guard";
 import {
   folderSchema,
   folderUpdateSchema,
@@ -25,23 +24,6 @@ type PublicCopyAudit = { action: "ministry.rename" | "ministry.archive"; targetI
 type Outcome = { error: DbError; count?: number | null; audit?: PublicCopyAudit | null };
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
-
-/**
- * One audit row, written with the service role after the guards, as the
- * digest's manual send does: audit_log has no insert for `authenticated`, and
- * portal.log_admin_action only takes profile actions. A failure is logged and
- * doesn't undo the change.
- */
-async function auditPublicCopy(uid: string, entry: PublicCopyAudit): Promise<void> {
-  try {
-    const { error } = await createPortalAdminClient()
-      .from("audit_log")
-      .insert({ actor_id: uid, action: entry.action, target_type: "ministry", target_id: entry.targetId, detail: entry.detail });
-    if (error) logFailure(`audit ${entry.action}`, error);
-  } catch (err) {
-    logFailure(`audit ${entry.action}`, err);
-  }
-}
 
 /**
  * Validate, gate, run, then map the database outcome to plain copy.
@@ -70,7 +52,8 @@ async function run<S extends z.ZodType>(
       return fail(GENERIC);
     }
     if (count === 0) return fail("That item no longer exists. Refresh the page.");
-    if (audit) await auditPublicCopy(session.uid, audit);
+    // Through portal.log_admin_event: the database stamps the actor. A failure is logged and doesn't undo the change.
+    if (audit) await logAdminEvent(session, audit.action, "ministry", audit.targetId, audit.detail);
   } catch (err) {
     logFailure(where, err);
     return fail(GENERIC);

@@ -3,6 +3,7 @@
 // the data with the service role and passes it in.
 import type { PortalEmail } from "../email/templates";
 import { type DigestData, type DigestRecipient, buildDigest } from "./build";
+import { formatWeekStart } from "./week";
 
 export type DigestRunSummary = { finished: boolean; finishedAt: string | null; sent: number; failed: number; skipped: number };
 
@@ -10,7 +11,8 @@ export type DigestControl =
   | { kind: "off" }
   | ({ kind: "done" } & DigestRunSummary)
   | { kind: "needs-aal2" }
-  | { kind: "send"; count: number };
+  /** `unfinished`: a run claimed this week and never finished, so some people may already have it. */
+  | { kind: "send"; count: number; unfinished: boolean };
 
 export type DigestPageModel = {
   weekStart: string;
@@ -36,21 +38,22 @@ export type DigestPageInput = {
   siteUrl: string;
 };
 
-const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+/** "1 person", "12 people". */
+export const peopleCount = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 
 function control(i: DigestPageInput): DigestControl {
   if (!i.enabled) return { kind: "off" };
   if (i.run?.finished) return { kind: "done", ...i.run };
   if (!i.aal2) return { kind: "needs-aal2" };
   const count = i.onlyTo ? 1 : i.people.filter((p) => buildDigest(i.data, p, i.siteUrl) !== null).length;
-  return { kind: "send", count };
+  return { kind: "send", count, unfinished: i.run !== null && !i.run.finished };
 }
 
 export function digestPageModel(i: DigestPageInput): DigestPageModel {
   const viewer: DigestRecipient = { email: "", name: i.viewerName, leadership: !i.asStaff };
   return {
     weekStart: i.data.weekStart,
-    weekLabel: DAY_FORMAT.format(new Date(`${i.data.weekStart}T00:00:00Z`)),
+    weekLabel: formatWeekStart(i.data.weekStart),
     asStaff: i.asStaff,
     email: buildDigest(i.data, viewer, i.siteUrl),
     testTo: i.onlyTo,

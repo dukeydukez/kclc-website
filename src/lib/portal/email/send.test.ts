@@ -71,4 +71,13 @@ describe("sendPortalEmail", () => {
       }),
     );
   });
+
+  it("passes an idempotency key to Resend only when one is given", async () => {
+    send.mockResolvedValue({ data: { id: "1" }, error: null });
+    await sendPortalEmail({ ...message, idempotencyKey: "portal-digest-missed/2027-03-15" });
+    expect(send.mock.calls.at(-1)?.[1]).toEqual({ idempotencyKey: "portal-digest-missed/2027-03-15" });
+    expect(send.mock.calls.at(-1)?.[0]).not.toHaveProperty("idempotencyKey");
+    await sendPortalEmail(message);
+    expect(send.mock.calls.at(-1)).toHaveLength(1);
+  });
 });

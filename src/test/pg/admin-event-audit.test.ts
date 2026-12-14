@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { PGlite } from "@electric-sql/pglite";
+import { asAnon, asService, asUser, createTestDb } from "./db";
+
+// Migration 20261215000900: portal.log_admin_event, the audit writer for admin
+// work that isn't about a profile (the digest's manual send, ministry renames
+// and archives). Admin past the gate and at aal2 only; the database stamps the actor.
+
+let db: PGlite;
+
+beforeEach(async () => {
+  db = await createTestDb();
+});
+afterEach(async () => {
+  await db.close();
+});
+
+async function person(email: string, role: string): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    "insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id",
+    [email, JSON.stringify({ full_name: email.split("@")[0] })],
+  );
+  await db.query(
+    "update public.profiles set status = 'approved', church_role = $2::church_role, mfa_required_from = case when $2::church_role in ('admin', 'leadership') then '2999-01-01'::date end where id = $1",
+    [rows[0].id, role],
+  );
+  await db.query("delete from public.audit_log");
+  return rows[0].id;
+}
+
+const LOG = "select portal.log_admin_event($1, $2, $3::uuid, $4::jsonb)";
+const MINISTRY = "22222222-2222-4222-8222-222222222222";
+
+async function rows() {
+  const { rows } = await db.query<{ actor_id: string | null; action: string; target_type: string; target_id: string | null; detail: unknown }>(
+    "select actor_id, action, target_type, target_id, detail from public.audit_log order by id",
+  );
+  return rows;
+}
+
+describe("portal.log_admin_event", () => {
+  it("stamps the calling admin as actor, whatever the caller would like to claim", async () => {
+    const admin = await person("admin@kclc.test", "admin");
+    const q = await asUser(db, admin, { aal: "aal2" });
+    await q(LOG, ["digest.manual_send", "digest", null, JSON.stringify({ week: "2027-03-15", sent: 12, actor_id: "someone-else" })]);
+    await q(LOG, ["ministry.rename", "ministry", MINISTRY, JSON.stringify({ old_name: "Youth", name: "Youth Ministry" })]);
+    expect(await rows()).toEqual([
+      { actor_id: admin, action: "digest.manual_send", target_type: "digest", target_id: null, detail: { week: "2027-03-15", sent: 12, actor_id: "someone-else" } },
+      { actor_id: admin, action: "ministry.rename", target_type: "ministry", target_id: MINISTRY, detail: { old_name: "Youth", name: "Youth Ministry" } },
+    ]);
+  });
+
+  it("accepts every allow-listed action and refuses anything else with 22023", async () => {
+    const admin = await person("admin@kclc.test", "admin");
+    const q = await asUser(db, admin, { aal: "aal2" });
+    for (const action of ["digest.manual_send", "ministry.rename", "ministry.archive", "profile.avatar_set", "profile.avatar_removed"]) {
+      await q(LOG, [action, "x", null, "{}"]);
+    }
+    expect((await rows()).map((r) => r.action)).toHaveLength(5);
+    for (const action of ["auth.ban", "profile.status", "digest.manual_sendx", "", null]) {
+      await expect(q(LOG, [action, "x", null, "{}"])).rejects.toMatchObject({ code: "22023" });
+    }
+    await expect(q(LOG, ["ministry.archive", null, null, "{}"])).rejects.toMatchObject({ code: "22023" });
+    await expect(q(LOG, ["ministry.archive", "ministry", MINISTRY, "[1]"])).rejects.toMatchObject({ code: "22023" });
+    expect(await rows()).toHaveLength(5);
+  });
+
+  it("refuses an admin without aal2 with 42501, and anyone who isn't an admin", async () => {
+    const admin = await person("admin@kclc.test", "admin");
+    const staff = await person("staff@kclc.test", "staff");
+    await expect((await asUser(db, admin, { aal: "aal1" }))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toMatchObject({ code: "42501" });
+    await expect((await asUser(db, staff, { aal: "aal2" }))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toMatchObject({ code: "42501" });
+    expect(await rows()).toEqual([]);
+  });
+
+  it("only authenticated may execute it: not anon, not public", async () => {
+    await expect((await asAnon(db))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toThrow(/permission denied/);
+    const { rows: grants } = await db.query<{ role: string; can: boolean }>(
+      `select r as role, has_function_privilege(r, 'portal.log_admin_event(text, text, uuid, jsonb)', 'execute') as can
+       from unnest(array['anon', 'authenticated']) r`,
+    );
+    expect(grants).toEqual([
+      { role: "anon", can: false },
+      { role: "authenticated", can: true },
+    ]);
+    // The service role has no session, so the admin check refuses it too.
+    await expect((await asService(db))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toThrow();
+  });
+});
+
+// Task 10 review minor 2: a ministry's name and archived flag are public copy on
+// /events, so the database, not just the app, needs aal2 to change them.
+describe("ministries update needs aal2", () => {
+  async function ministry(): Promise<string> {
+    const { rows } = await db.query<{ id: string }>("insert into public.ministries (slug, name) values ('youth', 'Youth') returning id");
+    return rows[0].id;
+  }
+  const RENAME = "update public.ministries set name = 'Youth Ministry' where id = $1 returning name";
+  const ARCHIVE = "update public.ministries set archived = true where id = $1 returning archived";
+
+  it("an admin at aal1 updates nothing", async () => {
+    const admin = await person("admin@kclc.test", "admin");
+    const id = await ministry();
+    const q = await asUser(db, admin, { aal: "aal1" });
+    expect(await q(RENAME, [id])).toEqual([]);
+    expect(await q(ARCHIVE, [id])).toEqual([]);
+    const { rows } = await db.query<{ name: string; archived: boolean }>("select name, archived from public.ministries where id = $1", [id]);
+    expect(rows).toEqual([{ name: "Youth", archived: false }]);
+  });
+
+  it("an admin at aal2 renames and archives", async () => {
+    const admin = await person("admin@kclc.test", "admin");
+    const id = await ministry();
+    const q = await asUser(db, admin, { aal: "aal2" });
+    expect(await q(RENAME, [id])).toEqual([{ name: "Youth Ministry" }]);
+    expect(await q(ARCHIVE, [id])).toEqual([{ archived: true }]);
+  });
+
+  it("staff at aal2 still can't update a ministry, and an aal1 admin can still add one", async () => {
+    const staff = await person("staff@kclc.test", "staff");
+    const admin = await person("admin@kclc.test", "admin");
+    const id = await ministry();
+    expect(await (await asUser(db, staff, { aal: "aal2" }))(RENAME, [id])).toEqual([]);
+    const added = await (await asUser(db, admin, { aal: "aal1" }))("insert into public.ministries (slug, name) values ('media', 'Media') returning slug");
+    expect(added).toEqual([{ slug: "media" }]);
+  });
+});

@@ -20,6 +20,10 @@ export type DigestDeps = {
   /**
    * Test mode: when set, the run sends to this one address only and never
    * claims or finishes the week, so staff still get it once test mode ends.
+   * The address is matched against `recipients()`, which holds only approved,
+   * confirmed people with the digest on. A portal person who turned the digest
+   * off, or isn't approved yet, isn't matched: they get the leadership view,
+   * addressed "Hi there,".
    */
   onlyTo?: string | null;
 };

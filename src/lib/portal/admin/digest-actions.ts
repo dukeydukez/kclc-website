@@ -4,22 +4,21 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
 import { liveDigestDeps } from "../digest/live";
+import { peopleCount } from "../digest/preview";
 import { runWeeklyDigest, type DigestRunOutcome } from "../digest/run";
 import { alertDigestProblem, problemFor } from "../digest/schedule";
 import { digestWeek } from "../digest/week";
 import { sendPortalEmail } from "../email/send";
 import { digestAlertEmail, digestEnabled } from "../env";
-import { createPortalAdminClient } from "../supabase/admin";
-import { GENERIC, NEEDS_AAL2, NOT_ADMIN, logFailure, requireAal2, requireAdmin } from "./guard";
+import { type AdminSession, GENERIC, NEEDS_AAL2, NOT_ADMIN, logAdminEvent, requireAal2, requireAdmin } from "./guard";
 
 const DIGEST_OFF = "The digest is switched off.";
 const STALE_WEEK = "A new week has started since this page loaded. Refresh the page and try again.";
 const ALREADY_SENT = "This week’s digest has already gone out.";
-const RUN_FAILED = "The digest couldn’t be sent. Try again in 30 minutes; the week stays reserved until then.";
+const RUN_FAILED = "The digest couldn’t be sent. Wait 30 minutes and try again.";
 
 const inputSchema = z.object({ weekStart: z.iso.date() });
 
-const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 
 function result(outcome: DigestRunOutcome, onlyTo: string | null): ActionResult {
   if (outcome.status === "already-sent") return { ok: false, error: ALREADY_SENT };
@@ -31,33 +30,20 @@ function result(outcome: DigestRunOutcome, onlyTo: string | null): ActionResult 
     return { ok: true, message: `Test mode: the digest went only to ${onlyTo}.${failed}` };
   }
   if (outcome.sent === 0 && outcome.failed === 0) return { ok: true, message: "Nobody had anything new this week, so no emails went." };
-  return { ok: true, message: `This week’s digest went to ${people(outcome.sent)}.${failed}` };
+  return { ok: true, message: `This week’s digest went to ${peopleCount(outcome.sent)}.${failed}` };
 }
 
-/** One audit row with the outcome's counts, written with the service role (audit_log has no insert for `authenticated`). */
-async function audit(uid: string, week: string, outcome: DigestRunOutcome): Promise<void> {
+/** One digest.manual_send row with the outcome's counts, through portal.log_admin_event. */
+async function audit(session: AdminSession, week: string, outcome: DigestRunOutcome): Promise<void> {
   const counts = outcome.status === "sent" ? outcome : { sent: 0, failed: 0, skipped: 0 };
-  try {
-    const { error } = await createPortalAdminClient()
-      .from("audit_log")
-      .insert({
-        actor_id: uid,
-        action: "digest.manual_send",
-        target_type: "digest",
-        target_id: null,
-        detail: {
-          week,
-          status: outcome.status,
-          sent: counts.sent,
-          failed: counts.failed,
-          skipped: counts.skipped,
-          test: outcome.status === "sent" && outcome.test === true,
-        },
-      });
-    if (error) logFailure("audit digest.manual_send", error);
-  } catch (err) {
-    logFailure("audit digest.manual_send", err);
-  }
+  await logAdminEvent(session, "digest.manual_send", "digest", null, {
+    week,
+    status: outcome.status,
+    sent: counts.sent,
+    failed: counts.failed,
+    skipped: counts.skipped,
+    test: outcome.status === "sent" && outcome.test === true,
+  });
 }
 
 /**
@@ -81,7 +67,7 @@ export async function sendDigestNow(input: unknown): Promise<ActionResult> {
   const deps = liveDigestDeps();
   const outcome = await runWeeklyDigest(now, deps, { force: true });
   await alertDigestProblem(problemFor(outcome), week, { alertTo: digestAlertEmail(), sendAlert: sendPortalEmail, siteUrl: deps.siteUrl });
-  await audit(session.uid, week, outcome);
+  await audit(session, week, outcome);
   revalidatePath("/portal/admin/digest");
   return result(outcome, deps.onlyTo ?? null);
 }

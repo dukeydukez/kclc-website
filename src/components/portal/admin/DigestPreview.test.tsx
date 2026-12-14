@@ -51,6 +51,16 @@ describe("DigestPreview", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("warns above the send button when a run started this week and didn't finish", () => {
+    const line = "A run started this week and didn’t finish. Check the audit log or your inbox before sending again.";
+    render(<DigestPreview model={previewDigest("unfinished", false)} basePath={BASE} />);
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send this week’s digest" })).toBeTruthy();
+    cleanup();
+    render(<DigestPreview model={previewDigest("send", false)} basePath={BASE} />);
+    expect(screen.queryByText(line)).toBeNull();
+  });
+
   it("shows the test-mode banner with the one address", () => {
     render(<DigestPreview model={previewDigest("test", false)} basePath={BASE} />);
     expect(screen.getByText("Test mode: digest goes only to dwayne@example.org.")).toBeTruthy();

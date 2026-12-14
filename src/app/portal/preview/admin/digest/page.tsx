@@ -6,11 +6,11 @@ import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { type DigestPreviewState, previewDigest } from "./fixtures";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
-// ?as=staff for a staff member's view; ?state=send (default), off, done, aal1, test or empty.
+// ?as=staff for a staff member's view; ?state=send (default), off, done, unfinished, aal1, test or empty.
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-const STATES: DigestPreviewState[] = ["send", "off", "done", "aal1", "test", "empty"];
+const STATES: DigestPreviewState[] = ["send", "off", "done", "unfinished", "aal1", "test", "empty"];
 
 export default async function DigestPreviewPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV === "production") notFound();

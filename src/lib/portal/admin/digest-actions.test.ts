@@ -15,7 +15,10 @@ vi.mock("resend", () => ({
 const sendPortalEmail = vi.fn(async () => true);
 vi.mock("@/lib/portal/email/send", () => ({ sendPortalEmail }));
 
-let session: { uid: string } | null = { uid: "11111111-1111-4111-8111-111111111111" };
+const UID = "11111111-1111-4111-8111-111111111111";
+const rpc = vi.fn(async (_fn: string, _args: unknown) => ({ data: null, error: null as unknown }));
+const sessionOf = () => ({ uid: UID, supabase: { schema: (_s: string) => ({ rpc }) } });
+let session: ReturnType<typeof sessionOf> | null = sessionOf();
 let aal2 = true;
 vi.mock("./guard", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./guard")>();
@@ -41,7 +44,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   vi.stubEnv("PORTAL_DIGEST_ENABLED", "true");
   vi.stubEnv("PORTAL_DIGEST_ALERT_EMAIL", "");
-  session = { uid: "11111111-1111-4111-8111-111111111111" };
+  session = sessionOf();
   aal2 = true;
   fakeDeps.onlyTo = null;
   vi.clearAllMocks();
@@ -62,11 +65,11 @@ describe("sendDigestNow", () => {
     expect(await sendDigestNow(null)).toMatchObject({ ok: false });
     session = null;
     expect(await sendDigestNow({ weekStart: WEEK })).toEqual({ ok: false, error: "Only an approved admin can do that." });
-    session = { uid: "11111111-1111-4111-8111-111111111111" };
+    session = sessionOf();
     aal2 = false;
     expect(await sendDigestNow({ weekStart: WEEK })).toMatchObject({ ok: false, error: expect.stringMatching(/two-step/) });
     expect(runWeeklyDigest).not.toHaveBeenCalled();
-    expect(insert).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("refuses when the digest is switched off", async () => {
@@ -84,13 +87,13 @@ describe("sendDigestNow", () => {
     const result = await sendDigestNow({ weekStart: WEEK });
     expect(runWeeklyDigest).toHaveBeenCalledWith(NOW, fakeDeps, { force: true });
     expect(result).toEqual({ ok: true, message: "This week’s digest went to 12 people." });
-    expect(from).toHaveBeenCalledWith("audit_log");
-    expect(insert).toHaveBeenCalledWith({
-      actor_id: "11111111-1111-4111-8111-111111111111",
-      action: "digest.manual_send",
-      target_type: "digest",
-      target_id: null,
-      detail: { week: WEEK, status: "sent", sent: 12, failed: 0, skipped: 3, test: false },
+    // Through the admin's own session: the database stamps the actor. Never the service role.
+    expect(insert).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("log_admin_event", {
+      p_action: "digest.manual_send",
+      p_target_type: "digest",
+      p_target_id: null,
+      p_detail: { week: WEEK, status: "sent", sent: 12, failed: 0, skipped: 3, test: false },
     });
     expect(sendPortalEmail).not.toHaveBeenCalled();
   });
@@ -98,7 +101,7 @@ describe("sendDigestNow", () => {
   it("the weekly claim still blocks a second send", async () => {
     runWeeklyDigest.mockResolvedValue({ status: "already-sent" });
     expect(await sendDigestNow({ weekStart: WEEK })).toEqual({ ok: false, error: "This week’s digest has already gone out." });
-    expect(insert.mock.calls[0][0]).toMatchObject({ detail: { status: "already-sent", sent: 0, failed: 0, skipped: 0 } });
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_detail: { status: "already-sent", sent: 0, failed: 0, skipped: 0 } });
   });
 
   it("a failure or partial send alerts the alert address, and is reported", async () => {
@@ -108,7 +111,7 @@ describe("sendDigestNow", () => {
     expect(sendPortalEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "alerts@example.org", subject: "KCLC digest: 2 emails not sent for the week of March 15, 2027" }));
 
     runWeeklyDigest.mockResolvedValue({ status: "failed" });
-    expect(await sendDigestNow({ weekStart: WEEK })).toMatchObject({ ok: false, error: expect.stringMatching(/30 minutes/) });
+    expect(await sendDigestNow({ weekStart: WEEK })).toEqual({ ok: false, error: "The digest couldn’t be sent. Wait 30 minutes and try again." });
     expect(sendPortalEmail).toHaveBeenCalledTimes(2);
   });
 
@@ -116,11 +119,11 @@ describe("sendDigestNow", () => {
     fakeDeps.onlyTo = "dwayne@example.org";
     runWeeklyDigest.mockResolvedValue({ status: "sent", sent: 1, failed: 0, skipped: 0, test: true });
     expect(await sendDigestNow({ weekStart: WEEK })).toEqual({ ok: true, message: "Test mode: the digest went only to dwayne@example.org." });
-    expect(insert.mock.calls[0][0]).toMatchObject({ detail: { test: true } });
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_detail: { test: true } });
   });
 
   it("an audit write failure is logged but doesn't hide that the emails went", async () => {
-    insert.mockResolvedValueOnce({ error: { code: "42501" } });
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "42501" } });
     expect(await sendDigestNow({ weekStart: WEEK })).toMatchObject({ ok: true });
   });
 });

@@ -29,10 +29,11 @@ export async function GET(request: Request): Promise<Response> {
   if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
   try {
     const outcome = await runDigestSchedule(new Date(), liveScheduleDeps());
-    return NextResponse.json({ status: outcome.status }, { headers: NO_STORE });
+    // 500 only so the Vercel cron log shows a failed run; Vercel never retries a cron.
+    return NextResponse.json({ status: outcome.status }, { status: outcome.status === "failed" ? 500 : 200, headers: NO_STORE });
   } catch (err) {
     // liveScheduleDeps reads only the environment and runDigestSchedule never throws; this is the last guard.
     logPortalFailure("digest route", err);
-    return NextResponse.json({ status: "failed" }, { headers: NO_STORE });
+    return NextResponse.json({ status: "failed" }, { status: 500, headers: NO_STORE });
   }
 }

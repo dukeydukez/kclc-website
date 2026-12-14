@@ -6,7 +6,7 @@ import type { DigestData, DigestRecipient } from "@/lib/portal/digest/build";
 import { type DigestPageModel, digestPageModel } from "@/lib/portal/digest/preview";
 import { PREVIEW_VIEWER } from "../../viewer";
 
-export type DigestPreviewState = "send" | "off" | "done" | "aal1" | "test" | "empty";
+export type DigestPreviewState = "send" | "off" | "done" | "unfinished" | "aal1" | "test" | "empty";
 
 const SITE = "https://kclcministries.org";
 const week = { weekStart: "2027-03-15", from: new Date("2027-03-15T04:00:00Z"), to: new Date("2027-03-22T04:00:00Z") };
@@ -67,7 +67,12 @@ export function previewDigest(state: DigestPreviewState, asStaff: boolean): Dige
     enabled: state !== "off",
     onlyTo: state === "test" ? "dwayne@example.org" : null,
     aal2: state !== "aal1",
-    run: state === "done" ? { finished: true, finishedAt: "2027-03-15T11:00:24Z", sent: 41, failed: 0, skipped: 6 } : null,
+    run:
+      state === "done"
+        ? { finished: true, finishedAt: "2027-03-15T11:00:24Z", sent: 41, failed: 0, skipped: 6 }
+        : state === "unfinished"
+          ? { finished: false, finishedAt: null, sent: 0, failed: 0, skipped: 0 }
+          : null,
     siteUrl: SITE,
   });
 }

@@ -108,6 +108,36 @@ export async function logAdminAction(
   return true;
 }
 
+/** Admin work that isn't about one profile, audited through portal.log_admin_event. */
+export type AdminEventAction = "digest.manual_send" | "ministry.rename" | "ministry.archive";
+
+/**
+ * Writes an audit row through portal.log_admin_event as the admin's own
+ * session: the database checks admin and aal2 and stamps the actor. Never
+ * throws; returns false on failure (logged), so the audit can't undo the work.
+ */
+export async function logAdminEvent(
+  session: AdminSession,
+  action: AdminEventAction,
+  targetType: string,
+  targetId: string | null,
+  detail: Record<string, Json>,
+): Promise<boolean> {
+  try {
+    const { error } = await session.supabase
+      .schema("portal")
+      .rpc("log_admin_event", { p_action: action, p_target_type: targetType, p_target_id: targetId, p_detail: detail });
+    if (error) {
+      logFailure(`audit ${action}`, error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    logFailure(`audit ${action}`, err);
+    return false;
+  }
+}
+
 /** Email address for a notification, through portal.profile_contact (admins see every contact). */
 export async function contactEmail(session: AdminSession, profileId: string): Promise<string | null> {
   const { data, error } = await session.supabase.schema("portal").rpc("profile_contact", { p_profile: profileId });

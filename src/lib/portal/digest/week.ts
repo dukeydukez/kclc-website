@@ -24,3 +24,10 @@ export function isDigestTime(now: Date): boolean {
   const local = new Date(toLocalMs(now));
   return local.getUTCDay() === DIGEST_WEEKDAY && local.getUTCHours() === DIGEST_HOUR;
 }
+
+const WEEK_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** "2027-03-15" -> "March 15, 2027". Read as UTC so it never shifts a day. */
+export function formatWeekStart(weekStart: string): string {
+  return WEEK_FORMAT.format(new Date(`${weekStart}T00:00:00Z`));
+}

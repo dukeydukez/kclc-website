@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DigestData, DigestRecipient } from "./build";
-import { digestPageModel } from "./preview";
+import { digestPageModel, peopleCount } from "./preview";
 
 const week = { weekStart: "2027-03-15", from: new Date("2027-03-15T04:00:00Z"), to: new Date("2027-03-22T04:00:00Z") };
 const DATA: DigestData = {
@@ -53,18 +53,27 @@ describe("digestPageModel", () => {
   });
 
   it("offers the send to the people who'd get an email, and only when the switch is on, the week isn't finished and the admin passed aal2", () => {
-    expect(digestPageModel(base).control).toEqual({ kind: "send", count: 2 });
+    expect(digestPageModel(base).control).toEqual({ kind: "send", count: 2, unfinished: false });
     expect(digestPageModel({ ...base, enabled: false }).control).toEqual({ kind: "off" });
     expect(digestPageModel({ ...base, aal2: false }).control).toEqual({ kind: "needs-aal2" });
     const run = { finished: true, finishedAt: "2027-03-15T11:00:20Z", sent: 2, failed: 0, skipped: 1 };
     expect(digestPageModel({ ...base, run }).control).toEqual({ kind: "done", ...run });
     // An unfinished claim (a run in progress, or one that died) still offers the send; the claim decides.
-    expect(digestPageModel({ ...base, run: { ...run, finished: false, finishedAt: null } }).control).toEqual({ kind: "send", count: 2 });
+    // It's flagged, so the page can warn before a second press.
+    expect(digestPageModel({ ...base, run: { ...run, finished: false, finishedAt: null } }).control).toEqual({ kind: "send", count: 2, unfinished: true });
   });
 
   it("test mode names the one address and counts one person", () => {
     const model = digestPageModel({ ...base, onlyTo: "dwayne@example.org" });
     expect(model.testTo).toBe("dwayne@example.org");
-    expect(model.control).toEqual({ kind: "send", count: 1 });
+    expect(model.control).toEqual({ kind: "send", count: 1, unfinished: false });
+  });
+});
+
+describe("peopleCount", () => {
+  it("says person for one and people otherwise", () => {
+    expect(peopleCount(1)).toBe("1 person");
+    expect(peopleCount(0)).toBe("0 people");
+    expect(peopleCount(12)).toBe("12 people");
   });
 });

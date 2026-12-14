@@ -83,6 +83,17 @@ describe("GET /api/portal/digest", () => {
     expect(sendPortalEmail).not.toHaveBeenCalled();
   });
 
+  it("answers 500 when the run failed, so the cron log shows it", async () => {
+    vi.stubEnv("PORTAL_DIGEST_ENABLED", "true");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "secret");
+    // 7:02 AM EDT: the send window. The database client throws, so the claim fails.
+    const res = await call(`Bearer ${SECRET}`);
+    expect(res.status).toBe(500);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ status: "failed" });
+    expect(sendPortalBatch).not.toHaveBeenCalled();
+  });
+
   it("is dynamic, never cached, and runs on the default Node runtime", () => {
     expect(route.dynamic).toBe("force-dynamic");
     expect(route.maxDuration).toBe(60);

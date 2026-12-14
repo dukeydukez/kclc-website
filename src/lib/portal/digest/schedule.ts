@@ -9,7 +9,7 @@ import { button, layout } from "../email/templates";
 import { toLocalMs } from "../calendar/zone";
 import { logPortalFailure, logPortalNotice } from "../log";
 import { type DigestDeps, type DigestRunOutcome, runWeeklyDigest } from "./run";
-import { DIGEST_WEEKDAY, digestWeek, isDigestTime } from "./week";
+import { DIGEST_WEEKDAY, digestWeek, formatWeekStart, isDigestTime } from "./week";
 
 /** 16:00 UTC reads 11 AM in winter (EST) and noon in summer (EDT). */
 const MISSED_CHECK_HOURS: readonly number[] = [11, 12];
@@ -24,7 +24,11 @@ export function digestAction(now: Date): DigestAction {
   return "not-time";
 }
 
-export type DigestProblem = { kind: "failed" } | { kind: "partial"; sent: number; failed: number; skipped: number } | { kind: "missed" };
+export type DigestProblem =
+  | { kind: "failed" }
+  | { kind: "partial"; sent: number; failed: number; skipped: number }
+  | { kind: "missed" }
+  | { kind: "unfinished" };
 
 /** The problem worth an alert in a run's outcome, or null. */
 export function problemFor(outcome: DigestRunOutcome): DigestProblem | null {
@@ -35,17 +39,21 @@ export function problemFor(outcome: DigestRunOutcome): DigestProblem | null {
   return null;
 }
 
-const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
-const formatWeek = (weekStart: string) => DAY_FORMAT.format(new Date(`${weekStart}T00:00:00Z`));
-
 function headline(problem: DigestProblem): string {
   if (problem.kind === "failed") return "the run failed";
   if (problem.kind === "missed") return "no run by late morning";
+  if (problem.kind === "unfinished") return "the run didn’t finish";
   return `${problem.failed} ${problem.failed === 1 ? "email" : "emails"} not sent`;
 }
 
 function detail(problem: DigestProblem): string[] {
   if (problem.kind === "failed") return ["The digest run stopped with an error before it finished. Nothing more will go out on its own."];
+  if (problem.kind === "unfinished") {
+    return [
+      "A run started this week and didn’t finish: it may have stopped partway, so some people may already have it.",
+      "Check the audit log and your inbox before using “Send this week’s digest”.",
+    ];
+  }
   if (problem.kind === "missed") {
     return ["This week’s digest hasn’t gone out, and the scheduled run won’t try again.", "Use “Send this week’s digest” on the digest page to send it."];
   }
@@ -54,7 +62,7 @@ function detail(problem: DigestProblem): string[] {
 
 /** The alert email: the problem, the counts and a link to the admin page. No digest content, no recipients. */
 export function digestAlert(problem: DigestProblem, weekStart: string, siteUrl: string): { subject: string; html: string; text: string } {
-  const week = formatWeek(weekStart);
+  const week = formatWeekStart(weekStart);
   const link = `${siteUrl.replace(/\/+$/, "")}/portal/admin/digest`;
   const lines = detail(problem);
   return {
@@ -69,6 +77,16 @@ ${button(link, "Open the digest page")}`,
   };
 }
 
+/**
+ * The late-morning check's alerts carry a per-week key, so a duplicate 16 UTC
+ * cron fire (Vercel can deliver one twice) sends the same alert only once.
+ * Run alerts don't need one: the weekly claim already stops a second run.
+ */
+const CHECK_ALERT_KEYS: Partial<Record<DigestProblem["kind"], string>> = {
+  missed: "portal-digest-missed",
+  unfinished: "portal-digest-unfinished",
+};
+
 export type AlertDeps = {
   alertTo: string | null;
   sendAlert(message: PortalEmailMessage): Promise<boolean>;
@@ -79,7 +97,9 @@ export type AlertDeps = {
 export async function alertDigestProblem(problem: DigestProblem | null, weekStart: string, deps: AlertDeps): Promise<void> {
   if (!problem || !deps.alertTo) return;
   try {
-    const sent = await deps.sendAlert({ to: deps.alertTo, ...digestAlert(problem, weekStart, deps.siteUrl) });
+    const prefix = CHECK_ALERT_KEYS[problem.kind];
+    const key = prefix ? { idempotencyKey: `${prefix}/${weekStart}` } : {};
+    const sent = await deps.sendAlert({ to: deps.alertTo, ...digestAlert(problem, weekStart, deps.siteUrl), ...key });
     if (!sent) logPortalNotice(`digest alert for ${weekStart} could not be sent`);
   } catch (err) {
     logPortalFailure("digest alert", err);
@@ -94,18 +114,29 @@ export type ScheduleDeps = DigestDeps &
     weekRun(weekStart: string): Promise<WeekRun>;
   };
 
-export type ScheduleOutcome = DigestRunOutcome | { status: "on-time" } | { status: "missed" } | { status: "test-mode" };
+export type ScheduleOutcome =
+  | DigestRunOutcome
+  | { status: "on-time" }
+  | { status: "missed" }
+  | { status: "unfinished" }
+  | { status: "test-mode" };
 
-/** Late Monday morning: alert when the week was never claimed. Sends no digest. */
+/**
+ * Late Monday morning: only a finished week is on time. A week never claimed
+ * is "missed"; a claim that never finished (the function was cut off after
+ * claiming, or its finish failed) is "unfinished". Both alert. Sends no digest.
+ */
 async function checkMissed(now: Date, deps: ScheduleDeps): Promise<ScheduleOutcome> {
   try {
     if (!deps.enabled()) return { status: "disabled" };
     // Test mode never claims the week, so an unclaimed week means nothing here.
     if (deps.onlyTo) return { status: "test-mode" };
     const { weekStart } = digestWeek(now);
-    if (await deps.weekRun(weekStart)) return { status: "on-time" };
-    await alertDigestProblem({ kind: "missed" }, weekStart, deps);
-    return { status: "missed" };
+    const run = await deps.weekRun(weekStart);
+    if (run?.finished) return { status: "on-time" };
+    const kind = run ? "unfinished" : "missed";
+    await alertDigestProblem({ kind }, weekStart, deps);
+    return { status: kind };
   } catch (err) {
     logPortalFailure("digest missed-run check", err);
     return { status: "failed" };
