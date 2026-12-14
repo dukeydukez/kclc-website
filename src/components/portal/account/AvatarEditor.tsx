@@ -5,7 +5,7 @@
 // cropped in AvatarCropDialog, re-encoded to 512 × 512 (which drops EXIF and
 // GPS), uploaded to a signed path, then saved through the setter actions.
 import { useRouter } from "next/navigation";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import {
   beginAdminAvatarUpload,
   beginOwnAvatarUpload,
@@ -114,6 +114,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
   const forName = admin ? <span className="sr-only"> for {admin.name}</span> : null;
   // A picture is stored but its link didn't sign or won't load: say so, so it isn't mistaken for no picture.
   const broken = stored && !shown;
+  const noteId = `${useId()}-picture-note`;
 
   function showBlob(blob: Blob | null) {
     if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
@@ -196,7 +197,8 @@ export function AvatarEditor(props: AvatarEditorProps) {
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-      <div className={`shrink-0 space-y-2 ${broken ? "sm:w-48" : ""}`}>
+      {/* One width in every state (the note column), so the layout doesn't jump when a picture fails to load. */}
+      <div className="shrink-0 space-y-2 sm:w-48">
         <div className="h-24 w-24 overflow-hidden rounded-full ring-2 ring-gold/60">
           {shown ? (
             // A signed or local link, so next/image's loader doesn't apply.
@@ -208,7 +210,10 @@ export function AvatarEditor(props: AvatarEditorProps) {
             <Placeholder />
           )}
         </div>
-        {broken ? <p className="text-sm text-subtext">{admin ? AVATAR_COPY.brokenAdmin : AVATAR_COPY.brokenOwn}</p> : null}
+        {/* Always present and polite, so the note is announced when a picture fails after the page has loaded. */}
+        <p id={noteId} role="status" className="text-sm text-subtext empty:hidden">
+          {broken ? (admin ? AVATAR_COPY.brokenAdmin : AVATAR_COPY.brokenOwn) : null}
+        </p>
       </div>
       <div className="min-w-0 flex-1 space-y-3">
         <p className="max-w-[56ch] text-sm text-subtext">

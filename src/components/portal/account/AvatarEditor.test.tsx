@@ -75,6 +75,9 @@ async function pick(file = photo()) {
   });
 }
 
+/** The save and remove message; the broken-picture note under the circle is a second status region. */
+const messageRegion = () => screen.getAllByRole("status").find((r) => !r.id.endsWith("-picture-note")) as HTMLElement;
+
 const click = async (name: string | RegExp) => {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name }));
@@ -129,7 +132,7 @@ describe("AvatarEditor", () => {
     expect(storageFrom).toHaveBeenCalledWith("portal-avatars");
     expect(uploadToSignedUrl).toHaveBeenCalledWith(PATH, "tok", BLOB, { contentType: "image/webp" });
     expect(actions.saveOwnAvatar).toHaveBeenCalledWith(PATH);
-    expect(screen.getByRole("status").textContent).toBe("Picture saved.");
+    expect(messageRegion().textContent).toBe("Picture saved.");
     expect(dialog().open).toBe(false);
     expect(bitmap.close).toHaveBeenCalled();
     expect(refresh).toHaveBeenCalled();
@@ -197,7 +200,7 @@ describe("AvatarEditor", () => {
     await click("Remove picture");
     await click("Yes, remove");
     expect(actions.removeOwnAvatar).toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toBe("Picture removed.");
+    expect(messageRegion().textContent).toBe("Picture removed.");
     expect(screen.queryByRole("button", { name: "Remove picture" })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a picture" }));
   });
@@ -224,7 +227,7 @@ describe("AvatarEditor", () => {
     await click("Yes, remove");
     for (const a of Object.values(actions)) expect(a).not.toHaveBeenCalled();
     expect(uploadToSignedUrl).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toBe("Picture removed.");
+    expect(messageRegion().textContent).toBe("Picture removed.");
   });
 
   it("moves the photo by pointer drag, in source pixels", async () => {
@@ -354,6 +357,25 @@ describe("AvatarEditor broken picture", () => {
     cleanup();
     render(<AvatarEditor mode="own" name="Bo Chen" current="https://x.test/ok.webp" hasPicture />);
     expect(screen.queryByText(/couldn’t load/)).toBeNull();
+  });
+
+  it("announces the line through a status region that is there from the start", () => {
+    const { container } = render(<AvatarEditor mode="own" name="Bo Chen" current="https://x.test/expired.webp" hasPicture />);
+    const region = screen.getAllByRole("status").find((r) => r.id.endsWith("-picture-note")) as HTMLElement;
+    expect(region).toBeTruthy();
+    expect(region.textContent).toBe("");
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(region.textContent).toBe(AVATAR_COPY.brokenOwn);
+  });
+
+  it("keeps the picture column the same width whether or not the line shows", () => {
+    const column = (c: HTMLElement) => (c.querySelector("[id$='-picture-note']") as HTMLElement).parentElement!.className;
+    const ok = render(<AvatarEditor mode="own" name="Bo Chen" current="https://x.test/ok.webp" hasPicture />);
+    const fine = column(ok.container);
+    cleanup();
+    const bad = render(<AvatarEditor mode="own" name="Bo Chen" current={null} hasPicture />);
+    expect(column(bad.container)).toBe(fine);
+    expect(fine).toMatch(/\bsm:w-48\b/);
   });
 
   it("drops the line once the broken picture is removed", async () => {
