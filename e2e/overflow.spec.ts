@@ -110,3 +110,39 @@ for (const width of WIDTHS) {
     });
   }
 }
+
+// WCAG 2.3.3: with reduced motion asked for, scrolling is instant, transitions
+// are effectively off and the dialog backdrop is a flat tint.
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("turns off smooth scroll, transitions and the backdrop blur", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/portal/preview/directory?state=contact", { waitUntil: "networkidle" });
+    const motion = await page.evaluate(() => {
+      const dialog = document.querySelector("dialog") as HTMLDialogElement;
+      const button = document.querySelector("button") as HTMLButtonElement;
+      return {
+        scroll: getComputedStyle(document.documentElement).scrollBehavior,
+        transition: parseFloat(getComputedStyle(button).transitionDuration),
+        dialogOpen: dialog.open,
+        backdrop: getComputedStyle(dialog, "::backdrop").backdropFilter,
+      };
+    });
+    expect(motion.scroll).toBe("auto");
+    expect(motion.transition).toBeLessThan(0.001);
+    expect(motion.dialogOpen).toBe(true);
+    expect(motion.backdrop).toBe("none");
+  });
+});
+
+// The 404 has no dark hero, so the site nav starts solid and its countdown shows in full.
+test("the 404 shows a solid nav and an unclipped countdown", async ({ page }) => {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 844 });
+    const response = await page.goto("/this-page-does-not-exist", { waitUntil: "networkidle" });
+    expect(response?.status()).toBe(404);
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("nav.fixed") as HTMLElement).backgroundColor)).toBe("rgba(19, 21, 55, 0.88)");
+    await expect.poll(async () => (await clippedText(page)).filter((c) => /Next Service|\d+[dhms]/.test(c.text))).toEqual([]);
+  }
+});
