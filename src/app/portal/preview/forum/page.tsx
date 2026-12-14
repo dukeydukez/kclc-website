@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { previewDate } from "@/app/portal/preview/date";
 import { ForumScreen } from "@/components/portal/forum/ForumScreen";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { forumShell } from "@/app/portal/preview/viewer";
@@ -6,7 +7,8 @@ import { categoryBySlug } from "@/lib/portal/forum/categories";
 import { previewList } from "./fixtures";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
-// ?category=<slug>, ?state=empty | error, ?as=admin (shows removed threads).
+// ?category=<slug>, ?state=empty | error, ?as=admin (shows removed threads),
+// ?date=YYYY-MM-DD pins the theme line's month.
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -26,6 +28,7 @@ export default async function ForumPreviewPage({ searchParams }: { searchParams:
         data={error ? undefined : previewList(category, { admin, empty: params.state === "empty" })}
         error={error ? "We couldn’t load the forum. Please refresh or try again later." : undefined}
         threadHref={() => `${BASE}/thread${admin ? "?as=admin" : ""}`}
+        themeDate={previewDate(params.date)}
       />
     </PortalShell>
   );

@@ -16,6 +16,8 @@ type Props = {
   error?: string;
   /** Where a thread opens. Defaults to `${basePath}/<id>`; the dev preview overrides it. */
   threadHref?: (id: string) => string;
+  /** Pins the theme line's month (the dev preview's ?date=). Defaults to today. */
+  themeDate?: Date;
 };
 
 const replies = (n: number) => (n === 1 ? "1 reply" : `${n} replies`);
@@ -84,7 +86,7 @@ function Pager({ basePath, data }: { basePath: string; data: ForumListPage }) {
   );
 }
 
-export function ForumScreen({ basePath, data, error, threadHref }: Props) {
+export function ForumScreen({ basePath, data, error, threadHref, themeDate }: Props) {
   const hrefOf = threadHref ?? ((id: string) => `${basePath}/${id}`);
   const newHref = data?.category ? `${basePath}/new?category=${categoryInfo(data.category).slug}` : `${basePath}/new`;
   return (
@@ -93,7 +95,7 @@ export function ForumScreen({ basePath, data, error, threadHref }: Props) {
         <div>
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff conversation</p>
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-balance text-navy sm:text-4xl">Forum</h1>
-          <ThemeLine className="mt-1" />
+          <ThemeLine date={themeDate} className="mt-1" />
         </div>
         {data ? (
           <ButtonLink href={newHref} variant="primary">

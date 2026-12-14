@@ -99,14 +99,14 @@ export function PlanBoard({ board, preview }: { board: Board; preview?: boolean 
   );
 }
 
-/** The page frame around the board, shared by the real page and the preview. */
-export function PlansScreen({ board, error, preview }: { board?: Board; error?: string; preview?: boolean }) {
+/** The page frame around the board, shared by the real page and the preview. `themeDate` pins the theme line's month. */
+export function PlansScreen({ board, error, preview, themeDate }: { board?: Board; error?: string; preview?: boolean; themeDate?: Date }) {
   return (
     <div className={pageClass("4xl")}>
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">2027 planning</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-balance text-navy sm:text-4xl">Ministry plans</h1>
-        <ThemeLine className="mt-1" />
+        <ThemeLine date={themeDate} className="mt-1" />
       </header>
       {error ? <Alert>{error}</Alert> : null}
       {board ? <PlanBoard board={board} preview={preview} /> : null}

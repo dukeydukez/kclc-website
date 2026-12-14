@@ -70,4 +70,13 @@ describe("theme cue before 2027", () => {
     render(<LibraryScreen basePath="/portal/preview/files" data={previewLibrary(parseQuery(undefined))} themeDate={new Date("2027-03-15T17:00:00Z")} />);
     expect(screen.getByText("March theme: Life Management")).toBeTruthy();
   });
+
+  it("lets the forum and plans previews pin a 2027 date", () => {
+    const march = new Date("2027-03-15T17:00:00Z");
+    render(<ForumScreen basePath="/portal/preview/forum" data={previewList(null, { admin: false, empty: false })} themeDate={march} />);
+    expect(screen.getByText("March theme: Life Management")).toBeTruthy();
+    cleanup();
+    render(<PlansScreen board={previewBoard({ as: "lead", form: false })} themeDate={march} />);
+    expect(screen.getByText("March theme: Life Management")).toBeTruthy();
+  });
 });

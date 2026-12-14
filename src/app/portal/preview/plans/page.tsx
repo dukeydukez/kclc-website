@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { previewDate } from "@/app/portal/preview/date";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { PlansScreen } from "@/components/portal/plans/PlanBoard";
@@ -6,7 +7,7 @@ import { previewBoard } from "./fixtures";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
 // ?as=lead | leadership (default leadership), &form=none hides the planning form button,
-// ?state=error shows the load failure.
+// ?state=error shows the load failure, ?date=YYYY-MM-DD pins the theme line's month.
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -22,6 +23,7 @@ export default async function PlansPreviewPage({ searchParams }: { searchParams:
         board={error ? undefined : previewBoard({ as, form: params.form !== "none" })}
         error={error ? "We couldn’t load the plans. Please refresh or try again later." : undefined}
         preview
+        themeDate={previewDate(params.date)}
       />
     </PortalShell>
   );
