@@ -142,9 +142,23 @@ export function ForumScreen({ basePath, data, error, threadHref, themeDate }: Pr
           <CategoryTabs basePath={basePath} current={data.category} q={data.q} />
           <CategoryGuidance category={data.category} />
           <section aria-labelledby="forum-threads">
-            <h2 id="forum-threads" className="sr-only">
-              {data.q ? `Threads matching “${data.q}”` : "Threads"}
-            </h2>
+            {data.q ? (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+                <h2 id="forum-threads" className="font-[family-name:var(--font-display)] text-xl text-balance [overflow-wrap:anywhere] text-navy">
+                  Threads matching “{data.q}”
+                </h2>
+                <Link
+                  href={forumListHref(basePath, data.category)}
+                  className="inline-flex min-h-11 items-center rounded font-semibold text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                >
+                  Clear search
+                </Link>
+              </div>
+            ) : (
+              <h2 id="forum-threads" className="sr-only">
+                Threads
+              </h2>
+            )}
             {data.threads.length > 0 ? (
               <ul className="divide-y divide-silver/70 overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-navy/5">
                 {data.threads.map((t) => (
@@ -152,11 +166,7 @@ export function ForumScreen({ basePath, data, error, threadHref, themeDate }: Pr
                 ))}
               </ul>
             ) : data.q ? (
-              <EmptyState title={`No threads match “${data.q}”.`}>
-                <Link href={forumListHref(basePath, data.category)} className="font-semibold text-navy underline underline-offset-4">
-                  Clear search
-                </Link>
-              </EmptyState>
+              <EmptyState title={`No threads match “${data.q}”.`} />
             ) : (
               <EmptyState title="No threads here yet. Start the first one." />
             )}

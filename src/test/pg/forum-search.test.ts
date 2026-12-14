@@ -92,6 +92,15 @@ describe("portal.search_forum", () => {
     expect(await search(a, "tambourines")).toEqual([]);
   });
 
+  it("staff don't find a thread through a reply on a removed thread", async () => {
+    const a = await person("a@kclc.test");
+    const b = await person("b@kclc.test");
+    const id = await thread(a, "Quiet thread", "Body");
+    await reply(a, id, "Remember the marimba rehearsal.");
+    await db.query("update public.forum_threads set removed_at = now() where id = $1", [id]);
+    expect(await search(b, "marimba")).toEqual([]);
+  });
+
   it("an admin at aal2 finds a removed thread, as the list shows it", async () => {
     const a = await person("a@kclc.test");
     const admin = await person("admin@kclc.test", "admin");

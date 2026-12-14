@@ -48,7 +48,17 @@ describe("ForumScreen search", () => {
     expect(form.getAttribute("action")).toBe("/portal/forum");
     expect((container.querySelector("input[type=hidden][name=category]") as HTMLInputElement).value).toBe("prayer-and-needs");
     expect(within(form).getByRole("button", { name: "Search" }).className).toMatch(/min-h-11/);
-    expect(screen.getByRole("heading", { name: "Threads matching “worship”" })).toBeTruthy();
+    const heading = screen.getByRole("heading", { name: "Threads matching “worship”" });
+    expect(heading.className).not.toMatch(/sr-only/);
+    const clear = screen.getByRole("link", { name: "Clear search" });
+    expect(clear.getAttribute("href")).toBe("/portal/forum?category=prayer-and-needs");
+    expect(clear.className).toMatch(/min-h-11/);
+  });
+
+  it("shows a plain sr-only Threads heading and no Clear search without a query", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page()} />);
+    expect(screen.getByRole("heading", { name: "Threads" }).className).toMatch(/sr-only/);
+    expect(screen.queryByRole("link", { name: "Clear search" })).toBeNull();
   });
 
   it("has no hidden category on All", () => {
