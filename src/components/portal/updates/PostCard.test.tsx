@@ -37,7 +37,7 @@ describe("PostCard", () => {
   it("caps the body at a 65-character measure", () => {
     render(<PostCard post={entry()} />);
     const body = screen.getByText("Friday").closest("div") as HTMLElement;
-    expect(body.className).toMatch(/max-w-\[56ch\]/);
+    expect(body.className).toMatch(/max-w-\[60ch\]/);
   });
 
   it("shows the attach control to the author, tied to the cleared folder", () => {
