@@ -16,8 +16,11 @@ import { Button, Field } from "../ui";
 
 const NO_FILE = "";
 
-/** Opens the plan file with a fresh signed link. Preview: does nothing. */
-export function PlanFileButton({ file, preview }: { file: PlanFile; preview?: boolean }) {
+/**
+ * Opens the plan file with a fresh signed link. Preview: does nothing. Shows the
+ * file's name, or with `open` a short "Open" whose spoken name adds the file.
+ */
+export function PlanFileButton({ file, preview, open: short }: { file: PlanFile; preview?: boolean; open?: boolean }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -33,8 +36,14 @@ export function PlanFileButton({ file, preview }: { file: PlanFile; preview?: bo
 
   return (
     <span className="inline-flex flex-col items-start">
-      <Button variant="quiet" disabled={pending} onClick={open} aria-label={`Download ${file.name}`} className="text-left text-balance [overflow-wrap:anywhere]">
-        {file.name}
+      <Button
+        variant="quiet"
+        disabled={pending}
+        onClick={open}
+        aria-label={short ? `Open ${file.name}` : `Download ${file.name}`}
+        className="text-left text-balance [overflow-wrap:anywhere]"
+      >
+        {short ? "Open" : file.name}
       </Button>
       {error ? (
         <span role="alert" className="text-sm text-burgundy">
@@ -72,7 +81,9 @@ export function PlanRowEditor({ row, preview }: { row: PlanRow; preview?: boolea
 
   return (
     <form onSubmit={save} className="mt-4 border-t border-silver/60 pt-4">
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-end">
+      <div
+        className={`grid gap-4 sm:items-end ${row.hasFolder ? "sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,12rem)_auto] sm:justify-start"}`}
+      >
         <Field label="Status" htmlFor={statusId}>
           <select id={statusId} value={status} onChange={(e) => setStatus(e.target.value as PlanStatus)} className={SELECT_CLASS}>
             {PLAN_STATUSES.map((s) => (
@@ -84,18 +95,25 @@ export function PlanRowEditor({ row, preview }: { row: PlanRow; preview?: boolea
         </Field>
         {row.hasFolder ? (
           <Field label="Plan file" htmlFor={fileFieldId}>
-            <select id={fileFieldId} aria-describedby={noFiles ? noFilesId : undefined} value={fileId} onChange={(e) => setFileId(e.target.value)} className={SELECT_CLASS}>
-              <option value={NO_FILE}>No file</option>
-              {row.fileChoices.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-3">
+              <select
+                id={fileFieldId}
+                aria-describedby={noFiles ? noFilesId : undefined}
+                value={fileId}
+                onChange={(e) => setFileId(e.target.value)}
+                className={`${SELECT_CLASS} min-w-0 flex-1`}
+              >
+                <option value={NO_FILE}>No file</option>
+                {row.fileChoices.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+              {row.file ? <PlanFileButton file={row.file} preview={preview} open /> : null}
+            </div>
           </Field>
-        ) : (
-          <span className="hidden sm:block" />
-        )}
+        ) : null}
         <Button type="submit" disabled={pending} aria-label={`Save ${row.ministryName} plan`} className="text-balance">
           {pending ? "Saving…" : "Save"}
         </Button>

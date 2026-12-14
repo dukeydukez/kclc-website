@@ -101,4 +101,26 @@ describe("PlanBoard", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("lead or leadership"));
     expect(updatePlan).toHaveBeenCalledWith({ ministryId: MINISTRY, status: "final", fileId: FILE });
   });
+
+  it("an editable card shows its file once: an Open link beside the picker, no static Plan file line", () => {
+    render(<PlanBoard board={board()} />);
+    expect(screen.queryByText("Plan file:")).toBeNull();
+    const open = screen.getByRole("button", { name: "Open Youth plan.pdf" });
+    expect(open.textContent).toBe("Open");
+    const picker = screen.getByLabelText("Plan file");
+    expect(open.closest("div")?.contains(picker)).toBe(true);
+  });
+
+  it("a read-only card keeps the static Plan file line", () => {
+    render(<PlanBoard board={board({ rows: [row({ editable: false })] })} />);
+    expect(screen.getByText("Plan file:")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download Youth plan.pdf" })).toBeTruthy();
+  });
+
+  it("with no folder, Save sits right after Status instead of across an empty column", () => {
+    render(<PlanBoard board={board({ rows: [row({ hasFolder: false, fileChoices: [], file: null })] })} />);
+    const grid = screen.getByLabelText("Status").closest("form")?.firstElementChild as HTMLElement;
+    expect(grid.children).toHaveLength(2);
+    expect(grid.className).toMatch(/sm:justify-start/);
+  });
 });

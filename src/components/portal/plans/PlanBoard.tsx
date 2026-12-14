@@ -54,10 +54,13 @@ function PlanItem({ row, preview }: { row: PlanRow; preview?: boolean }) {
       <p className="mt-1 text-sm text-pretty text-subtext">
         <LastChange row={row} />
       </p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-darktext">
-        <span className="font-semibold text-navy">Plan file:</span>
-        {row.file ? <PlanFileButton file={row.file} preview={preview} /> : <span className="text-subtext">None yet</span>}
-      </div>
+      {/* An editable card shows its file once, as "Open" beside the picker. */}
+      {row.editable && row.hasFolder ? null : (
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-darktext">
+          <span className="font-semibold text-navy">Plan file:</span>
+          {row.file ? <PlanFileButton file={row.file} preview={preview} /> : <span className="text-subtext">None yet</span>}
+        </div>
+      )}
       {!row.hasFolder ? <p className="mt-2 max-w-[56ch] text-sm text-pretty text-burgundy">{NO_FOLDER}</p> : null}
       {row.editable ? <PlanRowEditor row={row} preview={preview} /> : null}
     </li>
