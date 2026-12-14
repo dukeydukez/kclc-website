@@ -110,7 +110,7 @@ function ThreadPost({ thread, shared }: { thread: ThreadEntry; shared: Shared })
       ) : (
         <Body html={thread.html} />
       )}
-      {thread.removed ? null : <ForumAttachments threadId={thread.id} attachments={thread.attachments} canAttach={thread.canEdit} preview={shared.inert} />}
+      {thread.removed ? null : <ForumAttachments threadId={thread.id} attachments={thread.attachments} canAttach={thread.canAttach} preview={shared.inert} />}
       {editing ? null : (
         <ModerationBar
           kind="thread"
@@ -147,7 +147,7 @@ function ReplyPost({ reply, shared }: { reply: ReplyEntry; shared: Shared }) {
         <Body html={reply.html} />
       )}
       {reply.removed ? null : (
-        <ForumAttachments threadId={reply.threadId} replyId={reply.id} attachments={reply.attachments} canAttach={reply.canEdit && shared.canReply} preview={shared.inert} />
+        <ForumAttachments threadId={reply.threadId} replyId={reply.id} attachments={reply.attachments} canAttach={reply.canAttach && shared.canReply} preview={shared.inert} />
       )}
       {editing ? null : (
         <ModerationBar

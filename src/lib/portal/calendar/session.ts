@@ -9,6 +9,8 @@ export type CalendarCaller = {
   /** super admin, admin or leadership, approved, right now. */
   leadership: boolean;
   admin: boolean;
+  /** An approved super admin, right now. */
+  superAdmin: boolean;
 };
 
 export const logCalendarFailure = (where: string, err: unknown) => {
@@ -38,6 +40,7 @@ export async function calendarCaller(): Promise<CalendarCaller | null> {
   }
   const me = access.data?.[0];
   if (!me || me.status !== "approved") return null;
-  const admin = me.church_role === "super_admin" || me.church_role === "admin";
-  return { supabase, uid, admin, leadership: admin || me.church_role === "leadership" };
+  const superAdmin = me.church_role === "super_admin";
+  const admin = superAdmin || me.church_role === "admin";
+  return { supabase, uid, admin, superAdmin, leadership: admin || me.church_role === "leadership" };
 }

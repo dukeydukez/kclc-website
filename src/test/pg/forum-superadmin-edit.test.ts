@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { asUser, createTestDb, type Query } from "./db";
+import { asUser, createTestDb } from "./db";
 
 // Migration 20261216000400: a super admin at aal2 edits anyone's live thread
 // (title, body, category) or reply (body). Non-author edits are audited as

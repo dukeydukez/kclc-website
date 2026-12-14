@@ -49,6 +49,7 @@ const thread = (over: Partial<ThreadEntry> = {}): ThreadEntry => ({
   edited: false,
   attachments: [],
   canEdit: false,
+  canAttach: false,
   canRemove: false,
   canModerate: false,
   canReply: true,
@@ -70,6 +71,7 @@ const reply = (over: Partial<ReplyEntry> = {}): ReplyEntry => ({
   removedBy: null,
   attachments: [],
   canEdit: false,
+  canAttach: false,
   canRemove: false,
   canRestore: false,
   ...over,
@@ -111,12 +113,12 @@ describe("ThreadView", () => {
   });
 
   it("a reply author can't attach files once the thread is locked, matching the storage rule", () => {
-    view(thread({ locked: true, canReply: false }), [reply({ canEdit: true })]);
+    view(thread({ locked: true, canReply: false }), [reply({ canEdit: true, canAttach: true })]);
     expect(screen.queryByText("Attach a file")).toBeNull();
   });
 
   it("a reply author attaches files while the thread is open", () => {
-    view(thread(), [reply({ canEdit: true })]);
+    view(thread(), [reply({ canEdit: true, canAttach: true })]);
     expect(screen.getAllByText("Attach a file")).toHaveLength(1);
   });
 
@@ -202,8 +204,17 @@ describe("ThreadView", () => {
     expect(screen.getByRole("button", { name: "Download parking-map.pdf" })).toBeTruthy();
     expect(screen.queryByText("Attach a file")).toBeNull();
     cleanup();
-    view(thread({ attachments: files, canEdit: true, canRemove: true }));
+    view(thread({ attachments: files, canEdit: true, canAttach: true, canRemove: true }));
     expect(screen.getByText("Attach a file")).toBeTruthy();
+  });
+
+  it("a super admin gets Edit on someone else's thread and reply, but no attach controls", () => {
+    const flags = { canEdit: true, canAttach: false, canRemove: true };
+    view(thread({ ...flags, canModerate: true, source: "Where should the worship team park?" }), [reply({ ...flags, source: "Side lot" })]);
+    expect(within(threadActions()).getByRole("button", { name: "Edit" })).toBeTruthy();
+    const replyActions = screen.getByRole("group", { name: "Actions for Desmond Achebe’s reply" });
+    expect(within(replyActions).getByRole("button", { name: "Edit" })).toBeTruthy();
+    expect(screen.queryByText("Attach a file")).toBeNull();
   });
 
   it("thread meta sits 12px under the title, in unbreakable parts whose hidden dots are clipped at a line start", () => {

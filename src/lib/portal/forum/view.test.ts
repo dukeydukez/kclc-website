@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ReplyRow, type ThreadRow, canEditPost, canModerate, replyEntry, sortThreads, threadEntry } from "./view";
+import { type ReplyRow, type ThreadRow, canEditPost, canModerate, forumViewer, replyEntry, sortThreads, threadEntry } from "./view";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const ADMIN = "22222222-2222-4222-8222-222222222222";
@@ -33,9 +33,12 @@ const reply = (over: Partial<ReplyRow> = {}): ReplyRow => ({
   ...over,
 });
 
-const staff = { uid: ME, admin: false, aal2: false };
-const admin = { uid: ADMIN, admin: true, aal2: true };
-const adminAal1 = { uid: ADMIN, admin: true, aal2: false };
+const SUPER = "55555555-5555-4555-8555-555555555555";
+const staff = { uid: ME, admin: false, superAdmin: false, aal2: false };
+const admin = { uid: ADMIN, admin: true, superAdmin: false, aal2: true };
+const adminAal1 = { uid: ADMIN, admin: true, superAdmin: false, aal2: false };
+const superAdmin = { uid: SUPER, admin: true, superAdmin: true, aal2: true };
+const superAal1 = { uid: SUPER, admin: true, superAdmin: true, aal2: false };
 const people = new Map([[ME, "Keisha"]]);
 
 describe("forum view rules", () => {
@@ -117,6 +120,44 @@ describe("forum view rules", () => {
     expect(threadEntry(thread(), other).source).toBeNull();
     expect(replyEntry(reply(), other).source).toBeNull();
     expect(threadEntry(thread({ removed_at: "2026-12-12T00:00:00Z", removed_by: ME }), ctx).source).toBeNull();
+  });
+});
+
+describe("super admin edits", () => {
+  it("canEditPost: the author, or a super admin at aal2; never a plain admin or a super admin at aal1", () => {
+    expect(canEditPost(staff, ME)).toBe(true);
+    expect(canEditPost(staff, ADMIN)).toBe(false);
+    expect(canEditPost(admin, ME)).toBe(false);
+    expect(canEditPost(adminAal1, ME)).toBe(false);
+    expect(canEditPost(superAdmin, ME)).toBe(true);
+    expect(canEditPost(superAdmin, null)).toBe(true);
+    expect(canEditPost(superAal1, ME)).toBe(false);
+    expect(canEditPost(superAal1, SUPER)).toBe(true);
+  });
+
+  it("a super admin edits someone else's live thread and reply, gets the source, but can't attach", () => {
+    const ctx = { viewer: superAdmin, people, attachments: new Map() };
+    expect(threadEntry(thread(), ctx)).toMatchObject({ canEdit: true, canAttach: false, source: "**Friday** night" });
+    expect(replyEntry(reply(), ctx)).toMatchObject({ canEdit: true, canAttach: false, source: "Amen" });
+  });
+
+  it("a super admin can't edit a removed post", () => {
+    const ctx = { viewer: superAdmin, people, attachments: new Map() };
+    const removed = { removed_at: "2026-12-12T00:00:00Z", removed_by: ADMIN };
+    expect(threadEntry(thread(removed), ctx)).toMatchObject({ canEdit: false, source: null });
+    expect(replyEntry(reply(removed), ctx)).toMatchObject({ canEdit: false, source: null });
+  });
+
+  it("the author attaches to their own live post; nobody attaches to a removed one", () => {
+    const ctx = { viewer: staff, people, attachments: new Map() };
+    expect(threadEntry(thread(), ctx).canAttach).toBe(true);
+    expect(replyEntry(reply(), ctx).canAttach).toBe(true);
+    expect(threadEntry(thread({ removed_at: "2026-12-12T00:00:00Z", removed_by: ME }), ctx).canAttach).toBe(false);
+  });
+
+  it("forumViewer carries the caller's super admin flag", () => {
+    expect(forumViewer({ uid: SUPER, admin: true, superAdmin: true, aal2: true })).toEqual(superAdmin);
+    expect(forumViewer({ uid: ME, admin: false, superAdmin: false, aal2: false })).toEqual(staff);
   });
 });
 

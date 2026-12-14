@@ -22,6 +22,7 @@ import {
   type ThreadListEntry,
   type ThreadListRow,
   type ThreadRow,
+  forumViewer,
   replyEntry,
   sortThreads,
   threadEntry,
@@ -59,7 +60,7 @@ async function withCaller<T>(where: string, read: (caller: ForumCaller, viewer: 
   try {
     const caller = await forumCaller();
     if (!caller) return { kind: "signed_out" };
-    return await read(caller, { uid: caller.uid, admin: caller.admin, aal2: caller.aal2 });
+    return await read(caller, forumViewer(caller));
   } catch (err) {
     unstable_rethrow(err);
     logForumFailure(`${where} load`, err instanceof ReadFailed ? err.cause : err);

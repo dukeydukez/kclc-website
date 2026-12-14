@@ -1,8 +1,9 @@
 // Pure shaping and permission rules for the forum, shared by the loaders, the
 // actions and the screens. The rules mirror the forum guards and RLS policies
 // (20261215000100_portal_forum.sql) so the screens only offer what the
-// database will accept: content edits are the author's alone, the author or an
-// admin removes, and only an admin pins, locks or restores.
+// database will accept: content edits are the author's or a super admin's
+// (20261216000400), attachments the author's alone, the author or an admin
+// removes, and only an admin pins, locks or restores.
 import type { ForumCategory } from "../database.aliases";
 import { formatBytes } from "../files/rules";
 import { formatDay, kindOf } from "../files/view";
@@ -45,7 +46,12 @@ export type AttachmentRow = { id: string; thread_id: string; reply_id: string | 
 
 /** The signed-in, approved person. */
 /** `aal2`: the session passed two-step sign-in. An admin at aal1 is regular staff here. */
-export type ForumViewer = { uid: string; admin: boolean; aal2: boolean };
+export type ForumViewer = { uid: string; admin: boolean; superAdmin: boolean; aal2: boolean };
+
+/** The viewer from the signed-in caller. */
+export function forumViewer(caller: { uid: string; admin: boolean; superAdmin: boolean; aal2: boolean }): ForumViewer {
+  return { uid: caller.uid, admin: caller.admin, superAdmin: caller.superAdmin, aal2: caller.aal2 };
+}
 
 export type ForumAttachment = { id: string; name: string; kind: string; size: string };
 
@@ -77,12 +83,14 @@ export type ThreadListEntry = Removal & {
 export type ThreadEntry = Omit<ThreadListEntry, "replyCount" | "startedOn"> & {
   /** Safe HTML from renderPostMarkdown. */
   html: string;
-  /** The Markdown source for the inline editor: the author's own live post only, else null. */
+  /** The Markdown source for the inline editor: a live post the viewer may edit, else null. */
   source: string | null;
   postedOn: string;
   edited: boolean;
   attachments: ForumAttachment[];
   canEdit: boolean;
+  /** Adding files: the author's own live post only, never a super admin's edit. */
+  canAttach: boolean;
   canRemove: boolean;
   /** Pin, lock and restore. */
   canModerate: boolean;
@@ -93,7 +101,7 @@ export type ReplyEntry = Removal & {
   id: string;
   threadId: string;
   html: string;
-  /** The Markdown source for the inline editor: the author's own live post only, else null. */
+  /** The Markdown source for the inline editor: a live post the viewer may edit, else null. */
   source: string | null;
   author: string;
   authorId: string | null;
@@ -105,6 +113,8 @@ export type ReplyEntry = Removal & {
   edited: boolean;
   attachments: ForumAttachment[];
   canEdit: boolean;
+  /** Adding files: the author's own live post only, never a super admin's edit. */
+  canAttach: boolean;
   canRemove: boolean;
   canRestore: boolean;
 };
@@ -123,9 +133,13 @@ export function canModerate(v: ForumViewer): boolean {
   return v.admin && v.aal2;
 }
 
-/** Title and body edits: the author only, admins included. */
-export function canEditPost(v: ForumViewer, authorId: string | null): boolean {
+function isAuthor(v: ForumViewer, authorId: string | null): boolean {
   return authorId !== null && authorId === v.uid;
+}
+
+/** Title, body and category edits: the author, or a super admin at aal2. Plain admins don't. */
+export function canEditPost(v: ForumViewer, authorId: string | null): boolean {
+  return isAuthor(v, authorId) || (v.superAdmin && v.aal2);
 }
 
 /** Pinned first, then newest activity first. Returns a new array. */
@@ -142,7 +156,7 @@ const attachmentsOf = (rows: readonly AttachmentRow[] | undefined): ForumAttachm
   (rows ?? []).map((a) => ({ id: a.id, name: a.name, kind: kindOf(a.mime), size: formatBytes(a.size_bytes) }));
 
 function canRemove(v: ForumViewer, row: { author_id: string | null; removed_at: string | null }): boolean {
-  return row.removed_at === null && (canEditPost(v, row.author_id) || canModerate(v));
+  return row.removed_at === null && (isAuthor(v, row.author_id) || canModerate(v));
 }
 
 export function threadListEntry(
@@ -184,6 +198,7 @@ export function threadEntry(row: ThreadRow, ctx: EntryContext): ThreadEntry {
     edited: row.edited_at !== null,
     attachments: attachmentsOf(ctx.attachments.get(row.id)),
     canEdit,
+    canAttach: live && isAuthor(ctx.viewer, row.author_id),
     canRemove: canRemove(ctx.viewer, row),
     canModerate: canModerate(ctx.viewer),
     canReply: live && (!row.locked || canModerate(ctx.viewer)),
@@ -208,6 +223,7 @@ export function replyEntry(row: ReplyRow, ctx: EntryContext): ReplyEntry {
     removedBy: row.removed_by,
     attachments: attachmentsOf(ctx.attachments.get(row.id)),
     canEdit,
+    canAttach: live && isAuthor(ctx.viewer, row.author_id),
     canRemove: canRemove(ctx.viewer, row),
     canRestore: !live && canModerate(ctx.viewer),
   };

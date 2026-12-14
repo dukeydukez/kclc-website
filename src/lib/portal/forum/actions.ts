@@ -119,7 +119,7 @@ export async function createReply(threadId: string, input: ReplyFields): Promise
   );
 }
 
-/** Title, body and category. The author only; the guard stamps edited_at. */
+/** Title, body and category. The author, or a super admin at aal2; the guard stamps edited_at. */
 export async function editThread(id: string, input: ThreadFields): Promise<ForumResult> {
   if (!postId.safeParse(id).success) return { ok: false, error: NOT_FOUND };
   const parsed = threadSchema.safeParse(input);
