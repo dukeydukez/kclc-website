@@ -69,6 +69,7 @@ const ROUTES = [
   "/portal/preview/admin/digest?state=unfinished",
   "/portal/preview/admin/digest?state=aal1",
   "/portal/preview/admin/digest?state=test",
+  "/portal/preview/admin/digest?state=test-unfinished",
   "/portal/preview/admin/digest?state=empty&as=staff",
   // Public site: /events with the dev fixtures (PORTAL_PREVIEW_FIXTURES in playwright.config.ts).
   "/events",
@@ -83,8 +84,10 @@ type Clip = { text: string; reason: string };
  * clips its overflow. Screen-reader-only text is clipped on purpose and skipped,
  * as is text inside a box collapsed to zero height (hidden, not clipped),
  * as is decoration marked data-clip-ok (aria-hidden separators cut off at a line start).
- * A box that scrolls vertically (overflow-y auto or scroll) only clips sideways:
- * text below its fold is a scroll away, not cut off.
+ * Text above a box's top edge is always reported: scrolling can't reach it.
+ * Text below the bottom edge is exempt only in a vertical scroller (overflow-y
+ * auto or scroll) inside a dialog or the sidebar (dialog, aside), where the
+ * fold is a scroll away by design; anywhere else it's reported.
  */
 async function clippedText(page: Page): Promise<Clip[]> {
   return page.evaluate(() => {
@@ -112,11 +115,12 @@ async function clippedText(page: Page): Promise<Clip[]> {
           // (the site nav's countdown before scrolling); that's hidden, not clipped.
           // A box that collapses to zero height by accident is still reported.
           if (box.height === 0 && cs.maxHeight === "0px") break;
-          const scrollsDown = cs.overflowY === "auto" || cs.overflowY === "scroll";
+          const foldOk = (cs.overflowY === "auto" || cs.overflowY === "scroll") && a.closest("dialog, aside") !== null;
           const outside =
             r.left < box.left - SLACK ||
             r.right > box.right + SLACK ||
-            (!scrollsDown && (r.top < box.top - SLACK || r.bottom > box.bottom + SLACK));
+            r.top < box.top - SLACK ||
+            (!foldOk && r.bottom > box.bottom + SLACK);
           if (outside) {
             out.push({ text: text.slice(0, 60), reason: `clipped by <${a.tagName.toLowerCase()} class="${a.className}">` });
             break;
@@ -135,15 +139,21 @@ test("the guard itself catches clipped and overflowing text", async ({ page }) =
     <p style="white-space:nowrap;margin-left:300px">Runs past the right edge of a phone screen</p>
     <div style="max-height:0;overflow:hidden"><span>Collapsed on purpose, so hidden</span></div>
     <div style="height:0;overflow:hidden"><span>Collapsed by accident, so reported</span></div>
-    <div style="height:20px;overflow-y:auto"><p style="margin-top:40px">Below a scroll fold, so reachable</p></div>
-    <div style="width:80px;overflow-y:auto;white-space:nowrap">Cut sideways in a scroll box</div>
+    <aside><div style="height:20px;overflow-y:auto"><p style="margin:40px 0 0">Below a sidebar scroll fold, so reachable</p></div></aside>
+    <aside><div style="width:80px;overflow-y:auto;white-space:nowrap">Cut sideways in a sidebar scroll box</div></aside>
+    <aside><div style="height:20px;overflow-y:auto"><p style="margin:-30px 0 0">Above a sidebar scroll box, never reachable</p></div></aside>
+    <div style="height:20px;overflow-y:auto"><p style="margin:40px 0 0">Below a fold outside a dialog or the sidebar</p></div>
+    <div style="height:20px;overflow-x:auto"><p style="margin:-30px 0 0">Above a horizontal scroller</p></div>
   </body>`);
   const clips = await clippedText(page);
   expect(clips.map((c) => c.text)).toEqual([
     "A title far too long for its box",
     "Runs past the right edge of a phone screen",
     "Collapsed by accident, so reported",
-    "Cut sideways in a scroll box",
+    "Cut sideways in a sidebar scroll box",
+    "Above a sidebar scroll box, never reachable",
+    "Below a fold outside a dialog or the sidebar",
+    "Above a horizontal scroller",
   ]);
 });
 
@@ -164,10 +174,11 @@ for (const width of WIDTHS) {
   }
 }
 
-// A short desktop window (1440x600): the shell's sidebar runs taller than the
-// window once Follow Kingsway is in, so it must scroll, never cut off Sign out,
-// and keep every focus ring (2px outline, 2px offset) inside its scroll box.
-test("the portal sidebar scrolls on a short desktop window, with focus rings unclipped", async ({ page }) => {
+// A short desktop window (1440x600): the sidebar's brand and account row are
+// pinned, so My account and Sign out are in view with no scrolling; only the
+// middle (sections and Follow Kingsway) scrolls, never sideways, and every
+// focus ring (2px outline, 2px offset) fits inside that scroll box.
+test("the portal sidebar keeps Sign out in view on a short desktop window, with focus rings unclipped", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 600 });
   for (const route of ["/portal/preview", "/portal/preview/forum?as=admin"]) {
     const response = await page.goto(route, { waitUntil: "networkidle" });
@@ -180,33 +191,33 @@ test("the portal sidebar scrolls on a short desktop window, with focus rings unc
     expect(await clippedText(page)).toEqual([]);
 
     const aside = page.locator("aside");
-    const box = await aside.evaluate((a) => ({
-      scrolls: a.scrollHeight > a.clientHeight,
-      sideways: a.scrollWidth > a.clientWidth,
+    await expect(aside.getByRole("button", { name: /sign out/i })).toBeInViewport({ ratio: 1 });
+    await expect(aside.getByRole("link", { name: "My account" })).toBeInViewport({ ratio: 1 });
+
+    const middle = aside.locator(":scope > div.overflow-y-auto");
+    const box = await middle.evaluate((m) => ({
+      scrolls: m.scrollHeight > m.clientHeight,
+      sideways: m.scrollWidth > m.clientWidth,
     }));
-    expect(box.scrolls, "sidebar should be taller than a 600px window").toBe(true);
-    expect(box.sideways, "sidebar must not scroll sideways").toBe(false);
+    expect(box.scrolls, "the sidebar's middle should scroll in a 600px window").toBe(true);
+    expect(box.sideways, "the sidebar must not scroll sideways").toBe(false);
 
-    const signOut = aside.getByRole("button", { name: /sign out/i });
-    await signOut.scrollIntoViewIfNeeded();
-    await expect(signOut).toBeInViewport({ ratio: 1 });
-
-    // Every focusable in the sidebar, grown by its 4px ring, fits inside the
-    // scroll box's sides; the first and last fit its top and bottom at each end.
+    // Every focusable in the scrolling middle, grown by its 4px ring, fits inside
+    // the scroll box's sides; the first and last fit its top and bottom at each end.
     const RING = 4;
-    const outside = await aside.evaluate((a, ring) => {
+    const outside = await middle.evaluate((m, ring) => {
       const bad: string[] = [];
-      const all = Array.from(a.querySelectorAll<HTMLElement>("a, button"));
+      const all = Array.from(m.querySelectorAll<HTMLElement>("a, button"));
       const name = (el: HTMLElement) => el.textContent || el.getAttribute("aria-label");
-      const edge = () => a.getBoundingClientRect();
+      const edge = () => m.getBoundingClientRect();
       for (const el of all) {
         const r = el.getBoundingClientRect();
         if (r.left - ring < edge().left || r.right + ring > edge().right) bad.push(`${name(el)}: side`);
       }
-      a.scrollTop = 0;
+      m.scrollTop = 0;
       const first = all[0].getBoundingClientRect();
       if (first.top - ring < edge().top) bad.push(`${name(all[0])}: top`);
-      a.scrollTop = a.scrollHeight;
+      m.scrollTop = m.scrollHeight;
       const last = all[all.length - 1].getBoundingClientRect();
       if (last.bottom + ring > edge().bottom) bad.push(`${name(all[all.length - 1])}: bottom`);
       return bad;
@@ -240,13 +251,19 @@ test.describe("reduced motion", () => {
   });
 });
 
-// The 404 has no dark hero, so the site nav starts solid and its countdown shows in full.
+// The 404 has no dark hero, so the site nav's fill layer starts shown and its countdown shows in full.
+const navFill = (page: Page) =>
+  page.evaluate(() => {
+    const fill = document.querySelector("nav.fixed [data-nav-fill]") as HTMLElement;
+    const cs = getComputedStyle(fill);
+    return `${cs.backgroundColor} at opacity ${cs.opacity}`;
+  });
 test("the 404 shows a solid nav and an unclipped countdown", async ({ page }) => {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 844 });
     const response = await page.goto("/this-page-does-not-exist", { waitUntil: "networkidle" });
     expect(response?.status()).toBe(404);
-    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("nav.fixed") as HTMLElement).backgroundColor)).toBe("rgba(19, 21, 55, 0.88)");
+    await expect.poll(() => navFill(page)).toBe("rgba(19, 21, 55, 0.88) at opacity 1");
     await expect.poll(async () => (await clippedText(page)).filter((c) => /Next Service|\d+[dhms]/.test(c.text))).toEqual([]);
   }
 });
@@ -261,7 +278,7 @@ test.describe("404 without JavaScript", () => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/this-page-does-not-exist");
       const nav = page.locator("nav.fixed");
-      expect(await nav.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(19, 21, 55, 0.88)");
+      expect(await navFill(page)).toBe("rgba(19, 21, 55, 0.88) at opacity 1");
       await expect(nav.getByRole("img", { name: "Kingsway Community Life Centre" })).toBeVisible();
       if (width >= 1024) {
         for (const label of ["About", "Visit", "Watch", "Give", "Connect"]) {
