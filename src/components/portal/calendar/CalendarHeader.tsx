@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { PriorityCount } from "@/lib/portal/calendar/priorities";
 import { themeForMonth } from "@/lib/portal/calendar/themes";
 import { themeLabel, YearPriorities } from "../ThemeLine";
 import { ButtonLink } from "../ui";
@@ -21,10 +22,12 @@ type Props = {
   leadership: boolean;
   queueCount?: number;
   proposeHref: string;
+  /** This month's events per Manifest priority. Left out when the month didn't load. */
+  priorityCounts?: readonly PriorityCount[];
 };
 
 /** Title, the propose action, view tabs and, for month views, month navigation. */
-export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, leadership, queueCount, proposeHref }: Props) {
+export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, leadership, queueCount, proposeHref, priorityCounts }: Props) {
   const href = (view: CalendarTab, m = month) => `${basePath}?view=${view}&month=${m}`;
   const count = queueCount ? ` (${queueCount})` : "";
   const theme = tab === "queue" ? null : themeForMonth(month);
@@ -58,7 +61,7 @@ export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, l
           {theme ? <p className="mt-1 font-semibold text-burgundy">{themeLabel(theme)}</p> : null}
           {tab === "queue" ? null : (
             <div className="mt-2">
-              <YearPriorities />
+              <YearPriorities counts={priorityCounts} />
             </div>
           )}
         </div>

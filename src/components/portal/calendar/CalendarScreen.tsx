@@ -1,3 +1,4 @@
+import { countPriorities } from "@/lib/portal/calendar/priorities";
 import type { MonthScreen, QueueEntry } from "@/lib/portal/calendar/screen";
 import { monthLabel, shiftMonth } from "@/lib/portal/calendar/view";
 import { Alert, pageClass } from "../ui";
@@ -38,6 +39,7 @@ export function CalendarScreen({ basePath, proposeHref, tab, month, leadership, 
         leadership={leadership}
         queueCount={queueCount}
         proposeHref={proposeHref}
+        priorityCounts={screen ? countPriorities(screen.items, month) : undefined}
       />
       {error ? <Alert>{error}</Alert> : null}
       {tab === "queue" && queue ? <QueueList entries={queue} /> : null}

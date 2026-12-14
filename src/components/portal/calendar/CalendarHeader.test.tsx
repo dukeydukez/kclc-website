@@ -56,6 +56,32 @@ describe("CalendarHeader theme", () => {
     expect(screen.getByRole("list", { name: "2027 priorities" })).toBeTruthy();
   });
 
+  it("shows this month's count on each priority, zero included, as a set", () => {
+    const priorityCounts = [
+      { priority: "Manifest Growth" as const, count: 4 },
+      { priority: "Manifest Provision" as const, count: 1 },
+      { priority: "Manifest Impact" as const, count: 0 },
+    ];
+    render(<CalendarHeader {...props} priorityCounts={priorityCounts} />);
+    const chips = Array.from(screen.getByRole("list", { name: "2027 priorities" }).querySelectorAll("li"));
+    // What's seen: "Manifest Growth · 4". The dot and number are hidden from screen readers.
+    const without = (li: Element, selector: string) => {
+      const clone = li.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll(selector).forEach((n) => n.remove());
+      return clone.textContent;
+    };
+    expect(chips.map((li) => without(li, ".sr-only"))).toEqual([
+      "Manifest Growth\u00a0·\u00a04",
+      "Manifest Provision\u00a0·\u00a01",
+      "Manifest Impact\u00a0·\u00a00",
+    ]);
+    // What's heard: "Manifest Growth, 4 events this month".
+    const heard = chips.map((li) => without(li, "[aria-hidden='true']"));
+    expect(heard).toEqual(["Manifest Growth, 4 events this month", "Manifest Provision, 1 event this month", "Manifest Impact, 0 events this month"]);
+    // Still labels, not filters.
+    chips.forEach((li) => expect(li.querySelector("a, button")).toBeNull());
+  });
+
   it("shows neither on the approval queue", () => {
     render(<CalendarHeader {...props} tab="queue" />);
     expect(screen.queryByText(/theme:/)).toBeNull();

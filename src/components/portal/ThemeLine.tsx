@@ -1,4 +1,5 @@
 import { MANIFEST_LINE, MANIFEST_PRIORITIES, type MonthTheme, themeFor } from "@/lib/portal/calendar/themes";
+import type { PriorityCount } from "@/lib/portal/calendar/priorities";
 import { Badge } from "./ui";
 
 /** "March theme: Life Management". */
@@ -32,22 +33,41 @@ export function ThemeLine({ date = new Date(), tone = "light", className = "" }:
   );
 }
 
+/** ", 6 events this month" for screen readers. */
+const heardCount = (n: number) => `, ${n} ${n === 1 ? "event" : "events"} this month`;
+
 /**
- * The year's three Manifest priorities, labelled as such. Events don't carry a
- * priority tag yet, so this keys nothing and makes no legend claim.
+ * The year's three Manifest priorities, labelled as such. With `counts`, each
+ * chip shows how many of this month's events carry that priority, so the
+ * three read as the month's balance. Zero still shows. They stay labels, not
+ * filters, so nothing here is a control.
  */
-export function YearPriorities() {
+export function YearPriorities({ counts }: { counts?: readonly PriorityCount[] }) {
+  const byPriority = new Map(counts?.map((c) => [c.priority, c.count]));
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <p id="year-priorities" className="text-xs font-semibold uppercase tracking-eyebrow text-subtext">
         2027 priorities
       </p>
       <ul aria-labelledby="year-priorities" className="flex flex-wrap gap-2">
-        {MANIFEST_PRIORITIES.map((p) => (
-          <li key={p}>
-            <Badge tone="burgundy">{p}</Badge>
-          </li>
-        ))}
+        {MANIFEST_PRIORITIES.map((p) => {
+          const n = byPriority.get(p);
+          return (
+            <li key={p}>
+              <Badge tone="burgundy">
+                <span className="whitespace-nowrap">
+                  {p}
+                  {n === undefined ? null : (
+                    <>
+                      <span aria-hidden="true">{`\u00a0·\u00a0${n}`}</span>
+                      <span className="sr-only">{heardCount(n)}</span>
+                    </>
+                  )}
+                </span>
+              </Badge>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
