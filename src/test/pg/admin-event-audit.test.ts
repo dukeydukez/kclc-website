@@ -29,7 +29,10 @@ async function person(email: string, role: string): Promise<string> {
 }
 
 const LOG = "select portal.log_admin_event($1, $2, $3::uuid, $4::jsonb)";
-const MINISTRY = "22222222-2222-4222-8222-222222222222";
+async function aMinistry(slug = "youth"): Promise<string> {
+  const { rows } = await db.query<{ id: string }>("insert into public.ministries (slug, name) values ($1, $1) returning id", [slug]);
+  return rows[0].id;
+}
 
 async function rows() {
   const { rows } = await db.query<{ actor_id: string | null; action: string; target_type: string; target_id: string | null; detail: unknown }>(
@@ -41,6 +44,7 @@ async function rows() {
 describe("portal.log_admin_event", () => {
   it("stamps the calling admin as actor, whatever the caller would like to claim", async () => {
     const admin = await person("admin@kclc.test", "admin");
+    const MINISTRY = await aMinistry();
     const q = await asUser(db, admin, { aal: "aal2" });
     await q(LOG, ["digest.manual_send", "digest", null, JSON.stringify({ week: "2027-03-15", sent: 12, actor_id: "someone-else" })]);
     await q(LOG, ["ministry.rename", "ministry", MINISTRY, JSON.stringify({ old_name: "Youth", name: "Youth Ministry" })]);
@@ -50,19 +54,43 @@ describe("portal.log_admin_event", () => {
     ]);
   });
 
-  it("accepts every allow-listed action and refuses anything else with 22023", async () => {
+  it("accepts every allow-listed action with its own target, and refuses anything else with 22023", async () => {
     const admin = await person("admin@kclc.test", "admin");
+    const staff = await person("staff@kclc.test", "staff");
+    const ministry = await aMinistry();
     const q = await asUser(db, admin, { aal: "aal2" });
-    for (const action of ["digest.manual_send", "ministry.rename", "ministry.archive", "profile.avatar_set", "profile.avatar_removed"]) {
-      await q(LOG, [action, "x", null, "{}"]);
-    }
+    await q(LOG, ["digest.manual_send", "digest", null, "{}"]);
+    await q(LOG, ["ministry.rename", "ministry", ministry, "{}"]);
+    await q(LOG, ["ministry.archive", "ministry", ministry, "{}"]);
+    await q(LOG, ["profile.avatar_set", "profile", staff, "{}"]);
+    await q(LOG, ["profile.avatar_removed", "profile", staff, "{}"]);
     expect((await rows()).map((r) => r.action)).toHaveLength(5);
     for (const action of ["auth.ban", "profile.status", "digest.manual_sendx", "", null]) {
-      await expect(q(LOG, [action, "x", null, "{}"])).rejects.toMatchObject({ code: "22023" });
+      await expect(q(LOG, [action, "digest", null, "{}"])).rejects.toMatchObject({ code: "22023" });
     }
-    await expect(q(LOG, ["ministry.archive", null, null, "{}"])).rejects.toMatchObject({ code: "22023" });
-    await expect(q(LOG, ["ministry.archive", "ministry", MINISTRY, "[1]"])).rejects.toMatchObject({ code: "22023" });
+    await expect(q(LOG, ["ministry.archive", "ministry", ministry, "[1]"])).rejects.toMatchObject({ code: "22023" });
     expect(await rows()).toHaveLength(5);
+  });
+
+  // N-1: a row's target must fit its action, so the audit page never shows it as about the wrong thing.
+  it.each([
+    ["digest.manual_send with a profile target", "digest.manual_send", "profile", "staff"],
+    ["digest.manual_send with a target id", "digest.manual_send", "digest", "staff"],
+    ["digest.manual_send with no target type", "digest.manual_send", null, null],
+    ["ministry.rename aimed at a profile", "ministry.rename", "profile", "staff"],
+    ["ministry.rename with no id", "ministry.rename", "ministry", null],
+    ["ministry.archive with an id that isn't a ministry", "ministry.archive", "ministry", "staff"],
+    ["profile.avatar_set aimed at a ministry", "profile.avatar_set", "ministry", "ministry"],
+    ["profile.avatar_set with no id", "profile.avatar_set", "profile", null],
+    ["profile.avatar_removed with an id that isn't a profile", "profile.avatar_removed", "profile", "ministry"],
+  ])("refuses %s with 22023", async (_label, action, targetType, target) => {
+    const admin = await person("admin@kclc.test", "admin");
+    const staff = await person("staff@kclc.test", "staff");
+    const ministry = await aMinistry();
+    const ids: Record<string, string> = { staff, ministry };
+    const q = await asUser(db, admin, { aal: "aal2" });
+    await expect(q(LOG, [action, targetType, target ? ids[target] : null, "{}"])).rejects.toMatchObject({ code: "22023" });
+    expect(await rows()).toEqual([]);
   });
 
   it("refuses an admin without aal2 with 42501, and anyone who isn't an admin", async () => {
@@ -106,6 +134,16 @@ describe("ministries update needs aal2", () => {
     expect(await q(ARCHIVE, [id])).toEqual([]);
     const { rows } = await db.query<{ name: string; archived: boolean }>("select name, archived from public.ministries where id = $1", [id]);
     expect(rows).toEqual([{ name: "Youth", archived: false }]);
+  });
+
+  it("nobody signed in can delete a ministry, not even an admin at aal2; archiving still works", async () => {
+    const admin = await person("admin@kclc.test", "admin");
+    const id = await ministry();
+    const q = await asUser(db, admin, { aal: "aal2" });
+    await expect(q("delete from public.ministries where id = $1", [id])).rejects.toThrow(/permission denied/);
+    expect(await q(ARCHIVE, [id])).toEqual([{ archived: true }]);
+    const { rows } = await db.query("select id from public.ministries where id = $1", [id]);
+    expect(rows).toHaveLength(1);
   });
 
   it("an admin at aal2 renames and archives", async () => {

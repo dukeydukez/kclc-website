@@ -19,7 +19,6 @@ const RUN_FAILED = "The digest couldn’t be sent. Wait 30 minutes and try again
 
 const inputSchema = z.object({ weekStart: z.iso.date() });
 
-
 function result(outcome: DigestRunOutcome, onlyTo: string | null): ActionResult {
   if (outcome.status === "already-sent") return { ok: false, error: ALREADY_SENT };
   if (outcome.status === "disabled") return { ok: false, error: DIGEST_OFF };
