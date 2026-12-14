@@ -5,7 +5,8 @@ import "server-only";
 // Fails closed: any read error is "error".
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
-import type { ForumCategory } from "../database.aliases";
+import { servedAvatarUrl, shownAvatarPath, signAvatarUrls } from "../avatars/sign";
+import type { AccountStatus, ForumCategory } from "../database.aliases";
 import { ReadFailed, must } from "../updates/entries";
 import { type ForumCaller, forumCaller, logForumFailure } from "./session";
 import {
@@ -56,11 +57,23 @@ async function withCaller<T>(where: string, read: (caller: ForumCaller, viewer: 
   }
 }
 
-async function people(caller: ForumCaller, authorIds: readonly (string | null)[]): Promise<Map<string, string>> {
+type Authors = { names: Map<string, string>; avatars: Map<string, string> };
+type AuthorRow = { id: string; full_name: string; status: AccountStatus; avatar_path: string | null };
+
+/** Authors' names, and their picture links (approved authors only) from one signing call. */
+async function people(caller: ForumCaller, authorIds: readonly (string | null)[]): Promise<Authors> {
   const ids = [...new Set(authorIds.filter((v): v is string => Boolean(v)))];
-  if (ids.length === 0) return new Map();
-  const found = must<{ id: string; full_name: string }[]>(await caller.supabase.from("profiles").select("id, full_name").in("id", ids));
-  return new Map((found ?? []).map((p) => [p.id, p.full_name]));
+  if (ids.length === 0) return { names: new Map(), avatars: new Map() };
+  const found =
+    must<AuthorRow[]>(await caller.supabase.from("profiles").select("id, full_name, status, avatar_path").in("id", ids)) ?? [];
+  const urls = await signAvatarUrls(caller.supabase, found.map(shownAvatarPath));
+  return {
+    names: new Map(found.map((p) => [p.id, p.full_name])),
+    avatars: new Map(found.flatMap((p) => {
+      const url = servedAvatarUrl(p, urls);
+      return url ? [[p.id, url] as const] : [];
+    })),
+  };
 }
 
 /**
@@ -82,11 +95,11 @@ export function loadForumList({ category, page }: { category: ForumCategory | nu
         .range(from, from + PAGE_SIZE),
     );
     const pageRows = sortThreads((rows ?? []).slice(0, PAGE_SIZE));
-    const names = await people(caller, pageRows.map((r) => r.author_id));
+    const authors = await people(caller, pageRows.map((r) => r.author_id));
     return {
       kind: "ok",
       data: {
-        threads: pageRows.map((r) => threadListEntry(r, r.forum_replies?.[0]?.count ?? 0, names)),
+        threads: pageRows.map((r) => threadListEntry(r, r.forum_replies?.[0]?.count ?? 0, authors.names, authors.avatars)),
         category,
         page: current,
         hasMore: (rows ?? []).length > PAGE_SIZE,
@@ -120,12 +133,12 @@ export function loadThread(id: string): Promise<ForumLoad<ThreadDetail>> {
     ]);
     const moreReplies = (replies ?? []).length > REPLY_LIMIT;
     const shown = (replies ?? []).slice(0, REPLY_LIMIT);
-    const names = await people(caller, [thread.author_id, ...shown.map((r) => r.author_id)]);
+    const authors = await people(caller, [thread.author_id, ...shown.map((r) => r.author_id)]);
     const attachments = (files ?? []).reduce((map, a) => {
       const key = a.reply_id ?? a.thread_id;
       return new Map(map).set(key, [...(map.get(key) ?? []), a]);
     }, new Map<string, AttachmentRow[]>());
-    const ctx = { viewer, people: names, attachments };
+    const ctx = { viewer, people: authors.names, avatars: authors.avatars, attachments };
     return { kind: "ok", data: { thread: threadEntry(thread, ctx), replies: shown.map((r) => replyEntry(r, ctx)), moreReplies } };
   });
 }

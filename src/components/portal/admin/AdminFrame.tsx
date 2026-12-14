@@ -15,11 +15,32 @@ const LINKS = [
 type Load = { kind: "ok" } | { kind: "forbidden" } | { kind: "error" };
 
 /** Admin page frame inside the portal shell, with the admin sub-navigation. Shows a refusal or load error in place of the content. */
-export function AdminFrame({ title, current, load, children }: { title: string; current: string; load: Load; children: ReactNode }) {
+export function AdminFrame({
+  title,
+  current,
+  load,
+  leading,
+  children,
+}: {
+  title: string;
+  current: string;
+  load: Load;
+  /** Shown before the title, such as the person's Avatar on their pages. */
+  leading?: ReactNode;
+  children: ReactNode;
+}) {
+  const h1 = "font-[family-name:var(--font-display)] text-3xl text-navy";
   return (
     <div className={pageClass()}>
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal · Admin</p>
-      <h1 className="mb-4 mt-2 font-[family-name:var(--font-display)] text-3xl text-navy">{title}</h1>
+      {leading ? (
+        <div className="mb-4 mt-2 flex items-center gap-4">
+          {leading}
+          <h1 className={`${h1} min-w-0 [overflow-wrap:anywhere]`}>{title}</h1>
+        </div>
+      ) : (
+        <h1 className={`mb-4 mt-2 ${h1}`}>{title}</h1>
+      )}
       <nav aria-label="Admin" className="mb-8 grid grid-cols-3 gap-x-5 border-b border-silver pb-1 text-sm sm:flex sm:flex-wrap">
         {LINKS.map((l) => (
           <Link

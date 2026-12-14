@@ -1,4 +1,5 @@
 import "server-only";
+import { servedAvatarUrl, shownAvatarPath, signAvatarUrls } from "../avatars/sign";
 import type { AccountStatus, ChurchRole, FolderVisibility, Json, MinistryRole } from "../database.aliases";
 import { type AdminSession, logFailure, requireAdmin } from "./guard";
 
@@ -35,6 +36,8 @@ export type QueueEntry = {
   roleTitle: string | null;
   requested: string[];
   createdAt: string;
+  /** Always null: a pending person's picture is never served. */
+  avatarUrl: null;
 };
 
 // Pending rows read before the confirmed-email filter (which needs admin_profile_facts).
@@ -73,6 +76,7 @@ export function loadQueue(): Promise<AdminLoad<{ queue: QueueEntry[]; ministries
           roleTitle: p.role_title,
           requested: p.requested_ministries ?? [],
           createdAt: p.created_at,
+          avatarUrl: null,
         })),
         ministries: ministries.data ?? [],
       }),
@@ -88,6 +92,8 @@ export type PersonEntry = {
   churchRole: ChurchRole;
   mfaRequiredFrom: string | null;
   ministries: string[];
+  /** A signed picture link for an approved person, else null. */
+  avatarUrl: string | null;
 };
 
 /** Everyone past the queue: approved, suspended and declined. */
@@ -96,13 +102,15 @@ export function loadPeople(): Promise<AdminLoad<{ people: PersonEntry[]; selfId:
     const [people, facts, members, ministries] = await Promise.all([
       s.supabase
         .from("profiles")
-        .select("id, full_name, role_title, status, church_role")
+        .select("id, full_name, role_title, status, church_role, avatar_path")
         .neq("status", "pending")
         .order("full_name"),
       s.supabase.schema("portal").rpc("admin_profile_facts"),
       s.supabase.from("ministry_members").select("ministry_id, profile_id, role"),
       s.supabase.from("ministries").select("id, name"),
     ]);
+    // Approved people only: a suspended or declined person's picture is never served.
+    const avatars = await signAvatarUrls(s.supabase, (people.data ?? []).map(shownAvatarPath));
     return {
       results: [people, facts, members, ministries],
       build: () => {
@@ -117,6 +125,7 @@ export function loadPeople(): Promise<AdminLoad<{ people: PersonEntry[]; selfId:
             status: p.status,
             churchRole: p.church_role,
             mfaRequiredFrom: dates.get(p.id) ?? null,
+            avatarUrl: servedAvatarUrl(p, avatars),
             ministries: (members.data ?? [])
               .filter((m) => m.profile_id === p.id)
               .map((m) => `${names.get(m.ministry_id) ?? "Unknown"}${m.role === "lead" ? " (lead)" : ""}`),

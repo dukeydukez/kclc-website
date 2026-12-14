@@ -6,8 +6,11 @@ type Row = Record<string, unknown>;
 let profiles: Row[] = [];
 let isAdmin = true;
 let readError: { code: string } | null = null;
-const createSignedUrl = vi.fn(async (path: string, _seconds: number) => ({ data: { signedUrl: `https://x.test/${path}` }, error: null }));
-const storageFrom = vi.fn((_bucket: string) => ({ createSignedUrl }));
+const createSignedUrls = vi.fn(async (paths: string[], _seconds: number) => ({
+  data: paths.map((path) => ({ path, signedUrl: `https://x.test/${path}`, error: null as string | null })),
+  error: null as unknown,
+}));
+const storageFrom = vi.fn((_bucket: string) => ({ createSignedUrls }));
 
 function builder() {
   let rows = [...profiles];
@@ -48,17 +51,30 @@ beforeEach(() => {
 });
 
 describe("loadPerson", () => {
-  it("reads any status, with a one-hour signed picture link", async () => {
+  it("reads an approved person with a one-hour signed picture link", async () => {
+    profiles = profiles.map((p) => (p.id === JORDAN ? { ...p, status: "approved" } : p));
     const load = await loadPerson(JORDAN);
     expect(load).toEqual({
       kind: "ok",
       data: {
-        person: { id: JORDAN, fullName: "Jordan Clarke", status: "suspended", avatarUrl: `https://x.test/${PIC}`, hasPicture: true },
+        person: { id: JORDAN, fullName: "Jordan Clarke", status: "approved", avatarUrl: `https://x.test/${PIC}`, hasPicture: true },
         isSelf: false,
       },
     });
     expect(storageFrom).toHaveBeenCalledWith("portal-avatars");
-    expect(createSignedUrl).toHaveBeenCalledWith(PIC, 3600);
+    expect(createSignedUrls).toHaveBeenCalledWith([PIC], 3600);
+  });
+
+  it("reads a suspended person but never serves their picture; Remove still shows", async () => {
+    const load = await loadPerson(JORDAN);
+    expect(load.kind === "ok" && load.data.person).toEqual({
+      id: JORDAN,
+      fullName: "Jordan Clarke",
+      status: "suspended",
+      avatarUrl: null,
+      hasPicture: true,
+    });
+    expect(createSignedUrls).not.toHaveBeenCalled();
   });
 
   it("marks your own page and signs nothing without a picture", async () => {
@@ -67,11 +83,12 @@ describe("loadPerson", () => {
       person: { id: ME, fullName: "Admin Person", status: "approved", avatarUrl: null, hasPicture: false },
       isSelf: true,
     });
-    expect(createSignedUrl).not.toHaveBeenCalled();
+    expect(createSignedUrls).not.toHaveBeenCalled();
   });
 
   it("keeps hasPicture when the link won't sign, so Remove still shows", async () => {
-    createSignedUrl.mockResolvedValueOnce({ data: null as never, error: { message: "nope" } as never });
+    profiles = profiles.map((p) => (p.id === JORDAN ? { ...p, status: "approved" } : p));
+    createSignedUrls.mockResolvedValueOnce({ data: null as never, error: { message: "nope" } });
     const load = await loadPerson(JORDAN);
     expect(load.kind === "ok" && load.data.person).toMatchObject({ avatarUrl: null, hasPicture: true });
   });

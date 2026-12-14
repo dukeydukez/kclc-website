@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import type { DirectoryData } from "@/lib/portal/directory/load";
 import { type DirectoryCard, ROLE_LABEL, filterCards } from "@/lib/portal/directory/view";
+import { Avatar } from "../Avatar";
 import { INPUT } from "../calendar/FormControls";
 import { ThemeLine } from "../ThemeLine";
 import { Badge, Button, EmptyState, pageClass } from "../ui";
@@ -35,8 +36,13 @@ const CONTACT_LINK =
 function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: boolean; onContact: (el: HTMLButtonElement) => void }) {
   return (
     <li className="flex min-w-0 flex-col rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5">
-      <h2 className="text-lg font-semibold text-navy">{card.name}</h2>
-      {card.roleTitle ? <p className="text-sm text-subtext">{card.roleTitle}</p> : null}
+      <div className="flex items-center gap-4">
+        <Avatar name={card.name} src={card.avatarUrl} size="lg" />
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-navy [overflow-wrap:anywhere]">{card.name}</h2>
+          {card.roleTitle ? <p className="text-sm text-subtext">{card.roleTitle}</p> : null}
+        </div>
+      </div>
       {card.ministries.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label={`${card.name}’s ministries`}>
           {card.ministries.map((m) => (

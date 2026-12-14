@@ -2,6 +2,17 @@
 import { type HomeData, type HomeRaw, buildHome } from "@/lib/portal/home/select";
 import { PREVIEW_VIEWER } from "./viewer";
 
+/**
+ * Placeholder pictures for preview avatars: hand-drawn abstract shapes in KCLC
+ * colours (public/portal-preview/avatars), never a photo and never a face.
+ */
+export const PREVIEW_AVATARS = {
+  arches: "/portal-preview/avatars/arches.svg",
+  rays: "/portal-preview/avatars/rays.svg",
+  weave: "/portal-preview/avatars/weave.svg",
+  dots: "/portal-preview/avatars/dots.svg",
+} as const;
+
 /** Monday, January 4, 2027, 10:00 AM in Toronto. */
 export const PREVIEW_NOW = new Date("2027-01-04T15:00:00Z");
 

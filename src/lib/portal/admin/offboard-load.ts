@@ -1,12 +1,14 @@
 import "server-only";
 import type { AccountStatus, MinistryRole } from "../database.aliases";
 import { torontoDate } from "../access";
+import { shownAvatarPath, signAvatarUrl } from "../avatars/sign";
 import { type AdminLoad, adminLoad } from "./load";
 import { type ChecklistNames, type OffboardSummary, parseOffboardSummary } from "./offboard-checklist";
 import { profileIdSchema } from "./schema";
 
 export type OffboardPageData = {
-  person: { id: string; fullName: string; status: AccountStatus } | null;
+  /** avatarUrl: a signed link for an approved person's picture, else null. */
+  person: { id: string; fullName: string; status: AccountStatus; avatarUrl: string | null } | null;
   isSelf: boolean;
   memberships: { ministryId: string; name: string; role: MinistryRole }[];
   /** Events offboard_person would move: starting later, or repeating and not yet over. */
@@ -39,7 +41,7 @@ export function loadOffboard(profileId: string): Promise<AdminLoad<OffboardPageD
         .eq("action", "profile.offboard")
         .eq("target_id", id.data);
     const [person, members, ministries, events, people, firstRun, latestRun, ban] = await Promise.all([
-      s.supabase.from("profiles").select("id, full_name, status").eq("id", id.data).maybeSingle(),
+      s.supabase.from("profiles").select("id, full_name, status, avatar_path").eq("id", id.data).maybeSingle(),
       s.supabase.from("ministry_members").select("ministry_id, role").eq("profile_id", id.data),
       s.supabase.from("ministries").select("id, name"),
       s.supabase
@@ -70,6 +72,7 @@ export function loadOffboard(profileId: string): Promise<AdminLoad<OffboardPageD
     const named = eventIds.length
       ? await s.supabase.from("events").select("id, title").in("id", eventIds)
       : { data: [] as { id: string; title: string }[], error: null };
+    const avatarUrl = person.data ? await signAvatarUrl(s.supabase, shownAvatarPath(person.data)) : null;
 
     return {
       results: [person, members, ministries, events, people, firstRun, latestRun, ban, named],
@@ -80,7 +83,7 @@ export function loadOffboard(profileId: string): Promise<AdminLoad<OffboardPageD
         const banAfter = ban.data && offboard.data && ban.data.created_at >= offboard.data.created_at;
         const banDetail = banAfter ? (ban.data?.detail as { ok?: unknown } | null) : null;
         return {
-          person: { id: person.data.id, fullName: person.data.full_name, status: person.data.status },
+          person: { id: person.data.id, fullName: person.data.full_name, status: person.data.status, avatarUrl },
           isSelf: person.data.id === s.uid,
           memberships: (members.data ?? []).map((m) => ({
             ministryId: m.ministry_id,

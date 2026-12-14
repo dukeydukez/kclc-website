@@ -14,6 +14,8 @@ export type DirectoryProfile = {
   /** From portal.directory_contacts only. */
   email?: string | null;
   phone?: string | null;
+  /** A signed picture link from the loader, or null for initials. */
+  avatarUrl?: string | null;
 };
 
 export type DirectoryMembership = { ministryId: string; ministryName: string; role: MinistryRole };
@@ -26,6 +28,7 @@ export type DirectoryCard = {
   ministries: { id: string; name: string; role: MinistryRole }[];
   email?: string;
   phone?: string;
+  avatarUrl: string | null;
   canContact: true;
 };
 
@@ -57,6 +60,7 @@ export function directoryCard(profile: DirectoryProfile, memberships: readonly D
     ministries,
     ...(email ? { email } : {}),
     ...(phone ? { phone } : {}),
+    avatarUrl: profile.avatarUrl ?? null,
     canContact: true,
   };
 }

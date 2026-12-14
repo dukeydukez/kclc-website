@@ -7,6 +7,7 @@ import type { Mock } from "vitest";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { previewOffboard } from "@/app/portal/preview/admin/offboard/fixtures";
 import * as accountActions from "@/lib/portal/account/actions";
+import * as adminActions from "@/lib/portal/admin/actions";
 import * as contentActions from "@/lib/portal/admin/content-actions";
 import * as digestActions from "@/lib/portal/admin/digest-actions";
 import * as offboardActions from "@/lib/portal/admin/offboard";
@@ -25,6 +26,7 @@ import { MinistryForm } from "./admin/MinistryForm";
 import { MinistryMembers } from "./admin/MinistryMembers";
 import { OffboardForm } from "./admin/OffboardForm";
 import { OffboardScreen } from "./admin/OffboardScreen";
+import { PeopleScreen } from "./admin/PeopleScreen";
 import { PersonScreen } from "./admin/PersonScreen";
 import { ForumAttachments } from "./forum/ForumAttachments";
 import { ModerationBar } from "./forum/ModerationBar";
@@ -50,6 +52,13 @@ vi.mock("@/lib/portal/admin/content-actions", () => ({
   addMinistryMember: vi.fn(async () => ({ ok: true, message: "Added." })),
   removeMinistryMember: vi.fn(async () => ({ ok: true, message: "Removed." })),
   setMinistryArchived: vi.fn(async () => ({ ok: true, message: "Archived." })),
+}));
+vi.mock("@/lib/portal/admin/actions", () => ({
+  setChurchRole: vi.fn(async () => ({ ok: true, message: "Saved." })),
+  setMfaRequiredFrom: vi.fn(async () => ({ ok: true, message: "Saved." })),
+  suspendPerson: vi.fn(async () => ({ ok: true, message: "Suspended." })),
+  reinstatePerson: vi.fn(async () => ({ ok: true, message: "Reinstated." })),
+  resetTwoFactor: vi.fn(async () => ({ ok: true, message: "Reset." })),
 }));
 vi.mock("@/lib/portal/admin/digest-actions", () => ({ sendDigestNow: vi.fn(async () => ({ ok: true, message: "Sent." })) }));
 vi.mock("@/lib/portal/admin/offboard", () => ({
@@ -202,6 +211,32 @@ const CASES: Case[] = [
     run: async (preview) => {
       render(<MinistriesScreen data={{ ministries: [MINISTRY], people: PEOPLE }} preview={preview} />);
       await click("Archive ministry");
+      await click("Confirm");
+    },
+  },
+  {
+    name: "PeopleScreen passes preview to every row control",
+    actions: () => [adminActions.setChurchRole as Mock, adminActions.suspendPerson as Mock, adminActions.resetTwoFactor as Mock],
+    run: async (preview) => {
+      const bo = {
+        id: "p-bo",
+        fullName: "Bo Chen",
+        roleTitle: null,
+        status: "approved" as const,
+        churchRole: "staff" as const,
+        mfaRequiredFrom: null,
+        ministries: [],
+        avatarUrl: null,
+      };
+      render(<PeopleScreen people={[bo]} selfId="me" preview={preview} />);
+      fireEvent.change(screen.getByLabelText("Church role for Bo Chen"), { target: { value: "leadership" } });
+      // The role control's Save comes first; the two-step date has its own.
+      await act(async () => {
+        fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
+      });
+      await click("Suspend");
+      await click("Confirm");
+      await click("Reset two-step sign-in");
       await click("Confirm");
     },
   },

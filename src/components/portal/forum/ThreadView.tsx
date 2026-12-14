@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ThreadDetail } from "@/lib/portal/forum/load";
 import type { ReplyEntry, ThreadEntry } from "@/lib/portal/forum/view";
+import { Avatar } from "../Avatar";
 import { Badge, pageClass } from "../ui";
 import { ForumAttachments } from "./ForumAttachments";
 import { ModerationBar } from "./ModerationBar";
@@ -44,18 +45,23 @@ function Removed({ entry }: { entry: { html: string; authorId: string | null; re
   );
 }
 
-function Meta({ author, postedOn, edited, prefix }: { author: string; postedOn: string; edited: boolean; prefix?: string }) {
+type MetaProps = { author: string; avatarUrl: string | null; postedOn: string; edited: boolean; prefix?: string };
+
+function Meta({ author, avatarUrl, postedOn, edited, prefix }: MetaProps) {
   return (
-    <MetaLine
-      // 12px under the thread title, so the meta never reads as part of it.
-      className={`${prefix ? "mt-3" : "mt-1"} text-sm text-pretty text-subtext`}
-      parts={[
-        ...(prefix ? [{ key: "category", content: prefix, className: "font-semibold text-burgundy" }] : []),
-        { key: "author", content: <span className="font-semibold text-navy">{author}</span> },
-        { key: "posted", content: postedOn },
-        ...(edited ? [{ key: "edited", content: "Edited", className: "italic" }] : []),
-      ]}
-    />
+    // 12px under the thread title, so the meta never reads as part of it.
+    <div className={`${prefix ? "mt-3" : "mt-1"} flex items-center gap-3`}>
+      <Avatar name={author} src={avatarUrl} size="md" />
+      <MetaLine
+        className="min-w-0 text-sm text-pretty text-subtext"
+        parts={[
+          ...(prefix ? [{ key: "category", content: prefix, className: "font-semibold text-burgundy" }] : []),
+          { key: "author", content: <span className="font-semibold text-navy">{author}</span> },
+          { key: "posted", content: postedOn },
+          ...(edited ? [{ key: "edited", content: "Edited", className: "italic" }] : []),
+        ]}
+      />
+    </div>
   );
 }
 
@@ -80,7 +86,13 @@ function ThreadPost({ thread, shared }: { thread: ThreadEntry; shared: Shared })
       <h1 id="thread-title" className="font-[family-name:var(--font-display)] text-3xl text-balance text-navy [overflow-wrap:anywhere] sm:text-4xl">
         {thread.title}
       </h1>
-      <Meta prefix={thread.categoryLabel} author={thread.author} postedOn={thread.postedOn} edited={thread.edited} />
+      <Meta
+        prefix={thread.categoryLabel}
+        author={thread.author}
+        avatarUrl={thread.authorAvatarUrl}
+        postedOn={thread.postedOn}
+        edited={thread.edited}
+      />
       {thread.removed ? (
         <Removed entry={thread} />
       ) : editing ? (
@@ -116,7 +128,7 @@ function ReplyPost({ reply, shared }: { reply: ReplyEntry; shared: Shared }) {
   const [editing, setEditing] = useState(false);
   return (
     <article aria-label={`Reply from ${reply.author}`} id={`reply-${reply.id}`} className="min-w-0 scroll-mt-6 rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5 sm:p-6">
-      <Meta author={reply.author} postedOn={reply.postedOn} edited={reply.edited} />
+      <Meta author={reply.author} avatarUrl={reply.authorAvatarUrl} postedOn={reply.postedOn} edited={reply.edited} />
       {reply.removed ? (
         <Removed entry={reply} />
       ) : editing ? (

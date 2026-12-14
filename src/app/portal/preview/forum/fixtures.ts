@@ -1,5 +1,6 @@
 // Fixture rows for the dev-only forum previews, run through the same builders
 // as the live loaders. Every name here is invented.
+import { PREVIEW_AVATARS } from "@/app/portal/preview/fixtures";
 import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import type { ForumCategory } from "@/lib/portal/database.aliases";
 import type { ForumListPage, ThreadDetail } from "@/lib/portal/forum/load";
@@ -27,6 +28,13 @@ const PEOPLE = new Map([
   [id(953), "Desmond Achebe"],
   [id(954), "Priya Lalonde"],
   [id(955), "Marcus Vance"],
+]);
+
+/** Pictures for some authors; the rest show initials. Placeholders only, never a face. */
+const AVATARS = new Map<string, string>([
+  [ADMIN, PREVIEW_AVATARS.arches],
+  [ELENA, PREVIEW_AVATARS.weave],
+  [id(954), PREVIEW_AVATARS.dots],
 ]);
 
 export const STAFF_VIEWER: ForumViewer = { uid: ME, admin: false, aal2: false };
@@ -118,7 +126,7 @@ const REPLY_COUNTS = new Map([
 export function previewList(category: ForumCategory | null, { admin, empty }: { admin: boolean; empty: boolean }): ForumListPage {
   const rows = empty ? [] : THREADS.filter((t) => (category === null || t.category === category) && (admin || t.removed_at === null));
   return {
-    threads: sortThreads(rows).map((t) => threadListEntry(t, REPLY_COUNTS.get(t.id) ?? 0, PEOPLE)),
+    threads: sortThreads(rows).map((t) => threadListEntry(t, REPLY_COUNTS.get(t.id) ?? 0, PEOPLE, AVATARS)),
     category,
     page: 1,
     hasMore: false,
@@ -191,7 +199,7 @@ export function previewThread(state: ThreadState, admin: boolean): ThreadDetail 
   };
   const files = state === "attachments" ? ATTACHMENTS : [];
   const attachments = files.reduce((map, a) => new Map(map).set(a.reply_id ?? a.thread_id, [...(map.get(a.reply_id ?? a.thread_id) ?? []), a]), new Map<string, AttachmentRow[]>());
-  const ctx = { viewer, people: PEOPLE, attachments };
+  const ctx = { viewer, people: PEOPLE, avatars: AVATARS, attachments };
   const replies = REPLIES.filter((r) => viewer.admin || r.removed_at === null);
   return { thread: threadEntry(thread, ctx), replies: replies.map((r) => replyEntry(r, ctx)) };
 }

@@ -1,13 +1,14 @@
 import "server-only";
 import type { AccountStatus } from "../database.aliases";
-import { signAvatarUrl } from "../avatars/sign";
+import { shownAvatarPath, signAvatarUrl } from "../avatars/sign";
 import { type AdminLoad, adminLoad } from "./load";
 import { profileIdSchema } from "./schema";
 
 export type PersonPageData = {
   /**
-   * Any status. avatarUrl is a one-hour signed link, or null; hasPicture says
-   * whether one is stored, so a picture whose link fails can still be removed.
+   * Any status. avatarUrl is a one-hour signed link, or null (always null for
+   * anyone not approved); hasPicture says whether one is stored, so a picture
+   * that isn't served or won't load can still be removed.
    */
   person: { id: string; fullName: string; status: AccountStatus; avatarUrl: string | null; hasPicture: boolean } | null;
   isSelf: boolean;
@@ -22,7 +23,7 @@ export function loadPerson(profileId: string): Promise<AdminLoad<PersonPageData>
 
     const row = await s.supabase.from("profiles").select("id, full_name, status, avatar_path").eq("id", id.data).maybeSingle();
     const path = row.data?.avatar_path ?? null;
-    const avatarUrl = await signAvatarUrl(s.supabase, path);
+    const avatarUrl = row.data ? await signAvatarUrl(s.supabase, shownAvatarPath(row.data)) : null;
     return {
       results: [row],
       build: () =>

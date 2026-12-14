@@ -63,6 +63,8 @@ export type ThreadListEntry = Removal & {
   title: string;
   author: string;
   authorId: string | null;
+  /** A signed picture link, or null for initials. */
+  authorAvatarUrl: string | null;
   startedOn: string;
   lastActivityOn: string;
   replyCount: number;
@@ -93,6 +95,8 @@ export type ReplyEntry = Removal & {
   source: string | null;
   author: string;
   authorId: string | null;
+  /** A signed picture link, or null for initials. */
+  authorAvatarUrl: string | null;
   postedOn: string;
   edited: boolean;
   attachments: ForumAttachment[];
@@ -104,6 +108,8 @@ export type ReplyEntry = Removal & {
 export type EntryContext = {
   viewer: ForumViewer;
   people: ReadonlyMap<string, string>;
+  /** Signed picture links by author id, approved authors only. */
+  avatars?: ReadonlyMap<string, string>;
   /** By reply id, or by thread id for the thread's own body. */
   attachments: ReadonlyMap<string, readonly AttachmentRow[]>;
 };
@@ -124,6 +130,8 @@ export function sortThreads<T extends { pinned: boolean; last_activity_at: strin
 }
 
 const authorOf = (authorId: string | null, people: ReadonlyMap<string, string>) => (authorId && people.get(authorId)) || FORMER;
+const avatarOf = (authorId: string | null, avatars: ReadonlyMap<string, string> | undefined) =>
+  (authorId && avatars?.get(authorId)) || null;
 
 const attachmentsOf = (rows: readonly AttachmentRow[] | undefined): ForumAttachment[] =>
   (rows ?? []).map((a) => ({ id: a.id, name: a.name, kind: kindOf(a.mime), size: formatBytes(a.size_bytes) }));
@@ -132,7 +140,12 @@ function canRemove(v: ForumViewer, row: { author_id: string | null; removed_at: 
   return row.removed_at === null && (canEditPost(v, row.author_id) || canModerate(v));
 }
 
-export function threadListEntry(row: ThreadListRow, replyCount: number, people: ReadonlyMap<string, string>): ThreadListEntry {
+export function threadListEntry(
+  row: ThreadListRow,
+  replyCount: number,
+  people: ReadonlyMap<string, string>,
+  avatars?: ReadonlyMap<string, string>,
+): ThreadListEntry {
   const category = categoryInfo(row.category);
   return {
     id: row.id,
@@ -142,6 +155,7 @@ export function threadListEntry(row: ThreadListRow, replyCount: number, people: 
     title: row.title,
     author: authorOf(row.author_id, people),
     authorId: row.author_id,
+    authorAvatarUrl: avatarOf(row.author_id, avatars),
     startedOn: formatDay(row.created_at),
     lastActivityOn: formatDay(row.last_activity_at),
     replyCount,
@@ -153,7 +167,7 @@ export function threadListEntry(row: ThreadListRow, replyCount: number, people: 
 }
 
 export function threadEntry(row: ThreadRow, ctx: EntryContext): ThreadEntry {
-  const { replyCount: _count, startedOn: _started, ...base } = threadListEntry(row, 0, ctx.people);
+  const { replyCount: _count, startedOn: _started, ...base } = threadListEntry(row, 0, ctx.people, ctx.avatars);
   const live = row.removed_at === null;
   const canEdit = live && canEditPost(ctx.viewer, row.author_id);
   return {
@@ -180,6 +194,7 @@ export function replyEntry(row: ReplyRow, ctx: EntryContext): ReplyEntry {
     source: canEdit ? row.body : null,
     author: authorOf(row.author_id, ctx.people),
     authorId: row.author_id,
+    authorAvatarUrl: avatarOf(row.author_id, ctx.avatars),
     postedOn: formatDay(row.created_at),
     edited: row.edited_at !== null,
     removed: !live,

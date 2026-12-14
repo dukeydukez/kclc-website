@@ -4,6 +4,10 @@ vi.mock("server-only", () => ({}));
 
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};
+const createSignedUrls = vi.fn(async (paths: string[], _seconds: number) => ({
+  data: paths.map((path) => ({ path, signedUrl: `https://x.test/${path}`, error: null })),
+  error: null,
+}));
 
 // In-memory stand-in for the query builder: eq (including detail->>key), in,
 // order and limit filter rows; or() is ignored (the event filter is checked on staging).
@@ -40,6 +44,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: { id: ME } }, error: null }) },
     from: (t: string) => builder(t),
     schema: () => ({ rpc: async () => ({ data: true, error: null }) }),
+    storage: { from: () => ({ createSignedUrls }) },
   }),
 }));
 
@@ -70,8 +75,8 @@ const audit = (action: string, detail: Row, at: string): Row => ({ action, targe
 beforeEach(() => {
   tables = {
     profiles: [
-      { id: ODETTE, full_name: "Odette Fraser", status: "suspended" },
-      { id: ME, full_name: "Admin Person", status: "approved" },
+      { id: ODETTE, full_name: "Odette Fraser", status: "suspended", avatar_path: `${ODETTE}/a.webp` },
+      { id: ME, full_name: "Admin Person", status: "approved", avatar_path: null },
     ],
     ministry_members: [],
     ministries: [{ id: YOUTH, name: "Youth" }],
@@ -130,5 +135,20 @@ describe("loadOffboard checklist", () => {
       audit("profile.offboard", firstRun, "2027-01-04T15:00:00.000Z"),
     ];
     expect((await checklist())?.banned).toBeNull();
+  });
+});
+
+describe("loadOffboard header picture", () => {
+  it("signs an approved person's picture for the header", async () => {
+    tables.profiles = tables.profiles.map((p) => (p.id === ODETTE ? { ...p, status: "approved" } : p));
+    const load = await loadOffboard(ODETTE);
+    expect(load.kind === "ok" && load.data.person?.avatarUrl).toBe(`https://x.test/${ODETTE}/a.webp`);
+  });
+
+  it("never serves a suspended person's picture", async () => {
+    createSignedUrls.mockClear();
+    const load = await loadOffboard(ODETTE);
+    expect(load.kind === "ok" && load.data.person).toMatchObject({ status: "suspended", avatarUrl: null });
+    expect(createSignedUrls).not.toHaveBeenCalled();
   });
 });

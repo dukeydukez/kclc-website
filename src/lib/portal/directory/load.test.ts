@@ -4,12 +4,20 @@ vi.mock("server-only", () => ({}));
 
 const { assembleDirectory } = await import("./load");
 
-const profile = (id: string, name: string, flags: Partial<{ e: boolean; p: boolean }> = {}) => ({
+const profile = (
+  id: string,
+  name: string,
+  flags: Partial<{ e: boolean; p: boolean }> = {},
+  over: Partial<{ status: "approved" | "suspended" | "pending"; avatar_path: string | null }> = {},
+) => ({
   id,
   full_name: name,
   role_title: null,
   directory_show_email: flags.e ?? false,
   directory_show_phone: flags.p ?? false,
+  status: "approved" as const,
+  avatar_path: null,
+  ...over,
 });
 
 describe("assembleDirectory", () => {
@@ -62,5 +70,32 @@ describe("assembleDirectory", () => {
 
   it("carries the viewer id so the page can tell their own card apart", () => {
     expect(data.viewerId).toBe("me");
+  });
+
+  it("gives each card its signed picture link, or null without one", () => {
+    const out = assembleDirectory(
+      "me",
+      [profile("a", "Ada Nwosu", {}, { avatar_path: "a/1.webp" }), profile("b", "Bo Chen")],
+      [],
+      [],
+      [],
+      new Map([["a/1.webp", "https://x.test/a"]]),
+    );
+    expect(out.cards.map((c) => [c.id, c.avatarUrl])).toEqual([
+      ["a", "https://x.test/a"],
+      ["b", null],
+    ]);
+  });
+
+  it("never serves a suspended person's picture, even with a path and a signed link", () => {
+    const out = assembleDirectory(
+      "me",
+      [profile("s", "Sam Osei", {}, { status: "suspended", avatar_path: "s/1.webp" })],
+      [],
+      [],
+      [],
+      new Map([["s/1.webp", "https://x.test/s"]]),
+    );
+    expect(out.cards[0].avatarUrl).toBeNull();
   });
 });

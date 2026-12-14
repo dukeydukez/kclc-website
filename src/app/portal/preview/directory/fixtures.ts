@@ -1,5 +1,6 @@
 import type { DirectoryData } from "@/lib/portal/directory/load";
 import { directoryCards } from "@/lib/portal/directory/view";
+import { PREVIEW_AVATARS } from "../fixtures";
 import { PREVIEW_VIEWER as VIEWER } from "../viewer";
 
 // Fictional people for the dev-only directory preview. Example.test addresses only.
@@ -23,13 +24,13 @@ export function previewDirectory(empty = false): DirectoryData {
   if (empty) return { cards: [], ministries: [], viewerId: PREVIEW_VIEWER };
   const cards = directoryCards(
     [
-      { id: PREVIEW_VIEWER, fullName: VIEWER.fullName, roleTitle: VIEWER.roleTitle, showEmail: true, showPhone: true, email: "keisha.campbell-richards@example.test", phone: "416-555-0142" },
-      { id: "p-marcus", fullName: "Marcus Reid", roleTitle: "Executive Pastor", showEmail: true, showPhone: false, email: "marcus.reid@example.test", phone: null },
+      { id: PREVIEW_VIEWER, fullName: VIEWER.fullName, roleTitle: VIEWER.roleTitle, showEmail: true, showPhone: true, email: "keisha.campbell-richards@example.test", phone: "416-555-0142", avatarUrl: PREVIEW_AVATARS.arches },
+      { id: "p-marcus", fullName: "Marcus Reid", roleTitle: "Executive Pastor", showEmail: true, showPhone: false, email: "marcus.reid@example.test", phone: null, avatarUrl: PREVIEW_AVATARS.rays },
       { id: "p-odette", fullName: "Odette Fraser", roleTitle: "Operations Coordinator", showEmail: false, showPhone: true, phone: "416-555-0187" },
       { id: "p-bo", fullName: "Bo Chen", roleTitle: "Camera Operator", showEmail: true, showPhone: false, email: "bo.chen.media.department@example.test", phone: null },
       { id: "p-chloe", fullName: "Chloé Dubois", roleTitle: null, showEmail: false, showPhone: false },
-      { id: "p-jordan", fullName: "Jordan Clarke", roleTitle: "Media Lead", showEmail: false, showPhone: true, phone: "705-555-0199" },
-      { id: "p-grace", fullName: "Grace Adeyemi-Williamson", roleTitle: "Children’s Ministry Coordinator and Curriculum Lead", showEmail: false, showPhone: false },
+      { id: "p-jordan", fullName: "Jordan Clarke", roleTitle: "Media Lead", showEmail: false, showPhone: true, phone: "705-555-0199", avatarUrl: PREVIEW_AVATARS.weave },
+      { id: "p-grace", fullName: "Grace Adeyemi-Williamson", roleTitle: "Children’s Ministry Coordinator and Curriculum Lead", showEmail: false, showPhone: false, avatarUrl: PREVIEW_AVATARS.dots },
       { id: "p-sam", fullName: "Samuel Osei", roleTitle: "Worship Leader", showEmail: false, showPhone: true, phone: "647-555-0110" },
     ],
     [

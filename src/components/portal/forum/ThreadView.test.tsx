@@ -36,6 +36,7 @@ const thread = (over: Partial<ThreadEntry> = {}): ThreadEntry => ({
   title: "Parking on Sunday mornings",
   author: "Tamsin Okafor",
   authorId: AUTHOR,
+  authorAvatarUrl: null,
   lastActivityOn: "December 12, 2026",
   pinned: false,
   locked: false,
@@ -60,6 +61,7 @@ const reply = (over: Partial<ReplyEntry> = {}): ReplyEntry => ({
   source: null,
   author: "Desmond Achebe",
   authorId: OTHER,
+  authorAvatarUrl: null,
   postedOn: "December 12, 2026",
   edited: false,
   removed: false,
@@ -81,6 +83,15 @@ const threadActions = () => screen.getByRole("group", { name: "Thread actions" }
 afterEach(cleanup);
 
 describe("ThreadView", () => {
+  it("shows each author's picture by their name, or their initials", () => {
+    const { container } = view(thread(), [reply({ authorAvatarUrl: "https://x.test/d.webp" })]);
+    const pic = screen.getByRole("img", { name: "Desmond Achebe" });
+    expect(pic.getAttribute("src")).toBe("https://x.test/d.webp");
+    expect(pic.getAttribute("width")).toBe("40");
+    const initials = [...container.querySelectorAll("[aria-hidden='true']")].find((el) => el.textContent === "TO");
+    expect(initials).toBeTruthy();
+  });
+
   it("says when a thread has more replies than it shows", () => {
     render(<ThreadView data={{ thread: thread(), replies: [reply()], moreReplies: true }} basePath="/portal/forum" />);
     expect(screen.getByText("Showing the first 500 replies.")).toBeTruthy();
@@ -187,8 +198,10 @@ describe("ThreadView", () => {
 
   it("thread meta sits 12px under the title, in unbreakable segments with the dot leading each next one", () => {
     view(thread({ edited: true }));
-    const meta = document.querySelector("#thread-title + p") as HTMLElement;
-    expect(meta.className).toMatch(/\bmt-3\b/);
+    // The meta row (author picture, then the line) sits 12px under the title.
+    const row = document.querySelector("#thread-title + div") as HTMLElement;
+    expect(row.className).toMatch(/\bmt-3\b/);
+    const meta = row.querySelector(":scope > p") as HTMLElement;
     const parts = [...meta.querySelectorAll(":scope > span")];
     expect(parts.length).toBeGreaterThanOrEqual(3);
     for (const p of parts) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);

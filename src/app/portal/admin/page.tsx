@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/portal/Avatar";
 import { AdminFrame, Empty } from "@/components/portal/admin/AdminFrame";
 import { ApproveForm } from "@/components/portal/admin/ApproveForm";
 import { formatStamp } from "@/components/portal/admin/format";
@@ -17,7 +18,10 @@ export default async function ApprovalQueuePage() {
             {load.data.queue.map((p) => (
               <li key={p.id} data-person-id={p.id} className="rounded-lg bg-white p-6 shadow-sm">
                 <div className="mb-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                  <p className="font-[family-name:var(--font-display)] text-xl text-navy sm:col-span-2">{p.fullName || "No name given"}</p>
+                  <div className="flex items-center gap-3 sm:col-span-2">
+                    <Avatar name={p.fullName} src={p.avatarUrl} size="sm" />
+                    <p className="min-w-0 font-[family-name:var(--font-display)] text-xl text-navy">{p.fullName || "No name given"}</p>
+                  </div>
                   <p><span className="font-semibold text-burgundy">Email:</span> {p.email || "Not available"}</p>
                   <p><span className="font-semibold text-burgundy">Asked:</span> {formatStamp(p.createdAt)}</p>
                   <p><span className="font-semibold text-burgundy">Role or title:</span> {p.roleTitle ?? "Not given"}</p>

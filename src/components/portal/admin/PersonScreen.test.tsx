@@ -15,6 +15,7 @@ vi.mock("@/lib/portal/admin/actions", () => ({}));
 
 const { PersonScreen } = await import("./PersonScreen");
 const { PersonRow } = await import("./PersonRow");
+const { AdminFrame } = await import("./AdminFrame");
 
 const JORDAN = "33333333-3333-4333-8333-333333333333";
 const person = (status: AccountStatus, extra: Partial<{ avatarUrl: string | null; hasPicture: boolean }> = {}) => ({
@@ -64,6 +65,7 @@ describe("PersonRow picture link", () => {
     churchRole: "staff",
     mfaRequiredFrom: null,
     ministries: [],
+    avatarUrl: null,
   });
 
   it.each([
@@ -82,5 +84,49 @@ describe("PersonRow picture link", () => {
     const link = screen.getByRole("link", { name: "Picture for Jordan Clarke" });
     expect(link.getAttribute("href")).toBe(`/portal/admin/people/${JORDAN}`);
     expect(link.className).toMatch(/\bmin-h-11\b/);
+  });
+});
+
+describe("PersonRow avatar", () => {
+  const entry: PersonEntry = {
+    id: JORDAN,
+    fullName: "Jordan Clarke",
+    roleTitle: "Media Lead",
+    status: "approved",
+    churchRole: "staff",
+    mfaRequiredFrom: null,
+    ministries: [],
+    avatarUrl: "https://x.test/j.webp",
+  };
+  const row = (p: PersonEntry) =>
+    render(
+      <table>
+        <tbody>
+          <PersonRow person={p} isSelf={false} />
+        </tbody>
+      </table>,
+    );
+
+  it("shows the picture next to the name", () => {
+    row(entry);
+    const header = screen.getByRole("rowheader");
+    expect(within(header).getByRole("img", { name: "Jordan Clarke" }).getAttribute("width")).toBe("32");
+  });
+
+  it("shows initials without a picture", () => {
+    row({ ...entry, avatarUrl: null });
+    expect(screen.getByRole("rowheader").textContent).toContain("JC");
+  });
+});
+
+describe("AdminFrame header avatar", () => {
+  it("puts the leading avatar beside the page title", () => {
+    render(
+      <AdminFrame title="Jordan Clarke" current="/portal/admin/people" load={{ kind: "ok" }} leading={<span data-testid="lead" />}>
+        <p>Body</p>
+      </AdminFrame>,
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "Jordan Clarke" });
+    expect(heading.parentElement?.contains(screen.getByTestId("lead"))).toBe(true);
   });
 });

@@ -1,0 +1,44 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { Avatar } from "./Avatar";
+
+afterEach(cleanup);
+
+describe("Avatar", () => {
+  it("renders the picture with the name as alt text and an explicit size", () => {
+    render(<Avatar name="Keisha Campbell-Richards" src="https://x.test/a.webp" size="lg" />);
+    const img = screen.getByRole("img", { name: "Keisha Campbell-Richards" });
+    expect(img.tagName).toBe("IMG");
+    expect(img.getAttribute("src")).toBe("https://x.test/a.webp");
+    expect(img.getAttribute("width")).toBe("64");
+    expect(img.getAttribute("height")).toBe("64");
+  });
+
+  it("swaps to initials when the picture fails to load, such as an expired link", () => {
+    const { container } = render(<Avatar name="Keisha Campbell-Richards" src="https://x.test/a.webp" size="md" />);
+    fireEvent.error(screen.getByRole("img"));
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).toBe("KC");
+  });
+
+  it("hides the initials from screen readers when the name shows beside them", () => {
+    const { container } = render(<Avatar name="Jordan Clarke" src={null} size="sm" />);
+    const circle = container.firstElementChild as HTMLElement;
+    expect(circle.getAttribute("aria-hidden")).toBe("true");
+    expect(circle.textContent).toBe("JC");
+    expect(circle.className).toContain("h-8");
+  });
+
+  it("names the initials circle when the name isn't shown beside it", () => {
+    render(<Avatar name="Jordan Clarke" src={null} size="lg" nameShown={false} />);
+    expect(screen.getByRole("img", { name: "Jordan Clarke" }).textContent).toBe("JC");
+  });
+
+  it("tries a new picture after a failed one", () => {
+    const { rerender, container } = render(<Avatar name="Bo Chen" src="https://x.test/old.webp" size="sm" />);
+    fireEvent.error(screen.getByRole("img"));
+    rerender(<Avatar name="Bo Chen" src="https://x.test/new.webp" size="sm" />);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("https://x.test/new.webp");
+  });
+});

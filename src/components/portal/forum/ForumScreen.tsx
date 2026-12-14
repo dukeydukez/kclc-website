@@ -2,6 +2,7 @@ import Link from "next/link";
 import { categoryInfo } from "@/lib/portal/forum/categories";
 import type { ForumListPage } from "@/lib/portal/forum/load";
 import type { ThreadListEntry } from "@/lib/portal/forum/view";
+import { Avatar } from "../Avatar";
 import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, ButtonLink, EmptyState, buttonClass, pageClass } from "../ui";
 import { CategoryGuidance, CategoryTabs, forumListHref } from "./CategoryTabs";
@@ -40,28 +41,31 @@ function ThreadBadges({ thread }: { thread: ThreadListEntry }) {
 
 function ThreadRow({ thread, href, showCategory }: { thread: ThreadListEntry; href: string; showCategory: boolean }) {
   return (
-    <li className={`px-5 py-4 sm:px-6 ${thread.removed ? "bg-offwhite/70" : ""}`}>
-      <ThreadBadges thread={thread} />
-      <h3 className="font-[family-name:var(--font-display)] text-xl text-navy">
-        <Link href={href} className={TITLE_LINK}>
-          {thread.title}
-        </Link>
-      </h3>
-      {/* Two short lines, so neither wraps at 390: who and where, then how lively. */}
-      <MetaLine
-        className="text-sm text-pretty text-subtext"
-        parts={[
-          ...(showCategory ? [{ key: "category", content: thread.categoryLabel, className: "font-semibold text-burgundy" }] : []),
-          { key: "author", content: thread.author },
-        ]}
-      />
-      <MetaLine
-        className="text-sm text-pretty text-subtext"
-        parts={[
-          { key: "replies", content: replies(thread.replyCount) },
-          { key: "last", content: `Last activity ${thread.lastActivityOn}` },
-        ]}
-      />
+    <li className={`flex gap-3 px-5 py-4 sm:px-6 ${thread.removed ? "bg-offwhite/70" : ""}`}>
+      <Avatar name={thread.author} src={thread.authorAvatarUrl} size="sm" />
+      <div className="min-w-0 flex-1">
+        <ThreadBadges thread={thread} />
+        <h3 className="font-[family-name:var(--font-display)] text-xl text-navy">
+          <Link href={href} className={TITLE_LINK}>
+            {thread.title}
+          </Link>
+        </h3>
+        {/* Two short lines, so neither wraps at 390: who and where, then how lively. */}
+        <MetaLine
+          className="text-sm text-pretty text-subtext"
+          parts={[
+            ...(showCategory ? [{ key: "category", content: thread.categoryLabel, className: "font-semibold text-burgundy" }] : []),
+            { key: "author", content: thread.author },
+          ]}
+        />
+        <MetaLine
+          className="text-sm text-pretty text-subtext"
+          parts={[
+            { key: "replies", content: replies(thread.replyCount) },
+            { key: "last", content: `Last activity ${thread.lastActivityOn}` },
+          ]}
+        />
+      </div>
     </li>
   );
 }

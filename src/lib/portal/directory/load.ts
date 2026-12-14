@@ -4,7 +4,9 @@ import "server-only";
 // decide. Contact details come only from portal.directory_contacts. Fails
 // closed: any read error is "error", never a partial directory.
 import { unstable_rethrow } from "next/navigation";
+import { servedAvatarUrl, shownAvatarPath, signAvatarUrls } from "../avatars/sign";
 import { calendarCaller } from "../calendar/session";
+import type { AccountStatus } from "../database.aliases";
 import { type DirectoryCard, type MinistryRole, type ProfileMembership, directoryCards } from "./view";
 
 export type DirectoryData = {
@@ -21,6 +23,8 @@ type ProfileRow = {
   role_title: string | null;
   directory_show_email: boolean;
   directory_show_phone: boolean;
+  status: AccountStatus;
+  avatar_path: string | null;
 };
 type MinistryRow = { id: string; name: string; archived: boolean };
 type MemberRow = { ministry_id: string; profile_id: string; role: MinistryRole };
@@ -46,6 +50,8 @@ export function assembleDirectory(
   ministries: readonly MinistryRow[],
   members: readonly MemberRow[],
   contacts: readonly ContactRow[],
+  /** Signed picture links by path, from signAvatarUrls. */
+  avatars: ReadonlyMap<string, string> = new Map(),
 ): DirectoryData {
   const live = new Map(ministries.filter((m) => !m.archived).map((m) => [m.id, m.name]));
   const byId = new Map(contacts.map((c) => [c.profile_id, c]));
@@ -62,6 +68,8 @@ export function assembleDirectory(
       showPhone: p.directory_show_phone,
       email: byId.get(p.id)?.email ?? null,
       phone: byId.get(p.id)?.phone ?? null,
+      // Approved only, a second lock behind the approved-only read.
+      avatarUrl: servedAvatarUrl(p, avatars),
     })),
     memberships,
   );
@@ -83,7 +91,7 @@ export async function loadDirectory(): Promise<DirectoryLoad> {
     const [profiles, ministries, members, contacts] = await Promise.all([
       db
         .from("profiles")
-        .select("id, full_name, role_title, directory_show_email, directory_show_phone")
+        .select("id, full_name, role_title, directory_show_email, directory_show_phone, status, avatar_path")
         .eq("status", "approved")
         .order("full_name")
         .limit(PEOPLE_LIMIT),
@@ -91,14 +99,17 @@ export async function loadDirectory(): Promise<DirectoryLoad> {
       db.from("ministry_members").select("ministry_id, profile_id, role"),
       db.schema("portal").rpc("directory_contacts"),
     ]);
+    const people = must<ProfileRow[]>("profiles", profiles);
+    const avatars = await signAvatarUrls(db, people.map(shownAvatarPath));
     return {
       kind: "ok",
       data: assembleDirectory(
         caller.uid,
-        must<ProfileRow[]>("profiles", profiles),
+        people,
         must<MinistryRow[]>("ministries", ministries),
         must<MemberRow[]>("members", members),
         must<ContactRow[]>("contacts", contacts),
+        avatars,
       ),
     };
   } catch (err) {

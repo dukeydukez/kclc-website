@@ -19,6 +19,7 @@ const entry = (over: Partial<ThreadListEntry> = {}): ThreadListEntry => ({
   title: "Parking on Sunday mornings",
   author: "Tamsin Okafor",
   authorId: "11111111-1111-4111-8111-111111111111",
+  authorAvatarUrl: null,
   startedOn: "December 11, 2026",
   lastActivityOn: "December 12, 2026",
   replyCount: 3,
@@ -34,6 +35,12 @@ const page = (over: Partial<ForumListPage> = {}): ForumListPage => ({ threads: [
 afterEach(cleanup);
 
 describe("ForumScreen", () => {
+  it("shows the author's picture in the thread list", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ threads: [entry({ authorAvatarUrl: "https://x.test/t.webp" })] })} />);
+    const pic = screen.getByRole("img", { name: "Tamsin Okafor" });
+    expect(pic.getAttribute("width")).toBe("32");
+  });
+
   it("Prayer & Needs list shows the guidance line; General shows none", () => {
     render(<ForumScreen basePath="/portal/forum" data={page({ category: "prayer", threads: [] })} />);
     expect(screen.getByText(PRAYER_GUIDANCE)).toBeTruthy();

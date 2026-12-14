@@ -57,6 +57,8 @@ const ROUTES = [
   "/portal/preview/admin/person?state=none",
   "/portal/preview/admin/person?state=broken",
   "/portal/preview/admin/person?state=missing",
+  "/portal/preview/admin/people",
+  "/portal/preview/admin/people?state=empty",
   "/portal/preview/account",
   "/portal/preview/account?avatar=none",
   "/portal/preview/calendar/new?as=leadership",

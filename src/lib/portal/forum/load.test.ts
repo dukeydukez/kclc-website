@@ -23,6 +23,11 @@ function builder(table: string) {
 }
 
 const UID = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const createSignedUrls = vi.fn(async (paths: string[], _seconds: number) => ({
+  data: paths.map((path) => ({ path, signedUrl: `https://x.test/${path}`, error: null })),
+  error: null,
+}));
 const THREAD = "33333333-3333-4333-8333-333333333333";
 let caller: { uid: string; admin: boolean; leadership: boolean; supabase: unknown } | null;
 
@@ -52,7 +57,8 @@ const ops = (table: string, op: string) => calls.filter((c) => c.table === table
 
 beforeEach(() => {
   calls = [];
-  caller = { uid: UID, admin: false, leadership: false, supabase: { from: builder } };
+  caller = { uid: UID, admin: false, leadership: false, supabase: { from: builder, storage: { from: () => ({ createSignedUrls }) } } };
+  createSignedUrls.mockClear();
   results = { profiles: { data: [{ id: UID, full_name: "Keisha" }], error: null } };
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -86,6 +92,50 @@ describe("loadForumList", () => {
   it("fails closed on a read error", async () => {
     results.forum_threads = { data: null, error: { code: "PGRST301" } };
     expect(await loadForumList({ category: null, page: 1 })).toEqual({ kind: "error" });
+  });
+});
+
+describe("author pictures", () => {
+  const reply = (id: string, author: string) => ({
+    id,
+    thread_id: THREAD,
+    author_id: author,
+    body: "Amen",
+    created_at: "2026-12-11T00:00:00Z",
+    edited_at: null,
+    removed_at: null,
+    removed_by: null,
+  });
+
+  it("signs each approved author's picture once, and never a suspended author's", async () => {
+    results.profiles = {
+      data: [
+        { id: UID, full_name: "Keisha", status: "approved", avatar_path: `${UID}/a.webp` },
+        { id: OTHER, full_name: "Jordan Clarke", status: "suspended", avatar_path: `${OTHER}/b.webp` },
+      ],
+      error: null,
+    };
+    results.forum_threads = { data: { ...row(THREAD), body: "Hello", forum_replies: undefined }, error: null };
+    results.forum_replies = {
+      data: [reply("44444444-4444-4444-8444-444444444441", UID), reply("44444444-4444-4444-8444-444444444442", OTHER)],
+      error: null,
+    };
+    results.forum_attachments = { data: [], error: null };
+    const out = await loadThread(THREAD);
+    expect(String(ops("profiles", "select")[0].args[0])).toContain("avatar_path");
+    expect(createSignedUrls).toHaveBeenCalledTimes(1);
+    expect(createSignedUrls).toHaveBeenCalledWith([`${UID}/a.webp`], 3600);
+    if (out.kind !== "ok") throw new Error(out.kind);
+    expect(out.data.thread.authorAvatarUrl).toBe(`https://x.test/${UID}/a.webp`);
+    expect(out.data.replies.map((r) => r.authorAvatarUrl)).toEqual([`https://x.test/${UID}/a.webp`, null]);
+  });
+
+  it("gives the thread list each author's picture", async () => {
+    results.profiles = { data: [{ id: UID, full_name: "Keisha", status: "approved", avatar_path: `${UID}/a.webp` }], error: null };
+    results.forum_threads = { data: [row(THREAD), row("55555555-5555-4555-8555-555555555555", { author_id: null })], error: null };
+    const out = await loadForumList({ category: null, page: 1 });
+    if (out.kind !== "ok") throw new Error(out.kind);
+    expect(out.data.threads.map((t) => t.authorAvatarUrl)).toEqual([`https://x.test/${UID}/a.webp`, null]);
   });
 });
 

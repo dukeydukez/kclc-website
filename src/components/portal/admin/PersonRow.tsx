@@ -11,17 +11,26 @@ import {
 } from "@/lib/portal/admin/actions";
 import type { PersonEntry } from "@/lib/portal/admin/load";
 import type { ChurchRole } from "@/lib/portal/database.aliases";
+import { Avatar } from "../Avatar";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { useAdminRun } from "./useAdminRun";
 import { INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay } from "./format";
 
+/** Stacked under xl (each row a card), a table cell from xl. */
+const CELL = "block py-1 xl:table-cell xl:py-3 xl:pr-4";
+
+/** The column heading, shown only while the row is stacked (the table header takes over at xl). */
+function CellLabel({ children }: { children: string }) {
+  return <span className="block text-xs font-semibold uppercase tracking-wide text-burgundy xl:hidden">{children}</span>;
+}
+
 const PERSON_LINK =
   "inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-function RoleControl({ person }: { person: PersonEntry }) {
+function RoleControl({ person, preview }: { person: PersonEntry; preview: boolean }) {
   const [role, setRole] = useState<ChurchRole>(person.churchRole);
-  const { result, pending, run } = useAdminRun();
+  const { result, pending, run } = useAdminRun(preview);
   const id = `role-${person.id}`;
   return (
     <div className="space-y-1">
@@ -41,9 +50,9 @@ function RoleControl({ person }: { person: PersonEntry }) {
   );
 }
 
-function MfaControl({ person }: { person: PersonEntry }) {
+function MfaControl({ person, preview }: { person: PersonEntry; preview: boolean }) {
   const [date, setDate] = useState(person.mfaRequiredFrom ?? "");
-  const { result, pending, run } = useAdminRun();
+  const { result, pending, run } = useAdminRun(preview);
   const id = `mfa-${person.id}`;
   // Admin and leadership dates can only move earlier, and can't be cleared.
   const requiredRole = person.churchRole === "admin" || person.churchRole === "leadership";
@@ -76,32 +85,52 @@ function MfaSummary({ person }: { person: PersonEntry }) {
   );
 }
 
-export function PersonRow({ person, isSelf }: { person: PersonEntry; isSelf: boolean }) {
+/** `preview`: dev preview only, never calls an action. */
+export function PersonRow({ person, isSelf, preview = false }: { person: PersonEntry; isSelf: boolean; preview?: boolean }) {
   return (
-    <tr className="border-t border-silver align-top">
-      <th scope="row" className="py-3 pr-4 text-left font-semibold text-navy">
-        {person.fullName || "No name given"}
-        {isSelf ? <span className="ml-1 font-normal text-subtext">(you)</span> : null}
-        {person.roleTitle ? <span className="block text-xs font-normal text-subtext">{person.roleTitle}</span> : null}
+    <tr className="block border-t border-silver py-3 align-top first:border-t-0 xl:table-row xl:py-0 xl:first:border-t">
+      <th scope="row" className={`${CELL} text-left font-semibold text-navy`}>
+        <div className="flex items-center gap-3">
+          <Avatar name={person.fullName} src={person.avatarUrl} size="sm" />
+          <div className="min-w-0">
+            {person.fullName || "No name given"}
+            {isSelf ? <span className="ml-1 font-normal text-subtext">(you)</span> : null}
+            {person.roleTitle ? <span className="block text-xs font-normal text-subtext">{person.roleTitle}</span> : null}
+          </div>
+        </div>
       </th>
-      <td className="py-3 pr-4 text-sm">{STATUS_LABELS[person.status]}</td>
-      <td className="py-3 pr-4"><RoleControl person={person} /></td>
-      <td className="py-3 pr-4 text-sm">{person.ministries.length ? person.ministries.join(", ") : "None"}</td>
-      <td className="py-3 pr-4">{isSelf ? <MfaSummary person={person} /> : <MfaControl person={person} />}</td>
-      <td className="space-y-2 py-3">
+      <td className={`${CELL} text-sm`}>
+        <CellLabel>Status</CellLabel>
+        {STATUS_LABELS[person.status]}
+      </td>
+      <td className={CELL}>
+        <CellLabel>Church role</CellLabel>
+        <RoleControl person={person} preview={preview} />
+      </td>
+      <td className={`${CELL} text-sm`}>
+        <CellLabel>Ministries</CellLabel>
+        {person.ministries.length ? person.ministries.join(", ") : "None"}
+      </td>
+      <td className={CELL}>
+        <CellLabel>Two-step sign-in</CellLabel>
+        {isSelf ? <MfaSummary person={person} /> : <MfaControl person={person} preview={preview} />}
+      </td>
+      <td className="block space-y-2 py-1 xl:table-cell xl:py-3">
+        <CellLabel>Account</CellLabel>
         <div>
           <Link href={`/portal/admin/people/${person.id}`} className={`${PERSON_LINK} text-navy hover:text-burgundy`}>
             Picture<span className="sr-only"> for {person.fullName}</span>
           </Link>
         </div>
         {isSelf ? null : person.status === "suspended" ? (
-          <ActionButton label="Reinstate" confirm={`Let ${person.fullName} sign in again?`} action={() => reinstatePerson(person.id)} />
+          <ActionButton label="Reinstate" confirm={`Let ${person.fullName} sign in again?`} action={() => reinstatePerson(person.id)} preview={preview} />
         ) : (
           <ActionButton
             label="Suspend"
             tone="danger"
             confirm={`Suspend ${person.fullName}? They’ll be signed out and blocked from signing in.`}
             action={() => suspendPerson(person.id)}
+            preview={preview}
           />
         )}
         {!isSelf && person.status === "approved" ? (
@@ -120,6 +149,7 @@ export function PersonRow({ person, isSelf }: { person: PersonEntry; isSelf: boo
               tone="danger"
               confirm={`Remove ${person.fullName}’s sign-in app? Only do this after confirming who they are.`}
               action={() => resetTwoFactor(person.id)}
+              preview={preview}
             />
           </div>
         )}
