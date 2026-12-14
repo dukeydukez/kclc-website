@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import type { DirectoryData } from "@/lib/portal/directory/load";
 import { type DirectoryCard, ROLE_LABEL, filterCards } from "@/lib/portal/directory/view";
 import { INPUT } from "../calendar/FormControls";
+import { ThemeLine } from "../ThemeLine";
 import { Badge, Button, EmptyState, pageClass } from "../ui";
 import { ContactDialog, type ContactPreview, type ContactTarget } from "./ContactDialog";
 
@@ -104,6 +105,7 @@ export function DirectoryScreen({ data, preview }: Props) {
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Who leads what</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Directory</h1>
+        <ThemeLine className="mt-1" />
         <p className="mt-2 max-w-[65ch] text-subtext">
           Contact details show only when someone chooses to share them. Contact me sends your message by email without
           showing you their address.

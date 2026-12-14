@@ -19,7 +19,7 @@ const TONE = {
 export function ThemeLine({ date = new Date(), tone = "light", className = "" }: { date?: Date; tone?: keyof typeof TONE; className?: string }) {
   const theme = themeFor(date);
   return (
-    <p className={`text-xs font-semibold uppercase tracking-label ${TONE[tone]} ${className}`.trim()}>
+    <p className={`text-sm font-semibold ${TONE[tone]} ${className}`.trim()}>
       {theme ? themeLabel(theme) : MANIFEST_TAG}
     </p>
   );

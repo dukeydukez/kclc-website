@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LibraryData } from "@/lib/portal/files/load";
 import type { FolderCard } from "@/lib/portal/files/view";
+import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, Button, Card, EmptyState, pageClass } from "../ui";
 import { FileList } from "./FileList";
 
@@ -20,6 +21,7 @@ export function LibraryScreen({ basePath, data, error }: Props) {
         <div>
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">File library</p>
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Files</h1>
+          <ThemeLine className="mt-1" />
           <p className="mt-2 max-w-[65ch] text-subtext">
             Forms, templates, policies and ministry files. Everything here is private to the portal, and every download is a
             short-lived link.
