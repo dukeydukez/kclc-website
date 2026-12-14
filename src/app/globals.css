@@ -6,6 +6,11 @@
   --color-burgundy: #6B2640;
   --color-gold: #E8B820;
   --color-gold-dark: #C99E1A;
+  /* Gold for graphics on light surfaces (WCAG 1.4.11 needs 3:1). #E8B820 is
+     1.86:1 on white, so it stays on navy only (9.50:1). Measured for #9A7A0E:
+     4.07:1 on white, 3.72:1 on offwhite #F5F5F0, 3.40:1 on the reserved-day
+     tint (burgundy 10% on white, #F0E9EC). */
+  --color-gold-deep: #9A7A0E;
   --color-silver: #CCCCCC;
   --color-line: #7C7D8F; /* form control borders, 4:1 on white */
   --color-offwhite: #F5F5F0;

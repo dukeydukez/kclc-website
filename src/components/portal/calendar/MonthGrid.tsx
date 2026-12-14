@@ -39,10 +39,29 @@ function nextIndex(key: string, index: number, total: number): number | null {
   return to === undefined || to < 0 || to >= total ? null : to;
 }
 
-function cellLabel(day: GridDay, count: number, blackout: string | undefined): string {
+export function cellLabel(day: GridDay, items: readonly CalendarItem[], blackout: string | undefined): string {
+  const count = items.length;
   const events = count === 0 ? "no events" : count === 1 ? "1 event" : `${count} events`;
-  return [day.label, day.isToday ? "today" : null, events, blackout ? `reserved: ${blackout}` : null].filter(Boolean).join(", ");
+  const proposed = items.filter((i) => i.status === "proposed").length;
+  return [day.label, day.isToday ? "today" : null, events, proposed ? `${proposed} proposed` : null, blackout ? `reserved: ${blackout}` : null]
+    .filter(Boolean)
+    .join(", ");
 }
+
+/**
+ * Approved and proposed differ by shape as well as colour: a filled navy dot
+ * against a hollow gold-deep ring on phones, a solid navy bar against a dashed
+ * gold-deep bar on desktop. Gold-deep is 4.07:1 on white (globals.css).
+ */
+export const MARKER = {
+  approvedDot: "h-2 w-2 rounded-full bg-navy",
+  proposedDot: "h-2 w-2 rounded-full border-2 border-gold-deep bg-transparent",
+  approvedBar: "border-l-[3px] border-solid border-navy",
+  proposedBar: "border-l-[3px] border-dashed border-gold-deep",
+} as const;
+
+/** The chosen day: a 3px navy ring (the cell borders are 1px) and a light gold fill. */
+export const SELECTED_CELL = "bg-gold/15 ring-[3px] ring-inset ring-navy";
 
 /**
  * The month as an ARIA grid. One cell is in the tab order; arrows move between
@@ -94,12 +113,12 @@ export function MonthGrid({ labelledBy, weeks, itemsByDay, blackouts, selected, 
                     role="gridcell"
                     tabIndex={isSelected ? 0 : -1}
                     aria-selected={isSelected}
-                    aria-label={cellLabel(day, items.length, blackout)}
+                    aria-label={cellLabel(day, items, blackout)}
                     onClick={() => onSelect(day.date)}
                     onKeyDown={(e) => onKeyDown(e, index)}
-                    className={`h-14 cursor-pointer border border-silver/70 p-1 align-top focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy lg:h-28 lg:p-2 ${
-                      blackout ? "bg-burgundy/10" : day.inMonth ? "bg-white" : "bg-offwhite"
-                    } ${day.inMonth ? "" : "text-subtext"} ${isSelected ? "ring-2 ring-inset ring-gold" : ""} ${blackout ? "border-t-4 border-t-burgundy" : ""}`}
+                    className={`h-14 cursor-pointer border border-silver/70 p-1 align-top focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-burgundy lg:h-28 lg:p-2 ${
+                      isSelected ? SELECTED_CELL : blackout ? "bg-burgundy/10" : day.inMonth ? "bg-white" : "bg-offwhite"
+                    } ${day.inMonth ? "" : "text-subtext"} ${blackout ? "border-t-4 border-t-burgundy" : ""}`}
                   >
                     <span
                       aria-hidden="true"
@@ -117,15 +136,15 @@ export function MonthGrid({ labelledBy, weeks, itemsByDay, blackouts, selected, 
                     {/* Phones: one dot per event (up to three). Desktop: the first titles. */}
                     <span aria-hidden="true" className="mt-1 flex gap-1 pl-1 lg:hidden">
                       {items.slice(0, CHIPS_SHOWN).map((i) => (
-                        <span key={i.key} className={`h-1.5 w-1.5 rounded-full ${i.status === "proposed" ? "bg-gold" : "bg-navy"}`} />
+                        <span key={i.key} className={i.status === "proposed" ? MARKER.proposedDot : MARKER.approvedDot} />
                       ))}
                     </span>
                     <span aria-hidden="true" className="mt-1 hidden space-y-1 lg:block">
                       {items.slice(0, CHIPS_SHOWN).map((i) => (
                         <span
                           key={i.key}
-                          className={`block border-l-2 pl-1.5 text-xs leading-snug text-darktext [overflow-wrap:anywhere] ${
-                            i.status === "proposed" ? "border-gold" : "border-navy"
+                          className={`block pl-1.5 text-xs leading-snug text-darktext [overflow-wrap:anywhere] ${
+                            i.status === "proposed" ? MARKER.proposedBar : MARKER.approvedBar
                           }`}
                         >
                           {i.time === "All day" ? "" : `${i.time} `}
@@ -143,26 +162,32 @@ export function MonthGrid({ labelledBy, weeks, itemsByDay, blackouts, selected, 
           ))}
         </tbody>
       </table>
-      <PhoneKey />
+      <CalendarKey />
     </>
   );
 }
 
-/** Phones show dots and a bar, not titles: this key says what they mean. */
-function PhoneKey() {
+/** What the markers mean: dots on phones, bars on desktop. */
+function CalendarKey() {
   return (
-    <ul aria-label="Calendar key" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-subtext lg:hidden">
+    <ul aria-label="Calendar key" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-subtext">
       <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-navy" />
+        <span aria-hidden="true" className={`${MARKER.approvedDot} lg:hidden`} />
+        <span aria-hidden="true" className={`hidden h-3.5 lg:block ${MARKER.approvedBar}`} />
         Approved event
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gold" />
+        <span aria-hidden="true" className={`${MARKER.proposedDot} lg:hidden`} />
+        <span aria-hidden="true" className={`hidden h-3.5 lg:block ${MARKER.proposedBar}`} />
         Proposed event
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className="h-3 w-4 border-t-4 border-t-burgundy bg-burgundy/10" />
         Reserved date
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden="true" className={`h-3 w-4 ${SELECTED_CELL}`} />
+        Chosen day
       </li>
     </ul>
   );

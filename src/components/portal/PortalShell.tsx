@@ -117,9 +117,10 @@ export function PortalShell({ isAdmin, children, currentPath }: Props) {
                     active ? "font-semibold text-burgundy" : "text-subtext"
                   }`}
                 >
+                  {/* Burgundy, not gold: gold is 1.86:1 on this white bar. */}
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-x-4 top-0 h-0.5 origin-center rounded-full bg-gold transition-transform duration-200 ease-standard ${
+                    className={`absolute inset-x-4 top-0 h-0.5 origin-center rounded-full bg-burgundy transition-transform duration-200 ease-standard ${
                       active ? "scale-x-100" : "scale-x-0"
                     }`}
                   />
