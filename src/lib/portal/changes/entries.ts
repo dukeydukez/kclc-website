@@ -25,13 +25,13 @@ export const CHANGES: readonly PortalChange[] = [
   {
     at: "2026-12-14T17:35:00-05:00",
     title: "Super admins can tidy forum posts",
-    body: "Super admins can now remove a forum post that doesn’t belong, so threads stay easy to read.",
+    body: "Super admins can now edit any thread or reply that hasn’t been removed, for example to fix a typo or a wrong category.",
     href: "/portal/forum",
   },
   {
     at: "2026-12-14T17:30:00-05:00",
     title: "Image thumbnails and a Photos card on Files",
-    body: "Images in Files now show a small preview, and a Photos card at the top gathers every picture in one place.",
+    body: "Images in Files now show a small preview, and a Photos card at the end of the folders opens the church photo library on Google Drive in a new tab.",
     href: "/portal/files",
   },
   {
@@ -60,7 +60,7 @@ export const CHANGES: readonly PortalChange[] = [
   {
     at: "2026-12-14T10:50:00-05:00",
     title: "Follow Kingsway links",
-    body: "Links to Kingsway pages now open correctly from the portal, so you land on the page the link promised.",
+    body: "Kingsway’s social media accounts are now a row of icon links in the sidebar, and in the More menu on your phone.",
   },
   {
     at: "2026-12-14T09:40:00-05:00",
