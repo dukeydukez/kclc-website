@@ -36,8 +36,9 @@ describe("renderDigest", () => {
       SITE,
     );
     expect(email.text).toContain("March theme: Life Management");
-    expect(email.text).toContain("Teach us to number our days (Psalm 90:12, KJV)");
-    expect(email.html).toContain("(Psalm 90:12, KJV)");
+    expect(email.text).toContain("Teach us to number our days\nPsalm 90:12 (KJV)");
+    expect(email.html).toContain("</em><br>Psalm 90:12 (KJV)</p>");
+    expect(email.html + email.text).not.toContain(", KJV");
   });
 
   it("links the prayer count to the Prayer & Needs list, not to a thread", () => {

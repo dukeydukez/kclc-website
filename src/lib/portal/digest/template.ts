@@ -76,7 +76,7 @@ const labelParts = (parts: string[]) =>
 /** The month's theme, directly under the heading in the display serif; the verse only when KCLC has supplied one. */
 function themeHtml(theme: MonthTheme): string {
   const verse = theme.verse
-    ? `<p style="margin:0 0 16px;${SMALL}"><em>${escapeHtml(theme.verse.text)}</em> (${escapeHtml(theme.verse.ref)}, KJV)</p>`
+    ? `<p style="margin:0 0 16px;${SMALL}"><em>${escapeHtml(theme.verse.text)}</em><br>${escapeHtml(theme.verse.ref)} (KJV)</p>`
     : "";
   return `<p style="margin:0 0 ${theme.verse ? "4px" : "16px"};font-family:${DISPLAY_FONT};font-size:19px;line-height:1.35;color:${NAVY};">${escapeHtml(theme.month)} theme: ${escapeHtml(theme.theme)}</p>${verse}`;
 }
@@ -158,7 +158,7 @@ ${button(u.calendar, "Open the calendar")}
   );
 
   const themeText = theme
-    ? [`${theme.month} theme: ${theme.theme}`, ...(theme.verse ? [`${theme.verse.text} (${theme.verse.ref}, KJV)`] : [])]
+    ? [`${theme.month} theme: ${theme.theme}`, ...(theme.verse ? [theme.verse.text, `${theme.verse.ref} (KJV)`] : [])]
     : [];
   const text = [
     `Hi ${name},`,
