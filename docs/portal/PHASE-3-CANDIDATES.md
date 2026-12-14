@@ -18,3 +18,7 @@ Logged December 14, 2026. These are candidates, not commitments. Rank them after
 
 - **Volunteer rotas, giving, children's check-in.** Planning Center already does these and KCLC uses it. Children's information doesn't belong in the portal.
 - **A chat app.** The forum and the existing staff group chat cover it.
+
+## After all phases (Dwayne, December 14, 2026)
+
+- **Message button in more places.** Put the directory's private "Contact me" relay on forum posts, event pages and ministry pages. Same email relay, no new storage. In-portal DMs stay off the list unless staff ask for them.
