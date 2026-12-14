@@ -7,6 +7,8 @@
 // 3. The crop dialog (?state=crop on My account): where focus lands on open, every Tab stop
 //    (does focus stay in the dialog), arrow and Shift+arrow move the photo, the zoom slider
 //    moves by keyboard, Escape closes and returns focus.
+// 4. Design Office round 1 fix wave: the same walk as 1 on /events, the directory, the forum list
+//    and the admin digest page, at 390 and 1440, under reduced motion so a focus scroll lands at once.
 // Usage: node keywalk.mjs <baseUrl> <outJson>
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -50,10 +52,12 @@ const focused = (page) => page.evaluate(() => { const a = document.activeElement
 const browser = await chromium.launch();
 const results = { walks: {}, confirm: {}, crop: {} };
 
-// 1. Person page walks
-const PERSON = ["/portal/preview/admin/person", "/portal/preview/admin/person?state=none", "/portal/preview/admin/person?state=broken", "/portal/preview/admin/person?state=missing"];
-for (const route of PERSON) for (const [w, h] of [[390, 844], [1440, 900]]) {
-  const page = await open(browser, route, w, h);
+// 1. Person page walks (and, in 4, the other routes)
+async function walk(route, w, h) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  try { await page.goto(base + route, { waitUntil: "networkidle", timeout: 30000 }); } catch { await page.goto(base + route, { waitUntil: "load" }); await page.waitForTimeout(3000); }
+  await page.evaluate(() => document.fonts.ready);
   const stops = []; let left = false;
   for (let i = 0; i < 300; i++) {
     await page.keyboard.press("Tab"); await settleScroll(page);
@@ -67,8 +71,11 @@ for (const route of PERSON) for (const [w, h] of [[390, 844], [1440, 900]]) {
     under44: stops.filter((s) => s.w < 44 || s.h < 44).map((s) => `${s.name} ${s.w}x${s.h}`), list: stops,
   };
   console.log("walk", route, w, results.walks[`${route} @${w}`].stops, "left", left, "minRing", results.walks[`${route} @${w}`].minRing, "noRing", results.walks[`${route} @${w}`].noIndicator.length, "minClear", results.walks[`${route} @${w}`].minClearance);
-  await page.close();
+  await ctx.close();
 }
+const PERSON = ["/portal/preview/admin/person", "/portal/preview/admin/person?state=none", "/portal/preview/admin/person?state=broken", "/portal/preview/admin/person?state=missing"];
+const MORE = ["/events", "/portal/preview/directory", "/portal/preview/forum", "/portal/preview/admin/digest"];
+for (const route of [...PERSON, ...MORE]) for (const [w, h] of [[390, 844], [1440, 900]]) await walk(route, w, h);
 
 // 2. Remove confirm loop (picture state)
 for (const [w, h] of [[390, 844], [1440, 900]]) {

@@ -1,6 +1,6 @@
 # Design Office evidence pack: KCLC staff portal, profile pictures (plus `/events` and the admin digest page)
 
-Status: Not yet reviewed by the Design Office. First built at HEAD 27b542a; after a pre-review fix wave and a code-review round on that wave, every capture and measurement below is from HEAD d664cea on branch feat/staff-portal-phase-2 (local, not pushed), on a production build. The maker doesn't judge or approve. "Pre-review fix wave" and "Review round 1 fixes" list what the maker fixed before Design Office review and the commit for each; "Maker's notes" marks every defect as fixed or left for the reviewers.
+Status: Not yet reviewed by the Design Office after its round 1 fix wave. Round 1 (Murray, canon, screen and motion) returned REVISE with Craft at 3. Every portal capture and measurement below is now from HEAD 74df879 on branch feat/staff-portal-phase-2 (local, not pushed), on a production build. The real-build captures, the empty `/events` and Lighthouse ran at 844ea47; the one commit after it (74df879) changes only the People table row, which no real-build route renders. "Design Office round 1: fix wave" maps every reviewer defect to a commit or a ruling. The sections before it keep the history: the pack was first built at 27b542a and went to review at d664cea. The maker doesn't judge or approve.
 
 ## Piece
 Three things in one round:
@@ -32,8 +32,8 @@ Pictures add one supporting ingredient under it: a face (or the person's initial
 | Forum thread | No theme line (Phase 2 made the same call: the thread is a conversation, the list carries the theme). 40px faces on the post and each reply | `preview-forum-thread-as-admin-390.png` |
 | My account, picture editor | No theme: a settings page (Phase 2 call). 96px picture or initials with a gold ring, the policy line, Add/Replace/Remove | `preview-account-avatar-none-390-fold.png`, `preview-account-390-fold.png` |
 | Crop step | No theme, on purpose: a focused tool in a modal. Gold top rule and the gold crop circle carry the brand | `state-crop-open-390-fold.png` |
-| Admin person page | No theme (admin frame, like offboarding). 64px face in the page header plus the 96px editor | `preview-admin-person-*-fold.png` |
-| Admin People list | No theme (admin). 32px face per row; stacked cards below 1280px | `preview-admin-people-390-fold.png`, `-1440-fold.png` |
+| Admin person page | No theme (admin frame, like offboarding). The 96px editor circle is the only face (the 64px header avatar went in round 1's fix wave), with the consent line above the formats line and an Account card holding Reset two-step sign-in and Offboard | `preview-admin-person-*-fold.png` |
+| Admin People list | No theme (admin). 32px face per row; a list of cards below 1280px, a real table from 1280px | `preview-admin-people-390-fold.png`, `-1440-fold.png` |
 | Admin digest page | No theme on the page; the email it previews carries "March theme: Life Management" under its h1 (Phase 2) | `preview-admin-digest-390.png` |
 | Follow Kingsway (shell) | No theme line: it's shell furniture, like Sign out. Small-caps "Follow Kingsway" label, three 20px icons in 44px targets; white at 70% on navy in the sidebar (gold on hover, gold ring on focus), navy in the white More sheet (navy ring) | `social-shell-1440-fold.png`, `social-more-390-open.png`, `social-short-1440x600-*.png` |
 | `/events` (public) | Public site, not the portal: no staff theme line and no pictures, by the spec's non-goal. It uses the public site's PageHero and month headings with the gold rule | `events-filled-1440.png`, `events-empty-390.png` |
@@ -58,7 +58,7 @@ New for pictures (`src/lib/portal/avatars/initials.ts`, `src/components/portal/A
 | Crop dialog | white, `border-t-4 border-gold`, backdrop navy/90 with blur | crop dialog |
 
 ## Routes and screenshots
-Folder: `docs/screenshots/portal/pictures/` (gitignored, like `phase-2/`). Each route has four files: `<slug>-390.png` (full page), `<slug>-390-fold.png` (390x844), `<slug>-1440.png` (full page), `<slug>-1440-fold.png` (1440x900). People also has `admin-people-1280*` and `admin-people-1300*` (full page and 1280x900 / 1300x900 fold). **84 PNG files**, all from HEAD d664cea: 72 from `capture.mjs` on the harness, 4 (`events-empty-*`) from `capture.mjs` on the real production build, and 8 from a supplementary pass on the harness (see "Follow Kingsway and the meta line, measured"): `social-shell-1440-fold`, `social-shell-1440-focus` (Instagram focused), `social-short-1440x600-top`, `social-short-1440x600-bottom-focus` (Sign out focused, sidebar scrolled), `social-more-390-open`, `social-more-390-focus` (YouTube focused), and `meta-channel-focus-390` / `-1440` (an Updates post's channel link focused inside the meta line).
+Folder: `docs/screenshots/portal/pictures/` (gitignored, like `phase-2/`). **Round 1 fix wave:** the folder now holds 94 PNGs from HEAD a2ff19d (harness) and 844ea47 (real build), counted in "Fix-wave measurements". New this wave: `preview-admin-digest-state-test-unfinished-*` (4), `events-{filled,empty}-reduced-motion-{390,1440}-fold` and `state-crop-open-reduced-motion-{390,1440}-fold`. The paragraph below describes the d664cea set. Each route has four files: `<slug>-390.png` (full page), `<slug>-390-fold.png` (390x844), `<slug>-1440.png` (full page), `<slug>-1440-fold.png` (1440x900). People also has `admin-people-1280*` and `admin-people-1300*` (full page and 1280x900 / 1300x900 fold). **84 PNG files**, all from HEAD d664cea: 72 from `capture.mjs` on the harness, 4 (`events-empty-*`) from `capture.mjs` on the real production build, and 8 from a supplementary pass on the harness (see "Follow Kingsway and the meta line, measured"): `social-shell-1440-fold`, `social-shell-1440-focus` (Instagram focused), `social-short-1440x600-top`, `social-short-1440x600-bottom-focus` (Sign out focused, sidebar scrolled), `social-more-390-open`, `social-more-390-focus` (YouTube focused), and `meta-channel-focus-390` / `-1440` (an Updates post's channel link focused inside the meta line).
 
 ### How the captures were made: production build, proven harness
 Phase 2's method, unchanged:
@@ -122,6 +122,8 @@ Not captured, and why:
 | A real photo of a person | By design: see Photo consent |
 
 ## Measurements
+The tables in this section are the d664cea baseline that went to round 1. Where "Design Office round 1: fix wave" gives a newer figure, that one stands.
+
 Method: `docs/design-office/portal-pictures-tools/capture.mjs`. Its MEASURE is Phase 2's (overflow, clipped text, widows, strands, tap targets, worst contrast), with two additions to the strands check: a wrapped line that **starts** on "·" (canon r2's "meta dots") and a clock time split from AM/PM. New: an AVATARS pass (every initials circle's text against its fill, and its fill against the surface around it) and the digest page's email iframe measured with the same function. Narrow is 390, wide is 1440; People also at 1280 and 1300. 38 renders measured: 0 failures.
 
 | Route | scrollWidth/innerWidth 390 | 1440 | Clipped (390 / 1440) | Widows, headings and buttons | Widows, paragraphs | Strands (390 / 1440) | Smallest tap target under 44px (non-inline) | Worst text contrast |
@@ -292,6 +294,156 @@ The e2e clip guard changed with Social 3: a box that scrolls vertically now only
 
 Left, as ruled: M6 (MetaLine tests assert classes; the captures and the e2e suite cover layout) and the test and fixture nits.
 
+## Design Office round 1: fix wave
+Round 1 came back REVISE from all three seats, with Craft at 3: Murray (`reviews/pictures-murray-r1.md`, defects 1 to 9), canon (`reviews/pictures-canon-r1.md`, defects 1 to 15) and screen and motion (`reviews/pictures-screen-motion-r1.md`, defects 1 to 7). The controller merged them into one brief (`.superpowers/sdd/2026-12-14-profile-pictures/do-r1-fix-brief.md`, items A to S) and ruled where the seats differed. The code re-review of the earlier fix wave (`fix-wave-rereview.md`, Medium 1 and 2, Low 1 to 3) went in the same pass. Sixteen code and test commits, d5d37e5..a2ff19d, then this pack and its tools in one more. Every piece of logic was written test first: the name helper, the consent line, weekly series, the time-range join, the overflow guard, plus the People and person-page moves.
+
+### Every defect, and where it went
+
+| Seat and # | Defect | What changed | Commit or ruling |
+|---|---|---|---|
+| Murray 1 | Admin editor has no consent line | "Add a picture only with Jordan’s OK. It should be a clear photo of them: no children, no group shots, no logos." above the formats line, admin mode only. First name via the digest's honorific strip (now `src/lib/portal/names.ts`), "this person’s" as the fallback | 6754515 |
+| Murray 2 | Weekly events bury the one-offs on `/events` | "Every week" block first: a series is the same title, Toronto weekday and start time 3 or more times in the 90-day window ("Sundays, 10:00 AM"). Dated one-offs follow by month, year dropped from the date lines (`splitWeekly`, `dateLine` in `src/lib/events/view.ts`) | fa54921 |
+| Murray 3 | "Grace Adeyemi- / Williamson" breaks at its hyphen | Names render with U+2011 (`unbreakableName`) in People, the directory, forum list and thread, the person page title and approvals | 7631afb |
+| Murray 4 | People rows 225px; four stacked controls | The name links to the person page (no separate Picture link). Suspend or Reinstate stays in the row. Reset two-step sign-in and Offboard moved to the person page's new Account card with the same `requireAdmin` and aal2 gates (unchanged server actions) and the same confirm wording, tested. Rows now 89 to 118px at 1280 and 1300, 89 to 113px at 1440 | 0c45394, 74df879 |
+| Murray 5 | 110px dead space beside the 96px circle | 96px picture column, 32px gap; the broken-picture note is now the first line of the text column | 6754515 |
+| Murray 6 | Face twice on the person page | Header avatar removed on the person page and its preview; the editor circle is the face | 6754515 |
+| Murray 7 | Pinned and Locked rows align the avatar to the badge | Badge row gone. Removed, Pinned and Locked lead the meta line ("Pinned · General · Elena Rossiter"); the avatar sits 6px down on every row, level with the title's first line | 0c0c1d8 |
+| Murray 8 | Follow Kingsway pushes the account row off short windows; move the row under it | **Ruled (controller, G):** the account row is pinned instead. Brand block and account row are `flex-none`; the nav and Follow Kingsway scroll in the middle (`min-h-0 flex-1 overflow-y-auto`). My account and Sign out stay on screen at every height | 6e61ad2 |
+| Murray 9 | No capture of test mode plus an unfinished run | `?state=test-unfinished` preview, captured at 390 and 1440. The two messages sit apart: the test banner above the card, the unfinished warning inside it above Send | 43ad260 |
+| canon 1 | Names break at their hyphen (Grace, Keisha) | As Murray 3 | 7631afb |
+| canon 2 | "Team" alone in the Ministries cell | `ministryList`: each ministry's last two words joined with a no-break space, the cell balanced. No ministry cell strands a word at 1280, 1300 or 1440 | 0c45394 |
+| canon 3 | Digest splits "7:00 PM – / 9:30 PM" | No-break spaces around the dash (784796c). The recapture showed the split survived at 390: browsers may break after an en dash before a no-break space (UAX #14, class BA). The dash and its trailing space now sit in a nowrap span. Strands in the email: 0 at 308px and 1022px | 784796c, a2ff19d |
+| canon 4 | Face twice on the person page | As Murray 6 | 6754515 |
+| canon 5 | Admin editor never asks for consent | As Murray 1 | 6754515 |
+| canon 6 | People rows too tall, Account column has no order | As Murray 4 | 0c45394, 74df879 |
+| canon 7 | People below xl reads as one long form | A `<ul aria-label="People">` of cards with 20px between them; the name is an 18px h3 with the status beside it; the rest is a `<dl>` of label and value pairs | 0c45394 |
+| canon 8 | Social links push Sign out away on short screens | As Murray 8 (pinned account row) | 6e61ad2 |
+| canon 9 | `/events` buries the one-offs | As Murray 2 | fa54921 |
+| canon 10 | Empty `/events` contradicts itself | With weekly series but no one-offs: the Every week block plus "Nothing special on the calendar right now." With no events at all: "No public events are on the calendar right now." and one link, "Plan your visit" (`/visit`) | fa54921 |
+| canon 11 | Hero crops the speaker's head at 1440 | `object-position: center 25%`. PageHero already used `next/image` with `priority` (served as `<link rel="preload" as="image">`) and `sizes="100vw"`; confirmed in the served HTML | ead6e0a |
+| canon 12 | Forum avatars anchored to different things | As Murray 7 | 0c0c1d8 |
+| canon 13 | Account editor circle floats at 1440 | As Murray 5 | 6754515 |
+| canon 14 | `meta-channel-focus-390` shows no focus ring | Recaptured under reduced motion (the focus scroll is instant), and a new full Tab walk of Updates at 390: 62 stops, the closest is 19px above the tab bar, none under 16px. No code change needed: it was the capture | evidence (`social.mjs`) |
+| canon 15 | Capture test banner plus unfinished warning | As Murray 9 | 43ad260 |
+| canon Q2 | Table semantics while stacked | **Ruled (controller, B):** option (b), two layouts. Below xl a list of cards (`xl:hidden`), from xl a real `<table>` with a `<thead>` (`hidden xl:block`). Control ids carry the layout (`role-card-…`, `role-table-…`) so they never repeat | 0c45394 |
+| screen-motion 1 | Focus under the tab bar, unproven | As canon 14 | evidence |
+| screen-motion 2 | No performance or keyboard evidence for `/events` | Lighthouse on the real build (below). Tab walks added for `/events`, the directory, the forum list and the digest page. Hero `priority` and `sizes` confirmed | evidence, ead6e0a |
+| screen-motion 3 | Countdown bar uses `transition-all` | The bar sits absolutely under the nav and reveals with `transition-[opacity,transform]` (`-translate-y-full opacity-0` to `translate-y-0 opacity-100`, 300ms, ease-standard) and is `inert` while collapsed. The navy fill is a separate layer that fades on opacity, `rgb(19 21 55 / 0.88)` (5eca95e matched the old colour exactly). Give Now uses `transition-colors`, the menu lines `transition-[opacity,transform]`. No `transition-all` left in `Navigation.tsx`. The 404's solid-nav rule now targets the fill layer | 00b7473, 5eca95e |
+| screen-motion 4 | Sign out out of sight at 600px | As Murray 8 | 6e61ad2 |
+| screen-motion 5 | Zoom track 1.15:1 on white | Navy fill left of the thumb, silver right of it, inside a 1px `line` border (#7C7D8F, 4.05:1 on white). Navy against white is 17.65:1 | 9ada630 |
+| screen-motion 6 | No reduced-motion renders | `events-{filled,empty}-reduced-motion-{390,1440}-fold.png` and `state-crop-open-reduced-motion-{390,1440}-fold.png`. Hero transform 150ms after load: `none` under reduce, `matrix(1.07…)` without. Crop dialog under reduce: backdrop filter `none`, transitions 0.01ms | evidence |
+| screen-motion 7 | Social links don't say they open a new tab | "Kingsway on Instagram (opens in a new tab)", and the same for Facebook and YouTube | 6e61ad2 |
+| re-review Medium 1 | Overflow guard misses text above a scroller's top edge | The guard always flags text above a box's top edge. The bottom edge is exempt only when the box scrolls vertically and sits in a `dialog` or `aside`. Self-tests cover both sides | 963427c |
+| re-review Medium 2 | `empty:hidden` on the broken-picture live region | Dropped. The `<p role="status">` is always rendered; its spacing is on the `<p>` (`mb-3 empty:mb-0`) | 6754515 |
+| re-review Low 1 | Guard exemption covers too many boxes | As Medium 1 (`dialog, aside` only) | 963427c |
+| re-review Low 2 | The hidden dot is still copied | `select-none` on the meta dot | 6e61ad2 |
+| re-review Low 3 | `list-style: none` and the named list | `role="list"` on the Follow Kingsway `<ul>` | 6e61ad2 |
+| Maker's note 12 | Admin editor shows no policy line | As Murray 1 | 6754515 |
+| Maker's note 13 | Countdown `transition-all` | As screen-motion 3 | 00b7473 |
+
+Other rulings carried in the brief:
+- **screen-motion Q (forum date `whitespace-nowrap`):** already satisfied. Each meta part is a nowrap span, so "December 11, 2026" can't split.
+- **Murray and canon on the 96px initials and the dark-pair edge:** kept as built (both seats said keep).
+- **Murray Q2, the `/events` hero photo:** Dwayne confirmed consent for keeping `/community.jpg` on December 14, 2026 (controller's record). The pack no longer flags it as open.
+
+Also in the wave: 844ea47 rewords one code comment ("it's" to "it is") so the curly-apostrophe test passes. 74df879 came from the recapture: at 1280 and 1300 Grace's row was 121px and "Another admin manages your account." left "account." alone. A two-line name now sets at a 22px line inside the 44px tap height, and the self cell reads "Managed by another admin."
+
+### Fix-wave measurements (HEAD a2ff19d, harness; `/events` empty and Lighthouse on the real build at 844ea47)
+Same tools, extended:
+- `capture.mjs`'s stranded-word check now covers table cells and lines ending on an en dash.
+- It also has a People pass (layout, row heights, card gaps) and an Events pass (Every week lines, months, date lines, empty lines, hero attributes).
+- A reduced-motion pass covers the `/events` hero and the crop dialog.
+- `?state=test-unfinished` is now captured.
+- `keywalk.mjs` walks `/events`, the directory, the forum list and the digest under reduced motion.
+- `social.mjs` moved from the scratch folder into `portal-pictures-tools/`. It checks the pinned account row, takes a full Tab walk of Updates at 390, and checks the consent line and the note's position.
+
+**42 renders measured, 0 failures, 94 PNGs** (80 harness from `capture.mjs`, 6 real-build `events-empty*`, 8 from `social.mjs`).
+
+| Check | Result |
+|---|---|
+| Overflow | none, any route, any width, the email iframe included |
+| Clipped text | none in the portal; `/events` still reports the collapsed countdown digits (note 2 above; the bar is now opacity 0 and translated, same effect on the measure) |
+| Widows, headings and buttons | none |
+| Widows, paragraphs | none in the portal. The digest email's 3 accepted label lines ("Church-wide", "Youth", "Ideas") at both widths |
+| Strands | none. Digest email at 308px: 0 (was "7:00 PM – / 9:30 PM") |
+| Worst contrast | People's disabled Save 4.68:1; everything else 6.67 to 7.3 |
+
+People:
+
+| Width | Layout | Rows (shortest to tallest) | Gap between cards |
+|---|---|---|---|
+| 390 | list of cards | 356 to 416px | 20px |
+| 1280 | table | 89 to 118px (target 120) | n/a |
+| 1300 | table | 89 to 118px | n/a |
+| 1440 | table | 89 to 113px | n/a |
+
+Two-step date and Save sit side by side at every table width. No ministry or role cell strands a word.
+
+`/events` (harness fixtures): Every week lists "Sundays, 10:00 AM · Sunday worship" and "Wednesdays, 7:00 PM · Bible study online". Below them come January 2027 (3), February 2027 (1) and March 2027 (1). The date lines drop the year ("Friday, January 8, 7:00 PM – 9:00 PM"). The monthly youth night stays dated, because it's under 3 on one weekday. Real build (no events): one line plus "Plan your visit". Hero `object-position: 50% 25%`, `sizes="100vw"`, preloaded.
+
+Picture editor (`social.mjs`):
+- From sm up: the 96px picture column, a 32px gap, and the note as the first line of the text column. At 390 the column stacks under the circle.
+- The consent line shows in admin mode only, with "Jordan’s".
+- The person page renders one face.
+
+Keyboard walks (`pictures-keywalk.json`), Tab from load until focus leaves the document:
+
+| Route | Stops 390 / 1440 | Left the document | Without indicator | Lowest ring contrast | Least clearance 390 / 1440 |
+|---|---|---|---|---|---|
+| person (picture) | 20 / 27 | yes | 0 | 9.5:1 | 71 / 24 px |
+| person `?state=none` | 19 / 26 | yes | 0 | 9.5:1 | 71 / 24 px |
+| person `?state=broken` | 20 / 27 | yes | 0 | 9.5:1 | 70 / 24 px |
+| person `?state=missing` | 16 / 23 | yes | 0 | 9.5:1 | 422 / 24 px |
+| `/events` | 20 / 26 | yes | 0 | 1.19:1 (note a) | 24 / 19 px |
+| directory | 25 / 32 | yes | 0 | 5.98:1 (note b) | 30 / 16 px |
+| forum list | 20 / 25 | yes | 0 | 9.5:1 | 41 / 24 px |
+| digest | 27 / 34 | yes | 9 (note c) | 9.5:1 | 119 / 24 px |
+
+The person page has two more stops than at d664cea: Reset two-step sign-in and Offboard, now in its Account card.
+
+The remove-confirm loop and the crop dialog walk are unchanged from the earlier table. The crop dialog keeps focus inside, Escape returns it to "Replace picture", and zoom goes 100% to 130% by keyboard.
+
+a. The public footer's newsletter email field: its focus style is a transparent box-shadow ring, so focus shows only as the caret (1.19:1). The field also has no accessible name in the walk (`input ""`). Public-site chrome, there before this round, out of scope (see below).
+b. The directory intro's inline "My account" link uses the browser's default ring (5.98:1). It passes, but it's not the portal's ring.
+c. The 9 are the links inside the digest email's sandboxed iframe. A check inside the frame found every one at `:focus-visible` with the browser's default 1px ring, `rgb(0, 95, 204)`. The walk can't see rings drawn inside a frame.
+
+Shell and focus (`pictures-social.json`):
+- At 1440x900 the sidebar is exactly 900 tall. The social links are 44x44 with a gold ring at 2px offset, and the list is named "Follow Kingsway".
+- At 1440x600, My account and Sign out are both on screen without scrolling, 24px clear of the bottom. The middle scrolls (509px of content in a 414px box) and the focused YouTube link keeps 16px below it. Nothing scrolls sideways.
+- Updates channel link at 390 under reduced motion: 393px above the tab bar, ring inside the clip box. A full Tab walk (62 stops) ends with the tightest stop at 19px, "Edit “Rehearsals move to Thursday evening…”". None is under 16px.
+
+### Harness proof (rebuilt for a2ff19d)
+- The harness `src/` matches HEAD a2ff19d plus the declared edits. `diff -r -x node_modules` against the repo's `src/` shows 25 files and 27 changed lines: the 22 preview guards, `src/proxy.ts`, and the two fixture stubs above.
+- Both trees hold 518 files, the same count as `git ls-files src`.
+- `realroutes.mjs` and `diff.py` against the real build: **8 of 10 pixel-identical**. The two 404 frames differ by 0.01% and 0.02%, inside a 36x10px box: the countdown digits ticking, as in every earlier round.
+
+### Lighthouse (real production build at 844ea47, mobile)
+`npx -y lighthouse@13.8.0 <url> --quiet --form-factor=mobile --only-categories=performance,accessibility,best-practices --output=json --output-path=docs/screenshots/portal/pictures/lighthouse/<page>-run<n>.json --chrome-flags="--headless=new"`, three runs each, served by `next start -p 3231`. Lighthouse isn't in `package.json`.
+
+| Page | Run | Perf | LCP | TBT (lab proxy for INP) | CLS | FCP | Accessibility | Best practices |
+|---|---|---|---|---|---|---|---|---|
+| `/events` (empty, real build) | 1 | 99 | 2.2 s | 40 ms | 0 | 0.9 s | 98 | 96 |
+| | 2 | 100 | 1.7 s | 20 ms | 0 | 0.9 s | 98 | 96 |
+| | 3 | 100 | 1.7 s | 20 ms | 0 | 0.9 s | 98 | 96 |
+| `/portal/sign-in` | 1 to 3 | 100 | 1.2 s | 20 ms | 0 | 0.9 s | 100 | 96 |
+
+Every run meets the targets (LCP under 2.5 s, CLS under 0.1). INP needs a real visit, so TBT stands in for it in the lab.
+
+The `/events` accessibility 98 is one audit, `heading-order`: the footer's "Stay connected" h3 follows the page h1 with no h2 between them when the page is empty. That's the public footer.
+
+Best practices 96 on both pages is `errors-in-console`: `/_vercel/insights/script.js` answers 404 on a local `next start`. Vercel serves that path only in production.
+
+The filled `/events` exists only on the harness, which isn't the product build, so it wasn't scored.
+
+### Still open, out of scope for this wave
+- The public footer: link heights of 17px (screen-motion's note), the newsletter field's focus ring and missing accessible name, and the h3 heading order. Shared public-site chrome, untouched here.
+- `transition-all` elsewhere on the public site. Only `Navigation.tsx` was in the brief, and it now has none.
+- `/events` and the theme line: a separate brief (Murray Q6, canon Q6).
+- A real-phone check (iOS Safari and Android Chrome) of the pinned sidebar, the crop dialog and the People cards. Not possible here; every result in this pack comes from Chromium.
+
+### Run at a2ff19d
+`npm test`, `npx tsc --noEmit`, `npm run build` and `E2E_PORT=3177 npx playwright test --project=overflow`. Results in "How to reproduce".
+
 ## Facts and sources
 - Follow Kingsway: `docs/superpowers/specs/2026-12-14-portal-social-links-design.md` (approved by Dwayne, December 14, 2026); links and icons in `src/lib/social.tsx` (shared with the public footer), the row in `src/components/portal/FollowKingsway.tsx`.
 - Intent, goals, non-goals and policy line: `docs/superpowers/specs/2026-12-14-profile-pictures-design.md` (Dwayne picked approach A plus the admin upload, December 14, 2026).
@@ -305,9 +457,11 @@ Left, as ruled: M6 (MetaLine tests assert classes; the captures and the e2e suit
 ## Photo consent
 - **Fixture pictures are not people.** The preview pictures are abstract SVG shapes in KCLC colours (`public/portal-preview/avatars/arches.svg`, `rays.svg`, `weave.svg`, `dots.svg`), and the My account placeholder and crop stand-in are drawn from brand shapes in code (`preview-photo.ts`). No face, no photo, no real person appears in any portal capture.
 - **Real staff photos** are uploaded by staff themselves on My account, or by an admin (at aal2, audited) with the person's OK. The policy line on My account bans children, group shots and logos, and admins can remove a picture that doesn't fit. The re-encode drops EXIF and GPS.
-- **`/events` hero:** the public site's existing `/community.jpg` (a speaker addressing a Kingsway gathering), the same image PageHero uses on other public pages. It isn't new in this change; the maker has no consent record for it and flags it as the only photograph of a person in the captures.
+- **`/events` hero:** the public site's existing `/community.jpg` (a speaker addressing a Kingsway gathering), the same image PageHero uses on other public pages. It's the only photograph of a person in the captures. Dwayne confirmed consent for keeping it on December 14, 2026 (controller's record, after round 1); the maker holds no separate written record.
 
 ## Open questions for the reviewers
+All eight were answered in round 1 and ruled in the fix wave: 1 and 2 (People density and semantics) by B, 3 (forum date) left as built, 4 and 5 (96px initials, edge on every circle) kept, 6 (`/events` theme) is a separate brief, 7 captured as `?state=test-unfinished`, 8 (scrolling sidebar) by G. Kept below as asked at d664cea.
+
 1. **People between 1280 and 1300.** The table switches on at `xl` (1280). The fix wave made 1280 and 1300 match by always putting Save under the date in the table. Rows are now 225px at the tallest, set by four stacked controls in the Account column. Is that the right density, or should the table start later? Compare `admin-people-1280-fold.png` and `admin-people-1300-fold.png`.
 2. **Table semantics while stacked.** Below `xl` the `<table>`, `<tbody>`, `<tr>` and `<td>` are `display: block`, the `<thead>` is hidden, and each cell carries a visible burgundy label (`xl:hidden`). Browsers can drop table roles from a block-displayed table, and the visible labels aren't tied to cells for assistive tech. Is a table that becomes cards the right element, or should the cards be a list?
 3. **Forum meta lines wrapping at 390.** Fixed for dots (Maker's note 2): the thread's author line now wraps to "December 11, 2026 · Edited" with no leading or trailing dot. Should the date still get its own line by design?
@@ -319,9 +473,15 @@ Left, as ruled: M6 (MetaLine tests assert classes; the captures and the e2e suit
 
 ## How to reproduce
 From the repo root, with port 3231 free (`lsof -iTCP:3231 -sTCP:LISTEN` empty):
-1. `npm run build`, then `npx next start -p 3231`. Run `node docs/design-office/portal-phase-2-tools/realroutes.mjs http://localhost:3231 $SCRATCH/real` and `node docs/design-office/portal-pictures-tools/capture.mjs http://localhost:3231 docs/screenshots/portal/pictures real`, then stop the server.
-2. Build the harness as in "How the captures were made" (`git archive HEAD | tar -x -C $SCRATCH/harness`, same for `$SCRATCH/pristine`, copy `.env.local`, `cp -cR node_modules`, delete the 22 guards, set the proxy nodeEnv, apply the two stubs, check with `diff -r $SCRATCH/pristine/src $SCRATCH/harness/src`). Then `PORTAL_PREVIEW_FIXTURES=1 npm run build` and `PORTAL_PREVIEW_FIXTURES=1 npx next start -p 3231` in the harness.
-3. `curl -s -o /dev/null -w "%{http_code}" http://localhost:3231/portal/preview/admin/person` (expect 200). Run `realroutes.mjs` into `$SCRATCH/harness-shots`, then `python3 docs/design-office/portal-phase-2-tools/diff.py $SCRATCH/real $SCRATCH/harness-shots`.
-4. `node docs/design-office/portal-pictures-tools/capture.mjs http://localhost:3231 docs/screenshots/portal/pictures harness`
-5. `node docs/design-office/portal-pictures-tools/keywalk.mjs http://localhost:3231 docs/screenshots/portal/pictures-keywalk.json`
-6. Stop the harness. The supplementary passes (`$SCRATCH/m/extra.mjs` for People, `$SCRATCH/m/social.mjs` for Follow Kingsway, the meta line and the broken note) live in the scratch folder, not the repo.
+1. `npm run build`, then `npx next start -p 3231`. Run `node docs/design-office/portal-phase-2-tools/realroutes.mjs http://localhost:3231 $SCRATCH/real` and `node docs/design-office/portal-pictures-tools/capture.mjs http://localhost:3231 docs/screenshots/portal/pictures real` (writes the `events-empty*` shots, the real build's reduced-motion pass and `pictures-measure-real.json`).
+2. On the same server, Lighthouse: for each of `/events` and `/portal/sign-in`, three times, `npx -y lighthouse@13.8.0 http://localhost:3231<path> --quiet --form-factor=mobile --only-categories=performance,accessibility,best-practices --output=json --output-path=docs/screenshots/portal/pictures/lighthouse/<page>-run<n>.json --chrome-flags="--headless=new"`. Stop the server.
+3. Build the harness as in "How the captures were made" (`git archive HEAD | tar -x -C $SCRATCH/harness`, same for `$SCRATCH/pristine`, copy `.env.local`, `cp -cR node_modules`, delete the 22 guards, set the proxy nodeEnv, apply the two stubs, check with `diff -r $SCRATCH/pristine/src $SCRATCH/harness/src`: 25 files, 27 lines). Then `PORTAL_PREVIEW_FIXTURES=1 npm run build` and `PORTAL_PREVIEW_FIXTURES=1 npx next start -p 3231` in the harness.
+4. `curl -s -o /dev/null -w "%{http_code}" http://localhost:3231/portal/preview/admin/person` (expect 200). Run `realroutes.mjs` into `$SCRATCH/harness-shots`, then `python3 docs/design-office/portal-phase-2-tools/diff.py $SCRATCH/real $SCRATCH/harness-shots` (expect 8 of 10, the two 404 frames differing only at the countdown).
+5. `node docs/design-office/portal-pictures-tools/capture.mjs http://localhost:3231 docs/screenshots/portal/pictures harness`
+6. `node docs/design-office/portal-pictures-tools/keywalk.mjs http://localhost:3231 docs/screenshots/portal/pictures-keywalk.json`
+7. `node docs/design-office/portal-pictures-tools/social.mjs http://localhost:3231 docs/screenshots/portal/pictures` (writes `docs/screenshots/portal/pictures-social.json` and the 8 `social-*` and `meta-channel-focus-*` shots). Then stop the harness.
+8. `npm test`, `npx tsc --noEmit`, `npm run build`, `E2E_PORT=3177 npx playwright test --project=overflow`.
+
+At a2ff19d: `npm test` 174 files, 1,961 tests passed; `npx tsc --noEmit` exit 0; `npm run build` exit 0; e2e overflow suite 162 passed. During the wave the two known-flaky pglite tests (`digest.test.ts`, `plans.test.ts`) timed out once under load and passed alone (8 of 8, 13 of 13); the final full run passed clean. Repo-wide eslint still reports the 2 errors in the untouched `src/app/portal/admin/key-dates/page.tsx` that were there before the wave.
+
+The d664cea supplementary scripts (`$SCRATCH/m/extra.mjs`, `events-check.mjs`) stayed in scratch; what they measured is now in `capture.mjs` (People and Events passes) and `social.mjs`.

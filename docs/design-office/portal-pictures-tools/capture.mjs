@@ -4,6 +4,10 @@
 // that starts on "·" and a clock time split from AM/PM; and AVATARS, each initials circle's
 // text against its own fill and its fill against the surface around it. The digest preview's
 // email iframe is measured with the same function (m.iframe).
+// Design Office round 1 fix wave: widows also cover table cells (td, th); strands also flag a
+// line that ends on an en dash ("7:00 PM – / 9:30 PM"); the digest's ?state=test-unfinished;
+// People row and card heights (PEOPLE); /events structure and hero (EVENTS); and reduced-motion
+// captures of the /events hero and the crop dialog, with the hero's transform sampled early.
 // Usage: node capture.mjs <baseUrl> <outDir> <harness|real>
 //   harness: every preview route, the crop dialog, People at 1280 and 1300, /events (filled by the harness stub)
 //   real:    /events on the real production build (no Supabase env, so the empty state)
@@ -24,7 +28,8 @@ const HARNESS_ROUTES = [
   "/portal/preview/forum", "/portal/preview/forum/thread", "/portal/preview/forum/thread?as=admin",
   "/portal/preview/admin/people",
   "/portal/preview/admin/digest", "/portal/preview/admin/digest?state=test",
-  "/portal/preview/admin/digest?state=unfinished", "/portal/preview/admin/digest?as=staff",
+  "/portal/preview/admin/digest?state=unfinished", "/portal/preview/admin/digest?state=test-unfinished",
+  "/portal/preview/admin/digest?as=staff",
   "/events",
 ];
 const ROUTES = set === "real" ? ["/events"] : HARNESS_ROUTES;
@@ -36,6 +41,33 @@ function slug(route) {
   s = s.replace(/-+/g, "-");
   return s.replace(/-$/, "");
 }
+
+// People: each row (table, from xl) or card (list, below xl), tallest first, and the 1280-1440 name line.
+const PEOPLE = () => {
+  const shown = (el) => getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0;
+  const table = document.querySelector("table"); const list = document.querySelector("ul[aria-label='People']");
+  const rows = table && shown(table) ? [...table.querySelectorAll("tbody tr")] : [...(list?.children ?? [])];
+  const cardGaps = list && shown(list) ? [...list.children].slice(1).map((li) => Math.round(li.getBoundingClientRect().top - li.previousElementSibling.getBoundingClientRect().bottom)) : [];
+  return {
+    layout: table && shown(table) ? "table" : "cards",
+    heights: rows.map((r) => `${(r.querySelector("a[href*='/admin/people/']")?.textContent ?? "?").trim()} ${Math.round(r.getBoundingClientRect().height)}`),
+    tallest: Math.max(...rows.map((r) => Math.round(r.getBoundingClientRect().height))),
+    cardGaps: [...new Set(cardGaps)],
+  };
+};
+// /events: what the list holds, and the hero image's loading hints and focal point.
+const EVENTS = () => {
+  const every = document.querySelector("section[aria-labelledby='every-week']");
+  const months = [...document.querySelectorAll("section[aria-labelledby^='month-']")];
+  const img = document.querySelector("section img");
+  return {
+    everyWeek: every ? [...every.querySelectorAll("li")].map((li) => `${li.querySelector("p").textContent} · ${li.querySelector("h3").textContent}`) : [],
+    months: months.map((m) => `${m.querySelector("h2").textContent}: ${m.querySelectorAll("li").length}`),
+    dateLines: months.flatMap((m) => [...m.querySelectorAll("time")].map((t) => t.textContent)),
+    emptyLines: [...document.querySelectorAll("main p, section p")].map((p) => p.textContent.trim()).filter((t) => /calendar right now/.test(t)),
+    hero: img ? { objectPosition: getComputedStyle(img).objectPosition, fetchpriority: img.getAttribute("fetchpriority"), loading: img.getAttribute("loading"), sizes: img.getAttribute("sizes") } : null,
+  };
+};
 
 const MEASURE = () => {
   const vw = window.innerWidth;
@@ -77,7 +109,7 @@ const MEASURE = () => {
   const widows = []; const widowsPara = [];
   const hb = document.querySelectorAll("h1,h2,h3,h4,button,a[class*='rounded'],a[class*='inline-flex'],[role=button]");
   for (const el of hb) { if (!visible(el)) continue; const { groups, total } = lines(el); if (total >= 3 && groups.length >= 2 && groups[groups.length - 1].words.length === 1) widows.push(`${el.tagName.toLowerCase()}: "${el.textContent.trim().slice(0, 50)}" last="${groups[groups.length - 1].words[0]}"`); }
-  for (const el of document.querySelectorAll("p,li,dd")) { if (!visible(el)) continue; if (el.querySelector("p,li,div")) continue; const { groups, total } = lines(el); if (total >= 4 && groups.length >= 2 && groups[groups.length - 1].words.length === 1) widowsPara.push(`${el.tagName.toLowerCase()}: "${el.textContent.trim().slice(0, 50)}" last="${groups[groups.length - 1].words[0]}"`); }
+  for (const el of document.querySelectorAll("p,li,dd,td,th")) { if (!visible(el)) continue; if (el.querySelector("p,li,div")) continue; const { groups, total } = lines(el); if (total >= 4 && groups.length >= 2 && groups[groups.length - 1].words.length === 1) widowsPara.push(`${el.tagName.toLowerCase()}: "${el.textContent.trim().slice(0, 50)}" last="${groups[groups.length - 1].words[0]}"`); }
   const MONTH = /^(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?$/;
   const strands = [];
   const inlineOnly = (el) => [...el.querySelectorAll("*")].every((c) => /^inline/.test(getComputedStyle(c).display) || getComputedStyle(c).display === "contents");
@@ -87,7 +119,7 @@ const MEASURE = () => {
     const { groups } = lines(el); if (groups.length < 2) continue;
     for (let i = 0; i < groups.length - 1; i++) {
       const end = groups[i].words[groups[i].words.length - 1]; const next = groups[i + 1].words[0];
-      const why = end === "·" ? "line ends on ·" : /^\d{1,3}$/.test(end) ? "bare number at line end" : MONTH.test(end) && /^\d{1,2}\b/.test(next) ? "date split (month | day)" : /^\d{1,2},$/.test(end) && /^\d{4}/.test(next) ? "date split (day | year)" : null;
+      const why = end === "·" ? "line ends on ·" : end === "–" ? "line ends on –" : /^\d{1,3}$/.test(end) ? "bare number at line end" : MONTH.test(end) && /^\d{1,2}\b/.test(next) ? "date split (month | day)" : /^\d{1,2},$/.test(end) && /^\d{4}/.test(next) ? "date split (day | year)" : null;
       // Added this round (canon r2 "meta dots"): a wrapped line that starts on "·", and a clock time split from AM/PM.
       const why2 = why ?? (next === "·" ? "line starts on ·" : /^\d{1,2}:\d{2}$/.test(end) && /^(AM|PM)\b/.test(next) ? "time split (h:mm | AM/PM)" : null);
       if (why2) strands.push(`${el.tagName.toLowerCase()}: "...${groups[i].words.slice(-3).join(" ")} / ${groups[i + 1].words.slice(0, 2).join(" ")}..." (${why2})`);
@@ -168,6 +200,8 @@ async function run(route, w, h, names) {
     // The digest preview shows the email in a sandboxed iframe; measure the email inside it too.
     const frame = page.frames().find((f) => f !== page.mainFrame());
     if (frame) { try { m.iframe = await frame.evaluate(MEASURE); } catch (e) { m.iframe = { error: String(e).slice(0, 120) }; } }
+    if (route.includes("/admin/people")) m.people = await page.evaluate(PEOPLE);
+    if (route === "/events") m.events = await page.evaluate(EVENTS);
     (results[route] ??= {})[w] = m;
     for (const [name, full] of names) await shot(page, name, full);
     if (m.status >= 400) failures.push(`${route} @${w}: HTTP ${m.status}`);
@@ -198,6 +232,32 @@ if (set !== "real") {
     } catch (e) { failures.push(`state crop-open @${w}: ${String(e).slice(0, 120)}`); }
     await ctx.close();
   }
+}
+// Reduced motion (WCAG 2.3.3 on a render): the /events hero and the crop dialog. The hero's
+// transform is sampled 150ms after load in both modes; under reduce it should already be at rest.
+for (const [w, h] of [[390, 844], [1440, 900]]) {
+  for (const motion of ["no-preference", "reduce"]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: motion });
+    const page = await ctx.newPage();
+    try {
+      await page.goto(base + "/events", { waitUntil: "load" }); await page.waitForTimeout(150);
+      const early = await page.evaluate(() => getComputedStyle(document.querySelector("section img").parentElement).transform);
+      await settle(page, base + "/events");
+      (results["motion:/events"] ??= {})[`${w} ${motion}`] = { heroTransformAt150ms: early };
+      if (motion === "reduce") await shot(page, `${set === "real" ? "events-empty" : "events-filled"}-reduced-motion-${w}-fold.png`, false);
+    } catch (e) { failures.push(`events reduced @${w} ${motion}: ${String(e).slice(0, 120)}`); }
+    await ctx.close();
+  }
+  if (set === "real") continue;
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  try {
+    await settle(page, base + "/portal/preview/account?state=crop");
+    await page.waitForSelector("dialog[open]", { timeout: 10000 }); await page.waitForTimeout(300);
+    (results["motion:crop"] ??= {})[w] = await page.evaluate(() => { const d = document.querySelector("dialog[open]"); const bd = getComputedStyle(d, "::backdrop"); return { backdropFilter: bd.backdropFilter, transitionDuration: getComputedStyle(d).transitionDuration }; });
+    await shot(page, `state-crop-open-reduced-motion-${w}-fold.png`, false);
+  } catch (e) { failures.push(`crop reduced @${w}: ${String(e).slice(0, 120)}`); }
+  await ctx.close();
 }
 await browser.close();
 const outJson = path.join(path.dirname(outDir.replace(/\/$/, "")), `pictures-measure-${set}.json`);
