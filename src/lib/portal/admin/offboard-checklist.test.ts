@@ -5,10 +5,10 @@ const YOUTH = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const WORSHIP = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const EASTER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PICNIC = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
-const GRACE = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const THEO = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
 const raw = {
-  successor: GRACE,
+  successor: THEO,
   memberships_removed: [
     { ministry_id: YOUTH, role: "lead" },
     { ministry_id: WORSHIP, role: "team" },
@@ -22,7 +22,7 @@ const raw = {
 const names = {
   ministries: { [YOUTH]: "Youth", [WORSHIP]: "Worship" },
   events: { [EASTER]: "Easter rehearsal", [PICNIC]: "Church picnic" },
-  successor: "Grace Thompson",
+  successor: "Theo Lindqvist",
 };
 
 const empty: OffboardSummary = {
@@ -37,7 +37,7 @@ const empty: OffboardSummary = {
 describe("parseOffboardSummary", () => {
   it("reads the audit detail into camelCase", () => {
     expect(parseOffboardSummary(raw)).toEqual({
-      successorId: GRACE,
+      successorId: THEO,
       membershipsRemoved: [
         { ministryId: YOUTH, role: "lead" },
         { ministryId: WORSHIP, role: "team" },
@@ -88,7 +88,7 @@ describe("checklistItems", () => {
     expect(done).toEqual([
       "Their account is suspended.",
       "Removed from Youth (lead) and Worship.",
-      "1 upcoming event moved to Grace Thompson.",
+      "1 upcoming event moved to Theo Lindqvist.",
     ]);
     const all = [...done, ...toDo.map((t) => t.text)].join("\n");
     expect(all).not.toMatch(/\u2014/);
@@ -130,7 +130,7 @@ describe("checklistItems", () => {
     const { done } = checklistItems(
       {
         ...empty,
-        successorId: GRACE,
+        successorId: THEO,
         membershipsRemoved: [
           { ministryId: YOUTH, role: "team" },
           { ministryId: WORSHIP, role: "team" },
@@ -141,6 +141,6 @@ describe("checklistItems", () => {
       { ...names, ministries: { ...names.ministries, [third]: "Outreach" } },
     );
     expect(done).toContain("Removed from Youth, Worship and Outreach (lead).");
-    expect(done).toContain("2 upcoming events moved to Grace Thompson.");
+    expect(done).toContain("2 upcoming events moved to Theo Lindqvist.");
   });
 });

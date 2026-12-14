@@ -25,7 +25,7 @@ const { offboardPerson, retryOffboardBan } = await import("./offboard");
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const OTHER = "33333333-3333-4333-8333-333333333333";
-const GRACE = "44444444-4444-4444-8444-444444444444";
+const THEO = "44444444-4444-4444-8444-444444444444";
 const YOUTH = "22222222-2222-4222-8222-222222222222";
 
 const DETAIL = {
@@ -119,10 +119,10 @@ describe("offboardPerson refusals", () => {
 
 describe("offboardPerson", () => {
   it("runs the RPC as the admin, then bans, logs auth.ban and revokes the calendar feed", async () => {
-    const result = await offboardPerson({ profileId: OTHER, successorId: GRACE });
+    const result = await offboardPerson({ profileId: OTHER, successorId: THEO });
     expect(result).toMatchObject({ ok: true, banned: true, feedRevoked: true });
     expect(result.ok && result.summary.ministriesWithoutLead).toEqual([YOUTH]);
-    expect(called("offboard_person")[0][2]).toEqual({ p_profile: OTHER, p_successor: GRACE });
+    expect(called("offboard_person")[0][2]).toEqual({ p_profile: OTHER, p_successor: THEO });
     expect(updateUserById).toHaveBeenCalledWith(OTHER, { ban_duration: "876000h" });
     expect(called("log_admin_action")[0][2]).toEqual({ p_action: "auth.ban", p_target: OTHER, p_detail: { ok: true } });
     expect(called("revoke_calendar_feed")[0][2]).toEqual({ p_profile: OTHER });

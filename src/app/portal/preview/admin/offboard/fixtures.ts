@@ -2,7 +2,7 @@
 import type { OffboardPageData } from "@/lib/portal/admin/offboard-load";
 
 const ODETTE = "33333333-3333-4333-8333-333333333333";
-const GRACE = "44444444-4444-4444-8444-444444444444";
+const THEO = "44444444-4444-4444-8444-444444444444";
 const YOUTH = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const WORSHIP = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const EASTER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -22,8 +22,8 @@ const before: OffboardPageData = {
     { id: PICNIC, title: "Church picnic", startsAt: "2027-06-19T16:00:00Z" },
   ],
   successors: [
-    { id: GRACE, name: "Grace Thompson" },
-    { id: "55555555-5555-4555-8555-555555555555", name: "Pastor David Clarke" },
+    { id: THEO, name: "Theo Lindqvist" },
+    { id: "55555555-5555-4555-8555-555555555555", name: "Pastor Amara Quist" },
   ],
   checklist: null,
 };
@@ -31,7 +31,7 @@ const before: OffboardPageData = {
 const names = {
   ministries: { [YOUTH]: "Youth", [WORSHIP]: "Worship" },
   events: { [EASTER]: "Easter rehearsal", [PICNIC]: "Church picnic" },
-  successor: "Grace Thompson",
+  successor: "Theo Lindqvist",
 };
 
 export function previewOffboard(state: OffboardPreviewState): OffboardPageData {
@@ -55,7 +55,7 @@ export function previewOffboard(state: OffboardPreviewState): OffboardPageData {
       banned: state === "done" ? true : state === "unknown" ? null : false,
       names,
       summary: {
-        successorId: GRACE,
+        successorId: THEO,
         membershipsRemoved: [
           { ministryId: YOUTH, role: "lead" },
           { ministryId: WORSHIP, role: "team" },
