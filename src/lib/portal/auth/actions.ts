@@ -74,6 +74,12 @@ export async function signUp(formData: FormData): Promise<ActionResult> {
   const ip = await requestIp();
   if (!allowRequest(`portal-signup:${ip}`, SIGN_UPS_PER_IP_HOUR)) return fail(TOO_MANY);
 
+  // Turnstile is checked here, by the portal, and the token is spent. Keep
+  // Supabase Auth CAPTCHA off: no auth call passes `captchaToken`, and only this
+  // form renders Turnstile, so turning it on would break sign-up, sign-in, magic
+  // link and reset. The controls are this check plus the Supabase Auth rate
+  // limits. Enabling Auth CAPTCHA needs Turnstile on every auth form and
+  // `captchaToken` passed to each auth call first (Phase 2).
   const check = await verifyTurnstile(input.turnstileToken, ip, TURNSTILE_ACTION);
   if (check === "fail") return fail("The security check didn’t pass. Please try again.");
   if (check === "unavailable") console.error("[portal signup] Turnstile unavailable, sign-up allowed without a check");

@@ -63,13 +63,22 @@ describe("CalendarView headings and announcements", () => {
   it("announces a short summary of the chosen day, not the whole panel", () => {
     render(<CalendarView screen={previewMonth()} view="month" />);
     const live = Array.from(document.querySelectorAll("[aria-live]"));
-    // Only small status regions are live; the day panel itself is not.
-    expect(live.every((el) => el.tagName === "P")).toBe(true);
+    // One small status region, so a change is announced once; the day panel is not live.
+    expect(live).toHaveLength(1);
+    expect(live[0].tagName).toBe("P");
     const start = screen.getByRole("gridcell", { name: /Friday, March 19, 2027/ });
     fireEvent.keyDown(start, { key: "Enter" });
-    expect(live.map((el) => el.textContent)).toContain("Friday, March 19, 2027: 2 events");
+    expect(live[0].textContent).toMatch(/Friday, March 19, 2027: 2 events$/);
     const reserved = screen.getByRole("gridcell", { name: /Sunday, March 28, 2027/ });
     fireEvent.keyDown(reserved, { key: "Enter" });
-    expect(live.map((el) => el.textContent).some((t) => /^Sunday, March 28, 2027: .*Reserved/.test(t ?? ""))).toBe(true);
+    expect(live.map((el) => el.textContent).some((t) => /Sunday, March 28, 2027: .*Reserved/.test(t ?? ""))).toBe(true);
+  });
+
+  it("announces a filter change once, with the count", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    fireEvent.change(screen.getByLabelText("Ministry"), { target: { value: screen.getByRole("option", { name: "Youth" }).getAttribute("value") } });
+    const live = Array.from(document.querySelectorAll("[aria-live]"));
+    expect(live).toHaveLength(1);
+    expect(live[0].textContent).toMatch(/^\d+ events? shown\. /);
   });
 });

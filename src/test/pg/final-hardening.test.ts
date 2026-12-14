@@ -56,6 +56,10 @@ async function scalar<T>(sql: string, params: unknown[] = []): Promise<T> {
 }
 
 describe("two-step date for admin and leadership (S2)", () => {
+  // These build the database inside the test (one of them in two steps), so
+  // they get more than vitest's 5 s default; it flaked under a full parallel run.
+  const BUILD_TIMEOUT = 20_000;
+
   it("backfills a privileged row with no date to today, so it must be at aal2", async () => {
     db = await createTestDb({ before: FINAL });
     const admin = await person("admin@kclc.test", { role: "admin", mfaFrom: null });
@@ -68,7 +72,7 @@ describe("two-step date for admin and leadership (S2)", () => {
     expect(await scalar<string>("select mfa_required_from::text as v from public.profiles where id = $1", [admin])).toBe(today);
     expect((await (await asUser(db, admin))("select portal.mfa_satisfied() as ok"))[0]).toEqual({ ok: false });
     expect((await (await asUser(db, admin, { aal: "aal2" }))("select portal.mfa_satisfied() as ok"))[0]).toEqual({ ok: true });
-  });
+  }, BUILD_TIMEOUT);
 
   it("refuses an admin or leadership row with no date from every writer, the service role included", async () => {
     db = await createTestDb();
@@ -82,7 +86,7 @@ describe("two-step date for admin and leadership (S2)", () => {
     ).rejects.toThrow(/check constraint/);
     // Staff and members may still have no date.
     await db.query("update public.profiles set church_role = 'member', mfa_required_from = null where id = $1", [staff]);
-  });
+  }, BUILD_TIMEOUT);
 });
 
 describe("helpers gated on approval (S4)", () => {

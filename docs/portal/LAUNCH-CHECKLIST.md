@@ -8,12 +8,18 @@ Phase 1 goes live on December 31, 2026. Work top to bottom. Tick a line only whe
 - [ ] Push migrations 20261214000100 to 20261214000800 in order. 0800 backfills any admin or leadership row with no two-step date to today and then refuses new ones.
 - [ ] Expose the `portal` schema in the Data API. This is intended: the helper functions in it check the caller themselves (0800 gates `blackout_label` and `file_row_exists` on an approved caller).
 - [ ] Session inactivity timeout 12 hours, and a time-box of 30 days (Auth, Sessions).
-- [ ] Email templates use the token_hash confirm link (signup type=signup).
+- [ ] Email templates (Auth, Email Templates): all four use the token_hash confirm link, `{{ .SiteURL }}/portal/auth/confirm?token_hash={{ .TokenHash }}&type=<type>`, with:
+  - Confirm signup: `type=signup` (mandatory: it triggers the admin notice and the pending page);
+  - Magic link: `type=magiclink`;
+  - Reset password: `type=recovery`;
+  - Invite: `type=invite`.
+- [ ] The Supabase Site URL equals `PORTAL_SITE_URL`. During the pilot that's the preview alias; switch both to `https://kclcministries.org` at the merge.
+- [ ] Magic links land on `/portal`: the template carries no `next`, so the sign-in page's return path isn't kept.
 - [ ] Redirect allow-list: `/portal/auth/confirm**`.
 - [ ] Regenerate `database.types.ts`.
 - [ ] Confirm `storage.objects.owner_id` is stamped on signed uploads.
 - [ ] Schedule `portal.prune_logs()` daily with pg_cron. It clears the contact log, the announcement email log and, since 0800, the upload log.
-- [ ] Turn on Supabase Auth CAPTCHA with Turnstile (same site key as the sign-up form) and set the Auth rate limits (sign-ups, sign-ins, OTP and verify) to the lowest values that still let a pilot group through.
+- [ ] Leave Supabase Auth CAPTCHA off. The portal's own Turnstile on sign-up and the Supabase Auth rate limits are the controls. Set the rate limits (sign-ups, sign-ins, OTP and verify) to the lowest values that still let a pilot group through. Turning CAPTCHA on needs a code change first: Turnstile on every auth form and `captchaToken` passed to each auth call (Phase 2).
 - [ ] Turn on the "MFA factor enrolled" security notification email, so a person hears about a second factor they didn't add.
 - [ ] Bootstrap the first admin by hand in the SQL editor: approved, `church_role = 'admin'`, `mfa_required_from = current_date`. Sign in as them and enrol the authenticator app straight away, before inviting anyone else.
 - [ ] Resend domain and keys.

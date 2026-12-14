@@ -71,12 +71,14 @@ export function CalendarView({ screen, view }: { screen: MonthScreen; view: "mon
   const [selected, setSelected] = useState(() => firstSelected(screen));
   const items = useMemo(() => filterItems(screen.items, filters), [screen.items, filters]);
   const grouped = useMemo(() => byDay(items), [items]);
+  const shown = items.length === 1 ? "1 event shown" : `${items.length} events shown`;
 
   return (
     <div className="space-y-6">
       <CalendarFilters filters={filters} onChange={setFilters} ministries={screen.ministries} locations={screen.locations} />
+      {/* The one live region: the count, then (month view) the chosen day, so each change is announced once. */}
       <p className="sr-only" aria-live="polite">
-        {items.length === 1 ? "1 event shown" : `${items.length} events shown`}
+        {view === "month" ? `${shown}. ${daySummary(selected, grouped.get(selected)?.length ?? 0, screen.blackouts[selected])}` : shown}
       </p>
       {view === "month" ? (
         <div>
@@ -91,9 +93,6 @@ export function CalendarView({ screen, view }: { screen: MonthScreen; view: "mon
             selected={selected}
             onSelect={setSelected}
           />
-          <p className="sr-only" aria-live="polite">
-            {daySummary(selected, grouped.get(selected)?.length ?? 0, screen.blackouts[selected])}
-          </p>
           <DayPanel date={selected} items={grouped.get(selected) ?? []} blackout={screen.blackouts[selected]} />
         </div>
       ) : (
