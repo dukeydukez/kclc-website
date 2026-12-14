@@ -12,18 +12,17 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
-import { GENERIC, NO_UPLOAD, UPLOAD_WINDOW_MS, allowed, checkPostAttachment, checkStoredObject, mapUploadError } from "./checks";
+import { GENERIC, NO_UPLOAD, allowed, checkPostAttachment, checkStoredObject, mapUploadError } from "./checks";
 import { ASK_ADMIN_NOTE } from "./copy";
 import { displayName, isUploadPathFor, safeNameOf, storagePathFor, validateUpload } from "./rules";
-import { BUCKET, type FilesCaller, filesCaller, logFilesFailure } from "./session";
+import { BUCKET, filesCaller, logFilesFailure } from "./session";
+import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload } from "./upload";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const NOT_FOUND = "We couldn’t find that file.";
 const LEAD_ONLY = "Only the ministry lead or an admin can delete this file.";
 const BAD_PATH = "That upload doesn’t match this folder. Please try again.";
-const UPLOAD_LIMIT = "You’ve uploaded a lot in the last hour. Try again a little later.";
 const FILES = "/portal/files";
-const DOWNLOAD_SECONDS = 60;
 
 const id = z.uuid();
 const uploadSchema = z.object({
@@ -37,8 +36,7 @@ const finishSchema = uploadSchema.extend({ path: z.string().min(1).max(1024) });
 const abandonSchema = z.object({ folderId: z.uuid(), path: z.string().min(1).max(1024), name: z.string().min(1).max(1024) });
 
 export type UploadFields = z.infer<typeof uploadSchema>;
-export type BeginResult = { ok: true; path: string; token: string } | { ok: false; error: string };
-export type DownloadResult = { ok: true; url: string } | { ok: false; error: string };
+export type { BeginResult, DownloadResult };
 
 /** Zod shape, then the shared rules (size, extension and MIME together). */
 function checkUpload(input: unknown): { ok: true; fields: UploadFields; safeName: string } | { ok: false; error: string } {
@@ -61,38 +59,10 @@ export async function beginUpload(input: UploadFields): Promise<BeginResult> {
       const refused = await checkPostAttachment(caller, checked.fields.postId, folderId);
       if (refused) return { ok: false, error: refused };
     }
-    // Durable 50-an-hour limit (portal.record_upload), counted before signing; fails closed.
-    const counted = await caller.supabase.schema("portal").rpc("record_upload");
-    if (counted.error) {
-      logFilesFailure("upload limit", counted.error);
-      return { ok: false, error: GENERIC };
-    }
-    if (counted.data !== true) return { ok: false, error: UPLOAD_LIMIT };
-    const path = storagePathFor(folderId, checked.safeName);
-    // No upsert: an existing object is never overwritten. This SDK version
-    // (storage-js in supabase-js 2.120) takes no expiresIn here; the token
-    // lasts the project default (2 hours).
-    const { data, error } = await caller.supabase.storage.from(BUCKET).createSignedUploadUrl(path);
-    if (error || !data) {
-      logFilesFailure("sign upload", error);
-      return { ok: false, error: NO_UPLOAD };
-    }
-    return { ok: true, path, token: data.token };
+    return await countAndSign(caller, storagePathFor(folderId, checked.safeName), NO_UPLOAD);
   } catch (err) {
     logFilesFailure("begin upload", err);
     return { ok: false, error: GENERIC };
-  }
-}
-
-/** Best effort, as the user: the storage policies decide. Never throws. */
-async function removeOrphan(caller: FilesCaller, path: string): Promise<void> {
-  try {
-    const removed = await caller.supabase.storage.from(BUCKET).remove([path]);
-    if (removed.error || !removed.data || removed.data.length === 0) {
-      console.warn("[portal files] failed upload kept as an orphan", removed.error ? "error" : "policy");
-    }
-  } catch (err) {
-    logFilesFailure("orphan clean-up", err);
   }
 }
 
@@ -155,18 +125,7 @@ export async function abandonUpload(input: { folderId: string; path: string; nam
   try {
     const caller = await filesCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
-    const row = await caller.supabase.from("files").select("id").eq("storage_path", path).maybeSingle();
-    if (row.error) throw row.error;
-    if (row.data) return { ok: false, error: BAD_PATH };
-    const info = await caller.supabase.storage.from(BUCKET).info(path);
-    const created = info.data?.createdAt ? Date.parse(info.data.createdAt) : Number.NaN;
-    if (info.error || !(Date.now() - created <= UPLOAD_WINDOW_MS)) return { ok: false, error: BAD_PATH };
-    const removed = await caller.supabase.storage.from(BUCKET).remove([path]);
-    if (removed.error || !removed.data || removed.data.length === 0) {
-      console.warn("[portal files] abandoned upload kept as an orphan", removed.error ? "error" : "policy");
-      return { ok: false, error: GENERIC };
-    }
-    return { ok: true };
+    return await removeAbandoned(caller, path, "files", BAD_PATH);
   } catch (err) {
     logFilesFailure("abandon upload", err);
     return { ok: false, error: GENERIC };
@@ -186,16 +145,7 @@ export async function downloadUrl(fileId: string): Promise<DownloadResult> {
       .maybeSingle();
     if (error) throw error;
     if (!file || !(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
-    // Name the download after the file, not the stored `<uuid>-name` object; always an attachment.
-    const downloadName = file.name?.trim() ? file.name.trim() : true;
-    const signed = await caller.supabase.storage
-      .from(BUCKET)
-      .createSignedUrl(file.storage_path, DOWNLOAD_SECONDS, { download: downloadName });
-    if (signed.error || !signed.data) {
-      logFilesFailure("sign download", signed.error);
-      return { ok: false, error: GENERIC };
-    }
-    return { ok: true, url: signed.data.signedUrl };
+    return await signDownload(caller, file.storage_path, file.name);
   } catch (err) {
     logFilesFailure("download link", err);
     return { ok: false, error: GENERIC };

@@ -1,0 +1,171 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+type Result = { data?: unknown; error: { code?: string; message?: string } | null };
+type Call = { table: string; op: string; args: unknown[] };
+
+// Chainable stand-in for the query builder; each await resolves with the next
+// queued result for "<table>.<first op>".
+let calls: Call[] = [];
+let results: Record<string, Result[]> = {};
+let role = "staff";
+let signedIn = true;
+const OPS = ["select", "insert", "update", "eq", "is", "in", "order", "range", "limit", "maybeSingle", "single"];
+
+function builder(table: string) {
+  let key = "";
+  const chain: Record<string, unknown> = {};
+  for (const op of OPS) {
+    chain[op] = (...args: unknown[]) => {
+      calls.push({ table, op, args });
+      if (!key) key = `${table}.${op}`;
+      return chain;
+    };
+  }
+  chain.then = (resolve: (r: Result) => void) => resolve(results[key]?.shift() ?? { data: [], error: null });
+  return chain;
+}
+
+const createClient = vi.fn(async () => ({
+  auth: { getUser: async () => ({ data: { user: signedIn ? { id: UID } : null }, error: null }) },
+  from: (table: string) => builder(table),
+  schema: () => ({
+    rpc: async (fn: string) =>
+      fn === "my_access" ? { data: [{ status: "approved", church_role: role }], error: null } : { data: null, error: { message: "unknown" } },
+  }),
+}));
+vi.mock("@/lib/portal/supabase/server", () => ({ createPortalServerClient: () => createClient() }));
+const revalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
+
+const { createReply, createThread, editReply, editThread, moderateThread, removeReply, restoreReply } = await import("./actions");
+
+const UID = "11111111-1111-4111-8111-111111111111";
+const THREAD = "33333333-3333-4333-8333-333333333333";
+const REPLY = "44444444-4444-4444-8444-444444444444";
+const thread = { category: "general", title: "Sunday set-up", body: "Who has the keys?" };
+const ops = (table: string, op: string) => calls.filter((c) => c.table === table && c.op === op);
+
+beforeEach(() => {
+  calls = [];
+  results = {};
+  role = "staff";
+  signedIn = true;
+  revalidatePath.mockReset();
+  createClient.mockClear();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("createThread", () => {
+  it("inserts as the caller and revalidates the forum", async () => {
+    results["forum_threads.insert"] = [{ data: { id: THREAD }, error: null }];
+    expect(await createThread(thread)).toEqual({ ok: true, id: THREAD, message: "Posted." });
+    expect(ops("forum_threads", "insert")[0].args[0]).toEqual({ ...thread, author_id: UID });
+    expect(revalidatePath).toHaveBeenCalledWith("/portal/forum", "layout");
+  });
+
+  it("createThread returns the rate-limit message when the insert fails with 54000", async () => {
+    results["forum_threads.insert"] = [{ data: null, error: { code: "54000", message: "too many forum posts in the last hour" } }];
+    expect(await createThread(thread)).toEqual({ ok: false, error: "You’re posting quickly. Try again in a little while." });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("returns field errors without touching Supabase for a bad form", async () => {
+    const out = await createThread({ category: "general", title: "Hi", body: "" });
+    expect(out.ok).toBe(false);
+    expect(out.ok ? {} : out.fieldErrors).toHaveProperty("title");
+    expect(out.ok ? {} : out.fieldErrors).toHaveProperty("body");
+    expect(createClient).not.toHaveBeenCalled();
+  });
+});
+
+describe("createReply", () => {
+  it('createReply returns "Your session has ended. Sign in again to continue." with no caller', async () => {
+    signedIn = false;
+    expect(await createReply(THREAD, { body: "Amen" })).toEqual({ ok: false, error: "Your session has ended. Sign in again to continue." });
+    expect(ops("forum_replies", "insert")).toEqual([]);
+  });
+
+  it("maps the locked-thread refusal", async () => {
+    results["forum_replies.insert"] = [{ data: null, error: { code: "42501", message: "thread is locked" } }];
+    expect(await createReply(THREAD, { body: "Amen" })).toEqual({ ok: false, error: "This thread is locked." });
+  });
+
+  it("inserts a trimmed reply under the thread", async () => {
+    results["forum_replies.insert"] = [{ data: { id: REPLY }, error: null }];
+    expect(await createReply(THREAD, { body: "  Amen " })).toMatchObject({ ok: true, id: REPLY });
+    expect(ops("forum_replies", "insert")[0].args[0]).toEqual({ thread_id: THREAD, body: "Amen", author_id: UID });
+  });
+
+  it("refuses a malformed thread id", async () => {
+    expect((await createReply("../x", { body: "Amen" })).ok).toBe(false);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+});
+
+describe("editing", () => {
+  it("editThread updates title, body and category as the caller", async () => {
+    results["forum_threads.update"] = [{ data: [{ id: THREAD }], error: null }];
+    expect(await editThread(THREAD, thread)).toEqual({ ok: true, id: THREAD, message: "Saved." });
+    expect(ops("forum_threads", "update")[0].args[0]).toEqual(thread);
+    expect(ops("forum_threads", "eq")[0].args).toEqual(["id", THREAD]);
+  });
+
+  it("reports a row RLS hides as not editable, and a removed post by its message", async () => {
+    results["forum_threads.update"] = [{ data: [], error: null }];
+    expect(await editThread(THREAD, thread)).toEqual({ ok: false, error: "You can’t edit this post." });
+    results["forum_replies.update"] = [{ data: null, error: { code: "42501", message: "this post has been removed" } }];
+    expect(await editReply(REPLY, { body: "Edited" })).toEqual({ ok: false, error: "This post has been removed." });
+  });
+});
+
+describe("moderation", () => {
+  it.each([
+    ["pin", { pinned: true }, "Pinned."],
+    ["unpin", { pinned: false }, "Unpinned."],
+    ["lock", { locked: true }, "Locked."],
+    ["unlock", { locked: false }, "Unlocked."],
+    ["restore", { removed_at: null }, "Restored."],
+  ] as const)("an admin can %s a thread", async (action, patch, message) => {
+    role = "admin";
+    results["forum_threads.update"] = [{ data: [{ id: THREAD }], error: null }];
+    expect(await moderateThread(THREAD, action)).toEqual({ ok: true, id: THREAD, message });
+    expect(ops("forum_threads", "update")[0].args[0]).toEqual(patch);
+  });
+
+  it("staff can't pin, lock or restore, and nothing is written", async () => {
+    for (const action of ["pin", "unpin", "lock", "unlock", "restore"] as const) {
+      expect(await moderateThread(THREAD, action)).toEqual({ ok: false, error: "You can’t do that here." });
+    }
+    expect(ops("forum_threads", "update")).toEqual([]);
+  });
+
+  it("an author removes their own thread; the database stamps the time and remover", async () => {
+    results["forum_threads.update"] = [{ data: [{ id: THREAD }], error: null }];
+    expect(await moderateThread(THREAD, "remove")).toEqual({ ok: true, id: THREAD, message: "Removed." });
+    expect(ops("forum_threads", "update")[0].args[0]).toEqual({ removed_at: expect.any(String) });
+  });
+
+  it("refuses an unknown action", async () => {
+    expect((await moderateThread(THREAD, "delete" as never)).ok).toBe(false);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("removeReply and restoreReply write as the caller; a refusal maps to the generic 42501 copy", async () => {
+    results["forum_replies.update"] = [
+      { data: [{ id: REPLY }], error: null },
+      { data: null, error: { code: "42501", message: "only an admin can restore a removed post" } },
+    ];
+    expect(await removeReply(REPLY)).toEqual({ ok: true, id: REPLY, message: "Removed." });
+    role = "admin";
+    expect(await restoreReply(REPLY)).toEqual({ ok: false, error: "You can’t do that here." });
+    expect(ops("forum_replies", "update").map((c) => c.args[0])).toEqual([{ removed_at: expect.any(String) }, { removed_at: null }]);
+  });
+
+  it("staff restoreReply is refused before any write", async () => {
+    expect(await restoreReply(REPLY)).toEqual({ ok: false, error: "You can’t do that here." });
+    expect(ops("forum_replies", "update")).toEqual([]);
+  });
+});

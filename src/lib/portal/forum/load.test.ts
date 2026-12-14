@@ -1,0 +1,124 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+type Result = { data: unknown; error: { code?: string } | null };
+type Call = { table: string; op: string; args: unknown[] };
+
+let calls: Call[] = [];
+let results: Record<string, Result> = {};
+const OPS = ["select", "eq", "is", "in", "order", "range", "limit", "maybeSingle"];
+
+function builder(table: string) {
+  const chain: Record<string, unknown> = {};
+  for (const op of OPS) {
+    chain[op] = (...args: unknown[]) => {
+      calls.push({ table, op, args });
+      return chain;
+    };
+  }
+  chain.then = (resolve: (r: Result) => unknown, reject?: (e: unknown) => unknown) =>
+    Promise.resolve(results[table] ?? { data: [], error: null }).then(resolve, reject);
+  return chain;
+}
+
+const UID = "11111111-1111-4111-8111-111111111111";
+const THREAD = "33333333-3333-4333-8333-333333333333";
+let caller: { uid: string; admin: boolean; leadership: boolean; supabase: unknown } | null;
+
+vi.mock("./session", async () => {
+  const real = await vi.importActual<typeof import("./session")>("./session");
+  return { ...real, forumCaller: async () => caller };
+});
+
+const { loadForumList, loadThread } = await import("./load");
+
+const row = (id: string, over = {}) => ({
+  id,
+  category: "general",
+  title: `Thread ${id.slice(0, 4)}`,
+  author_id: UID,
+  pinned: false,
+  locked: false,
+  removed_at: null,
+  removed_by: null,
+  created_at: "2026-12-10T15:00:00Z",
+  edited_at: null,
+  last_activity_at: "2026-12-10T15:00:00Z",
+  forum_replies: [{ count: 2 }],
+  ...over,
+});
+const ops = (table: string, op: string) => calls.filter((c) => c.table === table && c.op === op);
+
+beforeEach(() => {
+  calls = [];
+  caller = { uid: UID, admin: false, leadership: false, supabase: { from: builder } };
+  results = { profiles: { data: [{ id: UID, full_name: "Keisha" }], error: null } };
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("loadForumList", () => {
+  it("selects list columns with an embedded reply count, 30 a page plus one to see the next page", async () => {
+    results.forum_threads = { data: Array.from({ length: 31 }, (_, i) => row(`${String(i).padStart(8, "0")}-0000-4000-8000-000000000000`)), error: null };
+    const out = await loadForumList({ category: "prayer", page: 2 });
+    const select = String(ops("forum_threads", "select")[0].args[0]);
+    expect(select).toContain("forum_replies(count)");
+    expect(select).toContain("removed_by");
+    expect(select).not.toMatch(/\bbody\b/);
+    expect(ops("forum_threads", "eq")[0].args).toEqual(["category", "prayer"]);
+    expect(ops("forum_threads", "range")[0].args).toEqual([30, 60]);
+    expect(out.kind).toBe("ok");
+    if (out.kind !== "ok") return;
+    expect(out.data.threads).toHaveLength(30);
+    expect(out.data).toMatchObject({ category: "prayer", page: 2, hasMore: true });
+    expect(out.data.threads[0]).toMatchObject({ replyCount: 2, author: "Keisha", authorId: UID, removedBy: null });
+  });
+
+  it("lists every category without a category filter, and says signed_out with no caller", async () => {
+    results.forum_threads = { data: [row(THREAD)], error: null };
+    const out = await loadForumList({ category: null, page: 1 });
+    expect(ops("forum_threads", "eq")).toEqual([]);
+    expect(out).toMatchObject({ kind: "ok", data: { hasMore: false } });
+    caller = null;
+    expect(await loadForumList({ category: null, page: 1 })).toEqual({ kind: "signed_out" });
+  });
+
+  it("fails closed on a read error", async () => {
+    results.forum_threads = { data: null, error: { code: "PGRST301" } };
+    expect(await loadForumList({ category: null, page: 1 })).toEqual({ kind: "error" });
+  });
+});
+
+describe("loadThread", () => {
+  it("reads the thread, its replies oldest first and attachments, and exposes removed_by", async () => {
+    results.forum_threads = { data: { ...row(THREAD), body: "Hello", forum_replies: undefined }, error: null };
+    results.forum_replies = {
+      data: [
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          thread_id: THREAD,
+          author_id: UID,
+          body: "Amen",
+          created_at: "2026-12-11T00:00:00Z",
+          edited_at: null,
+          removed_at: "2026-12-12T00:00:00Z",
+          removed_by: UID,
+        },
+      ],
+      error: null,
+    };
+    results.forum_attachments = { data: [], error: null };
+    const out = await loadThread(THREAD);
+    expect(ops("forum_replies", "order")[0].args).toEqual(["created_at", { ascending: true }]);
+    expect(out.kind).toBe("ok");
+    if (out.kind !== "ok") return;
+    expect(out.data.thread).toMatchObject({ id: THREAD, authorId: UID, removedBy: null, html: "<p>Hello</p>" });
+    expect(out.data.replies[0]).toMatchObject({ removed: true, removedBy: UID, authorId: UID });
+  });
+
+  it("is not_found for a hidden thread or a malformed id", async () => {
+    results.forum_threads = { data: null, error: null };
+    expect(await loadThread(THREAD)).toEqual({ kind: "not_found" });
+    expect(await loadThread("../x")).toEqual({ kind: "not_found" });
+  });
+});
