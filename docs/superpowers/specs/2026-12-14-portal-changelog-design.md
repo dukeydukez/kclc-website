@@ -25,15 +25,15 @@ Jargon ("RLS", "migration", "refactor"), entries nobody would notice, and naming
 - **C. A "Portal" label on Updates.** The least work, but it keeps the mixing-with-church-news problem.
 
 ## Design
-- **Page:** `/portal/changes`, titled "What's new in the portal", with the eyebrow "Staff portal" and the theme line like other sections.
+- **Page:** `/portal/changes`, titled "What's new in the portal", with the eyebrow "Portal updates" and the theme line like other sections.
   - Entries are grouped by date, newest first.
   - Each entry has a short title, one or two sentences on what you can now do and where, and an optional "Try it" link to the place in the portal.
 - **Entries:** a typed list in `src/lib/portal/changes/entries.ts` of `{ date, title, body, href? }`. A test checks the dates are valid, the list is sorted, and the copy has no em dashes.
 - **Unread dot:** add `changes` to the `portal_section` enum in one small migration. Visiting the page marks it seen through the existing mark-seen path. "New" means any entry dated after your last visit.
   - The dot appears on the nav link and on More on phones, using the same rules as today, gold-deep on white surfaces included.
 - **Nav:** a "What's new" link at the end of the sidebar sections. On phones it sits in the More sheet.
-- **Home card:** when there are unseen entries, the "New since your last visit" card shows one line, "Portal: <latest title>", linking to the page.
-- **Ask for a feature:** a button on the page, "Ask for a feature", opens a new forum thread in Ideas (`/portal/forum/new?category=ideas`). A line under it reads: "Tell us what would make the portal easier. If we build it, you’ll see it here."
+- **Home card:** when there are unseen entries, the "New since your last visit" card shows one line, "New in the portal: <latest title>", linking to the page.
+- **Ask for a feature:** a button on the page, "Ask for a feature", opens a new forum thread in Ideas (`/portal/forum/new?category=ideas`). A line under it reads: "Tell us what would make the portal easier. When we build it, it shows up here."
 - **Seed entries:** the staff-visible changes shipped so far:
   - unread dots and the Home card;
   - forum search;

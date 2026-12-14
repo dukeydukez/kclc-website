@@ -1,14 +1,5 @@
 {
-  "flags": [
-    {
-      "screen": "changes-empty",
-      "width": 375,
-      "where": "last line",
-      "word": "live.",
-      "el": "div.mt-1",
-      "text": "Changes to the portal will be listed here as they go live."
-    }
-  ],
+  "flags": [],
   "notes": [
     {
       "headings": 375,
@@ -30,12 +21,12 @@
         },
         {
           "tag": "H3",
-          "text": "Web addresses in forum posts are clickable",
+          "text": "Super admins can tidy forum posts",
           "lines": 1
         },
         {
           "tag": "H3",
-          "text": "Super admins can tidy forum posts",
+          "text": "Web addresses in forum posts are clickable",
           "lines": 1
         },
         {
@@ -45,12 +36,12 @@
         },
         {
           "tag": "H3",
-          "text": "Search the whole portal",
+          "text": "A Beta badge beside the portal name",
           "lines": 1
         },
         {
           "tag": "H3",
-          "text": "Beta badge",
+          "text": "Search the whole portal",
           "lines": 1
         },
         {
@@ -65,7 +56,7 @@
         },
         {
           "tag": "H3",
-          "text": "Follow Kingsway links",
+          "text": "Follow Kingsway from the sidebar",
           "lines": 1
         },
         {
@@ -99,12 +90,12 @@
         },
         {
           "tag": "H3",
-          "text": "Web addresses in forum posts are clickable",
+          "text": "Super admins can tidy forum posts",
           "lines": 1
         },
         {
           "tag": "H3",
-          "text": "Super admins can tidy forum posts",
+          "text": "Web addresses in forum posts are clickable",
           "lines": 1
         },
         {
@@ -114,12 +105,12 @@
         },
         {
           "tag": "H3",
-          "text": "Search the whole portal",
+          "text": "A Beta badge beside the portal name",
           "lines": 1
         },
         {
           "tag": "H3",
-          "text": "Beta badge",
+          "text": "Search the whole portal",
           "lines": 1
         },
         {
@@ -134,7 +125,7 @@
         },
         {
           "tag": "H3",
-          "text": "Follow Kingsway links",
+          "text": "Follow Kingsway from the sidebar",
           "lines": 1
         },
         {
@@ -164,12 +155,12 @@
         },
         {
           "tag": "H3",
-          "text": "Web addresses in forum posts are clickable",
+          "text": "Super admins can tidy forum posts",
           "lines": 1
         },
         {
           "tag": "H3",
-          "text": "Super admins can tidy forum posts",
+          "text": "Web addresses in forum posts are clickable",
           "lines": 1
         },
         {
@@ -179,12 +170,12 @@
         },
         {
           "tag": "H3",
-          "text": "Search the whole portal",
+          "text": "A Beta badge beside the portal name",
           "lines": 1
         },
         {
           "tag": "H3",
-          "text": "Beta badge",
+          "text": "Search the whole portal",
           "lines": 1
         },
         {
@@ -199,7 +190,7 @@
         },
         {
           "tag": "H3",
-          "text": "Follow Kingsway links",
+          "text": "Follow Kingsway from the sidebar",
           "lines": 1
         },
         {
@@ -260,12 +251,201 @@
           "h": 20
         }
       ]
+    },
+    {
+      "keyboard": {
+        "page": [
+          {
+            "tag": "a",
+            "name": "Ask for a feature",
+            "href": "/portal/forum/new?category=ideas",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "2px",
+            "box": {
+              "w": 128,
+              "h": 44
+            },
+            "visibleRing": true
+          },
+          {
+            "tag": "a",
+            "name": "Try it: React to forum posts",
+            "href": "/portal/forum",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "2px",
+            "box": {
+              "w": 34,
+              "h": 44
+            },
+            "visibleRing": true
+          },
+          {
+            "tag": "a",
+            "name": "Try it: Super admins can tidy forum posts",
+            "href": "/portal/forum",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "2px",
+            "box": {
+              "w": 34,
+              "h": 44
+            },
+            "visibleRing": true
+          },
+          {
+            "tag": "a",
+            "name": "Try it: Web addresses in forum posts are clickable",
+            "href": "/portal/forum",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "2px",
+            "box": {
+              "w": 34,
+              "h": 44
+            },
+            "visibleRing": true
+          },
+          {
+            "tag": "a",
+            "name": "Try it: Image thumbnails and a Photos card on Files",
+            "href": "/portal/files",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "2px",
+            "box": {
+              "w": 34,
+              "h": 44
+            },
+            "visibleRing": true
+          },
+          {
+            "tag": "a",
+            "name": "Try it: Search the whole portal",
+            "href": "/portal",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "2px",
+            "box": {
+              "w": 34,
+              "h": 44
+            },
+            "visibleRing": true
+          },
+          {
+            "tag": "a",
+            "name": "Try it: Search the forum",
+            "href": "/portal/forum",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "2px",
+            "box": {
+              "w": 34,
+              "h": 44
+            },
+            "visibleRing": true
+          },
+          {
+            "tag": "a",
+            "name": "Try it: New since your last visit",
+            "href": "/portal",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "2px",
+            "box": {
+              "w": 34,
+              "h": 44
+            },
+            "visibleRing": true
+          },
+          {
+            "tag": "a",
+            "name": "Try it: Profile pictures",
+            "href": "/portal/account",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "2px",
+            "box": {
+              "w": 34,
+              "h": 44
+            },
+            "visibleRing": true
+          }
+        ],
+        "sidebar": {
+          "tag": "a",
+          "name": "What’s new",
+          "href": "/portal/changes",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(232, 184, 32)",
+          "outlineOffset": "2px",
+          "box": {
+            "w": 216,
+            "h": 44
+          },
+          "visibleRing": true
+        },
+        "moreSheet": {
+          "moreButton": {
+            "tag": "button",
+            "name": "More, new items",
+            "href": null,
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "-4px",
+            "box": {
+              "w": 75,
+              "h": 56
+            },
+            "visibleRing": true
+          },
+          "whatsNewLink": {
+            "tag": "a",
+            "name": "What’s new, new items",
+            "href": "/portal/changes",
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgb(19, 21, 55)",
+            "outlineOffset": "-4px",
+            "box": {
+              "w": 343,
+              "h": 48
+            },
+            "visibleRing": true
+          }
+        }
+      }
     }
   ],
   "shots": [
     "changes-populated-375.png",
+    "changes-populated-375-slice1.png",
+    "changes-populated-375-slice2.png",
+    "changes-populated-375-slice3.png",
+    "changes-populated-375-viewport-with-tabbar.png",
     "changes-empty-375.png",
+    "changes-empty-375-slice1.png",
+    "changes-empty-375-slice2.png",
+    "changes-empty-375-viewport-with-tabbar.png",
     "home-whatsnew-portal-375.png",
+    "home-whatsnew-portal-375-slice1.png",
+    "home-whatsnew-portal-375-slice2.png",
+    "home-whatsnew-portal-375-slice3.png",
+    "home-whatsnew-portal-375-slice4.png",
+    "home-whatsnew-portal-375-slice5.png",
+    "home-whatsnew-portal-375-viewport-with-tabbar.png",
     "nav-dot-changes-only-375.png",
     "nav-dot-more-sheet-white-375.png",
     "changes-populated-768.png",
@@ -278,6 +458,11 @@
     "nav-dot-changes-only-1440.png",
     "nav-dot-sidebar-navy-1440-crop.png",
     "icon-changes-real-size.png",
-    "icon-changes-4x.png"
+    "icon-changes-4x.png",
+    "focus-sidebar-whats-new-1440.png",
+    "focus-page-ask-button-1440.png",
+    "focus-page-first-try-it-1440.png",
+    "focus-sidebar-whats-new-1440.png",
+    "focus-more-sheet-whats-new-375.png"
   ]
 }

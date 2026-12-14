@@ -33,18 +33,34 @@ function measureInPage() {
   const out = [];
   const text = (label, el) => {
     if (!el) { out.push({ label, note: "element not found" }); return; }
-    const fg = toRgb(getComputedStyle(el).color); const s = surface(el);
+    const s = surface(el); const raw = toRgb(getComputedStyle(el).color);
+    // Composite a translucent text colour (for example white at 80%) over the surface it sits on.
+    const fg = raw.a < 1 ? { r: raw.r * raw.a + s.c.r * (1 - raw.a), g: raw.g * raw.a + s.c.g * (1 - raw.a), b: raw.b * raw.a + s.c.b * (1 - raw.a), a: 1 } : raw;
     const fs = parseFloat(getComputedStyle(el).fontSize);
     out.push({ label, fg: hex(fg), bg: hex(s.c), bgFrom: s.tag, fontPx: fs, ratio: +ratio(fg, s.c).toFixed(2) });
   };
   const main = document.querySelector("main") || document.body;
-  text("h1", main.querySelector("h1"));
-  text("entry title", main.querySelector("article h2, article h3, li h2, li h3"));
-  const ps = [...main.querySelectorAll("p")].filter((p) => p.getBoundingClientRect().width > 2);
-  text("body text (first paragraph)", ps[0]);
-  text("body text (last paragraph)", ps[ps.length - 1]);
-  const time = main.querySelector("time");
-  if (time) text("date/time", time);
+  const byText = (root, sel, t) => [...root.querySelectorAll(sel)].find((e) => e.textContent.trim() === t && e.getBoundingClientRect().width > 0);
+  text("h1 (page title)", main.querySelector("h1"));
+  text("eyebrow above h1 (Portal updates)", byText(main, "p", "Portal updates"));
+  text("date heading (h2 time)", main.querySelector("h2 time"));
+  text("entry title (first h3)", main.querySelector("li h3"));
+  text("first list-item paragraph (entry body on the changes page; row meta line on Home)", main.querySelector("li p"));
+  text("Try it link (first)", main.querySelector('li a[aria-label^="Try it"]'));
+  text("primary button label (Ask for a feature)", byText(main, "a", "Ask for a feature"));
+  text("ask line under the button", [...main.querySelectorAll("header p")].find((p) => p.textContent.startsWith("Tell us")));
+  text("empty state body", [...main.querySelectorAll("div")].find((d) => d.textContent.trim() === "New portal features will be listed here." && d.children.length === 0));
+  text("Home eyebrow (New in the portal)", byText(main, "span", "New in the portal"));
+  text("Home Portal row link", (() => { const sp = byText(main, "span", "New in the portal"); return sp && sp.closest("li") && sp.closest("li").querySelector("a"); })());
+  const navLink = [...document.querySelectorAll("aside a")].find((a) => a.getBoundingClientRect().width > 0 && /What/.test(a.textContent));
+  const leaf = (a) => a && ([...a.querySelectorAll("*")].find((e) => e.children.length === 0 && e.textContent.trim().length > 0) || a);
+  text("nav label on navy sidebar (What’s new)", leaf(navLink));
+  const navHome = [...document.querySelectorAll("aside a")].find((a) => a.getBoundingClientRect().width > 0 && /Home/.test(a.textContent));
+  text("nav label on navy sidebar (Home)", leaf(navHome));
+  const tab = [...document.querySelectorAll("nav a, nav button")].find((a) => a.getBoundingClientRect().width > 0 && a.getBoundingClientRect().top > window.innerHeight - 100 && /Home/.test(a.textContent));
+  text("tab bar label (Home)", leaf(tab));
+  const time = main.querySelector("li time");
+  if (time) text("Home item date/time", time);
   const dots = [...document.querySelectorAll("[data-unread-dot]")].filter((d) => { const r = d.getBoundingClientRect(); return r.width > 0; });
   dots.forEach((d, i) => {
     const link = d.closest("a,button");
@@ -62,6 +78,46 @@ async function setup(page, url) {
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
 }
 
+// Keyboard tab-through: records each focus stop, whether it shows a visible outline, and a screenshot of key focused states.
+async function keyboardPass(browser, notes, shots) {
+  const probe = () => { const e = document.activeElement; if (!e || e === document.body) return null; const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return { tag: e.tagName.toLowerCase(), name: (e.getAttribute("aria-label") || e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60), href: e.getAttribute("href"), outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, outlineColor: cs.outlineColor, outlineOffset: cs.outlineOffset, box: { w: Math.round(r.width), h: Math.round(r.height) } }; };
+  const visible = (p) => p && p.outlineStyle !== "none" && parseFloat(p.outlineWidth) >= 2;
+  const log = { page: [], sidebar: null, moreSheet: null };
+  // Desktop: tab through the page.
+  let ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", bypassCSP: true });
+  let page = await ctx.newPage();
+  await setup(page, `${P}/changes`);
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    const p = await page.evaluate(probe);
+    if (!p) continue;
+    const onPage = p.name === "Ask for a feature" || p.name.startsWith("Try it") || p.href === "/portal/changes";
+    if (p.href === "/portal/changes") { log.sidebar = { ...p, visibleRing: visible(p) }; const f = "focus-sidebar-whats-new-1440.png"; await page.screenshot({ path: path.join(OUT, f), clip: { x: 0, y: 0, width: 320, height: 900 } }); shots.push(f); }
+    if (p.name === "Ask for a feature" || p.name.startsWith("Try it")) {
+      log.page.push({ ...p, visibleRing: visible(p) });
+      if (log.page.length === 1 || log.page.length === 2) { const f = `focus-page-${log.page.length === 1 ? "ask-button" : "first-try-it"}-1440.png`; const el = page.locator(":focus"); const b = await el.boundingBox(); await page.screenshot({ path: path.join(OUT, f), clip: { x: Math.max(0, b.x - 24), y: Math.max(0, b.y - 24), width: Math.min(640, b.width + 300), height: b.height + 48 } }); shots.push(f); }
+    }
+    void onPage;
+  }
+  await ctx.close();
+  // Phone: open More, tab to What’s new.
+  ctx = await browser.newContext({ viewport: { width: 375, height: 800 }, reducedMotion: "reduce", bypassCSP: true });
+  page = await ctx.newPage();
+  await setup(page, `${P}?unread=changes`);
+  const more = page.getByRole("button", { name: /^More/ });
+  await more.focus();
+  const moreProbe = await page.evaluate(probe);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector('[aria-label="More sections"]');
+  let found = null;
+  for (let i = 0; i < 30 && !found; i++) { await page.keyboard.press("Tab"); const p = await page.evaluate(probe); if (p && p.href === "/portal/changes") found = { ...p, visibleRing: visible(p) }; }
+  const f = "focus-more-sheet-whats-new-375.png";
+  await page.screenshot({ path: path.join(OUT, f), fullPage: false }); shots.push(f);
+  log.moreSheet = { moreButton: moreProbe && { ...moreProbe, visibleRing: visible(moreProbe) }, whatsNewLink: found };
+  await ctx.close();
+  notes.push({ keyboard: log });
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" });
@@ -73,8 +129,28 @@ async function setup(page, url) {
       for (const s of SCREENS) {
         await setup(page, s.url);
         const file = `${s.name}-${width}.png`;
-        await page.screenshot({ path: path.join(OUT, file), fullPage: true });
-        shots.push(file);
+        if (width === 375) {
+          // Full-page shot with fixed bars hidden so no card is cut, then stitched viewport slices (bar kept) so the bar is seen where it really sits.
+          await page.addStyleTag({ content: "[data-shoot-hide]{display:none !important}" });
+          await page.evaluate(() => document.querySelectorAll("*").forEach((e) => { if (getComputedStyle(e).position === "fixed") e.setAttribute("data-shoot-hide", "1"); }));
+          await page.screenshot({ path: path.join(OUT, file), fullPage: true });
+          shots.push(file);
+          await page.evaluate(() => document.querySelectorAll("[data-shoot-hide]").forEach((e) => e.removeAttribute("data-shoot-hide")));
+          const total = await page.evaluate(() => document.documentElement.scrollHeight);
+          for (let i = 0, y = 0; y < total; i++, y += 800) {
+            await page.evaluate((yy) => window.scrollTo(0, yy), y);
+            const f = `${s.name}-375-slice${i + 1}.png`;
+            await page.screenshot({ path: path.join(OUT, f), fullPage: false });
+            shots.push(f);
+          }
+          await page.evaluate(() => window.scrollTo(0, 0));
+          const vf = `${s.name}-375-viewport-with-tabbar.png`;
+          await page.screenshot({ path: path.join(OUT, vf), fullPage: false });
+          shots.push(vf);
+        } else {
+          await page.screenshot({ path: path.join(OUT, file), fullPage: true });
+          shots.push(file);
+        }
         for (const h of await page.evaluate(checkInPage)) flags.push({ screen: s.name, width, ...h });
         if (s.name === "changes-populated") {
           const heads = await page.evaluate(() => [...document.querySelectorAll("main h1, main h2, main h3")].map((h) => ({ tag: h.tagName, text: h.textContent.trim(), lines: Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)) })));
@@ -106,6 +182,10 @@ async function setup(page, url) {
       // Page contrast (no dots needed): body text on the changes page.
       await setup(page, `${P}/changes`);
       contrast[`changes-page-${width}`] = await page.evaluate(measureInPage);
+      await setup(page, `${P}/changes?state=empty`);
+      contrast[`changes-empty-${width}`] = await page.evaluate(measureInPage);
+      await setup(page, `${P}?whatsnew=portal`);
+      contrast[`home-portal-row-${width}`] = await page.evaluate(measureInPage);
       await ctx.close();
     }
     // Icon crop at real size (1x) and magnified (4x), next to the two icons above it in the sidebar.
@@ -128,6 +208,7 @@ async function setup(page, url) {
       notes.push({ iconCrop: file, dsf, order: group, iconSizePx: rects.map((r) => ({ href: r.h, w: r.b.width, h: r.b.height })) });
       await ctx.close();
     }
+    await keyboardPass(browser, notes, shots);
   } finally { await browser.close(); }
   fs.writeFileSync(path.join(OUT, "widow-check.json"), JSON.stringify({ flags, notes, shots }, null, 2));
   fs.writeFileSync(path.join(OUT, "contrast.json"), JSON.stringify(contrast, null, 2));

@@ -1,7 +1,7 @@
 {
   "unread-changes-only-375": [
     {
-      "label": "h1",
+      "label": "h1 (page title)",
       "fg": "#131537",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
@@ -9,27 +9,75 @@
       "ratio": 16.13
     },
     {
-      "label": "entry title",
+      "label": "eyebrow above h1 (Portal updates)",
       "note": "element not found"
     },
     {
-      "label": "body text (first paragraph)",
-      "fg": "#6b2640",
-      "bg": "#f5f5f0",
-      "bgFrom": "div.min-h-screen",
-      "fontPx": 12,
-      "ratio": 9.72
+      "label": "date heading (h2 time)",
+      "note": "element not found"
     },
     {
-      "label": "body text (last paragraph)",
-      "fg": "#1a1a2e",
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
-      "fontPx": 14,
-      "ratio": 17.06
+      "fontPx": 12,
+      "ratio": 7.3
     },
     {
-      "label": "date/time",
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "note": "element not found"
+    },
+    {
+      "label": "ask line under the button",
+      "note": "element not found"
+    },
+    {
+      "label": "empty state body",
+      "note": "element not found"
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home Portal row link",
+      "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 16,
+      "ratio": 17.65
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "nav.fixed",
+      "fontPx": 11,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home item date/time",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
@@ -48,7 +96,7 @@
   ],
   "more-sheet-open-375": [
     {
-      "label": "h1",
+      "label": "h1 (page title)",
       "fg": "#131537",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
@@ -56,27 +104,75 @@
       "ratio": 16.13
     },
     {
-      "label": "entry title",
+      "label": "eyebrow above h1 (Portal updates)",
       "note": "element not found"
     },
     {
-      "label": "body text (first paragraph)",
-      "fg": "#6b2640",
-      "bg": "#f5f5f0",
-      "bgFrom": "div.min-h-screen",
-      "fontPx": 12,
-      "ratio": 9.72
+      "label": "date heading (h2 time)",
+      "note": "element not found"
     },
     {
-      "label": "body text (last paragraph)",
-      "fg": "#1a1a2e",
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
-      "fontPx": 14,
-      "ratio": 17.06
+      "fontPx": 12,
+      "ratio": 7.3
     },
     {
-      "label": "date/time",
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "note": "element not found"
+    },
+    {
+      "label": "ask line under the button",
+      "note": "element not found"
+    },
+    {
+      "label": "empty state body",
+      "note": "element not found"
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home Portal row link",
+      "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 16,
+      "ratio": 17.65
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "nav.fixed",
+      "fontPx": 11,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home item date/time",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
@@ -104,7 +200,7 @@
   ],
   "changes-page-375": [
     {
-      "label": "h1",
+      "label": "h1 (page title)",
       "fg": "#131537",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
@@ -112,7 +208,23 @@
       "ratio": 16.13
     },
     {
-      "label": "entry title",
+      "label": "eyebrow above h1 (Portal updates)",
+      "fg": "#6b2640",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 12,
+      "ratio": 9.72
+    },
+    {
+      "label": "date heading (h2 time)",
+      "fg": "#131537",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 20,
+      "ratio": 16.13
+    },
+    {
+      "label": "entry title (first h3)",
       "fg": "#131537",
       "bg": "#ffffff",
       "bgFrom": "li.rounded-md",
@@ -120,15 +232,7 @@
       "ratio": 17.65
     },
     {
-      "label": "body text (first paragraph)",
-      "fg": "#6b2640",
-      "bg": "#f5f5f0",
-      "bgFrom": "div.min-h-screen",
-      "fontPx": 12,
-      "ratio": 9.72
-    },
-    {
-      "label": "body text (last paragraph)",
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "li.rounded-md",
@@ -136,29 +240,69 @@
       "ratio": 7.3
     },
     {
-      "label": "date/time",
+      "label": "Try it link (first)",
       "fg": "#131537",
-      "bg": "#f5f5f0",
-      "bgFrom": "div.min-h-screen",
-      "fontPx": 20,
-      "ratio": 16.13
-    }
-  ],
-  "unread-changes-only-768": [
-    {
-      "label": "h1",
-      "fg": "#131537",
-      "bg": "#f5f5f0",
-      "bgFrom": "div.min-h-screen",
-      "fontPx": 36,
-      "ratio": 16.13
+      "bg": "#ffffff",
+      "bgFrom": "li.rounded-md",
+      "fontPx": 16,
+      "ratio": 17.65
     },
     {
-      "label": "entry title",
+      "label": "primary button label (Ask for a feature)",
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "a.inline-flex",
+      "fontPx": 14,
+      "ratio": 17.65
+    },
+    {
+      "label": "ask line under the button",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
+    },
+    {
+      "label": "empty state body",
       "note": "element not found"
     },
     {
-      "label": "body text (first paragraph)",
+      "label": "Home eyebrow (New in the portal)",
+      "note": "element not found"
+    },
+    {
+      "label": "Home Portal row link",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "nav.fixed",
+      "fontPx": 11,
+      "ratio": 7.3
+    }
+  ],
+  "changes-empty-375": [
+    {
+      "label": "h1 (page title)",
+      "fg": "#131537",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 30,
+      "ratio": 16.13
+    },
+    {
+      "label": "eyebrow above h1 (Portal updates)",
       "fg": "#6b2640",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
@@ -166,15 +310,227 @@
       "ratio": 9.72
     },
     {
-      "label": "body text (last paragraph)",
-      "fg": "#1a1a2e",
-      "bg": "#ffffff",
-      "bgFrom": "section.min-w-0",
-      "fontPx": 14,
-      "ratio": 17.06
+      "label": "date heading (h2 time)",
+      "note": "element not found"
     },
     {
-      "label": "date/time",
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "a.inline-flex",
+      "fontPx": 14,
+      "ratio": 17.65
+    },
+    {
+      "label": "ask line under the button",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
+    },
+    {
+      "label": "empty state body",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "note": "element not found"
+    },
+    {
+      "label": "Home Portal row link",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "nav.fixed",
+      "fontPx": 11,
+      "ratio": 7.3
+    }
+  ],
+  "home-portal-row-375": [
+    {
+      "label": "h1 (page title)",
+      "fg": "#131537",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 30,
+      "ratio": 16.13
+    },
+    {
+      "label": "eyebrow above h1 (Portal updates)",
+      "note": "element not found"
+    },
+    {
+      "label": "date heading (h2 time)",
+      "note": "element not found"
+    },
+    {
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 7.3
+    },
+    {
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "note": "element not found"
+    },
+    {
+      "label": "ask line under the button",
+      "note": "element not found"
+    },
+    {
+      "label": "empty state body",
+      "note": "element not found"
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home Portal row link",
+      "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 16,
+      "ratio": 17.65
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "nav.fixed",
+      "fontPx": 11,
+      "ratio": 10.63
+    }
+  ],
+  "unread-changes-only-768": [
+    {
+      "label": "h1 (page title)",
+      "fg": "#131537",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 36,
+      "ratio": 16.13
+    },
+    {
+      "label": "eyebrow above h1 (Portal updates)",
+      "note": "element not found"
+    },
+    {
+      "label": "date heading (h2 time)",
+      "note": "element not found"
+    },
+    {
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 7.3
+    },
+    {
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "note": "element not found"
+    },
+    {
+      "label": "ask line under the button",
+      "note": "element not found"
+    },
+    {
+      "label": "empty state body",
+      "note": "element not found"
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home Portal row link",
+      "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 16,
+      "ratio": 17.65
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "nav.fixed",
+      "fontPx": 11,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home item date/time",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
@@ -193,7 +549,7 @@
   ],
   "changes-page-768": [
     {
-      "label": "h1",
+      "label": "h1 (page title)",
       "fg": "#131537",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
@@ -201,7 +557,23 @@
       "ratio": 16.13
     },
     {
-      "label": "entry title",
+      "label": "eyebrow above h1 (Portal updates)",
+      "fg": "#6b2640",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 12,
+      "ratio": 9.72
+    },
+    {
+      "label": "date heading (h2 time)",
+      "fg": "#131537",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 20,
+      "ratio": 16.13
+    },
+    {
+      "label": "entry title (first h3)",
       "fg": "#131537",
       "bg": "#ffffff",
       "bgFrom": "li.rounded-md",
@@ -209,15 +581,7 @@
       "ratio": 17.65
     },
     {
-      "label": "body text (first paragraph)",
-      "fg": "#6b2640",
-      "bg": "#f5f5f0",
-      "bgFrom": "div.min-h-screen",
-      "fontPx": 12,
-      "ratio": 9.72
-    },
-    {
-      "label": "body text (last paragraph)",
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "li.rounded-md",
@@ -225,17 +589,61 @@
       "ratio": 7.3
     },
     {
-      "label": "date/time",
+      "label": "Try it link (first)",
       "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "li.rounded-md",
+      "fontPx": 16,
+      "ratio": 17.65
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "a.inline-flex",
+      "fontPx": 14,
+      "ratio": 17.65
+    },
+    {
+      "label": "ask line under the button",
+      "fg": "#555566",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
-      "fontPx": 20,
-      "ratio": 16.13
+      "fontPx": 14,
+      "ratio": 6.67
+    },
+    {
+      "label": "empty state body",
+      "note": "element not found"
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "note": "element not found"
+    },
+    {
+      "label": "Home Portal row link",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "nav.fixed",
+      "fontPx": 11,
+      "ratio": 7.3
     }
   ],
-  "unread-changes-only-1440": [
+  "changes-empty-768": [
     {
-      "label": "h1",
+      "label": "h1 (page title)",
       "fg": "#131537",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
@@ -243,11 +651,7 @@
       "ratio": 16.13
     },
     {
-      "label": "entry title",
-      "note": "element not found"
-    },
-    {
-      "label": "body text (first paragraph)",
+      "label": "eyebrow above h1 (Portal updates)",
       "fg": "#6b2640",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
@@ -255,15 +659,231 @@
       "ratio": 9.72
     },
     {
-      "label": "body text (last paragraph)",
-      "fg": "#1a1a2e",
-      "bg": "#ffffff",
-      "bgFrom": "section.min-w-0",
-      "fontPx": 14,
-      "ratio": 17.06
+      "label": "date heading (h2 time)",
+      "note": "element not found"
     },
     {
-      "label": "date/time",
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "a.inline-flex",
+      "fontPx": 14,
+      "ratio": 17.65
+    },
+    {
+      "label": "ask line under the button",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
+    },
+    {
+      "label": "empty state body",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "note": "element not found"
+    },
+    {
+      "label": "Home Portal row link",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "nav.fixed",
+      "fontPx": 11,
+      "ratio": 7.3
+    }
+  ],
+  "home-portal-row-768": [
+    {
+      "label": "h1 (page title)",
+      "fg": "#131537",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 36,
+      "ratio": 16.13
+    },
+    {
+      "label": "eyebrow above h1 (Portal updates)",
+      "note": "element not found"
+    },
+    {
+      "label": "date heading (h2 time)",
+      "note": "element not found"
+    },
+    {
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 7.3
+    },
+    {
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "note": "element not found"
+    },
+    {
+      "label": "ask line under the button",
+      "note": "element not found"
+    },
+    {
+      "label": "empty state body",
+      "note": "element not found"
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home Portal row link",
+      "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 16,
+      "ratio": 17.65
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "nav.fixed",
+      "fontPx": 11,
+      "ratio": 10.63
+    }
+  ],
+  "unread-changes-only-1440": [
+    {
+      "label": "h1 (page title)",
+      "fg": "#131537",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 36,
+      "ratio": 16.13
+    },
+    {
+      "label": "eyebrow above h1 (Portal updates)",
+      "note": "element not found"
+    },
+    {
+      "label": "date heading (h2 time)",
+      "note": "element not found"
+    },
+    {
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 7.3
+    },
+    {
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "note": "element not found"
+    },
+    {
+      "label": "ask line under the button",
+      "note": "element not found"
+    },
+    {
+      "label": "empty state body",
+      "note": "element not found"
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home Portal row link",
+      "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 16,
+      "ratio": 17.65
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "fg": "#b8b8c3",
+      "bg": "#131537",
+      "bgFrom": "aside.fixed",
+      "fontPx": 15,
+      "ratio": 8.99
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "aside.fixed",
+      "fontPx": 15,
+      "ratio": 17.65
+    },
+    {
+      "label": "tab bar label (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "Home item date/time",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
@@ -282,7 +902,65 @@
   ],
   "changes-page-1440": [
     {
-      "label": "h1",
+      "label": "h1 (page title)",
+      "note": "element not found"
+    },
+    {
+      "label": "eyebrow above h1 (Portal updates)",
+      "note": "element not found"
+    },
+    {
+      "label": "date heading (h2 time)",
+      "note": "element not found"
+    },
+    {
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "note": "element not found"
+    },
+    {
+      "label": "ask line under the button",
+      "note": "element not found"
+    },
+    {
+      "label": "empty state body",
+      "note": "element not found"
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "note": "element not found"
+    },
+    {
+      "label": "Home Portal row link",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "tab bar label (Home)",
+      "note": "element not found"
+    }
+  ],
+  "changes-empty-1440": [
+    {
+      "label": "h1 (page title)",
       "fg": "#131537",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
@@ -290,15 +968,7 @@
       "ratio": 16.13
     },
     {
-      "label": "entry title",
-      "fg": "#131537",
-      "bg": "#ffffff",
-      "bgFrom": "li.rounded-md",
-      "fontPx": 16,
-      "ratio": 17.65
-    },
-    {
-      "label": "body text (first paragraph)",
+      "label": "eyebrow above h1 (Portal updates)",
       "fg": "#6b2640",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
@@ -306,20 +976,154 @@
       "ratio": 9.72
     },
     {
-      "label": "body text (last paragraph)",
-      "fg": "#555566",
-      "bg": "#ffffff",
-      "bgFrom": "li.rounded-md",
-      "fontPx": 16,
-      "ratio": 7.3
+      "label": "date heading (h2 time)",
+      "note": "element not found"
     },
     {
-      "label": "date/time",
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "note": "element not found"
+    },
+    {
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "a.inline-flex",
+      "fontPx": 14,
+      "ratio": 17.65
+    },
+    {
+      "label": "ask line under the button",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
+    },
+    {
+      "label": "empty state body",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "note": "element not found"
+    },
+    {
+      "label": "Home Portal row link",
+      "note": "element not found"
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "aside.fixed",
+      "fontPx": 15,
+      "ratio": 17.65
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "fg": "#b8b8c3",
+      "bg": "#131537",
+      "bgFrom": "aside.fixed",
+      "fontPx": 15,
+      "ratio": 8.99
+    },
+    {
+      "label": "tab bar label (Home)",
+      "note": "element not found"
+    }
+  ],
+  "home-portal-row-1440": [
+    {
+      "label": "h1 (page title)",
       "fg": "#131537",
       "bg": "#f5f5f0",
       "bgFrom": "div.min-h-screen",
-      "fontPx": 20,
+      "fontPx": 36,
       "ratio": 16.13
+    },
+    {
+      "label": "eyebrow above h1 (Portal updates)",
+      "note": "element not found"
+    },
+    {
+      "label": "date heading (h2 time)",
+      "note": "element not found"
+    },
+    {
+      "label": "entry title (first h3)",
+      "note": "element not found"
+    },
+    {
+      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 7.3
+    },
+    {
+      "label": "Try it link (first)",
+      "note": "element not found"
+    },
+    {
+      "label": "primary button label (Ask for a feature)",
+      "note": "element not found"
+    },
+    {
+      "label": "ask line under the button",
+      "note": "element not found"
+    },
+    {
+      "label": "empty state body",
+      "note": "element not found"
+    },
+    {
+      "label": "Home eyebrow (New in the portal)",
+      "fg": "#6b2640",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 12,
+      "ratio": 10.63
+    },
+    {
+      "label": "Home Portal row link",
+      "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "section.min-w-0",
+      "fontPx": 16,
+      "ratio": 17.65
+    },
+    {
+      "label": "nav label on navy sidebar (What’s new)",
+      "fg": "#b8b8c3",
+      "bg": "#131537",
+      "bgFrom": "aside.fixed",
+      "fontPx": 15,
+      "ratio": 8.99
+    },
+    {
+      "label": "nav label on navy sidebar (Home)",
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "aside.fixed",
+      "fontPx": 15,
+      "ratio": 17.65
+    },
+    {
+      "label": "tab bar label (Home)",
+      "note": "element not found"
     }
   ]
 }
