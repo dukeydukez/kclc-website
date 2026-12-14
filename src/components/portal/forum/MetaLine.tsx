@@ -2,25 +2,29 @@ import type { ReactNode } from "react";
 
 export type MetaPart = { key: string; content: ReactNode; className?: string };
 
-/** Each part is one unbreakable piece with a 1em "·" drawn before it by CSS. */
-const PART = "whitespace-nowrap before:inline-block before:w-[1em] before:text-center before:content-['·']";
-
 /**
  * A "·"-separated meta line that only breaks between parts, and never starts
- * or ends a line on "·". Each part stays on one line and draws its dot before
- * itself; the row is pulled 1em left inside a clipping box, so the dot of
- * whichever part opens a line (the first part, or one that wrapped) sits in
- * the clipped margin and isn't seen. The clipping box keeps 4px of padding so
- * a focus ring on a link part isn't cut off.
+ * or ends a line on "·". Each part stays on one line and opens with its own
+ * dot: a real node, hidden from assistive tech so it isn't read out. The row
+ * is pulled toward the line start by one dot box inside a clipping box, so the
+ * dot of whichever part opens a line (the first part, or one that wrapped)
+ * sits outside the box and isn't seen. The box keeps 4px on every side so a
+ * focus ring on a link part (the Updates channel link) isn't cut off; the dot
+ * box is 1.25em so the glyph's ink still clears that clip edge by about 3px.
  */
 export function MetaLine({ parts, className }: { parts: MetaPart[]; className: string }) {
   return (
     <p className={className}>
       <span className="-m-1 block overflow-hidden p-1">
-        <span className="-ml-[1em] flex flex-wrap">
+        <span className="-ms-[1.25em] flex flex-wrap">
           {parts.map((p) => (
-            <span key={p.key} className={`${PART} ${p.className ?? ""}`.trim()}>
-              {p.content}
+            <span key={p.key} data-meta-part="" className="whitespace-nowrap">
+              <span aria-hidden="true" className="inline-block w-[1.25em] text-center">
+                ·
+              </span>
+              <span data-meta-text="" className={p.className}>
+                {p.content}
+              </span>
             </span>
           ))}
         </span>

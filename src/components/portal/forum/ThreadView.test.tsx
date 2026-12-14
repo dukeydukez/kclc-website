@@ -206,7 +206,7 @@ describe("ThreadView", () => {
     expect(screen.getByText("Attach a file")).toBeTruthy();
   });
 
-  it("thread meta sits 12px under the title, in unbreakable parts whose dots are clipped at a line start", () => {
+  it("thread meta sits 12px under the title, in unbreakable parts whose hidden dots are clipped at a line start", () => {
     view(thread({ edited: true }));
     // The meta row (author picture, then the line) sits 12px under the title.
     const row = document.querySelector("#thread-title + div") as HTMLElement;
@@ -214,16 +214,24 @@ describe("ThreadView", () => {
     const meta = row.querySelector(":scope > p") as HTMLElement;
     const clip = meta.querySelector(":scope > span") as HTMLElement;
     expect(clip.className).toMatch(/\boverflow-hidden\b/);
+    // 4px on the start side keeps a link part's focus ring (2px offset + 2px width) visible; the 1.25em dot box
+    // puts the glyph's ink about 3px past that clip edge at 14px.
+    expect(clip.className.split(" ")).toEqual(expect.arrayContaining(["-m-1", "p-1"]));
     const line = clip.querySelector(":scope > span") as HTMLElement;
-    expect(line.className.split(" ")).toContain("-ml-[1em]");
+    // Logical margin, so the row is pulled toward the line start in either direction.
+    expect(line.className.split(" ")).toContain("-ms-[1.25em]");
     expect(line.className).toMatch(/\bflex-wrap\b/);
-    const parts = [...line.querySelectorAll(":scope > span")];
+    const parts = [...line.querySelectorAll(":scope > [data-meta-part]")] as HTMLElement[];
     expect(parts.length).toBeGreaterThanOrEqual(3);
     for (const p of parts) {
       expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
-      // The dot is CSS, never text, so no wrapped line can start or end on a "·" glyph.
-      expect(p.textContent).not.toContain("·");
+      // A real dot node, hidden from assistive tech, before the part's own text.
+      const dot = p.firstElementChild as HTMLElement;
+      expect(dot.getAttribute("aria-hidden")).toBe("true");
+      expect(dot.textContent).toBe("·");
+      expect(dot.className.split(" ")).toContain("w-[1.25em]");
+      expect(p.querySelector("[data-meta-text]")?.textContent).not.toContain("·");
+      expect(p.className).not.toMatch(/before:content/);
     }
-    expect(parts.every((p) => /before:content-\['·'\]/.test(p.className))).toBe(true);
   });
 });
