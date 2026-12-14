@@ -26,7 +26,7 @@ function CellLabel({ children }: { children: string }) {
 }
 
 const PERSON_LINK =
-  "inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+  "inline-flex min-h-11 min-w-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 function RoleControl({ person, preview }: { person: PersonEntry; preview: boolean }) {
   const [role, setRole] = useState<ChurchRole>(person.churchRole);
@@ -61,7 +61,8 @@ function MfaControl({ person, preview }: { person: PersonEntry; preview: boolean
       <p className="text-xs text-subtext">{person.mfaRequiredFrom ? `Required from ${formatDay(person.mfaRequiredFrom)}` : "Not required"}</p>
       <label htmlFor={id} className="sr-only">Two-step sign-in required from, for {person.fullName}</label>
       <div className="flex flex-wrap gap-2">
-        <input id={id} type="date" className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} />
+        {/* In the table (xl) the date takes the cell's full width and the buttons sit under it, at every width from 1280 up. */}
+        <input id={id} type="date" className={`${INPUT} xl:basis-full`} value={date} onChange={(e) => setDate(e.target.value)} />
         <button type="button" className={SECONDARY} disabled={pending || !date} onClick={() => run(() => setMfaRequiredFrom(person.id, date))}>
           Save
         </button>
@@ -90,12 +91,13 @@ export function PersonRow({ person, isSelf, preview = false }: { person: PersonE
   return (
     <tr className="block border-t border-silver py-3 align-top first:border-t-0 xl:table-row xl:py-0 xl:first:border-t">
       <th scope="row" className={`${CELL} text-left font-semibold text-navy`}>
-        <div className="flex items-center gap-3">
+        {/* The avatar lines up with the name's first line (32px circle, 24px line, so 4px down), not the middle of the block. */}
+        <div className="flex items-start gap-3">
           <Avatar name={person.fullName} src={person.avatarUrl} size="sm" />
-          <div className="min-w-0">
+          <div className="min-w-0 pt-1">
             {person.fullName || "No name given"}
             {isSelf ? <span className="ml-1 font-normal text-subtext">(you)</span> : null}
-            {person.roleTitle ? <span className="block text-xs font-normal text-subtext">{person.roleTitle}</span> : null}
+            {person.roleTitle ? <span className="block text-xs font-normal text-balance text-subtext">{person.roleTitle}</span> : null}
           </div>
         </div>
       </th>

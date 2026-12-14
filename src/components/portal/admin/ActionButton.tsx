@@ -43,7 +43,8 @@ export function ActionButton({ label, action, confirm, tone = "plain", preview =
       ) : (
         <button
           type="button"
-          className={look}
+          // One line: "Reset two-step sign-in" broke at its hyphen in the People table.
+          className={`${look} whitespace-nowrap`}
           disabled={pending}
           onClick={() => (confirm ? setAsking(true) : go())}
         >
