@@ -4,7 +4,7 @@ import type { ForumListPage } from "@/lib/portal/forum/load";
 import type { ThreadListEntry } from "@/lib/portal/forum/view";
 import { Avatar } from "../Avatar";
 import { ThemeLine } from "../ThemeLine";
-import { Alert, Badge, ButtonLink, EmptyState, buttonClass, pageClass } from "../ui";
+import { Alert, ButtonLink, EmptyState, buttonClass, pageClass } from "../ui";
 import { CategoryGuidance, CategoryTabs, forumListHref } from "./CategoryTabs";
 import { MetaLine } from "./MetaLine";
 import { unbreakableName } from "@/lib/portal/names";
@@ -24,28 +24,27 @@ type Props = {
 
 const replies = (n: number) => (n === 1 ? "1 reply" : `${n} replies`);
 
-/** Pinned, locked and removed are spelled out, never shown by colour alone. */
-function ThreadBadges({ thread }: { thread: ThreadListEntry }) {
-  if (!thread.pinned && !thread.locked && !thread.removed) return null;
-  return (
-    <div className="mb-1 flex flex-wrap items-center gap-2">
-      {thread.removed ? <Badge tone="burgundy">Removed</Badge> : null}
-      {thread.pinned ? (
-        <Badge tone="gold" dot>
-          Pinned
-        </Badge>
-      ) : null}
-      {thread.locked ? <Badge>Locked</Badge> : null}
-    </div>
-  );
+/**
+ * Pinned, locked and removed are spelled out, never shown by colour alone, as
+ * the first parts of the meta line ("Pinned · General · Elena Rossiter"), so
+ * the title always opens the row and the avatar lines up with it.
+ */
+function stateParts(thread: ThreadListEntry) {
+  return [
+    ...(thread.removed ? [{ key: "removed", content: "Removed", className: "font-semibold text-burgundy" }] : []),
+    ...(thread.pinned ? [{ key: "pinned", content: "Pinned", className: "font-semibold text-navy" }] : []),
+    ...(thread.locked ? [{ key: "locked", content: "Locked", className: "font-semibold text-navy" }] : []),
+  ];
 }
 
 function ThreadRow({ thread, href, showCategory }: { thread: ThreadListEntry; href: string; showCategory: boolean }) {
   return (
     <li className={`flex gap-3 px-5 py-4 sm:px-6 ${thread.removed ? "bg-offwhite/70" : ""}`}>
-      <Avatar name={thread.author} src={thread.authorAvatarUrl} size="sm" unknown={!thread.authorKnown} />
+      {/* 6px down: the 32px circle's centre meets the first line of the 44px title link. */}
+      <span className="shrink-0 pt-1.5">
+        <Avatar name={thread.author} src={thread.authorAvatarUrl} size="sm" unknown={!thread.authorKnown} />
+      </span>
       <div className="min-w-0 flex-1">
-        <ThreadBadges thread={thread} />
         <h3 className="font-[family-name:var(--font-display)] text-xl text-navy">
           <Link href={href} className={TITLE_LINK}>
             {thread.title}
@@ -55,6 +54,7 @@ function ThreadRow({ thread, href, showCategory }: { thread: ThreadListEntry; hr
         <MetaLine
           className="text-sm text-pretty text-subtext"
           parts={[
+            ...stateParts(thread),
             ...(showCategory ? [{ key: "category", content: thread.categoryLabel, className: "font-semibold text-burgundy" }] : []),
             { key: "author", content: unbreakableName(thread.author) },
           ]}

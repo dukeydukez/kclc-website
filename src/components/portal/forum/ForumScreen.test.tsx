@@ -87,6 +87,18 @@ describe("ForumScreen", () => {
     expect(screen.getByText("Removed")).toBeTruthy();
   });
 
+  it("puts the state in the meta line before the category and author, so the title always opens the row", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ threads: [entry({ pinned: true })] })} />);
+    const row = screen.getByRole("heading", { level: 3 }).closest("li") as HTMLElement;
+    const title = within(row).getByRole("heading", { level: 3 });
+    const avatarColumn = row.firstElementChild as HTMLElement;
+    // Title is the first thing beside the avatar; the meta line under it opens with "Pinned".
+    expect((avatarColumn.nextElementSibling as HTMLElement).firstElementChild).toBe(title);
+    const parts = [...row.querySelectorAll("p")[0].querySelectorAll("[data-meta-text]")].map((p) => p.textContent);
+    expect(parts[0]).toBe("Pinned");
+    expect(parts.slice(1)).toEqual(["General", expect.any(String)]);
+  });
+
   it("links each thread and shows its reply count", () => {
     render(<ForumScreen basePath="/portal/forum" data={page()} />);
     expect(screen.getByRole("link", { name: "Parking on Sunday mornings" }).getAttribute("href")).toBe(
