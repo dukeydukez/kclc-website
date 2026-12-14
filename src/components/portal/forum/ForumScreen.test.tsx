@@ -105,4 +105,15 @@ describe("ThreadForm", () => {
     expect(screen.queryByText(PRAYER_GUIDANCE)).toBeNull();
     expect(screen.getByRole("button", { name: "Post thread" })).toBeTruthy();
   });
+
+  it("list meta never ends a line on a dot or splits a count or a date", () => {
+    render(<ForumScreen basePath="/portal/forum" data={page()} />);
+    const meta = screen.getByRole("heading", { level: 3 }).nextElementSibling as HTMLElement;
+    const parts = [...meta.querySelectorAll(":scope > span")];
+    expect(parts.length).toBeGreaterThanOrEqual(4);
+    for (const p of parts) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
+    for (const p of parts.slice(1)) expect(p.textContent?.startsWith("· ")).toBe(true);
+    expect(parts.some((p) => /^· \d+ repl(y|ies)$/.test(p.textContent ?? ""))).toBe(true);
+    expect(parts.some((p) => /^· Started \w+ \d+, \d{4}$/.test(p.textContent ?? ""))).toBe(true);
+  });
 });

@@ -5,6 +5,7 @@ import type { ThreadListEntry } from "@/lib/portal/forum/view";
 import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, ButtonLink, EmptyState, buttonClass, pageClass } from "../ui";
 import { CategoryGuidance, CategoryTabs, forumListHref } from "./CategoryTabs";
+import { MetaLine } from "./MetaLine";
 
 const TITLE_LINK =
   "inline-flex min-h-11 items-center rounded text-balance [overflow-wrap:anywhere] hover:text-burgundy hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
@@ -44,10 +45,16 @@ function ThreadRow({ thread, href, showCategory }: { thread: ThreadListEntry; hr
           {thread.title}
         </Link>
       </h3>
-      <p className="text-sm text-pretty text-subtext">
-        {showCategory ? <span className="font-semibold text-burgundy">{thread.categoryLabel} · </span> : null}
-        {thread.author} · Started {thread.startedOn} · {replies(thread.replyCount)} · Last activity {thread.lastActivityOn}
-      </p>
+      <MetaLine
+        className="text-sm text-pretty text-subtext"
+        parts={[
+          ...(showCategory ? [{ key: "category", content: thread.categoryLabel, className: "font-semibold text-burgundy" }] : []),
+          { key: "author", content: thread.author },
+          { key: "started", content: `Started ${thread.startedOn}` },
+          { key: "replies", content: replies(thread.replyCount) },
+          { key: "last", content: `Last activity ${thread.lastActivityOn}` },
+        ]}
+      />
     </li>
   );
 }

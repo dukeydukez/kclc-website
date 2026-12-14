@@ -166,4 +166,15 @@ describe("ThreadView", () => {
     view(thread({ attachments: files, canEdit: true, canRemove: true }));
     expect(screen.getByText("Attach a file")).toBeTruthy();
   });
+
+  it("thread meta sits 12px under the title, in unbreakable segments with the dot leading each next one", () => {
+    view(thread({ edited: true }));
+    const meta = document.querySelector("#thread-title + p") as HTMLElement;
+    expect(meta.className).toMatch(/\bmt-3\b/);
+    const parts = [...meta.querySelectorAll(":scope > span")];
+    expect(parts.length).toBeGreaterThanOrEqual(3);
+    for (const p of parts) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
+    for (const p of parts.slice(1)) expect(p.textContent?.startsWith("· ")).toBe(true);
+    for (const p of parts) expect(p.textContent?.trimEnd().endsWith("·")).toBe(false);
+  });
 });

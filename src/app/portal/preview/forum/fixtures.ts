@@ -1,5 +1,6 @@
 // Fixture rows for the dev-only forum previews, run through the same builders
 // as the live loaders. Every name here is invented.
+import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import type { ForumCategory } from "@/lib/portal/database.aliases";
 import type { ForumListPage, ThreadDetail } from "@/lib/portal/forum/load";
 import {
@@ -16,10 +17,13 @@ import {
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 const ME = id(951);
-const ADMIN = id(952);
+const ELENA = id(952);
+/** The admin viewer is the one preview viewer every other preview uses. */
+const ADMIN = id(956);
 const PEOPLE = new Map([
   [ME, "Tamsin Okafor"],
-  [ADMIN, "Elena Rossiter"],
+  [ELENA, "Elena Rossiter"],
+  [ADMIN, PREVIEW_VIEWER.fullName],
   [id(953), "Desmond Achebe"],
   [id(954), "Priya Lalonde"],
   [id(955), "Marcus Vance"],
@@ -59,7 +63,7 @@ const THREADS: ThreadRow[] = [
   }),
   row(702, {
     title: "Watch Night: who is covering the welcome table?",
-    author_id: ADMIN,
+    author_id: ELENA,
     pinned: true,
     body: "Please reply with the hour you can take.",
     created_at: "2026-12-09T15:00:00Z",
