@@ -128,8 +128,9 @@ describe("ThreadForm", () => {
     const first = heading.nextElementSibling as HTMLElement;
     const second = first.nextElementSibling as HTMLElement;
     const text = (el: HTMLElement) => [...el.querySelectorAll(":scope > span")].map((p) => p.textContent);
-    expect(text(first)).toEqual([expect.any(String), expect.stringMatching(/^· \S/)]);
-    expect(text(second)).toEqual([expect.stringMatching(/^\d+ repl(y|ies)$/), expect.stringMatching(/^· Last activity \w+ \d+, \d{4}$/)]);
+    // The dot trails the part before it, inside its unbreakable span, so a wrapped line never starts on "·".
+    expect(text(first)).toEqual([expect.stringMatching(/\S\u00a0·$/), expect.stringMatching(/^[^·]/)]);
+    expect(text(second)).toEqual([expect.stringMatching(/^\d+ repl(y|ies)\u00a0·$/), expect.stringMatching(/^Last activity \w+ \d+, \d{4}$/)]);
     for (const p of [...first.children, ...second.children]) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
     expect(document.body.textContent).not.toMatch(/Started/);
   });
@@ -140,7 +141,8 @@ describe("ThreadForm", () => {
     [2, "2 replies"],
   ])("a thread with %i replies reads \"%s\"", (replyCount, label) => {
     render(<ForumScreen basePath="/portal/forum" data={page({ threads: [entry({ replyCount })] })} />);
-    expect(screen.getByText(label)).toBeTruthy();
+    // The count's span carries the dot after it (the matcher reads its no-break space as a space).
+    expect(screen.getByText(`${label} ·`)).toBeTruthy();
   });
 
   it("inside one category, line 1 is just the author", () => {

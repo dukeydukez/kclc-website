@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { PostEntry } from "@/lib/portal/updates/view";
 import { FileUpload } from "../FileUpload";
 import { FileActions } from "../files/FileActions";
+import { MetaLine } from "../forum/MetaLine";
 import { Badge, buttonClass } from "../ui";
 import { PinButton } from "./PinButton";
 
@@ -98,11 +99,15 @@ export function PostCard({ post, headingLevel = 2, showChannel = true }: Props) 
       <Heading id={headingId} className="font-[family-name:var(--font-display)] text-2xl text-navy [overflow-wrap:anywhere]">
         {post.title}
       </Heading>
-      <p className="mt-1 text-sm text-subtext">
-        {showChannel && !post.churchWide ? <>{channel} · </> : null}
-        {post.author} · {post.postedOn}
-        {post.edited ? <span className="italic"> · Edited</span> : null}
-      </p>
+      <MetaLine
+        className="mt-1 text-sm text-subtext"
+        parts={[
+          ...(showChannel && !post.churchWide ? [{ key: "channel", content: channel }] : []),
+          { key: "author", content: post.author },
+          { key: "posted", content: post.postedOn },
+          ...(post.edited ? [{ key: "edited", content: "Edited", className: "italic" }] : []),
+        ]}
+      />
       <PostBody html={post.html} />
       <Attachments post={post} />
       <AttachControl post={post} />

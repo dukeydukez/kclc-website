@@ -206,7 +206,7 @@ describe("ThreadView", () => {
     expect(screen.getByText("Attach a file")).toBeTruthy();
   });
 
-  it("thread meta sits 12px under the title, in unbreakable segments with the dot leading each next one", () => {
+  it("thread meta sits 12px under the title, in unbreakable segments with the dot kept on the part before it", () => {
     view(thread({ edited: true }));
     // The meta row (author picture, then the line) sits 12px under the title.
     const row = document.querySelector("#thread-title + div") as HTMLElement;
@@ -215,7 +215,8 @@ describe("ThreadView", () => {
     const parts = [...meta.querySelectorAll(":scope > span")];
     expect(parts.length).toBeGreaterThanOrEqual(3);
     for (const p of parts) expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
-    for (const p of parts.slice(1)) expect(p.textContent?.startsWith("· ")).toBe(true);
-    for (const p of parts) expect(p.textContent?.trimEnd().endsWith("·")).toBe(false);
+    for (const p of parts.slice(0, -1)) expect(p.textContent?.endsWith("\u00a0·")).toBe(true);
+    for (const p of parts) expect(p.textContent?.trimStart().startsWith("·")).toBe(false);
+    expect(parts.at(-1)?.textContent?.endsWith("·")).toBe(false);
   });
 });
