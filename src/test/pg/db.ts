@@ -20,13 +20,38 @@ export type Aal = "aal1" | "aal2";
  * with applyMigrationsFrom().
  */
 export async function createTestDb(opts: { before?: string } = {}): Promise<PGlite> {
+  // Applying every migration costs seconds of CPU, and most tests create a fresh
+  // database in beforeEach. Under a full `npm test` the workers compete for cores
+  // and that setup blew the hook timeout. Migrate once per worker process, keep
+  // the data directory, and start each test's database from that snapshot.
+  const snapshot = await migratedSnapshot(opts.before);
+  return PGlite.create({ extensions: { pgcrypto }, loadDataDir: snapshot });
+}
+
+const snapshots = new Map<string, Promise<File | Blob>>();
+
+function migratedSnapshot(before: string | undefined): Promise<File | Blob> {
+  const key = before ?? "";
+  const cached = snapshots.get(key);
+  if (cached) return cached;
+  const built = buildSnapshot(before);
+  snapshots.set(key, built);
+  // A failed build must not poison every later test in this process.
+  built.catch(() => snapshots.delete(key));
+  return built;
+}
+
+async function buildSnapshot(before: string | undefined): Promise<File | Blob> {
   // pgcrypto ships with hosted Supabase (schema `extensions`); PGlite loads it as contrib.
   const db = await PGlite.create({ extensions: { pgcrypto } });
-  await db.exec(await readFile(STUBS, "utf8"));
-
-  const files = (await migrationFiles()).filter((f) => !opts.before || f < opts.before);
-  await applyFiles(db, files);
-  return db;
+  try {
+    await db.exec(await readFile(STUBS, "utf8"));
+    const files = (await migrationFiles()).filter((f) => !before || f < before);
+    await applyFiles(db, files);
+    return await db.dumpDataDir("none");
+  } finally {
+    await db.close();
+  }
 }
 
 /** Applies every migration whose filename sorts at or after `from`. */

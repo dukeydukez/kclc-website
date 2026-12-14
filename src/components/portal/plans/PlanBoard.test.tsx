@@ -121,6 +121,10 @@ describe("PlanBoard", () => {
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "revised" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Youth plan" }));
     await waitFor(() => expect(screen.getByText("Plan saved.")).toBeTruthy());
+    // The message shows before the save's transition has finished: the editor's
+    // own-save flag is set just after it. Rerendering in that gap let the late
+    // flag resync the editor over the next edit, so wait for the transition to end.
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save Youth plan" }) as HTMLButtonElement).disabled).toBe(false));
     rerender(<PlanBoard board={board({ rows: [row({ status: "revised", updatedAt: "2026-12-14T16:00:00Z" })] })} />);
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "final" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Youth plan" }));
