@@ -111,6 +111,7 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
 
 - [ ] `portal.prune_logs()` now also clears `portal.forum_log` (rows older than a day). The daily pg_cron job from section 1 covers it; no new schedule needed.
 - [ ] The storage sweep runs through Vercel Cron, not pg_cron: `vercel.json` calls `GET /api/portal/storage-sweep` hourly at :17 with `CRON_SECRET` (the Pro plan allows hourly runs). Hosted Supabase blocks SQL deletes on `storage.objects`, so the database only lists orphans (`portal.forum_orphan_paths()`, migration 1200: forum objects with no attachment row, over 3 hours old; `portal.avatar_orphan_paths()`, migration 1000: pictures no profile uses, over 3 hours old) and the route removes them through the Storage API. Nothing to schedule in the database.
+- [ ] Profile pictures on a real iPhone (Safari) and a real Android phone: pick a camera photo, crop, save, and see it appear. Safari's `createImageBitmap` options support is the risk; the code falls back to a plain decode plus canvas downscale, and this check proves the fallback works.
 - [ ] Confirm the storage sweep route removes a test orphan on staging: upload a file to `portal-avatars` (or a forum file with no attachment row), backdate or wait past 3 hours, call the route with the bearer, and check it reports the file and the file is gone from the bucket.
 
 ### Verification
