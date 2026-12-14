@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLANNING_FORM_URL, PROPOSE_EVENT_ENABLED, quickLinks } from "./links";
+import { PROPOSE_EVENT_ENABLED, quickLinks } from "./links";
 import {
   type RawEvent,
   type RawPost,
@@ -144,8 +144,11 @@ describe("quickLinks", () => {
     expect(PROPOSE_EVENT_ENABLED).toBe(true);
   });
 
-  it("ships with an empty planning form URL until Dwayne supplies it", () => {
-    expect(PLANNING_FORM_URL).toBe("");
+  it("quickLinks shows the planning form only when the URL is set", () => {
+    expect(quickLinks({ planningFormUrl: null, brandFolderId: null }).map((l) => l.label)).not.toContain("2027 planning form");
+    expect(quickLinks({ planningFormUrl: "https://forms.example/plan", brandFolderId: null }).map((l) => l.label)).toContain(
+      "2027 planning form",
+    );
   });
 
   it("hides the planning form while its URL is empty", () => {

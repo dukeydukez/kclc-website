@@ -102,6 +102,16 @@ describe("loadHome", () => {
     warn.mockRestore();
   });
 
+  it("adds the planning form quick link from PORTAL_PLANNING_FORM_URL only when it is a valid https URL", async () => {
+    vi.stubEnv("PORTAL_PLANNING_FORM_URL", "https://forms.example/plan");
+    const set = await loadHome(NOW);
+    expect(set.kind === "ok" && set.data.quickLinks.find((l) => l.label === "2027 planning form")?.href).toBe("https://forms.example/plan");
+    vi.stubEnv("PORTAL_PLANNING_FORM_URL", "");
+    const unset = await loadHome(NOW);
+    expect(unset.kind === "ok" && unset.data.quickLinks.map((l) => l.label)).not.toContain("2027 planning form");
+    vi.unstubAllEnvs();
+  });
+
   it("fails closed when the client can't be built", async () => {
     clientThrows = true;
     expect(await loadHome(NOW)).toEqual({ kind: "error" });

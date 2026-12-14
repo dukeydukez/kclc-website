@@ -61,3 +61,18 @@ describe("turnstileSiteKey", () => {
     expect(turnstileSiteKey()).toBe("");
   });
 });
+
+describe("planningFormUrl", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("planningFormUrl returns null for blank, http:, and javascript: values and returns a valid https URL unchanged", async () => {
+    const { planningFormUrl } = await import("./env");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const bad of ["", "   ", "http://forms.example/plan", "javascript:alert(1)", "not a url"]) {
+      vi.stubEnv("PORTAL_PLANNING_FORM_URL", bad);
+      expect(planningFormUrl()).toBeNull();
+    }
+    vi.stubEnv("PORTAL_PLANNING_FORM_URL", "  https://forms.example/plan?id=2027  ");
+    expect(planningFormUrl()).toBe("https://forms.example/plan?id=2027");
+  });
+});

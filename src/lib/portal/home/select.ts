@@ -189,7 +189,7 @@ const TODAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
 });
 
 /** Everything the home view shows, from the raw rows. */
-export function buildHome(raw: HomeRaw, now: Date, planningFormUrl: string): HomeData {
+export function buildHome(raw: HomeRaw, now: Date, planningFormUrl: string | null): HomeData {
   const names = new Map(raw.ministries.map((m) => [m.id, m.name]));
   return {
     todayLabel: formatTorontoDate(now),

@@ -1,3 +1,5 @@
+import { logPortalNotice } from "./log";
+
 export type PortalEnv = {
   supabaseUrl: string;
   publishableKey: string;
@@ -51,6 +53,32 @@ export function portalSupabaseUrlOrUndefined(): string | undefined {
  */
 export function turnstileSiteKey(): string {
   return clean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) ?? "";
+}
+
+let warnedPlanningForm = false;
+
+function isHttps(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The 2027 planning form (PORTAL_PLANNING_FORM_URL), trimmed, or null. Only an
+ * https: URL is returned; anything else is treated as unset and warned about
+ * once per server process, so a typo never becomes a broken or unsafe link.
+ */
+export function planningFormUrl(): string | null {
+  const value = clean(process.env.PORTAL_PLANNING_FORM_URL);
+  if (!value) return null;
+  if (isHttps(value)) return value;
+  if (!warnedPlanningForm) {
+    warnedPlanningForm = true;
+    logPortalNotice("PORTAL_PLANNING_FORM_URL is set but isn’t an https URL; the planning form link stays hidden");
+  }
+  return null;
 }
 
 /** Full server-side configuration. Throws PortalEnvError listing every missing required key. */

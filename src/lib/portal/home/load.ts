@@ -1,8 +1,8 @@
 import "server-only";
 import { torontoDate } from "../access";
+import { planningFormUrl } from "../env";
 import { logPortalFailure, logPortalNotice } from "../log";
 import { createPortalServerClient } from "../supabase/server";
-import { PLANNING_FORM_URL } from "./links";
 import {
   CHURCH_POST_LIMIT,
   type HomeData,
@@ -106,7 +106,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
       brandFolderId: folders.data?.[0]?.id ?? null,
       fullName,
     };
-    return { kind: "ok", data: buildHome(raw, now, PLANNING_FORM_URL) };
+    return { kind: "ok", data: buildHome(raw, now, planningFormUrl()) };
   } catch (err) {
     logPortalFailure("home load", err);
     return { kind: "error" };
