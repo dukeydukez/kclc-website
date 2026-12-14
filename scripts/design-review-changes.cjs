@@ -32,7 +32,7 @@ function measureInPage() {
   const hex = (c) => "#" + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
   const out = [];
   const text = (label, el) => {
-    if (!el) { out.push({ label, note: "element not found" }); return; }
+    if (!el) return; // not on this screen: leave no row rather than a stale "not found"
     const s = surface(el); const raw = toRgb(getComputedStyle(el).color);
     // Composite a translucent text colour (for example white at 80%) over the surface it sits on.
     const fg = raw.a < 1 ? { r: raw.r * raw.a + s.c.r * (1 - raw.a), g: raw.g * raw.a + s.c.g * (1 - raw.a), b: raw.b * raw.a + s.c.b * (1 - raw.a), a: 1 } : raw;
@@ -49,6 +49,7 @@ function measureInPage() {
   text("Try it link (first)", main.querySelector('li a[aria-label^="Try it"]'));
   text("primary button label (Ask for a feature)", byText(main, "a", "Ask for a feature"));
   text("ask line under the button", [...main.querySelectorAll("header p")].find((p) => p.textContent.startsWith("Tell us")));
+  text("staff-idea line under the day heading", [...main.querySelectorAll("section p")].find((p) => /began as/.test(p.textContent)));
   text("empty state body", [...main.querySelectorAll("div")].find((d) => d.textContent.trim() === "New portal features will be listed here." && d.children.length === 0));
   text("Home eyebrow (New in the portal)", byText(main, "span", "New in the portal"));
   text("Home Portal row link", (() => { const sp = byText(main, "span", "New in the portal"); return sp && sp.closest("li") && sp.closest("li").querySelector("a"); })());

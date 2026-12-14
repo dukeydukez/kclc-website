@@ -53,6 +53,11 @@ export function ChangesScreen({ entries, themeDate }: { entries: readonly Portal
               <h2 id={`changes-${group.day}`} className="font-[family-name:var(--font-display)] text-xl text-balance text-navy">
                 <time dateTime={group.day}>{group.label}</time>
               </h2>
+              {group.askedCount > 0 ? (
+                <p className="mt-1 text-sm text-subtext">
+                  {group.askedCount === 1 ? "1 of these began as a staff idea." : `${group.askedCount} of these began as staff ideas.`}
+                </p>
+              ) : null}
               <ul className="mt-3 space-y-3">
                 {group.items.map((entry) => (
                   <Entry key={`${entry.at}-${entry.title}`} entry={entry} />

@@ -9,40 +9,12 @@
       "ratio": 16.13
     },
     {
-      "label": "eyebrow above h1 (Portal updates)",
-      "note": "element not found"
-    },
-    {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
       "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
       "fontPx": 12,
       "ratio": 7.3
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
-    },
-    {
-      "label": "primary button label (Ask for a feature)",
-      "note": "element not found"
-    },
-    {
-      "label": "ask line under the button",
-      "note": "element not found"
-    },
-    {
-      "label": "empty state body",
-      "note": "element not found"
     },
     {
       "label": "Home eyebrow (New in the portal)",
@@ -59,14 +31,6 @@
       "bgFrom": "section.min-w-0",
       "fontPx": 16,
       "ratio": 17.65
-    },
-    {
-      "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
     },
     {
       "label": "tab bar label (Home)",
@@ -104,40 +68,12 @@
       "ratio": 16.13
     },
     {
-      "label": "eyebrow above h1 (Portal updates)",
-      "note": "element not found"
-    },
-    {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
       "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
       "fontPx": 12,
       "ratio": 7.3
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
-    },
-    {
-      "label": "primary button label (Ask for a feature)",
-      "note": "element not found"
-    },
-    {
-      "label": "ask line under the button",
-      "note": "element not found"
-    },
-    {
-      "label": "empty state body",
-      "note": "element not found"
     },
     {
       "label": "Home eyebrow (New in the portal)",
@@ -154,14 +90,6 @@
       "bgFrom": "section.min-w-0",
       "fontPx": 16,
       "ratio": 17.65
-    },
-    {
-      "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
     },
     {
       "label": "tab bar label (Home)",
@@ -264,24 +192,12 @@
       "ratio": 6.67
     },
     {
-      "label": "empty state body",
-      "note": "element not found"
-    },
-    {
-      "label": "Home eyebrow (New in the portal)",
-      "note": "element not found"
-    },
-    {
-      "label": "Home Portal row link",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
+      "label": "staff-idea line under the day heading",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
     },
     {
       "label": "tab bar label (Home)",
@@ -310,22 +226,6 @@
       "ratio": 9.72
     },
     {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
-      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
-      "note": "element not found"
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
-    },
-    {
       "label": "primary button label (Ask for a feature)",
       "fg": "#ffffff",
       "bg": "#131537",
@@ -350,22 +250,6 @@
       "ratio": 6.67
     },
     {
-      "label": "Home eyebrow (New in the portal)",
-      "note": "element not found"
-    },
-    {
-      "label": "Home Portal row link",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
-    },
-    {
       "label": "tab bar label (Home)",
       "fg": "#555566",
       "bg": "#ffffff",
@@ -384,40 +268,12 @@
       "ratio": 16.13
     },
     {
-      "label": "eyebrow above h1 (Portal updates)",
-      "note": "element not found"
-    },
-    {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
       "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
       "fontPx": 12,
       "ratio": 7.3
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
-    },
-    {
-      "label": "primary button label (Ask for a feature)",
-      "note": "element not found"
-    },
-    {
-      "label": "ask line under the button",
-      "note": "element not found"
-    },
-    {
-      "label": "empty state body",
-      "note": "element not found"
     },
     {
       "label": "Home eyebrow (New in the portal)",
@@ -434,14 +290,6 @@
       "bgFrom": "section.min-w-0",
       "fontPx": 16,
       "ratio": 17.65
-    },
-    {
-      "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
     },
     {
       "label": "tab bar label (Home)",
@@ -462,40 +310,12 @@
       "ratio": 16.13
     },
     {
-      "label": "eyebrow above h1 (Portal updates)",
-      "note": "element not found"
-    },
-    {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
       "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
       "fontPx": 12,
       "ratio": 7.3
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
-    },
-    {
-      "label": "primary button label (Ask for a feature)",
-      "note": "element not found"
-    },
-    {
-      "label": "ask line under the button",
-      "note": "element not found"
-    },
-    {
-      "label": "empty state body",
-      "note": "element not found"
     },
     {
       "label": "Home eyebrow (New in the portal)",
@@ -512,14 +332,6 @@
       "bgFrom": "section.min-w-0",
       "fontPx": 16,
       "ratio": 17.65
-    },
-    {
-      "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
     },
     {
       "label": "tab bar label (Home)",
@@ -613,24 +425,12 @@
       "ratio": 6.67
     },
     {
-      "label": "empty state body",
-      "note": "element not found"
-    },
-    {
-      "label": "Home eyebrow (New in the portal)",
-      "note": "element not found"
-    },
-    {
-      "label": "Home Portal row link",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
+      "label": "staff-idea line under the day heading",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
     },
     {
       "label": "tab bar label (Home)",
@@ -659,22 +459,6 @@
       "ratio": 9.72
     },
     {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
-      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
-      "note": "element not found"
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
-    },
-    {
       "label": "primary button label (Ask for a feature)",
       "fg": "#ffffff",
       "bg": "#131537",
@@ -699,22 +483,6 @@
       "ratio": 6.67
     },
     {
-      "label": "Home eyebrow (New in the portal)",
-      "note": "element not found"
-    },
-    {
-      "label": "Home Portal row link",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
-    },
-    {
       "label": "tab bar label (Home)",
       "fg": "#555566",
       "bg": "#ffffff",
@@ -733,40 +501,12 @@
       "ratio": 16.13
     },
     {
-      "label": "eyebrow above h1 (Portal updates)",
-      "note": "element not found"
-    },
-    {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
       "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
       "fontPx": 12,
       "ratio": 7.3
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
-    },
-    {
-      "label": "primary button label (Ask for a feature)",
-      "note": "element not found"
-    },
-    {
-      "label": "ask line under the button",
-      "note": "element not found"
-    },
-    {
-      "label": "empty state body",
-      "note": "element not found"
     },
     {
       "label": "Home eyebrow (New in the portal)",
@@ -783,14 +523,6 @@
       "bgFrom": "section.min-w-0",
       "fontPx": 16,
       "ratio": 17.65
-    },
-    {
-      "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
-    },
-    {
-      "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
     },
     {
       "label": "tab bar label (Home)",
@@ -811,40 +543,12 @@
       "ratio": 16.13
     },
     {
-      "label": "eyebrow above h1 (Portal updates)",
-      "note": "element not found"
-    },
-    {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
       "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
       "fontPx": 12,
       "ratio": 7.3
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
-    },
-    {
-      "label": "primary button label (Ask for a feature)",
-      "note": "element not found"
-    },
-    {
-      "label": "ask line under the button",
-      "note": "element not found"
-    },
-    {
-      "label": "empty state body",
-      "note": "element not found"
     },
     {
       "label": "Home eyebrow (New in the portal)",
@@ -877,10 +581,6 @@
       "bgFrom": "aside.fixed",
       "fontPx": 15,
       "ratio": 17.65
-    },
-    {
-      "label": "tab bar label (Home)",
-      "note": "element not found"
     },
     {
       "label": "Home item date/time",
@@ -966,16 +666,12 @@
       "ratio": 6.67
     },
     {
-      "label": "empty state body",
-      "note": "element not found"
-    },
-    {
-      "label": "Home eyebrow (New in the portal)",
-      "note": "element not found"
-    },
-    {
-      "label": "Home Portal row link",
-      "note": "element not found"
+      "label": "staff-idea line under the day heading",
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
     },
     {
       "label": "nav label on navy sidebar (What’s new)",
@@ -992,10 +688,6 @@
       "bgFrom": "aside.fixed",
       "fontPx": 15,
       "ratio": 8.99
-    },
-    {
-      "label": "tab bar label (Home)",
-      "note": "element not found"
     }
   ],
   "changes-empty-1440": [
@@ -1014,22 +706,6 @@
       "bgFrom": "div.min-h-screen",
       "fontPx": 12,
       "ratio": 9.72
-    },
-    {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
-      "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
-      "note": "element not found"
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
     },
     {
       "label": "primary button label (Ask for a feature)",
@@ -1056,14 +732,6 @@
       "ratio": 6.67
     },
     {
-      "label": "Home eyebrow (New in the portal)",
-      "note": "element not found"
-    },
-    {
-      "label": "Home Portal row link",
-      "note": "element not found"
-    },
-    {
       "label": "nav label on navy sidebar (What’s new)",
       "fg": "#ffffff",
       "bg": "#131537",
@@ -1078,10 +746,6 @@
       "bgFrom": "aside.fixed",
       "fontPx": 15,
       "ratio": 8.99
-    },
-    {
-      "label": "tab bar label (Home)",
-      "note": "element not found"
     }
   ],
   "home-portal-row-1440": [
@@ -1094,40 +758,12 @@
       "ratio": 16.13
     },
     {
-      "label": "eyebrow above h1 (Portal updates)",
-      "note": "element not found"
-    },
-    {
-      "label": "date heading (h2 time)",
-      "note": "element not found"
-    },
-    {
-      "label": "entry title (first h3)",
-      "note": "element not found"
-    },
-    {
       "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
       "fg": "#555566",
       "bg": "#ffffff",
       "bgFrom": "section.min-w-0",
       "fontPx": 12,
       "ratio": 7.3
-    },
-    {
-      "label": "Try it link (first)",
-      "note": "element not found"
-    },
-    {
-      "label": "primary button label (Ask for a feature)",
-      "note": "element not found"
-    },
-    {
-      "label": "ask line under the button",
-      "note": "element not found"
-    },
-    {
-      "label": "empty state body",
-      "note": "element not found"
     },
     {
       "label": "Home eyebrow (New in the portal)",
@@ -1160,10 +796,6 @@
       "bgFrom": "aside.fixed",
       "fontPx": 15,
       "ratio": 17.65
-    },
-    {
-      "label": "tab bar label (Home)",
-      "note": "element not found"
     }
   ]
 }

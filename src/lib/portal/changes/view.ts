@@ -1,7 +1,7 @@
 import { TORONTO, torontoDateString } from "../calendar/zone";
 import type { PortalChange } from "./entries";
 
-export type ChangeDay = { day: string; label: string; items: PortalChange[] };
+export type ChangeDay = { day: string; label: string; items: PortalChange[]; askedCount: number };
 
 const LABEL = new Intl.DateTimeFormat("en-US", {
   timeZone: TORONTO,
@@ -21,9 +21,9 @@ export function groupByDay(entries: readonly PortalChange[]): ChangeDay[] {
     const day = torontoDateString(at);
     const last = groups[groups.length - 1];
     if (last && last.day === day) last.items.push(entry);
-    else groups.push({ day, label: LABEL.format(at), items: [entry] });
+    else groups.push({ day, label: LABEL.format(at), items: [entry], askedCount: 0 });
   }
-  return groups;
+  return groups.map((g) => ({ ...g, askedCount: g.items.filter((i) => i.asked).length }));
 }
 
 /** The newest entry added strictly after `since`, or null. */

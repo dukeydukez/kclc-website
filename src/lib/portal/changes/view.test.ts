@@ -19,6 +19,18 @@ describe("groupByDay", () => {
   });
 });
 
+describe("groupByDay askedCount", () => {
+  it("counts asked entries per day", () => {
+    const groups = groupByDay([
+      { ...e("2026-12-15T10:00:00-05:00"), asked: true },
+      { ...e("2026-12-15T09:00:00-05:00"), asked: true },
+      e("2026-12-15T08:00:00-05:00"),
+      e("2026-12-14T09:00:00-05:00"),
+    ]);
+    expect(groups.map((g) => g.askedCount)).toEqual([2, 0]);
+  });
+});
+
 describe("latestUnseen", () => {
   const list = [e("2026-12-14T18:00:00-05:00"), e("2026-12-14T09:00:00-05:00")];
   it("returns the newest entry after since", () => {

@@ -48,4 +48,15 @@ describe("CHANGES", () => {
     expect(at["Follow Kingsway from the sidebar"]).toBe("2026-12-14T10:50:00-05:00");
     expect(at["React to forum posts"]).toBe("2026-12-14T17:39:00-05:00");
   });
+
+  it("marks exactly three entries as asked, with no names or credit text", () => {
+    const asked = CHANGES.filter((c) => c.asked).map((c) => c.title).sort();
+    expect(asked).toEqual(["Super admins can tidy forum posts", "Web addresses in forum posts are clickable", "What’s new in the portal"].sort());
+    for (const c of CHANGES) if (c.asked !== undefined) expect(c.asked).toBe(true);
+  });
+
+  it("puts the What’s new page entry first, without a link", () => {
+    expect(CHANGES[0].title).toBe("What’s new in the portal");
+    expect(CHANGES[0].href).toBeUndefined();
+  });
 });

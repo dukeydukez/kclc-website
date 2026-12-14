@@ -6,11 +6,19 @@
  * staff-visible commit, not the last fix. Newest first. Entries that
  * share a minute keep the order they are listed in here.
  */
-export type PortalChange = { at: string; title: string; body: string; href?: string };
+/** `asked: true` marks a change that began as a staff idea. Never add names or credit text. */
+export type PortalChange = { at: string; title: string; body: string; href?: string; asked?: true };
 
 export const CHANGES_PATH = "/portal/changes";
 
 export const CHANGES: readonly PortalChange[] = [
+  {
+    // Placeholder time: set to the real push time at release.
+    at: "2026-12-14T23:59:00-05:00",
+    title: "What’s new in the portal",
+    body: "This page lists every change to the portal by date. Tap Ask for a feature to start a new thread in Ideas.",
+    asked: true,
+  },
   {
     at: "2026-12-14T17:39:00-05:00",
     title: "React to forum posts",
@@ -22,12 +30,14 @@ export const CHANGES: readonly PortalChange[] = [
     title: "Super admins can tidy forum posts",
     body: "Super admins can now edit any thread or reply that hasn’t been removed, for example to fix a typo or a wrong category.",
     href: "/portal/forum",
+    asked: true,
   },
   {
     at: "2026-12-14T17:32:00-05:00",
     title: "Web addresses in forum posts are clickable",
     body: "When someone pastes a link into a forum post, you can now click it and go straight there.",
     href: "/portal/forum",
+    asked: true,
   },
   {
     at: "2026-12-14T17:28:00-05:00",

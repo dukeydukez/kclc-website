@@ -93,4 +93,21 @@ describe("ChangesScreen", () => {
     const { container } = render(<ChangesScreen entries={[WITH_LINK, NO_LINK, OLDER]} />);
     expect(container.textContent).not.toContain("Requested by");
   });
+
+  it("says how many entries in a day began as staff ideas, with the right plural", () => {
+    const one = { ...WITH_LINK, asked: true as const };
+    const two = { ...NO_LINK, asked: true as const };
+    const { rerender } = render(<ChangesScreen entries={[one, OLDER]} />);
+    expect(screen.getByText("1 of these began as a staff idea.")).toBeTruthy();
+    expect(screen.queryByText(/staff ideas/)).toBeNull();
+    rerender(<ChangesScreen entries={[one, two, OLDER]} />);
+    expect(screen.getByText("2 of these began as staff ideas.")).toBeTruthy();
+    expect(screen.getAllByText(/began as a? ?staff/).length).toBe(1);
+  });
+
+  it("shows no staff-idea line for a day with none, and never points at one entry", () => {
+    const { container } = render(<ChangesScreen entries={[WITH_LINK, NO_LINK]} />);
+    expect(container.textContent).not.toMatch(/staff idea/);
+    expect(container.textContent).not.toMatch(/You asked/);
+  });
 });

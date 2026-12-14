@@ -16,6 +16,11 @@
         },
         {
           "tag": "H3",
+          "text": "What’s new in the portal",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
           "text": "React to forum posts",
           "lines": 1
         },
@@ -85,6 +90,11 @@
         },
         {
           "tag": "H3",
+          "text": "What’s new in the portal",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
           "text": "React to forum posts",
           "lines": 1
         },
@@ -146,6 +156,11 @@
         {
           "tag": "H2",
           "text": "December 14, 2026",
+          "lines": 1
+        },
+        {
+          "tag": "H3",
+          "text": "What’s new in the portal",
           "lines": 1
         },
         {
@@ -434,6 +449,7 @@
     "changes-populated-375-slice1.png",
     "changes-populated-375-slice2.png",
     "changes-populated-375-slice3.png",
+    "changes-populated-375-slice4.png",
     "changes-populated-375-viewport-with-tabbar.png",
     "changes-empty-375.png",
     "changes-empty-375-slice1.png",

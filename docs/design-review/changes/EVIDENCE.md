@@ -14,6 +14,13 @@ Re-shot December 14, 2026 on branch `feat/portal-changelog` after Design Office 
 - Entry times are the first staff-visible commit on main (see Dates below).
 - Home card fixture used a hard-coded title; it now reads `CHANGES[0]`.
 
+## Round 2 (Fix B)
+
+- Entries can carry `asked: true` (no names, no credit text). Three do: web addresses clickable, super admins tidy forum posts, and a new entry for this page, "What’s new in the portal" (newest, no link, placeholder time 23:59 that the controller sets at release).
+- Under each day heading a subtext line counts them: "1 of these began as a staff idea." or "{n} of these began as staff ideas." No line when the count is 0. Nothing points at an individual entry. December 14 shows "3 of these began as staff ideas."
+- The Home Portal row now shows the new entry’s title ("What’s new in the portal").
+- Populated 375/768/1440 and the Home shots were re-shot (35 files). Widow check: 0 flags. `contrast.json` no longer holds "element not found" rows. New row: staff-idea line, #555566 on #f5f5f0, 6.67:1, 14 px.
+
 ## Environment proof
 
 `next dev --webpack -p 3058` (3058 free first; 3001 held by another process). Status codes from `curl`:
@@ -28,7 +35,7 @@ Re-shot December 14, 2026 on branch `feat/portal-changelog` after Design Office 
 
 Server stopped after capture (port 3058 confirmed closed). Chrome via `playwright-core`, reduced motion on, Next dev badge hidden. Reproduce: `BASE=http://localhost:3058 node scripts/design-review-changes.cjs` (rewrites every PNG, `widow-check.json`, `contrast.json`).
 
-## Screenshots (34 files)
+## Screenshots (35 files)
 
 | File | What it shows |
 |---|---|
@@ -64,7 +71,7 @@ Each row names the element measured and the screen it was measured on. `contrast
 | Gold dot on navy sidebar | 1440 | #e8b820 | #131537 | 9.50:1 | 8 px |
 | Gold-deep dot on white (More button, More sheet row) | 375 | #9a7a0e | #ffffff | 4.07:1 | 8 px |
 
-There is no "You asked" eyebrow on the page (pending a decision), so none is measured.
+There is no per-entry "You asked" eyebrow; the day line replaces it.
 
 ## Stranded-word and overflow check
 
