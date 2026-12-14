@@ -30,9 +30,31 @@ const DB_ERRORS: Record<string, string> = {
 
 const fail = (error: string) => ({ ok: false as const, error });
 const NOT_OFFBOARDED = "Only someone already offboarded can have their sign-in block retried.";
+const ALREADY_OFFBOARDED = "They’re already offboarded. If their sign-in is still open, use the retry on their checklist.";
+
+type AdminSession = NonNullable<Awaited<ReturnType<typeof requireAdmin>>>;
+
+/** Their status and whether an offboard audit row exists. Null when either read fails (logged). */
+async function offboardState(session: AdminSession, profileId: string): Promise<{ status: string | null; offboarded: boolean } | null> {
+  const [person, offboarded] = await Promise.all([
+    session.supabase.from("profiles").select("status").eq("id", profileId).maybeSingle(),
+    session.supabase
+      .from("audit_log")
+      .select("id")
+      .eq("action", "profile.offboard")
+      .eq("target_id", profileId)
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (person.error || offboarded.error) {
+    logFailure("offboard state read", person.error ?? offboarded.error);
+    return null;
+  }
+  return { status: person.data?.status ?? null, offboarded: Boolean(offboarded.data) };
+}
 
 /** Turns off their calendar feed. Never throws; see OffboardResult.feedRevoked. */
-async function revokeFeed(session: NonNullable<Awaited<ReturnType<typeof requireAdmin>>>, profileId: string) {
+async function revokeFeed(session: AdminSession, profileId: string) {
   try {
     const { data, error } = await session.supabase
       .schema("portal")
@@ -65,6 +87,12 @@ export async function offboardPerson(input: { profileId: string; successorId: st
   if (profileId === session.uid) return fail("You can’t offboard yourself.");
   if (successorId === profileId) return fail("Choose someone else to take over their events.");
   if (!(await requireAal2(session))) return fail(NEEDS_AAL2);
+
+  // A second run would move nothing and write a second audit row; the
+  // checklist's retry (retryOffboardBan) is the way to finish a first run.
+  const state = await offboardState(session, profileId);
+  if (!state) return fail(GENERIC);
+  if (state.status === "suspended" && state.offboarded) return fail(ALREADY_OFFBOARDED);
 
   const { data, error } = await session.supabase
     .schema("portal")
@@ -102,22 +130,10 @@ export async function retryOffboardBan(profileId: string): Promise<RetryBanResul
   if (id.data === session.uid) return fail("You can’t offboard yourself.");
   if (!(await requireAal2(session))) return fail(NEEDS_AAL2);
 
-  const [person, offboarded] = await Promise.all([
-    session.supabase.from("profiles").select("status").eq("id", id.data).maybeSingle(),
-    session.supabase
-      .from("audit_log")
-      .select("id")
-      .eq("action", "profile.offboard")
-      .eq("target_id", id.data)
-      .limit(1)
-      .maybeSingle(),
-  ]);
-  if (person.error || offboarded.error) {
-    logFailure("retry ban read", person.error ?? offboarded.error);
-    return fail(GENERIC);
-  }
-  if (!person.data) return fail(NOT_FOUND);
-  if (person.data.status !== "suspended" || !offboarded.data) return fail(NOT_OFFBOARDED);
+  const state = await offboardState(session, id.data);
+  if (!state) return fail(GENERIC);
+  if (state.status === null) return fail(NOT_FOUND);
+  if (state.status !== "suspended" || !state.offboarded) return fail(NOT_OFFBOARDED);
 
   const banned = await setBan(id.data, BAN_FOREVER);
   await logAdminAction(session, "auth.ban", id.data, { ok: banned });

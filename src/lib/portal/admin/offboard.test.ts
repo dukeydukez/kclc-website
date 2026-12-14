@@ -63,7 +63,8 @@ beforeEach(() => {
   offboardResult = { data: DETAIL, error: null };
   revokeResult = { data: true, error: null };
   getUser.mockReset().mockResolvedValue({ data: { user: { id: ME } }, error: null });
-  tableRows = { profiles: { status: "suspended" }, audit_log: { id: 7 } };
+  // Someone approved and never offboarded; the retry tests start from an offboarded person.
+  tableRows = { profiles: { status: "approved" }, audit_log: null };
   from.mockReset().mockImplementation((name: string) => table(name));
   rpc.mockReset().mockImplementation(async (_schema: string, fn: string) => {
     if (fn === "can_administer") return { data: isAdmin, error: null };
@@ -114,6 +115,36 @@ describe("offboardPerson refusals", () => {
     expect(await offboardPerson({ profileId: OTHER, successorId: null })).toEqual({ ok: false, error });
     expect(updateUserById).not.toHaveBeenCalled();
     expect(called("revoke_calendar_feed")).toEqual([]);
+  });
+});
+
+describe("offboardPerson second run", () => {
+  it("refuses someone already suspended with an offboard row and never calls the RPC; the retry path stays retryOffboardBan", async () => {
+    tableRows = { profiles: { status: "suspended" }, audit_log: { id: 7 } };
+    const result = await offboardPerson({ profileId: OTHER, successorId: null });
+    expect(result).toEqual({
+      ok: false,
+      error: "They’re already offboarded. If their sign-in is still open, use the retry on their checklist.",
+    });
+    expect(called("offboard_person")).toHaveLength(0);
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it("still offboards someone suspended another way (no offboard row yet)", async () => {
+    tableRows = { profiles: { status: "suspended" }, audit_log: null };
+    expect((await offboardPerson({ profileId: OTHER, successorId: null })).ok).toBe(true);
+    expect(called("offboard_person")).toHaveLength(1);
+  });
+
+  it("refuses with the generic message when that check can't be read", async () => {
+    from.mockImplementation(() => {
+      const chain: Record<string, unknown> = {};
+      for (const op of ["select", "eq", "order", "limit"]) chain[op] = () => chain;
+      chain.maybeSingle = () => Promise.resolve({ data: null, error: { code: "500" } });
+      return chain;
+    });
+    expect(await offboardPerson({ profileId: OTHER, successorId: null })).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+    expect(called("offboard_person")).toHaveLength(0);
   });
 });
 
@@ -170,6 +201,10 @@ describe("offboardPerson", () => {
 });
 
 describe("retryOffboardBan", () => {
+  beforeEach(() => {
+    tableRows = { profiles: { status: "suspended" }, audit_log: { id: 7 } };
+  });
+
   it.each([
     ["a non-admin", () => { isAdmin = false; }, OTHER, "Only an approved admin can do that."],
     ["an admin at aal1", () => { aal2 = false; }, OTHER, "Turn on two-step sign-in for your account before using this action."],
