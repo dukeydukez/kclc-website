@@ -903,35 +903,67 @@
   "changes-page-1440": [
     {
       "label": "h1 (page title)",
-      "note": "element not found"
+      "fg": "#131537",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 36,
+      "ratio": 16.13
     },
     {
       "label": "eyebrow above h1 (Portal updates)",
-      "note": "element not found"
+      "fg": "#6b2640",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 12,
+      "ratio": 9.72
     },
     {
       "label": "date heading (h2 time)",
-      "note": "element not found"
+      "fg": "#131537",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 20,
+      "ratio": 16.13
     },
     {
       "label": "entry title (first h3)",
-      "note": "element not found"
+      "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "li.rounded-md",
+      "fontPx": 16,
+      "ratio": 17.65
     },
     {
       "label": "first list-item paragraph (entry body on the changes page; row meta line on Home)",
-      "note": "element not found"
+      "fg": "#555566",
+      "bg": "#ffffff",
+      "bgFrom": "li.rounded-md",
+      "fontPx": 16,
+      "ratio": 7.3
     },
     {
       "label": "Try it link (first)",
-      "note": "element not found"
+      "fg": "#131537",
+      "bg": "#ffffff",
+      "bgFrom": "li.rounded-md",
+      "fontPx": 16,
+      "ratio": 17.65
     },
     {
       "label": "primary button label (Ask for a feature)",
-      "note": "element not found"
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "a.inline-flex",
+      "fontPx": 14,
+      "ratio": 17.65
     },
     {
       "label": "ask line under the button",
-      "note": "element not found"
+      "fg": "#555566",
+      "bg": "#f5f5f0",
+      "bgFrom": "div.min-h-screen",
+      "fontPx": 14,
+      "ratio": 6.67
     },
     {
       "label": "empty state body",
@@ -947,11 +979,19 @@
     },
     {
       "label": "nav label on navy sidebar (What’s new)",
-      "note": "element not found"
+      "fg": "#ffffff",
+      "bg": "#131537",
+      "bgFrom": "aside.fixed",
+      "fontPx": 15,
+      "ratio": 17.65
     },
     {
       "label": "nav label on navy sidebar (Home)",
-      "note": "element not found"
+      "fg": "#b8b8c3",
+      "bg": "#131537",
+      "bgFrom": "aside.fixed",
+      "fontPx": 15,
+      "ratio": 8.99
     },
     {
       "label": "tab bar label (Home)",

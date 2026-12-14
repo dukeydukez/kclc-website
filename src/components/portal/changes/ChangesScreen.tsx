@@ -18,7 +18,7 @@ function Entry({ entry }: { entry: PortalChange }) {
         <Link
           href={entry.href}
           aria-label={`Try it: ${entry.title}`}
-          className={`mt-1 inline-flex min-h-11 items-center rounded font-semibold text-navy underline underline-offset-4 ${FOCUS}`}
+          className={`mt-1 inline-flex min-h-11 min-w-11 items-center rounded font-semibold text-navy underline underline-offset-4 ${FOCUS}`}
         >
           Try it
         </Link>

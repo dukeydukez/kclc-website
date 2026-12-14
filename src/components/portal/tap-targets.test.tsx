@@ -8,6 +8,8 @@ import { DirectoryScreen } from "./directory/DirectoryScreen";
 import { previewDirectory } from "@/app/portal/preview/directory/fixtures";
 import { AdminFrame } from "./admin/AdminFrame";
 import { FollowKingsway } from "./FollowKingsway";
+import { ChangesScreen } from "./changes/ChangesScreen";
+import { CHANGES } from "@/lib/portal/changes/entries";
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
@@ -72,6 +74,17 @@ describe("tap targets", () => {
       expect(a.className).toMatch(/\bmin-h-11\b/);
       expect(a.className).toMatch(/\bmin-w-11\b/);
     }
+  });
+
+  it("What’s new Try it links and the Ask button are at least 44 px tall and wide", () => {
+    render(<ChangesScreen entries={CHANGES} />);
+    const links = screen.getAllByRole("link", { name: /^Try it:/ });
+    expect(links.length).toBeGreaterThan(0);
+    for (const a of links) {
+      expect(a.className).toMatch(/\bmin-h-11\b/);
+      expect(a.className).toMatch(/\bmin-w-11\b/);
+    }
+    expect(buttonClass("primary")).toMatch(/\bmin-h-11\b/);
   });
 
   it("Contact me buttons keep the visible label at the start of their name (WCAG 2.5.3)", () => {

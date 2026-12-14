@@ -82,7 +82,7 @@ Page at 1440, tabbing from the top: the first stop after the sidebar is the head
 | 375, More button | More, new items | 2 px navy, offset -4 | yes |
 | 375, More sheet link | What’s new, new items | 2 px navy, offset -4 | yes |
 
-Two entries (Beta badge, Follow Kingsway) have no link, so ten entries give eight "Try it" stops. Screenshots of focused states: `focus-page-ask-button-1440.png`, `focus-page-first-try-it-1440.png`, `focus-sidebar-whats-new-1440.png`, `focus-more-sheet-whats-new-375.png`. Raw log: `widow-check.json`, `notes[].keyboard`. The "Try it" link box is 34 px wide by 44 px tall (height meets the 44 px target; width is the word).
+Two entries (Beta badge, Follow Kingsway) have no link, so ten entries give eight "Try it" stops. Screenshots of focused states: `focus-page-ask-button-1440.png`, `focus-page-first-try-it-1440.png`, `focus-sidebar-whats-new-1440.png`, `focus-more-sheet-whats-new-375.png`. Raw log: `widow-check.json`, `notes[].keyboard`. The "Try it" link box measures 44 px by 44 px (`min-w-11` added; the text stays left-aligned and looks like a text link).
 
 ## Dates
 
