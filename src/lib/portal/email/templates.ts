@@ -23,7 +23,7 @@ const subjectSafe = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/
 
 const origin = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
 
-function layout(heading: string, body: string): string {
+export function layout(heading: string, body: string): string {
   return `<!DOCTYPE html><html><body style="margin:0;background:${OFFWHITE};font-family:${FONT};color:${NAVY};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${OFFWHITE};padding:24px 0;"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-top:4px solid ${GOLD};">
@@ -34,7 +34,7 @@ ${body}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
-function button(href: string, label: string): string {
+export function button(href: string, label: string): string {
   return `<p style="margin:24px 0;"><a href="${escapeHtml(href)}" style="background:${GOLD};color:${NAVY};padding:12px 20px;text-decoration:none;font-weight:bold;display:inline-block;">${escapeHtml(label)}</a></p>`;
 }
 
