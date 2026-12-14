@@ -126,7 +126,7 @@ describe("portal auth actions", () => {
         error: { code: "email_not_confirmed", message: "Email not confirmed", status: 400 },
       });
       const result = await signIn(form({ email: "m@example.com", password: "whatever" }));
-      expect(result).toEqual({ ok: false, error: "That email and password don't match." });
+      expect(result).toEqual({ ok: false, error: "That email and password don’t match." });
       expect(cookieSet).not.toHaveBeenCalled();
     });
 

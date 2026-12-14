@@ -31,6 +31,15 @@ describe("pendingSignupEmail", () => {
     );
     expect(email.subject).not.toMatch(/[\r\n]/);
   });
+
+  it("keeps Unicode line and paragraph separators and NEL out of the subject", () => {
+    const email = pendingSignupEmail(
+      { fullName: "Marsha\u2028Bcc: a@b.c\u2029Cc: d@e.f\u0085x", email: "m@example.com", phone: null, roleTitle: null, ministries: [] },
+      SITE,
+    );
+    expect(email.subject).not.toMatch(/[\r\n\u2028\u2029\u0085]/u);
+    expect(email.subject).toBe("Staff portal request from Marsha Bcc: a@b.c Cc: d@e.f x");
+  });
 });
 
 describe("approvedEmail", () => {

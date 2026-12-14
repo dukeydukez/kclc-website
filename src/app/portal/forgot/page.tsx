@@ -6,7 +6,7 @@ export default function ForgotPage() {
   return (
     <AuthCard
       title="Reset your password"
-      intro="Enter the email you use for the staff portal and we'll send you a link."
+      intro="Enter the email you use for the staff portal and we’ll send you a link."
       footer={<TextLink href="/portal/sign-in">Back to sign in</TextLink>}
     >
       <ForgotForm />

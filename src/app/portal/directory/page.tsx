@@ -12,10 +12,10 @@ export default async function DirectoryPage() {
   if (result.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent("/portal/directory")}`);
   if (result.kind === "error") {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
         <h1 className="mb-6 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Directory</h1>
         <Alert>{LOAD_ERROR}</Alert>
-      </main>
+      </div>
     );
   }
   return <DirectoryScreen data={result.data} />;

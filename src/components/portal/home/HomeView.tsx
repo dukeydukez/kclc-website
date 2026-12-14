@@ -140,7 +140,7 @@ function PostsCard({ id, title, posts, empty, more }: PostsCardProps) {
 /** The portal home. Presentational: the page and the preview pass the data in. */
 export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { data: HomeData; proposeEnabled?: boolean }) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{data.todayLabel}</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">{data.greeting}</h1>
@@ -157,6 +157,6 @@ export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { dat
         <PostsCard id="ministry-heading" title="Ministry updates" posts={data.ministryPosts} empty="No ministry updates yet" more="All ministry updates" />
         <QuickLinksCard links={data.quickLinks} />
       </div>
-    </main>
+    </div>
   );
 }

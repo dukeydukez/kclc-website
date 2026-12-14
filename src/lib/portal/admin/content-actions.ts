@@ -90,7 +90,7 @@ export async function removeMinistryMember(ministryId: string, profileId: string
   { ok: "Member removed." });
 }
 
-const DUP_FOLDER = "There's already a folder with that name here.";
+const DUP_FOLDER = "There’s already a folder with that name here.";
 
 export async function createFolder(input: z.input<typeof folderSchema>): Promise<ActionResult> {
   return run(folderSchema, input, "folder create", (s, d) =>

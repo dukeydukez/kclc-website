@@ -66,7 +66,7 @@ function Files({ data, filesPath }: { data: MinistryData; filesPath: string }) {
 /** A ministry's page: its updates, upcoming events and files. */
 export function MinistryScreen({ data, error, updatesPath, filesPath }: Props) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       {error ? <Alert>{error}</Alert> : null}
       {data ? (
         <>
@@ -106,6 +106,6 @@ export function MinistryScreen({ data, error, updatesPath, filesPath }: Props) {
           </div>
         </>
       ) : null}
-    </main>
+    </div>
   );
 }

@@ -29,6 +29,9 @@ const count = new Intl.NumberFormat("en-CA");
 export function ContactDialog({ target, returnFocus, onClose, preview }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Bumped on every close, so a reply for an earlier opening is dropped.
+  const session = useRef(0);
   const ids = useId();
   const [pending, startTransition] = useTransition();
   const [length, setLength] = useState(0);
@@ -47,6 +50,8 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
   }, [target]);
 
   function handleClose() {
+    session.current += 1;
+    formRef.current?.reset();
     setLength(0);
     setFieldError(null);
     setError(null);
@@ -55,7 +60,8 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
     returnFocus.current?.focus();
   }
 
-  function settle(out: ContactResult) {
+  function settle(opened: number, out: ContactResult) {
+    if (opened !== session.current) return;
     if (out.ok) {
       setDone(out.message);
       return;
@@ -75,7 +81,8 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
       setError(CONTACT_LIMIT_MESSAGE);
       return;
     }
-    startTransition(async () => settle(await contactPerson({ toProfileId: target.id, message })));
+    const opened = session.current;
+    startTransition(async () => settle(opened, await contactPerson({ toProfileId: target.id, message })));
   }
 
   const titleId = `${ids}-title`;
@@ -99,11 +106,13 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
               {done}
             </p>
             <form method="dialog" className="flex justify-end">
-              <Button type="submit">Done</Button>
+              <Button type="submit" autoFocus>
+                Done
+              </Button>
             </form>
           </div>
         ) : (
-          <form onSubmit={onSubmit} noValidate className="mt-2 space-y-4">
+          <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-2 space-y-4">
             <p className="text-sm text-subtext">
               We’ll email your message to them with your name. They reply to your email, and their address stays private.
             </p>

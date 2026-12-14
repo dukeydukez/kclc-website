@@ -235,6 +235,15 @@ describe("togglePin", () => {
     expect(ops("posts", "update")).toHaveLength(0);
   });
 
+  it("shows the pin refusal when the database trigger says no (42501)", async () => {
+    results["posts.select"] = [{ data: { id: POST, ministry_id: YOUTH, pinned: false }, error: null }];
+    results["ministry_members.select"] = [{ data: [{ ministry_id: YOUTH }], error: null }];
+    results["posts.update"] = [{ data: null, error: { code: "42501", message: "only a lead or an admin can pin" } }];
+    caller = { uid: UID, admin: false, leadership: false, supabase };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await togglePin(POST)).toEqual({ ok: false, error: "Only the ministry’s lead or an admin can pin updates." });
+  });
+
   it("says when the post is gone", async () => {
     results["posts.select"] = [{ data: null, error: null }];
     expect(await togglePin(POST)).toEqual({ ok: false, error: "We couldn’t find that update." });

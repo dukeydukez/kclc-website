@@ -15,7 +15,7 @@ type Props = { basePath: string; data?: LibraryData; error?: string };
 export function LibraryScreen({ basePath, data, error }: Props) {
   const query = data?.query ?? "";
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <header className="mb-6 space-y-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">File library</p>
@@ -37,7 +37,7 @@ export function LibraryScreen({ basePath, data, error }: Props) {
       </header>
       {error ? <Alert>{error}</Alert> : null}
       {data ? <LibraryBody basePath={basePath} data={data} /> : null}
-    </main>
+    </div>
   );
 }
 

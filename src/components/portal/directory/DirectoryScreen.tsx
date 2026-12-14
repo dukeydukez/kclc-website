@@ -96,7 +96,7 @@ export function DirectoryScreen({ data, preview }: Props) {
   const people = cards.length === 1 ? "1 person" : `${cards.length} people`;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Who leads what</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Directory</h1>
@@ -167,6 +167,6 @@ export function DirectoryScreen({ data, preview }: Props) {
       )}
 
       <ContactDialog target={target} returnFocus={opener} onClose={() => setTarget(null)} preview={preview?.contact} />
-    </main>
+    </div>
   );
 }

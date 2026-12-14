@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 let pathname = "/about";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
-const { default: SiteChrome } = await import("./SiteChrome");
+const { default: SiteChrome, SiteMain } = await import("./SiteChrome");
 
 afterEach(cleanup);
 
@@ -31,5 +31,17 @@ describe("SiteChrome", () => {
     pathname = "/portals";
     render(<SiteChrome><p>chrome</p></SiteChrome>);
     expect(screen.getByText("chrome")).toBeTruthy();
+  });
+
+  it("wraps public pages in <main> but leaves the portal to supply its own", () => {
+    pathname = "/about";
+    const { unmount } = render(<SiteMain><p>page</p></SiteMain>);
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    unmount();
+
+    pathname = "/portal/calendar";
+    render(<SiteMain><p>page</p></SiteMain>);
+    expect(screen.queryByRole("main")).toBeNull();
+    expect(screen.getByText("page")).toBeTruthy();
   });
 });

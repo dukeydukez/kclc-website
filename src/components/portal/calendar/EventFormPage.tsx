@@ -9,7 +9,7 @@ export function EventFormPage({ setup, preview }: { setup: FormSetup; preview?: 
   const back = editing ? `/portal/calendar/${setup.eventId}` : "/portal/calendar";
   const leadership = setup.allowLeadershipVisibility;
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
       <p className="mb-4">
         <Link href={back} className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
           <span aria-hidden="true">←&nbsp;</span>
@@ -28,6 +28,6 @@ export function EventFormPage({ setup, preview }: { setup: FormSetup; preview?: 
       <div className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5 sm:p-8">
         <EventForm setup={setup} preview={preview} />
       </div>
-    </main>
+    </div>
   );
 }

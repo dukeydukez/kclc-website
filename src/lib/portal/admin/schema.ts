@@ -80,7 +80,7 @@ const dayLabel = (day: string) =>
  */
 export function mfaDateChangeError(role: string, current: string | null, next: string | null, nowMs: number): string | null {
   if (!isMfaRole(role)) return null;
-  if (next === null) return "Two-step sign-in is required for admins and leadership, so their date can't be cleared.";
+  if (next === null) return "Two-step sign-in is required for admins and leadership, so their date can’t be cleared.";
   const soonest = defaultMfaRequiredFrom(nowMs);
   const latest = current && current > soonest ? current : soonest;
   return next > latest ? `Choose a date on or before ${dayLabel(latest)}.` : null;

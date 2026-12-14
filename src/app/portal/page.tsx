@@ -8,10 +8,10 @@ export default async function PortalHomePage() {
   const load = await loadHome();
   if (load.kind === "error") {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-10">
         <h1 className="mb-4 font-[family-name:var(--font-display)] text-3xl text-navy">Good to see you</h1>
         <Alert>We couldn’t load your home page. Please refresh or try again later.</Alert>
-      </main>
+      </div>
     );
   }
   return <HomeView data={load.data} />;

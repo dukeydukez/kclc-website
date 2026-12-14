@@ -26,14 +26,14 @@ import {
 
 // Copy shown to people. Neutral wording: no message reveals whether an account exists.
 const TOO_MANY = "Too many attempts. Try again in an hour.";
-const BAD_SIGN_IN = "That email and password don't match.";
+const BAD_SIGN_IN = "That email and password don’t match.";
 const FIX_FIELDS = "Check the highlighted fields.";
 const GENERIC = "Something went wrong. Please try again.";
 const SIGN_UP_SENT =
-  "Check your email. If this address can be used for a new account, we've sent a link to confirm it. Already have an account? Sign in instead.";
-const MAGIC_LINK_SENT = "Check your email. If there's a staff portal account for that address, we've sent a sign-in link.";
+  "Check your email. If this address can be used for a new account, we’ve sent a link to confirm it. Already have an account? Sign in instead.";
+const MAGIC_LINK_SENT = "Check your email. If there’s a staff portal account for that address, we’ve sent a sign-in link.";
 const RESET_SENT =
-  "Check your email. If there's a staff portal account for that address, we've sent a link to reset your password.";
+  "Check your email. If there’s a staff portal account for that address, we’ve sent a link to reset your password.";
 
 const VERIFY_FIRST = "For your security, verify your two-step code first, then reset your password.";
 const VERIFY_LINK = { href: "/portal/security/verify?next=/portal/reset", label: "Verify my code" };
@@ -75,7 +75,7 @@ export async function signUp(formData: FormData): Promise<ActionResult> {
   if (!allowRequest(`portal-signup:${ip}`, SIGN_UPS_PER_IP_HOUR)) return fail(TOO_MANY);
 
   const check = await verifyTurnstile(input.turnstileToken, ip, TURNSTILE_ACTION);
-  if (check === "fail") return fail("The security check didn't pass. Please try again.");
+  if (check === "fail") return fail("The security check didn’t pass. Please try again.");
   if (check === "unavailable") console.error("[portal signup] Turnstile unavailable, sign-up allowed without a check");
 
   try {
@@ -183,7 +183,7 @@ export async function updatePassword(formData: FormData): Promise<ActionResult> 
     if (!data?.user) return fail("Your reset link has expired. Request a new one.");
     const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
     if (error) {
-      if (error.code === "same_password") return fail(FIX_FIELDS, { password: "Choose a password you haven't used here before." });
+      if (error.code === "same_password") return fail(FIX_FIELDS, { password: "Choose a password you haven’t used here before." });
       if (error.code === "weak_password") return fail(FIX_FIELDS, { password: "Choose a stronger password." });
       if (STEP_UP.has(error.code ?? "")) return { ok: false, error: VERIFY_FIRST, link: VERIFY_LINK };
       console.error("[portal reset] update failed", error.code ?? error.name);

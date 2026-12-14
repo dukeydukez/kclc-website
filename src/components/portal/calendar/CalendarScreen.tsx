@@ -27,7 +27,7 @@ const neighbour = (month: string, by: number) => {
 /** The calendar page body, shared by the live page and the dev preview. */
 export function CalendarScreen({ basePath, proposeHref, tab, month, leadership, queueCount, screen, queue, error }: Props) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <CalendarHeader
         basePath={basePath}
         tab={tab}
@@ -42,7 +42,7 @@ export function CalendarScreen({ basePath, proposeHref, tab, month, leadership, 
       {error ? <Alert>{error}</Alert> : null}
       {tab === "queue" && queue ? <QueueList entries={queue} /> : null}
       {tab !== "queue" && screen ? <CalendarView key={`${tab}-${month}`} screen={screen} view={tab} /> : null}
-    </main>
+    </div>
   );
 }
 

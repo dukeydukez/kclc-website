@@ -27,7 +27,7 @@ describe("mfaErrorMessage", () => {
   it("uses the wrong-code copy for a failed or expired code", () => {
     expect(mfaErrorMessage({ code: "mfa_verification_failed", message: "Invalid TOTP code entered" })).toBe(WRONG_CODE);
     expect(mfaErrorMessage({ code: "mfa_challenge_expired" })).toBe(WRONG_CODE);
-    expect(WRONG_CODE).toBe("That code didn't work. Check your app and try again.");
+    expect(WRONG_CODE).toBe("That code didn’t work. Check your app and try again.");
   });
 
   it("never shows Supabase's own text", () => {

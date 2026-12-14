@@ -23,7 +23,8 @@ export async function sendPortalEmail(message: PortalEmailMessage): Promise<bool
     return false;
   }
   if (!env.resendKey) {
-    console.warn("[portal email] skipped: PORTAL_RESEND_API_KEY is not set", { subject: message.subject });
+    // No subject here: it can carry a sender's name.
+    console.warn("[portal email] skipped: PORTAL_RESEND_API_KEY is not set");
     return false;
   }
 

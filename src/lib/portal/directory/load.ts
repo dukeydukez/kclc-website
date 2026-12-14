@@ -65,7 +65,9 @@ export function assembleDirectory(
     })),
     memberships,
   );
-  const used = new Set(memberships.map((m) => m.ministryId));
+  // From the cards, not the raw rows: a pending person's membership must not
+  // add a filter that leads to "Nobody matches".
+  const used = new Set(cards.flatMap((c) => c.ministries.map((m) => m.id)));
   const options = [...live]
     .filter(([id]) => used.has(id))
     .map(([id, name]) => ({ id, name }))

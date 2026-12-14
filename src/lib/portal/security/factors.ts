@@ -1,7 +1,7 @@
 // Pure helpers for the two-factor pages. No I/O: TotpSetup and TotpVerify call Supabase.
 
-export const WRONG_CODE = "That code didn't work. Check your app and try again.";
-export const MFA_GENERIC = "We couldn't finish two-step verification. Please try again.";
+export const WRONG_CODE = "That code didn’t work. Check your app and try again.";
+export const MFA_GENERIC = "We couldn’t finish two-step verification. Please try again.";
 
 const WRONG_CODE_ERRORS = new Set(["mfa_verification_failed", "mfa_challenge_expired"]);
 

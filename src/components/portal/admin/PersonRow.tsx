@@ -91,7 +91,7 @@ export function PersonRow({ person, isSelf }: { person: PersonEntry; isSelf: boo
           <ActionButton
             label="Suspend"
             tone="danger"
-            confirm={`Suspend ${person.fullName}? They'll be signed out and blocked from signing in.`}
+            confirm={`Suspend ${person.fullName}? They’ll be signed out and blocked from signing in.`}
             action={() => suspendPerson(person.id)}
           />
         )}

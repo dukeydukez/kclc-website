@@ -142,6 +142,8 @@ export async function togglePin(id: string): Promise<PinResult> {
 
     pinned = !row.pinned;
     const { data, error } = await caller.supabase.from("posts").update({ pinned }).eq("id", id).select("id");
+    // The pin trigger refuses with 42501: that's a "no", not a fault.
+    if (error?.code === "42501") return { ok: false, error: CANT_PIN };
     if (error) throw error;
     if (!data || data.length === 0) return { ok: false, error: CANT_PIN };
   } catch (err) {

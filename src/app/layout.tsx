@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-import SiteChrome from "@/components/SiteChrome";
+import SiteChrome, { SiteMain } from "@/components/SiteChrome";
 import ScrollToTop from "@/components/ScrollToTop";
 import MotionProvider from "@/components/MotionProvider";
 import { Analytics } from "@vercel/analytics/next";
@@ -62,7 +62,7 @@ export default function RootLayout({
           <SiteChrome>
             <Navigation />
           </SiteChrome>
-          <main>{children}</main>
+          <SiteMain>{children}</SiteMain>
           <SiteChrome>
             <Footer />
           </SiteChrome>

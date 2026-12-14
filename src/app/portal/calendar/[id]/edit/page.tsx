@@ -16,9 +16,9 @@ export default async function EditEventPage({ params }: { params: Params }) {
   if (load.kind === "not_found" || load.kind === "forbidden") notFound();
   if (load.kind === "error") {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-10">
+      <div className="mx-auto max-w-3xl px-4 py-10">
         <Alert>We couldn’t load this event. Please refresh or try again later.</Alert>
-      </main>
+      </div>
     );
   }
   return <EventFormPage setup={load.data} />;

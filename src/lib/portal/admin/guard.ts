@@ -19,7 +19,7 @@ export type TargetProfile = {
 
 export const NOT_ADMIN = "Only an approved admin can do that.";
 export const GENERIC = "Something went wrong. Please try again.";
-export const NOT_FOUND = "We couldn't find that person.";
+export const NOT_FOUND = "We couldn’t find that person.";
 export const NEEDS_AAL2 = "Turn on two-step sign-in for your account before using this action.";
 
 export const logFailure = (where: string, err: unknown) => {

@@ -46,6 +46,14 @@ describe("PortalShell", () => {
     expect(screen.getAllByRole("button", { name: "Sign out" })).toHaveLength(1);
   });
 
+  it("is the page's one main landmark, and the skip link lands on it", () => {
+    render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
+    const mains = screen.getAllByRole("main");
+    expect(mains).toHaveLength(1);
+    expect(mains[0].id).toBe("portal-content");
+    expect(within(mains[0]).getByText("body")).toBeTruthy();
+  });
+
   it("offers a skip link to the content", () => {
     render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
     expect(screen.getByRole("link", { name: "Skip to content" }).getAttribute("href")).toBe("#portal-content");

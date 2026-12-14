@@ -46,7 +46,7 @@ export const signUpSchema = z.object({
 
 export const signInSchema = z.object({
   email,
-  password: z.string().min(1, "Enter your password.").max(128, "That email and password don't match."),
+  password: z.string().min(1, "Enter your password.").max(128, "That email and password don’t match."),
   keepSignedIn: z.string().optional().transform((v) => v === "on" || v === "true"),
   next: z.string().max(2048).optional(),
 });
@@ -56,7 +56,7 @@ export const emailOnlySchema = z.object({ email, next: z.string().max(2048).opti
 export const newPasswordSchema = z
   .object({ password: newPassword, confirmPassword: z.string().max(128) })
   .refine((v) => v.password === v.confirmPassword, {
-    message: "The passwords don't match.",
+    message: "The passwords don’t match.",
     path: ["confirmPassword"],
   });
 

@@ -15,7 +15,7 @@ export default async function FoldersPage() {
           </Panel>
           <Panel title="All folders">
             <p className="mb-3 text-sm text-subtext">
-              Who can see a folder is set when it's made. To change it, make a new folder and move the files.
+              Who can see a folder is set when it’s made. To change it, make a new folder and move the files.
             </p>
             {load.data.folders.length === 0 ? (
               <Empty>No folders yet.</Empty>

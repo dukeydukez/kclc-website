@@ -95,9 +95,10 @@ export function PortalShell({ isAdmin, children, currentPath }: Props) {
         </Link>
       </header>
 
-      <div id="portal-content" tabIndex={-1} className="pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none lg:pb-0 lg:pl-64">
+      {/* The page's one main landmark: portal screens render without their own. */}
+      <main id="portal-content" tabIndex={-1} className="pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none lg:pb-0 lg:pl-64">
         {children}
-      </div>
+      </main>
 
       {/* Mobile tab bar */}
       <nav

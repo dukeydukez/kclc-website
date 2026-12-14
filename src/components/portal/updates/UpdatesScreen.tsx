@@ -36,7 +36,7 @@ function ChannelFilter({ basePath, data }: { basePath: string; data: FeedData })
 export function UpdatesScreen({ basePath, data, error }: Props) {
   const label = data?.channels.find((c) => c.value === data.channel)?.label;
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Ministry news</p>
@@ -64,6 +64,6 @@ export function UpdatesScreen({ basePath, data, error }: Props) {
           </div>
         </>
       ) : null}
-    </main>
+    </div>
   );
 }

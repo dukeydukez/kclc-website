@@ -12,7 +12,7 @@ export default async function SecuritySetupPage({ searchParams }: { searchParams
   return (
     <AuthCard
       title="Set up two-step sign-in"
-      intro="Each time you sign in, you'll also enter a code from an app on your phone. It keeps the portal safe if your password ever gets out."
+      intro="Each time you sign in, you’ll also enter a code from an app on your phone. It keeps the portal safe if your password ever gets out."
       footer={<SignOutButton />}
     >
       <TotpSetup next={next} />

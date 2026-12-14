@@ -13,3 +13,13 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
   if (isPortalPath(pathname)) return null;
   return <>{children}</>;
 }
+
+/**
+ * The public site's <main>. The portal supplies its own (PortalShell, or
+ * AuthCard on bare screens), so it renders children bare there.
+ */
+export function SiteMain({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  if (isPortalPath(pathname)) return <>{children}</>;
+  return <main>{children}</main>;
+}

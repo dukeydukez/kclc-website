@@ -17,7 +17,8 @@ const OFFWHITE = "#F5F5F0";
 const FONT = "Arial, Helvetica, sans-serif";
 
 /** Subjects are headers: no line breaks, kept short. */
-const subjectSafe = (value: string) => value.replace(/[\r\n]+/g, " ").trim().slice(0, 120);
+// CR, LF, U+2028, U+2029 and NEL all end a line somewhere; none belong in a header.
+const subjectSafe = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/gu, " ").trim().slice(0, 120);
 
 const origin = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
 
@@ -72,7 +73,7 @@ ${button(reviewUrl, "Review in the portal")}
 export function approvedEmail(name: string, siteUrl: string): PortalEmail {
   const signInUrl = `${origin(siteUrl)}/portal/sign-in`;
   const html = layout(
-    "You're approved",
+    "You’re approved",
     `<p>Hi ${escapeHtml(name)},</p>
 <p>Your KCLC staff portal account is ready. You can sign in now.</p>
 ${button(signInUrl, "Sign in")}`,
@@ -85,9 +86,9 @@ export function declinedEmail(name: string): PortalEmail {
   const html = layout(
     "About your staff portal request",
     `<p>Hi ${escapeHtml(name)},</p>
-<p>We weren't able to approve your KCLC staff portal request. If you think this is a mistake, please speak with the church office.</p>`,
+<p>We weren’t able to approve your KCLC staff portal request. If you think this is a mistake, please speak with the church office.</p>`,
   );
-  const text = `Hi ${name},\n\nWe weren't able to approve your KCLC staff portal request. If you think this is a mistake, please speak with the church office.`;
+  const text = `Hi ${name},\n\nWe weren’t able to approve your KCLC staff portal request. If you think this is a mistake, please speak with the church office.`;
   return { subject: "About your KCLC staff portal request", html, text };
 }
 
@@ -134,7 +135,7 @@ ${button(calendarUrl, "Open the calendar")}`,
   const text = [
     `Hi ${notice.ownerName},`,
     "",
-    `${notice.title} wasn't approved for the staff calendar.`,
+    `${notice.title} wasn’t approved for the staff calendar.`,
     notice.when,
     ...(reason ? ["", `Reason: ${reason}`] : []),
     "",
@@ -201,7 +202,7 @@ export function contactEmail(notice: ContactNotice, siteUrl: string): PortalEmai
     notice.message,
     "",
     "Reply to this email to answer them directly.",
-    `Your own address isn't shown to them until you reply. Directory: ${directoryUrl}`,
+    `Your own address isn’t shown to them until you reply. Directory: ${directoryUrl}`,
   ].join("\n");
   return { subject: subjectSafe(`Message from ${sender} via the KCLC staff portal`), html, text };
 }

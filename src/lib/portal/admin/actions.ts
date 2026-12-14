@@ -34,10 +34,10 @@ import {
   promotionMfaDate,
 } from "./schema";
 
-const STALE = "That person's details just changed. Refresh the page and try again.";
-const LAST_ADMIN = "You're the last admin. Make someone else an admin first.";
+const STALE = "That person’s details just changed. Refresh the page and try again.";
+const LAST_ADMIN = "You’re the last admin. Make someone else an admin first.";
 const MFA_FORWARD_ONLY = "Two-step sign-in dates can only be brought forward for admin and leadership.";
-const BLOCKED = "This person's sign-in is still blocked from an earlier suspension. Ask the portal developer to lift it before approving them.";
+const BLOCKED = "This person’s sign-in is still blocked from an earlier suspension. Ask the portal developer to lift it before approving them.";
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
 const done = (message: string): ActionResult => {
@@ -117,7 +117,7 @@ export async function approvePerson(input: ApproveInput): Promise<ActionResult> 
   const ctx = await begin(profileId);
   if (isResult(ctx)) return ctx;
   if (ctx.target.status !== "pending" && ctx.target.status !== "declined") {
-    return fail("This person isn't waiting for approval.");
+    return fail("This person isn’t waiting for approval.");
   }
   // A declined person may still carry an Auth ban; approving them must not leave them locked out unknowingly.
   if (ctx.target.status === "declined") {
@@ -150,12 +150,12 @@ export async function approvePerson(input: ApproveInput): Promise<ActionResult> 
   return done(
     sent
       ? `${ctx.target.full_name} is approved and has been emailed.`
-      : `${ctx.target.full_name} is approved, but the email didn't send. Let them know directly.`,
+      : `${ctx.target.full_name} is approved, but the email didn’t send. Let them know directly.`,
   );
 }
 
 export async function declinePerson(profileId: string): Promise<ActionResult> {
-  const ctx = await begin(profileId, { notSelf: "You can't decline your own account." });
+  const ctx = await begin(profileId, { notSelf: "You can’t decline your own account." });
   if (isResult(ctx)) return ctx;
   if (ctx.target.status !== "pending" && ctx.target.status !== "approved") {
     return fail("Only someone waiting or approved can be declined.");
@@ -173,12 +173,12 @@ export async function declinePerson(profileId: string): Promise<ActionResult> {
   return done(
     sent
       ? `${ctx.target.full_name} is declined and has been emailed.`
-      : `${ctx.target.full_name} is declined, but the email didn't send.`,
+      : `${ctx.target.full_name} is declined, but the email didn’t send.`,
   );
 }
 
 export async function suspendPerson(profileId: string): Promise<ActionResult> {
-  const ctx = await begin(profileId, { notSelf: "You can't suspend your own account.", aal2: true });
+  const ctx = await begin(profileId, { notSelf: "You can’t suspend your own account.", aal2: true });
   if (isResult(ctx)) return ctx;
   const guard = await adminRemovalAllowed(ctx);
   if (guard) return guard;
@@ -194,10 +194,10 @@ export async function suspendPerson(profileId: string): Promise<ActionResult> {
   if (!banned) {
     revalidatePath("/portal/admin", "layout");
     return fail(
-      `${ctx.target.full_name} is suspended and can't see portal content, but we couldn't block their sign-in. Select Suspend again to retry.`,
+      `${ctx.target.full_name} is suspended and can’t see portal content, but we couldn’t block their sign-in. Select Suspend again to retry.`,
     );
   }
-  return done(`${ctx.target.full_name} is suspended and can't sign in.`);
+  return done(`${ctx.target.full_name} is suspended and can’t sign in.`);
 }
 
 export async function reinstatePerson(profileId: string): Promise<ActionResult> {
@@ -208,7 +208,7 @@ export async function reinstatePerson(profileId: string): Promise<ActionResult> 
 
   const unbanned = await setBan(ctx.target.id, "none");
   await logAdminAction(ctx.session, "auth.unban", ctx.target.id, { ok: unbanned });
-  if (!unbanned) return fail(`We couldn't lift ${ctx.target.full_name}'s sign-in block. They're still suspended.`);
+  if (!unbanned) return fail(`We couldn’t lift ${ctx.target.full_name}'s sign-in block. They’re still suspended.`);
 
   const refused = await updateProfile(ctx, { status: "approved" });
   if (refused) return refused;
@@ -239,7 +239,7 @@ export async function setMfaRequiredFrom(profileId: string, date: string | null)
   const parsedDate = mfaDateSchema.safeParse(date);
   if (!parsedDate.success) return fail(parsedDate.error.issues[0]?.message ?? "Use a real date.");
 
-  const ctx = await begin(profileId, { notSelf: "You can't change your own two-step date. Ask another admin." });
+  const ctx = await begin(profileId, { notSelf: "You can’t change your own two-step date. Ask another admin." });
   if (isResult(ctx)) return ctx;
   const refusal = mfaDateChangeError(ctx.target.church_role, ctx.target.mfa_required_from, parsedDate.data, Date.now());
   if (refusal) return fail(refusal);
@@ -251,7 +251,7 @@ export async function setMfaRequiredFrom(profileId: string, date: string | null)
 
 export async function resetTwoFactor(profileId: string): Promise<ActionResult> {
   const ctx = await begin(profileId, {
-    notSelf: "You can't reset your own two-step sign-in. Ask another admin.",
+    notSelf: "You can’t reset your own two-step sign-in. Ask another admin.",
     aal2: true,
   });
   if (isResult(ctx)) return ctx;
@@ -261,5 +261,5 @@ export async function resetTwoFactor(profileId: string): Promise<ActionResult> {
   const { deleted, failed } = outcome;
   await logAdminAction(ctx.session, "auth.mfa_reset", ctx.target.id, { deleted, failed });
   if (failed > 0) return fail(`We removed ${deleted} of ${deleted + failed} sign-in apps. Try the reset again.`);
-  return done(`${ctx.target.full_name}'s two-step sign-in is reset. They'll set it up again at their next sign-in.`);
+  return done(`${ctx.target.full_name}'s two-step sign-in is reset. They’ll set it up again at their next sign-in.`);
 }

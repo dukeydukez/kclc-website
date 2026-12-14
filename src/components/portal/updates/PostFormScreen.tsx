@@ -16,7 +16,7 @@ type Props = {
 export function PostFormScreen({ basePath, data, error, preview }: Props) {
   const editing = Boolean(data?.postId);
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <Link href={basePath} className={BACK}>
         <span aria-hidden="true">←</span> All updates
       </Link>
@@ -33,6 +33,6 @@ export function PostFormScreen({ basePath, data, error, preview }: Props) {
           <PostForm basePath={basePath} data={data} preview={preview} />
         </div>
       ) : null}
-    </main>
+    </div>
   );
 }

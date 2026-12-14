@@ -18,7 +18,7 @@ type Props = {
 /** One folder: its files, and the upload form for people who may add to it. */
 export function FolderScreen({ basePath, data, error, uploadPreview }: Props) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <Link href={basePath} className={BACK}>
         <span aria-hidden="true">←</span> All folders
       </Link>
@@ -28,7 +28,7 @@ export function FolderScreen({ basePath, data, error, uploadPreview }: Props) {
         </div>
       ) : null}
       {data ? <FolderBody data={data} uploadPreview={uploadPreview} /> : null}
-    </main>
+    </div>
   );
 }
 

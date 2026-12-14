@@ -72,7 +72,7 @@ export function ApproveForm({ personId, name, ministries }: { personId: string; 
         <ActionButton
           label="Decline"
           tone="danger"
-          confirm={`Decline ${name}? They'll get an email saying so.`}
+          confirm={`Decline ${name}? They’ll get an email saying so.`}
           action={() => declinePerson(personId)}
         />
       </div>

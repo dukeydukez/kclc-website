@@ -42,6 +42,24 @@ describe("assembleDirectory", () => {
     expect(data.ministries).toEqual([{ id: "y", name: "Youth" }]);
   });
 
+  it("offers only ministries that an approved card belongs to", () => {
+    const out = assembleDirectory(
+      "me",
+      [profile("a", "Ada Brown")],
+      [
+        { id: "y", name: "Youth", archived: false },
+        { id: "w", name: "Worship", archived: false },
+      ],
+      [
+        { ministry_id: "y", profile_id: "a", role: "team" },
+        // A pending or suspended person: their membership is visible, their card isn't.
+        { ministry_id: "w", profile_id: "pending", role: "lead" },
+      ],
+      [],
+    );
+    expect(out.ministries).toEqual([{ id: "y", name: "Youth" }]);
+  });
+
   it("carries the viewer id so the page can tell their own card apart", () => {
     expect(data.viewerId).toBe("me");
   });

@@ -135,8 +135,8 @@ describe("mfaDateChangeError", () => {
   const NOW = Date.UTC(2026, 11, 13, 17);
 
   it("refuses clearing the date for admin and leadership", () => {
-    expect(mfaDateChangeError("admin", "2026-12-15", null, NOW)).toMatch(/can't be cleared/);
-    expect(mfaDateChangeError("leadership", null, null, NOW)).toMatch(/can't be cleared/);
+    expect(mfaDateChangeError("admin", "2026-12-15", null, NOW)).toMatch(/can’t be cleared/);
+    expect(mfaDateChangeError("leadership", null, null, NOW)).toMatch(/can’t be cleared/);
   });
 
   it("refuses moving the date later than today + 7 or the current date, whichever is later", () => {
