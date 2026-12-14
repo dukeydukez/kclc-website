@@ -38,8 +38,17 @@ export function KeyDateRow({ entry }: { entry?: KeyDateEntry }) {
         <FormMessage result={result} />
       </td>
       <td className="py-2 pr-3">
-        <input id={`kd-block-${key}`} type="checkbox" className="h-4 w-4 accent-navy" checked={isBlackout} onChange={(e) => setBlackout(e.target.checked)} />
-        <label htmlFor={`kd-block-${key}`} className="ml-2 text-sm">No events</label>
+        {/* The whole 44px row is the label, like the portal's shared checkbox. */}
+        <label htmlFor={`kd-block-${key}`} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-darktext">
+          <input
+            id={`kd-block-${key}`}
+            type="checkbox"
+            className="h-5 w-5 shrink-0 accent-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+            checked={isBlackout}
+            onChange={(e) => setBlackout(e.target.checked)}
+          />
+          <span>No events</span>
+        </label>
       </td>
       <td className="space-x-2 py-2">
         <button type="button" className={entry ? SECONDARY : PRIMARY} disabled={pending} onClick={save}>

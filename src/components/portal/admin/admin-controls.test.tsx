@@ -6,6 +6,7 @@ import { previewOffboard } from "@/app/portal/preview/admin/offboard/fixtures";
 import { buttonClass } from "../ui";
 import { AdminFrame } from "./AdminFrame";
 import { BUTTON, DANGER, INPUT, PRIMARY, SECONDARY } from "./format";
+import { KeyDateRow } from "./KeyDateEditor";
 import { MinistriesScreen } from "./MinistriesScreen";
 import { OffboardScreen } from "./OffboardScreen";
 
@@ -21,6 +22,9 @@ vi.mock("@/lib/portal/admin/content-actions", () => ({
   addMinistryMember: vi.fn(),
   removeMinistryMember: vi.fn(),
   setMinistryArchived: vi.fn(),
+  createKeyDate: vi.fn(),
+  updateKeyDate: vi.fn(),
+  deleteKeyDate: vi.fn(),
 }));
 
 afterEach(cleanup);
@@ -36,6 +40,22 @@ describe("admin controls", () => {
     expect(PRIMARY).toMatch(/\bbg-navy\b/);
     expect(PRIMARY).not.toMatch(/\bbg-gold\b/);
     expect(buttonClass("primary")).toMatch(/\bbg-navy\b/);
+  });
+
+  it("the key date No events checkbox is a 44px label row with a 20px box", () => {
+    render(
+      <table>
+        <tbody>
+          <KeyDateRow />
+        </tbody>
+      </table>,
+    );
+    const box = screen.getByRole("checkbox", { name: "No events" });
+    const row = box.closest("label") as HTMLElement;
+    expect(row).not.toBeNull();
+    expect(row.className).toMatch(/\bmin-h-11\b/);
+    expect(box.className).toMatch(/\bh-5\b/);
+    expect(box.className).toMatch(/\bw-5\b/);
   });
 
   it("Edit details is a 44px row", () => {
