@@ -111,7 +111,7 @@ async function tabToDotted(page, label) {
   const notes = [];
   try {
     for (const width of WIDTHS) {
-      const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+      const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce", bypassCSP: true });
       const page = await ctx.newPage();
       for (const s of SCREENS) {
         await page.goto(BASE + s.url, { waitUntil: "load" });

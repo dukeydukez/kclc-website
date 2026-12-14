@@ -68,3 +68,17 @@ Adapted from `canadian-tire/2027-renewal/proposal/tools/check-widows.cjs`: singl
 - No dark mode, no print, no screen-reader pass.
 - Fixture data is invented: real titles longer than these could still strand a word.
 - Preview routes render without Supabase, so dev logs `PortalEnvError` for the shell checks. The unread dots and card content come from fixtures, not live data.
+
+## Round 2
+
+Fixes from Design Office round 1: unread dot uses gold-deep on white surfaces (gold stays on navy, sidebar ring now matches the active row), placeholder colour set to subtext, Home card order (items, linked "N more: 2 in Updates, 2 in Forum", Mark all as seen at the foot, search last), /portal/search header (eyebrow, h1, box), "See all forum results" restyled to the "All …" link pattern.
+
+**Re-shoot:** all 33 shots re-captured at 375/768/1440 against `next dev`. Stranded-word and overflow check: **0 flags** (raw output in `widow-check.json`). The dotted tab-bar shots show the darker dot on white.
+
+**Lighthouse, mobile, production build (`next build` then `next start`):** the preview routes redirect to sign-in in production (proxy 307 to `/portal/sign-in?error=1`, and the pages call `notFound()` in production), so `/portal/preview` and `/portal/preview/search` can't be measured. The numbers below are for `/portal/sign-in`, the only portal page reachable without a session. They cover the shared shell, fonts and CSS, not the What's New card or search results.
+
+| Page | Performance | LCP | TBT (INP proxy, no interaction in a lab run) | CLS |
+|---|---|---|---|---|
+| /portal/sign-in (Lighthouse 13.8.0, default mobile throttling, 1 run) | 100 | 1.2 s | 10 ms | 0 |
+
+Still open: vitals on a signed-in /portal and /portal/search need a real session; the real-device daylight check on the dot (#29) stays with Dwayne.
