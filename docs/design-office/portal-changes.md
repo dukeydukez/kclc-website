@@ -1,6 +1,6 @@
 # Design Office evidence pack: KCLC staff portal, "What’s new in the portal"
 
-Status: not yet reviewed (round 2). Branch `feat/portal-changelog` (local, not pushed). Round 1 fixes in 7f98be8, fa19357, 4e2416a and the Try it width fix. The maker doesn't judge or approve.
+Status: not yet reviewed (round 3). Round 2 fix (Fix B, approved by Dwayne Dec 14) in cfeafc8. Branch `feat/portal-changelog` (local, not pushed). Round 1 fixes in 7f98be8, fa19357, 4e2416a and the Try it width fix. The maker doesn't judge or approve.
 
 ## Piece
 A daily-use tool screen inside the staff portal, plus two small touchpoints. Not a campaign.
@@ -40,7 +40,7 @@ All renders, contrast, widow and keyboard data are in `docs/design-review/change
 - Contrast: every measured element is listed by name in `contrast.json` (body, titles, button label, nav labels on navy, tab bar, Home eyebrow, ask line, dots).
 - Keyboard: tab-through recorded with focus screenshots; every stop shows a 2 px ring; "Try it" links measure 44 x 44.
 - Not in this round, on the pre-launch list: signed-in Core Web Vitals, and Dwayne's real-phone check.
-- Open with Dwayne: a "You asked" marker on request-born entries (he ruled out credit on Dec 14; asked whether an unnamed marker is OK). Not built.
+- Fix B (Dwayne chose it Dec 14): under each day heading, one subtext line counting entries that began as staff asks, e.g. "3 of these began as staff ideas." No names, never points at one entry. Dec 14 counts clickable web addresses, super admin edits, and this page itself (a new entry, time set at release). Contrast 6.67:1.
 
 ## Facts and consent
 Every entry was fact-checked against the source by a reviewer (three corrected before this pack). No photos of people; preview avatars are the existing fixtures. Captions: no video.
