@@ -2,6 +2,7 @@ import Link from "next/link";
 import { categoryInfo } from "@/lib/portal/forum/categories";
 import type { ForumListPage } from "@/lib/portal/forum/load";
 import type { ThreadListEntry } from "@/lib/portal/forum/view";
+import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, ButtonLink, EmptyState, buttonClass, pageClass } from "../ui";
 import { CategoryGuidance, CategoryTabs, forumListHref } from "./CategoryTabs";
 
@@ -80,6 +81,7 @@ export function ForumScreen({ basePath, data, error, threadHref }: Props) {
         <div>
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff conversation</p>
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-balance text-navy sm:text-4xl">Forum</h1>
+          <ThemeLine className="mt-1" />
         </div>
         {data ? (
           <ButtonLink href={newHref} variant="primary">

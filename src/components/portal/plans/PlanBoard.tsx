@@ -4,6 +4,7 @@
 import type { PlanStatus } from "@/lib/portal/database.aliases";
 import { PLAN_STATUSES, planStatusLabel } from "@/lib/portal/plans/statuses";
 import { type PlanBoard as Board, type PlanRow, lastChangeLabel, planSummary } from "@/lib/portal/plans/view";
+import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, EmptyState, buttonClass, pageClass } from "../ui";
 import { PlanFileButton, PlanRowEditor } from "./PlanRowEditor";
 
@@ -102,6 +103,7 @@ export function PlansScreen({ board, error, preview }: { board?: Board; error?: 
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">2027 planning</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-balance text-navy sm:text-4xl">Ministry plans</h1>
+        <ThemeLine className="mt-1" />
       </header>
       {error ? <Alert>{error}</Alert> : null}
       {board ? <PlanBoard board={board} preview={preview} /> : null}
