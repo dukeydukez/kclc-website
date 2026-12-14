@@ -17,7 +17,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   await connection();
   const isAdmin = await loadIsAdmin();
   return (
-    <div className="min-h-screen bg-offwhite text-navy">
+    <div data-portal="" className="min-h-screen bg-offwhite text-navy">
       <PortalFrame isAdmin={isAdmin}>{children}</PortalFrame>
     </div>
   );

@@ -49,6 +49,17 @@ body {
   }
 }
 
+/* Portal type: headings, buttons and link labels balance their lines; prose
+   avoids a lone last word. In the base layer, so a text-wrap utility still wins. */
+@layer base {
+  [data-portal] :is(h1, h2, h3, h4, h5, h6, button, a, label, legend, figcaption) {
+    text-wrap: balance;
+  }
+  [data-portal] :is(p, li, dd, blockquote) {
+    text-wrap: pretty;
+  }
+}
+
 /* Image hover zoom for cards */
 .img-hover-zoom {
   overflow: hidden;
