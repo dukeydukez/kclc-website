@@ -257,6 +257,20 @@ describe("guard_event: the website copy of a confirmed public event", () => {
     expect(await statusOf(id)).toEqual({ status: "proposed", approved_by: null, approved_at: null });
   });
 
+  it.each([
+    ["with a summary", "Join us for carols."],
+    ["without a summary", null],
+  ])("a lead taking a confirmed public event off the website (%s) keeps it confirmed", async (_label, summary) => {
+    const leadId = await person("lead@example.com");
+    const id = await confirmedPublicEventLedBy(leadId);
+    await db.query("update public.events set public_summary = $2 where id = $1", [id, summary]);
+    // What saveEvent writes for "All staff": the summary is cleared with the visibility.
+    await (await asUser(db, leadId))("update public.events set visibility = 'staff', public_summary = null where id = $1", [id]);
+    const after = await statusOf(id);
+    expect(after.status).toBe("confirmed");
+    expect(after.approved_by).not.toBeNull();
+  });
+
   it("a lead editing only the notes of a confirmed public event keeps it confirmed", async () => {
     const leadId = await person("lead@example.com");
     const id = await confirmedPublicEventLedBy(leadId);

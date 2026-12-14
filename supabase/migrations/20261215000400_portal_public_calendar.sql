@@ -8,8 +8,8 @@
 --   * Only leadership makes an event public (0300/0800, unchanged). Leads keep
 --     edit rights on their ministry's public events, but the website shows the
 --     name and summary, so when someone below leadership changes either on a
---     confirmed public event, it goes back to Proposed and the approval stamps
---     clear. Times, place and ministry already did that (0300/0800).
+--     confirmed public event that stays public, it goes back to Proposed and
+--     the approval stamps clear. Taking it off the website needs no approval. Times, place and ministry already did that (0300/0800).
 --   * portal.public_calendar(p_from, p_to) is for the website's server only:
 --     execute is revoked from public, anon and authenticated and granted to
 --     service_role. It returns confirmed public events and exactly ten
@@ -122,9 +122,11 @@ begin
 
 
     -- Phase 2: the website shows a public event's name and summary, so a
-    -- change to either below leadership sends a confirmed event back.
+    -- change to either below leadership sends a confirmed event back. Taking
+    -- it off the website (any other visibility) doesn't need re-approval.
     if not privileged
        and old.visibility = 'public'
+       and new.visibility = 'public'
        and old.status = 'confirmed'
        and new.status = 'confirmed'
        and (new.title is distinct from old.title
