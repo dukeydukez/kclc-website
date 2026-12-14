@@ -288,11 +288,48 @@ describe("loadThread reactions", () => {
     expect(thumbs).toMatchObject({ count: 2, mine: true });
     expect(out.data.reactions?.thread.find((s) => s.emoji === HEART)?.count).toBe(0);
     expect(out.data.reactions?.replies[REPLY]?.find((s) => s.emoji === HEART)).toMatchObject({ count: 1, mine: false });
-    // Opening-post reactions by thread id; reply reactions through the replies of this thread, in one request each.
-    expect(ops("forum_reactions", "eq").map((c) => c.args)).toEqual([
-      ["thread_id", THREAD],
-      ["forum_replies.thread_id", THREAD],
+    // Opening-post reactions by thread id; reply reactions by the shown reply ids only.
+    expect(ops("forum_reactions", "eq").map((c) => c.args)).toEqual([["thread_id", THREAD]]);
+    expect(ops("forum_reactions", "in").map((c) => c.args)).toEqual([["reply_id", [REPLY]]]);
+    expect(ops("forum_reactions", "order").map((c) => c.args)).toEqual([
+      ["id", { ascending: true }],
+      ["id", { ascending: true }],
     ]);
+    expect(ops("forum_reactions", "range").map((c) => c.args)).toEqual([
+      [0, 999],
+      [0, 999],
+    ]);
+  });
+
+  it("reads reactions for the 500 shown replies only, in batches, never past the cap", async () => {
+    const reply = (i: number) => ({
+      id: `44444444-4444-4444-8444-${String(i).padStart(12, "0")}`,
+      thread_id: THREAD, author_id: UID, body: "Amen", created_at: "2026-12-11T00:00:00Z", edited_at: null, removed_at: null, removed_by: null,
+    });
+    results.forum_threads = { data: { ...row(THREAD), body: "Hello", forum_replies: undefined }, error: null };
+    results.forum_replies = { data: Array.from({ length: 501 }, (_, i) => reply(i)), error: null };
+    results.forum_attachments = { data: [], error: null };
+    results.forum_reactions = { data: [], error: null };
+    await loadThread(THREAD);
+    const batches = ops("forum_reactions", "in").map((c) => c.args[1] as string[]);
+    expect(batches.every((b) => b.length <= 100)).toBe(true);
+    const asked = batches.flat();
+    expect(asked).toHaveLength(500);
+    expect(asked).not.toContain(reply(500).id);
+    expect(ops("forum_reactions", "select").some((c) => String(c.args[0]).includes("forum_replies"))).toBe(false);
+  });
+
+  it("pages past a full page so counts are never cut short", async () => {
+    setup();
+    const page = (n: number, start: number) =>
+      Array.from({ length: n }, (_, i) => ({ id: `r${start + i}`, thread_id: THREAD, reply_id: null, emoji: THUMBS, skin_tone: null, user_id: `u${start + i}` }));
+    const queue = [{ data: page(1000, 0), error: null }, { data: page(5, 1000), error: null }];
+    Object.defineProperty(results, "forum_reactions", { get: () => queue.shift() ?? { data: [], error: null }, configurable: true });
+    const out = await loadThread(THREAD);
+    if (out.kind !== "ok") throw new Error("expected ok");
+    expect(out.data.reactions?.thread.find((s) => s.emoji === THUMBS)?.count).toBe(1005);
+    expect(ops("forum_reactions", "range").map((c) => c.args)).toContainEqual([1000, 1999]);
+    delete (results as Record<string, unknown>).forum_reactions;
   });
 
   it("shows the thread with no reactions when the reactions read fails", async () => {

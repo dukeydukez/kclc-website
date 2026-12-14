@@ -22,7 +22,7 @@ export function FileList({ files, canDelete, deleteNote, folderHref }: Props) {
       {files.map((f) => (
         <li key={f.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            {f.thumbUrl ? <FileThumb src={f.thumbUrl} name={f.name} /> : null}
+            {f.thumbUrl ? <FileThumb src={f.thumbUrl} /> : null}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <p className="min-w-0 font-semibold text-navy [overflow-wrap:anywhere]">{f.name}</p>

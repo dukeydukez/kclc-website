@@ -95,7 +95,7 @@ describe("ReactionBar", () => {
         <ReactionBar threadId={THREAD} replyId={REPLY} summary={summary} label="Reactions to the reply" />
       </>,
     );
-    const toggle = within(bar()).getByRole("button", { name: "Hand colour" });
+    const toggle = within(bar()).getByRole("button", { name: "Hand colour: Default" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(within(bar()).queryByRole("radiogroup")).toBeNull();
     fireEvent.click(toggle);
@@ -109,6 +109,8 @@ describe("ReactionBar", () => {
     expect((within(group).getByRole("radio", { name: "Default" }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(group).getByRole("radio", { name: "Medium" }));
     expect(window.localStorage.getItem(HAND_TONE_KEY)).toBe(MEDIUM);
+    await waitFor(() => expect(toggle.getAttribute("aria-label")).toBe("Hand colour: Medium"));
+    expect(within(bar("Reactions to the reply")).getByRole("button", { name: "Hand colour: Medium" })).toBeTruthy();
     await waitFor(() =>
       expect(within(bar("Reactions to the reply")).getByRole("button", { name: "React with praying hands (0)" }).textContent).toContain(
         `${PRAY}${MEDIUM}`,

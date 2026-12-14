@@ -54,7 +54,7 @@ function HandTonePicker({ tone }: { tone: SkinTone | null }) {
     <div className="flex flex-wrap items-center gap-1">
       <button
         type="button"
-        aria-label="Hand colour"
+        aria-label={`Hand colour: ${HAND_TONES.find((t) => t.tone === tone)?.name ?? "Default"}`}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}

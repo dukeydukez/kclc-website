@@ -140,24 +140,49 @@ export function loadForumList({
 type StoredReaction = ReactionRow & { id: string; thread_id: string | null; reply_id: string | null };
 const REACTION_COLUMNS = "id, thread_id, reply_id, emoji, skin_tone, user_id";
 
+// Below PostgREST's max-rows, so a full page is never a silently cut one.
+const REACTION_PAGE = 1000;
+// Reply ids per request, so the in() filter keeps the URL short.
+const REPLY_BATCH = 100;
+// 50 pages is 50,000 reactions on one page of a thread: far past anything real.
+const MAX_PAGES = 50;
+
+/** Every row a reactions query returns, a page at a time in id order. */
+async function allReactions(
+  query: () => {
+    order(c: "id", o: { ascending: boolean }): { range(from: number, to: number): PromiseLike<{ data: StoredReaction[] | null; error: unknown }> };
+  },
+): Promise<StoredReaction[]> {
+  let rows: StoredReaction[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const from = page * REACTION_PAGE;
+    const batch = must<StoredReaction[]>(await query().order("id", { ascending: true }).range(from, from + REACTION_PAGE - 1)) ?? [];
+    rows = [...rows, ...batch];
+    if (batch.length < REACTION_PAGE) return rows;
+  }
+  logForumFailure("reactions load (page cap reached)", { code: "page_cap" });
+  return rows;
+}
+
 /**
- * Reactions on the opening post and on this thread's replies, as the caller (RLS
- * hides those on posts they can't see). Two requests, neither listing reply ids.
- * Reactions never block the thread: a failed read shows none.
+ * Reactions on the opening post and on the replies shown (never past
+ * REPLY_LIMIT), read as the caller: RLS hides those on posts they can't see.
+ * Paged, so counts are never cut short. Reactions never block the thread: a
+ * failed read shows none.
  */
 async function threadReactions(caller: ForumCaller, threadId: string, replyIds: readonly string[]): Promise<ThreadReactions> {
   let rows: StoredReaction[] = [];
   try {
-    const [onThread, onReplies] = await Promise.all([
-      caller.supabase.from("forum_reactions").select(REACTION_COLUMNS).eq("thread_id", threadId).then(must<StoredReaction[]>),
-      caller.supabase
-        .from("forum_reactions")
-        .select(`${REACTION_COLUMNS}, forum_replies!inner(thread_id)`)
-        .eq("forum_replies.thread_id", threadId)
-        .then(must<StoredReaction[]>),
+    const table = () => caller.supabase.from("forum_reactions").select(REACTION_COLUMNS);
+    const batches = Array.from({ length: Math.ceil(replyIds.length / REPLY_BATCH) }, (_, i) =>
+      replyIds.slice(i * REPLY_BATCH, (i + 1) * REPLY_BATCH),
+    );
+    const reads = await Promise.all([
+      allReactions(() => table().eq("thread_id", threadId)),
+      ...batches.map((ids) => allReactions(() => table().in("reply_id", ids))),
     ]);
     // Keyed by id, so a row can only count once.
-    rows = [...new Map([...(onThread ?? []), ...(onReplies ?? [])].map((r) => [r.id, r])).values()];
+    rows = [...new Map(reads.flat().map((r) => [r.id, r])).values()];
   } catch (err) {
     logForumFailure("reactions load", err instanceof ReadFailed ? err.cause : err);
   }

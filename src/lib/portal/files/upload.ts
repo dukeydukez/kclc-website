@@ -14,6 +14,9 @@ export type DownloadResult = { ok: true; url: string } | { ok: false; error: str
 
 const UPLOAD_LIMIT = "You’ve uploaded a lot in the last hour. Try again a little later.";
 const DOWNLOAD_SECONDS = 60;
+// Thumbnails sit in the page and load lazily as the list scrolls, so they last
+// longer than a click-to-open link. Plain signed URLs: no image transforms (Free plan).
+const THUMB_SECONDS = 300;
 
 /**
  * Durable 50-an-hour limit (portal.record_upload), counted before signing;
@@ -92,12 +95,12 @@ export async function signView(caller: FilesCaller, path: string): Promise<Downl
 
 /**
  * Thumbnail links for many objects in one request, as the caller, so the storage
- * policies decide. Same 60-second life as downloads. Path -> URL; a failure
+ * policies decide. Five minutes (THUMB_SECONDS). Path -> URL; a failure
  * means no thumbnails, never a failed page.
  */
 export async function signThumbs(caller: FilesCaller, paths: string[]): Promise<Map<string, string>> {
   if (paths.length === 0) return new Map();
-  const signed = await caller.supabase.storage.from(BUCKET).createSignedUrls(paths, DOWNLOAD_SECONDS);
+  const signed = await caller.supabase.storage.from(BUCKET).createSignedUrls(paths, THUMB_SECONDS);
   if (signed.error || !signed.data) {
     logFilesFailure("sign thumbnails", signed.error);
     return new Map();

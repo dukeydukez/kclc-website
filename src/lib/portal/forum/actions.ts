@@ -204,6 +204,7 @@ export async function setReaction(input: ReactionInput): Promise<ReactionResult>
   const parsed = reactionInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: REACT_FAILED };
   const { threadId, replyId, emoji, skinTone, on } = parsed.data;
+  // On a reply, threadId only drives revalidatePath: the row stores reply_id alone and RLS checks the target.
   try {
     const caller = await forumCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };

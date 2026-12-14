@@ -21,9 +21,11 @@ const entry = (over: Partial<FileEntry>): FileEntry => ({
 });
 
 describe("FileList previews", () => {
-  it("shows a lazy, fixed-size thumbnail named after the file for images", () => {
-    render(<FileList canDelete={false} files={[entry({ name: "choir.jpg", preview: "image", thumbUrl: "https://signed/t" })]} />);
-    const img = screen.getByRole("img", { name: "choir.jpg" });
+  it("shows a lazy, fixed-size, decorative thumbnail for images (the name is right beside it)", () => {
+    const { container } = render(<FileList canDelete={false} files={[entry({ name: "choir.jpg", preview: "image", thumbUrl: "https://signed/t" })]} />);
+    const img = container.querySelector("img") as HTMLImageElement;
+    expect(img.getAttribute("alt")).toBe("");
+    expect(screen.getByText("choir.jpg")).toBeTruthy();
     expect(img.getAttribute("src")).toBe("https://signed/t");
     expect(img.getAttribute("loading")).toBe("lazy");
     expect(img.getAttribute("width")).toBe("48");
@@ -32,9 +34,9 @@ describe("FileList previews", () => {
   });
 
   it("hides a thumbnail whose link fails to load", () => {
-    render(<FileList canDelete={false} files={[entry({ name: "choir.jpg", preview: "image", thumbUrl: "https://signed/t" })]} />);
-    fireEvent.error(screen.getByRole("img", { name: "choir.jpg" }));
-    expect(screen.queryByRole("img", { name: "choir.jpg" })).toBeNull();
+    const { container } = render(<FileList canDelete={false} files={[entry({ name: "choir.jpg", preview: "image", thumbUrl: "https://signed/t" })]} />);
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(container.querySelector("img")).toBeNull();
   });
 
   it("offers View next to Download for PDFs and images only", () => {

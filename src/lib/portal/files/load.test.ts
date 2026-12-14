@@ -112,7 +112,7 @@ describe("thumbnails", () => {
     created_at: "2026-12-01T12:00:00Z", storage_path: `${FOLDER}/${id}`,
   });
 
-  it("signs every image thumbnail in one batch, as the caller, for 60 seconds, and never exposes the path", async () => {
+  it("signs every image thumbnail in one batch, as the caller, for 5 minutes, and never exposes the path", async () => {
     results["folders.select"] = [folderRow(null)];
     results["files.select"] = [{ data: [row("a", "image/png"), row("b", "application/pdf"), row("c", "image/jpeg")], error: null }];
     createSignedUrls.mockResolvedValue({
@@ -124,7 +124,7 @@ describe("thumbnails", () => {
     });
     const out = await loadFolder(FOLDER);
     expect(createSignedUrls).toHaveBeenCalledTimes(1);
-    expect(createSignedUrls).toHaveBeenCalledWith([`${FOLDER}/a`, `${FOLDER}/c`], 60);
+    expect(createSignedUrls).toHaveBeenCalledWith([`${FOLDER}/a`, `${FOLDER}/c`], 300);
     if (out.kind !== "ok") throw new Error("expected ok");
     expect(out.data.files.map((f) => [f.id, f.thumbUrl, f.preview])).toEqual([
       ["a", "https://signed/a", "image"],

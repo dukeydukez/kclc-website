@@ -179,3 +179,31 @@ describe("renderPostMarkdown autolink (forum)", () => {
     expect(html).toContain('<ul><li><a href="https://www.b.org"');
   });
 });
+
+describe("renderPostMarkdown autolink emphasis", () => {
+  const AUTO = { autolink: true };
+  const A = (href: string, label = href) => `<a href="${href}" rel="noopener noreferrer nofollow ugc" target="_blank">${label}</a>`;
+
+  it("**link** is a bold link", () => {
+    expect(renderPostMarkdown("See **https://x.com** now", AUTO)).toBe(`<p>See <strong>${A("https://x.com")}</strong> now</p>`);
+  });
+
+  it("*link* and _link_ are italic links", () => {
+    expect(renderPostMarkdown("*https://x.com*", AUTO)).toBe(`<p><em>${A("https://x.com")}</em></p>`);
+    expect(renderPostMarkdown("_www.x.com_", AUTO)).toBe(`<p><em>${A("https://www.x.com", "www.x.com")}</em></p>`);
+    expect(renderPostMarkdown("(_https://x.com/a_b_)", AUTO)).toBe(`<p>(<em>${A("https://x.com/a_b")}</em>)</p>`);
+  });
+
+  it("keeps sentence punctuation outside the emphasis", () => {
+    expect(renderPostMarkdown("Go to **https://x.com/a.** today", AUTO)).toBe(`<p>Go to <strong>${A("https://x.com/a")}.</strong> today</p>`);
+  });
+
+  it("leaves unmatched delimiters as text", () => {
+    expect(renderPostMarkdown("**https://x.com", AUTO)).toBe(`<p>**${A("https://x.com")}</p>`);
+    expect(renderPostMarkdown("https://x.com/a_b_", AUTO)).toContain('href="https://x.com/a_b_"');
+  });
+
+  it("still emphasises the text around a link", () => {
+    expect(renderPostMarkdown("**Bold** https://x.com *it*", AUTO)).toBe(`<p><strong>Bold</strong> ${A("https://x.com")} <em>it</em></p>`);
+  });
+});

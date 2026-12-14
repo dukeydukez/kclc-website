@@ -95,3 +95,25 @@ describe("linkSegments", () => {
     expect(joined).toBe(input);
   });
 });
+
+describe("linkSegments hardening", () => {
+  it("stops a link at bidi and zero-width characters", () => {
+    for (const c of ["‮", "‪", "​", "‏", "⁦", "⁩", "﻿"]) {
+      expect(hrefs(`https://example.com/a${c}gpj.exe`), c.codePointAt(0)?.toString(16)).toEqual(["https://example.com/a"]);
+    }
+  });
+
+  it("an RLO override can't hide inside the link label", () => {
+    const [link] = links("https://bank.example/‮moc.live");
+    expect(link && link.kind === "link" ? link.label : "").not.toContain("‮");
+  });
+
+  it("trims a long run of closing brackets in linear time", () => {
+    const url = `https://example.com/${")".repeat(1000)}${"]".repeat(1000)}`;
+    linkSegments(url);
+    const start = performance.now();
+    for (let i = 0; i < 50; i++) expect(hrefs(url)).toEqual(["https://example.com/"]);
+    // Quadratic trimming took tens of ms per call here; linear is well under 1 ms.
+    expect(performance.now() - start).toBeLessThan(100);
+  });
+});

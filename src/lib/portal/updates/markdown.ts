@@ -12,7 +12,7 @@
 // The output is the only HTML the updates screens pass to
 // dangerouslySetInnerHTML.
 
-import { linkSegments } from "../linkify";
+import { linkSegments, toHref, trimEnd } from "../linkify";
 import { bindScripture } from "../scripture";
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -53,14 +53,66 @@ const plain = (raw: string) => emphasis(escapeHtml(bindScripture(raw)));
 
 export type MarkdownOptions = { autolink?: boolean };
 
+type Wrap = "strong" | "em";
+type LinkPiece = { kind: "link"; href: string; label: string; wrap?: Wrap; tail?: string };
+type Piece = { kind: "text"; value: string } | LinkPiece;
+
+// Longest first, so "**" is read as bold before "*" as italic.
+const WRAPS = [
+  { mark: "**", tag: "strong" },
+  { mark: "*", tag: "em" },
+  { mark: "_", tag: "em" },
+] as const;
+
+const PUNCT = /^[.,!?;:]*/;
+
+/**
+ * Emphasis around a bare link: "**https://x.com**" is a bold link, "*…*" and
+ * "_…_" italic. The opening mark ends the text before the link (at its start or
+ * after a non-word character); the closing mark follows the link, after any
+ * sentence punctuation, which moves inside the emphasis. An underscore the
+ * linkifier kept on the end of the URL counts as the closing mark.
+ */
+function wrapLink(before: string, link: LinkPiece, after: string): { before: string; link: LinkPiece; after: string } | null {
+  for (const { mark, tag } of WRAPS) {
+    if (!before.endsWith(mark)) continue;
+    const lead = before.slice(0, -mark.length);
+    if (/[A-Za-z0-9_*]$/.test(lead)) continue;
+    if (mark === "_" && link.label.endsWith("_")) {
+      const untrimmed = link.label.slice(0, -1);
+      const label = trimEnd(untrimmed);
+      const tail = untrimmed.slice(label.length);
+      return { before: lead, link: { kind: "link", href: toHref(label), label, wrap: tag, tail }, after };
+    }
+    const punct = PUNCT.exec(after)?.[0] ?? "";
+    const rest = after.slice(punct.length);
+    if (!rest.startsWith(mark) || (mark === "*" && rest.startsWith("**"))) continue;
+    return { before: lead, link: { ...link, wrap: tag, tail: punct }, after: rest.slice(mark.length) };
+  }
+  return null;
+}
+
 /** Text with bare addresses as links. Links skip emphasis and scripture binding, so "a_b_c" stays a URL. */
 function autolinked(raw: string): string {
-  return linkSegments(raw)
-    .map((s) =>
-      s.kind === "text"
-        ? plain(s.value)
-        : `<a href="${escapeHtml(s.href)}" rel="noopener noreferrer nofollow ugc" target="_blank">${escapeHtml(s.label)}</a>`,
-    )
+  // A working copy: wrapping a link rewrites the text pieces on either side of it.
+  const pieces: Piece[] = linkSegments(raw).map((s) => ({ ...s }));
+  pieces.forEach((piece, i) => {
+    if (piece.kind !== "link") return;
+    const prev = pieces[i - 1];
+    const next = pieces[i + 1];
+    const wrapped = wrapLink(prev?.kind === "text" ? prev.value : "", piece, next?.kind === "text" ? next.value : "");
+    if (!wrapped) return;
+    if (prev?.kind === "text") pieces[i - 1] = { kind: "text", value: wrapped.before };
+    pieces[i] = wrapped.link;
+    if (next?.kind === "text") pieces[i + 1] = { kind: "text", value: wrapped.after };
+  });
+  return pieces
+    .map((p) => {
+      if (p.kind === "text") return plain(p.value);
+      const a = `<a href="${escapeHtml(p.href)}" rel="noopener noreferrer nofollow ugc" target="_blank">${escapeHtml(p.label)}</a>`;
+      const inner = p.tail ? `${a}${plain(p.tail)}` : a;
+      return p.wrap ? `<${p.wrap}>${inner}</${p.wrap}>` : inner;
+    })
     .join("");
 }
 
