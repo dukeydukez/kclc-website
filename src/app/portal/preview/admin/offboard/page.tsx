@@ -5,11 +5,11 @@ import { PortalShell } from "@/components/portal/PortalShell";
 import { type OffboardPreviewState, previewOffboard } from "./fixtures";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
-// ?state=confirm (default), done, retry or clear.
+// ?state=confirm (default), done, retry, unknown or clear.
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-const STATES: OffboardPreviewState[] = ["confirm", "done", "retry", "clear"];
+const STATES: OffboardPreviewState[] = ["confirm", "done", "retry", "unknown", "clear"];
 
 export default async function OffboardPreviewPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV === "production") notFound();

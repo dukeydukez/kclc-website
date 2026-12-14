@@ -17,6 +17,8 @@ export type OffboardResult =
     }
   | { ok: false; error: string };
 
+export type RetryBanResult = { ok: true; banned: boolean; feedRevoked: boolean | null } | { ok: false; error: string };
+
 const inputSchema = z.object({ profileId: profileIdSchema, successorId: profileIdSchema.nullable() });
 
 // Error codes raised by portal.offboard_person and the triggers it fires.
@@ -26,7 +28,8 @@ const DB_ERRORS: Record<string, string> = {
   "23514": "You’re the last admin. Make someone else an admin first.",
 };
 
-const fail = (error: string): OffboardResult => ({ ok: false, error });
+const fail = (error: string) => ({ ok: false as const, error });
+const NOT_OFFBOARDED = "Only someone already offboarded can have their sign-in block retried.";
 
 /** Turns off their calendar feed. Never throws; see OffboardResult.feedRevoked. */
 async function revokeFeed(session: NonNullable<Awaited<ReturnType<typeof requireAdmin>>>, profileId: string) {
@@ -83,4 +86,42 @@ export async function offboardPerson(input: { profileId: string; successorId: st
     return fail("The offboarding ran, but we couldn’t read its summary. Refresh the page to see the checklist.");
   }
   return { ok: true, summary, banned, feedRevoked };
+}
+
+/**
+ * Retries only the sign-in block (and the calendar feed) for someone already
+ * offboarded. Never runs portal.offboard_person again, so the handover
+ * checklist keeps the first run's lists.
+ */
+export async function retryOffboardBan(profileId: string): Promise<RetryBanResult> {
+  const id = profileIdSchema.safeParse(profileId);
+  if (!id.success) return fail(NOT_FOUND);
+
+  const session = await requireAdmin();
+  if (!session) return fail(NOT_ADMIN);
+  if (id.data === session.uid) return fail("You can’t offboard yourself.");
+  if (!(await requireAal2(session))) return fail(NEEDS_AAL2);
+
+  const [person, offboarded] = await Promise.all([
+    session.supabase.from("profiles").select("status").eq("id", id.data).maybeSingle(),
+    session.supabase
+      .from("audit_log")
+      .select("id")
+      .eq("action", "profile.offboard")
+      .eq("target_id", id.data)
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (person.error || offboarded.error) {
+    logFailure("retry ban read", person.error ?? offboarded.error);
+    return fail(GENERIC);
+  }
+  if (!person.data) return fail(NOT_FOUND);
+  if (person.data.status !== "suspended" || !offboarded.data) return fail(NOT_OFFBOARDED);
+
+  const banned = await setBan(id.data, BAN_FOREVER);
+  await logAdminAction(session, "auth.ban", id.data, { ok: banned });
+  const feedRevoked = await revokeFeed(session, id.data);
+  revalidatePath("/portal/admin", "layout");
+  return { ok: true, banned, feedRevoked };
 }

@@ -55,6 +55,12 @@ describe("OffboardChecklist", () => {
     expect(screen.getByRole("alert").textContent).toContain("We couldn’t block their sign-in. Select Offboard again to retry.");
   });
 
+  it("shows an unknown sign-in block as an alert too", () => {
+    render(<OffboardChecklist name="Marsha Brown" summary={empty} names={names} banned={null} />);
+    expect(screen.getByRole("alert").textContent).toContain("Their sign-in may not be blocked yet.");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
   it("has no em dash anywhere", () => {
     const { container } = render(
       <OffboardChecklist name="Marsha Brown" summary={{ ...empty, ministriesWithoutLead: [YOUTH] }} names={names} banned={false} />,

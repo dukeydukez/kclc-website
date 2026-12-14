@@ -21,7 +21,7 @@ const createPortalAdminClient = vi.fn(() => ({ auth: { admin: { updateUserById }
 vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { offboardPerson } = await import("./offboard");
+const { offboardPerson, retryOffboardBan } = await import("./offboard");
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const OTHER = "33333333-3333-4333-8333-333333333333";
@@ -42,6 +42,15 @@ let aal2 = true;
 let offboardResult: RpcResult = { data: DETAIL, error: null };
 let revokeResult: RpcResult = { data: true, error: null };
 
+// Reads the retry makes: profiles (status) and audit_log (an offboard row).
+let tableRows: Record<string, unknown> = {};
+function table(name: string) {
+  const chain: Record<string, unknown> = {};
+  for (const op of ["select", "eq", "order", "limit"]) chain[op] = () => chain;
+  chain.maybeSingle = () => Promise.resolve({ data: tableRows[name] ?? null, error: null });
+  return chain;
+}
+
 const called = (fn: string) => rpc.mock.calls.filter((c) => c[1] === fn);
 const order = () => rpc.mock.calls.map((c) => c[1]);
 
@@ -54,7 +63,8 @@ beforeEach(() => {
   offboardResult = { data: DETAIL, error: null };
   revokeResult = { data: true, error: null };
   getUser.mockReset().mockResolvedValue({ data: { user: { id: ME } }, error: null });
-  from.mockReset();
+  tableRows = { profiles: { status: "suspended" }, audit_log: { id: 7 } };
+  from.mockReset().mockImplementation((name: string) => table(name));
   rpc.mockReset().mockImplementation(async (_schema: string, fn: string) => {
     if (fn === "can_administer") return { data: isAdmin, error: null };
     if (fn === "session_aal2") return { data: aal2, error: null };
@@ -156,5 +166,36 @@ describe("offboardPerson", () => {
       error: "The offboarding ran, but we couldn’t read its summary. Refresh the page to see the checklist.",
     });
     expect(updateUserById).toHaveBeenCalledWith(OTHER, { ban_duration: "876000h" });
+  });
+});
+
+describe("retryOffboardBan", () => {
+  it.each([
+    ["a non-admin", () => { isAdmin = false; }, OTHER, "Only an approved admin can do that."],
+    ["an admin at aal1", () => { aal2 = false; }, OTHER, "Turn on two-step sign-in for your account before using this action."],
+    ["the admin’s own id", () => {}, ME, "You can’t offboard yourself."],
+    ["a person who isn’t suspended", () => { tableRows.profiles = { status: "approved" }; }, OTHER, "Only someone already offboarded can have their sign-in block retried."],
+    ["a person never offboarded", () => { tableRows.audit_log = null; }, OTHER, "Only someone already offboarded can have their sign-in block retried."],
+    ["an unknown person", () => { tableRows.profiles = null; }, OTHER, "We couldn’t find that person."],
+  ])("refuses %s without banning", async (_name, setup, id, error) => {
+    setup();
+    expect(await retryOffboardBan(id)).toEqual({ ok: false, error });
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(called("offboard_person")).toEqual([]);
+  });
+
+  it("bans, logs auth.ban and retries the feed, and never calls the RPC", async () => {
+    expect(await retryOffboardBan(OTHER)).toEqual({ ok: true, banned: true, feedRevoked: true });
+    expect(updateUserById).toHaveBeenCalledWith(OTHER, { ban_duration: "876000h" });
+    expect(called("log_admin_action")[0][2]).toEqual({ p_action: "auth.ban", p_target: OTHER, p_detail: { ok: true } });
+    expect(called("revoke_calendar_feed")).toHaveLength(1);
+    expect(called("offboard_person")).toEqual([]);
+  });
+
+  it("reports a ban that fails again, and a feed failure doesn't stop it", async () => {
+    updateUserById.mockResolvedValue({ data: null, error: { code: "x" } });
+    revokeResult = { data: null, error: { code: "x" } };
+    expect(await retryOffboardBan(OTHER)).toEqual({ ok: true, banned: false, feedRevoked: null });
+    expect(called("offboard_person")).toEqual([]);
   });
 });

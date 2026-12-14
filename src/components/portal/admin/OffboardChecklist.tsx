@@ -1,12 +1,14 @@
 import Link from "next/link";
 import {
+  BAN_RETRY,
+  BAN_UNKNOWN,
   BY_HAND,
   type ChecklistNames,
   type OffboardSummary,
   checklistItems,
 } from "@/lib/portal/admin/offboard-checklist";
 
-type Props = { name: string; summary: OffboardSummary; names: ChecklistNames; banned?: boolean };
+type Props = { name: string; summary: OffboardSummary; names: ChecklistNames; banned?: boolean | null };
 
 const HEADING = "mb-2 text-xs font-semibold uppercase tracking-eyebrow text-burgundy";
 const BY_HAND_TEXT = new Set<string>(BY_HAND);
@@ -14,7 +16,7 @@ const BY_HAND_TEXT = new Set<string>(BY_HAND);
 /** What offboarding did and what's left, read back from the profile.offboard audit row. */
 export function OffboardChecklist({ name, summary, names, banned }: Props) {
   const { done, toDo } = checklistItems(summary, names, { banned });
-  const retry = toDo.filter((t) => !t.href && !BY_HAND_TEXT.has(t.text));
+  const retry = toDo.filter((t) => t.text === BAN_RETRY || t.text === BAN_UNKNOWN);
   const byHand = toDo.filter((t) => BY_HAND_TEXT.has(t.text));
   const handOver = toDo.filter((t) => t.href);
 

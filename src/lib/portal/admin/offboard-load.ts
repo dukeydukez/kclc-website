@@ -12,8 +12,13 @@ export type OffboardPageData = {
   /** Events offboard_person would move: starting later, or repeating and not yet over. */
   events: { id: string; title: string; startsAt: string }[];
   successors: { id: string; name: string }[];
-  /** The latest profile.offboard row, with the sign-in block that followed it (undefined when unknown). */
-  checklist: { summary: OffboardSummary; names: ChecklistNames; banned?: boolean; at: string } | null;
+  /**
+   * The latest first-run profile.offboard row (already_suspended false), or the
+   * latest row when there's none, so running Offboard again on a suspended
+   * person can't blank the checklist. `banned` is the latest auth.ban outcome
+   * after that row, or null when none was recorded.
+   */
+  checklist: { summary: OffboardSummary; names: ChecklistNames; banned: boolean | null; at: string } | null;
 };
 
 const LATEST = { ascending: false } as const;
@@ -27,7 +32,13 @@ export function loadOffboard(profileId: string): Promise<AdminLoad<OffboardPageD
 
     const now = Date.now();
     const today = torontoDate(now);
-    const [person, members, ministries, events, people, offboard, ban] = await Promise.all([
+    const offboardRows = () =>
+      s.supabase
+        .from("audit_log")
+        .select("detail, created_at")
+        .eq("action", "profile.offboard")
+        .eq("target_id", id.data);
+    const [person, members, ministries, events, people, firstRun, latestRun, ban] = await Promise.all([
       s.supabase.from("profiles").select("id, full_name, status").eq("id", id.data).maybeSingle(),
       s.supabase.from("ministry_members").select("ministry_id, role").eq("profile_id", id.data),
       s.supabase.from("ministries").select("id, name"),
@@ -40,14 +51,8 @@ export function loadOffboard(profileId: string): Promise<AdminLoad<OffboardPageD
         )
         .order("starts_at"),
       s.supabase.from("profiles").select("id, full_name").eq("status", "approved").order("full_name"),
-      s.supabase
-        .from("audit_log")
-        .select("detail, created_at")
-        .eq("action", "profile.offboard")
-        .eq("target_id", id.data)
-        .order("created_at", LATEST)
-        .limit(1)
-        .maybeSingle(),
+      offboardRows().eq("detail->>already_suspended", "false").order("created_at", LATEST).limit(1).maybeSingle(),
+      offboardRows().order("created_at", LATEST).limit(1).maybeSingle(),
       s.supabase
         .from("audit_log")
         .select("detail, created_at")
@@ -58,6 +63,7 @@ export function loadOffboard(profileId: string): Promise<AdminLoad<OffboardPageD
         .maybeSingle(),
     ]);
 
+    const offboard = firstRun.data ? firstRun : latestRun;
     // The checklist names events that may no longer be readable through the list above.
     const summary = offboard.data ? parseOffboardSummary(offboard.data.detail) : null;
     const eventIds = summary ? [...summary.eventsUnowned, ...summary.eventsReassigned] : [];
@@ -66,7 +72,7 @@ export function loadOffboard(profileId: string): Promise<AdminLoad<OffboardPageD
       : { data: [] as { id: string; title: string }[], error: null };
 
     return {
-      results: [person, members, ministries, events, people, offboard, ban, named],
+      results: [person, members, ministries, events, people, firstRun, latestRun, ban, named],
       build: () => {
         if (!person.data) return empty;
         const ministryNames = Object.fromEntries((ministries.data ?? []).map((m) => [m.id, m.name]));
@@ -88,7 +94,7 @@ export function loadOffboard(profileId: string): Promise<AdminLoad<OffboardPageD
               ? {
                   summary,
                   at: offboard.data.created_at,
-                  banned: typeof banDetail?.ok === "boolean" ? banDetail.ok : undefined,
+                  banned: typeof banDetail?.ok === "boolean" ? banDetail.ok : null,
                   names: {
                     ministries: ministryNames,
                     events: Object.fromEntries((named.data ?? []).map((e) => [e.id, e.title])),

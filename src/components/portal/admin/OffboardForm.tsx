@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/portal/auth/schema";
-import { offboardPerson } from "@/lib/portal/admin/offboard";
+import { offboardPerson, retryOffboardBan } from "@/lib/portal/admin/offboard";
 import { FormMessage } from "../auth/fields";
 import { buttonClass } from "../ui";
 import { INPUT } from "./format";
@@ -10,20 +10,26 @@ import { INPUT } from "./format";
 type Props = {
   person: { id: string; fullName: string };
   successors: { id: string; name: string }[];
-  /** The person was offboarded before; running it again retries the sign-in block. */
+  /** The person was offboarded before; running it again retries only the sign-in block. */
   again?: boolean;
 };
 
 const DANGER = "inline-flex min-h-11 items-center justify-center rounded border border-burgundy bg-white px-4 py-2.5 text-sm font-semibold text-burgundy hover:bg-burgundy/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-function outcome(name: string, r: Awaited<ReturnType<typeof offboardPerson>>): ActionResult {
+type Outcome = { ok: true; banned: boolean; feedRevoked: boolean | null } | { ok: false; error: string };
+
+function outcome(name: string, r: Outcome, retry: boolean): ActionResult {
   if (!r.ok) return r;
   const feed = r.feedRevoked === null ? " We couldn’t turn off their calendar feed, but it stops working while they’re suspended." : "";
   return {
     ok: true,
-    message: r.banned
-      ? `${name} is offboarded.${feed}`
-      : `${name} is offboarded and can’t see portal content, but we couldn’t block their sign-in. Select Offboard again to retry.${feed}`,
+    message: retry
+      ? r.banned
+        ? `${name}’s sign-in is now blocked.${feed}`
+        : `We still couldn’t block ${name}’s sign-in. Try again in a minute.${feed}`
+      : r.banned
+        ? `${name} is offboarded.${feed}`
+        : `${name} is offboarded and can’t see portal content, but we couldn’t block their sign-in. Select Offboard again to retry.${feed}`,
   };
 }
 
@@ -38,8 +44,10 @@ export function OffboardForm({ person, successors, again = false }: Props) {
   const go = () =>
     startTransition(async () => {
       setAsking(false);
-      const r = await offboardPerson({ profileId: person.id, successorId: successor || null });
-      setResult(outcome(person.fullName, r));
+      const r = again
+        ? await retryOffboardBan(person.id)
+        : await offboardPerson({ profileId: person.id, successorId: successor || null });
+      setResult(outcome(person.fullName, r, again));
     });
 
   return (

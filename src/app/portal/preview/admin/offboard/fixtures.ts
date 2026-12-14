@@ -8,7 +8,7 @@ const WORSHIP = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const EASTER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const PICNIC = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
-export type OffboardPreviewState = "confirm" | "done" | "retry" | "clear";
+export type OffboardPreviewState = "confirm" | "done" | "retry" | "unknown" | "clear";
 
 const before: OffboardPageData = {
   person: { id: MARSHA, fullName: "Marsha Brown", status: "approved" },
@@ -52,7 +52,7 @@ export function previewOffboard(state: OffboardPreviewState): OffboardPageData {
     ...after,
     checklist: {
       at: "2027-01-04T15:00:00Z",
-      banned: state === "done",
+      banned: state === "done" ? true : state === "unknown" ? null : false,
       names,
       summary: {
         successorId: GRACE,

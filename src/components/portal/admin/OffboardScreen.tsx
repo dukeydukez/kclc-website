@@ -20,7 +20,8 @@ export function OffboardScreen({ data }: { data: OffboardPageData }) {
   if (data.isSelf) return <><Empty>You can’t offboard yourself. Ask another admin.</Empty>{back}</>;
 
   const suspendedSince = checklist !== null && person.status === "suspended";
-  const showForm = !suspendedSince || checklist?.banned === false;
+  // A failed or unrecorded sign-in block offers the ban-only retry.
+  const showForm = !suspendedSince || checklist?.banned !== true;
 
   return (
     <>

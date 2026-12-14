@@ -107,6 +107,15 @@ describe("checklistItems", () => {
     expect(failed.done).not.toContain("They’re blocked from signing in.");
   });
 
+  it("treats an unknown sign-in block like a failed one: retry, and say it may not be blocked yet", () => {
+    const unknown = checklistItems(empty, names, { banned: null });
+    expect(unknown.toDo[0]).toEqual({
+      text: "Their sign-in may not be blocked yet. Select Offboard again to make sure.",
+    });
+    expect(unknown.done).not.toContain("They’re blocked from signing in.");
+    expect(checklistItems(empty, names).toDo[0].text).toBe("Collect any church keys, fobs or access cards.");
+  });
+
   it("falls back to a plain label when a ministry or event has no name", () => {
     const { toDo } = checklistItems(
       { ...empty, ministriesWithoutLead: [YOUTH], eventsUnowned: [EASTER] },

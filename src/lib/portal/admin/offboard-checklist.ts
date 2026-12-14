@@ -48,6 +48,7 @@ export const BY_HAND = [
 ] as const;
 
 export const BAN_RETRY = "We couldn’t block their sign-in. Select Offboard again to retry.";
+export const BAN_UNKNOWN = "Their sign-in may not be blocked yet. Select Offboard again to make sure.";
 
 export type ChecklistNames = {
   ministries: Record<string, string>;
@@ -64,12 +65,13 @@ function joinNames(list: string[]): string {
 
 /**
  * What offboarding already did, and what the admin still has to do. `banned`
- * is the outcome of the sign-in block when known; leave it out to say nothing.
+ * is the sign-in block's outcome: true or false when known, null when no
+ * outcome was recorded (treated like a failure), left out to say nothing.
  */
 export function checklistItems(
   summary: OffboardSummary,
   names: ChecklistNames,
-  opts: { banned?: boolean } = {},
+  opts: { banned?: boolean | null } = {},
 ): { done: string[]; toDo: ChecklistItem[] } {
   const ministry = (id: string) => names.ministries[id];
   const removed = summary.membershipsRemoved.map(
@@ -88,6 +90,7 @@ export function checklistItems(
 
   const toDo: ChecklistItem[] = [
     ...(opts.banned === false ? [{ text: BAN_RETRY }] : []),
+    ...(opts.banned === null ? [{ text: BAN_UNKNOWN }] : []),
     ...BY_HAND.map((text) => ({ text })),
     ...summary.ministriesWithoutLead.map((id) => ({
       text: `Choose a new lead for ${ministry(id) ?? "a ministry"}`,
