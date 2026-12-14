@@ -57,6 +57,14 @@ describe("Avatar", () => {
     expect(circle.className).not.toMatch(/\bbg-(navy|burgundy|gold)\b/);
   });
 
+  it("makes the unknown circle a real box, so it keeps its size inside an inline wrapper", () => {
+    const { container } = render(<Avatar name="A former member" src={null} size="sm" unknown />);
+    const circle = container.firstElementChild as HTMLElement;
+    expect(circle.className).toMatch(/\binline-block\b/);
+    expect(circle.className).toMatch(/\bh-8\b.*\bw-8\b/);
+    expect(circle.className).toMatch(/\bshrink-0\b/);
+  });
+
   it("names the initials circle when the name isn't shown beside it", () => {
     render(<Avatar name="Jordan Clarke" src={null} size="lg" nameShown={false} />);
     expect(screen.getByRole("img", { name: "Jordan Clarke" }).textContent).toBe("JC");

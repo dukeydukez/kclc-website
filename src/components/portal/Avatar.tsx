@@ -48,7 +48,7 @@ export function Avatar({ name, src, size, nameShown = true, unknown = false }: P
   const [failed, setFailed] = useState<string | null>(null);
   const { px, box, text } = SIZES[size];
 
-  if (unknown) return <span aria-hidden="true" className={`${box} shrink-0 rounded-full bg-silver`} />;
+  if (unknown) return <span aria-hidden="true" className={`inline-block ${box} shrink-0 rounded-full bg-silver`} />;
 
   if (src && failed !== src) {
     return (
