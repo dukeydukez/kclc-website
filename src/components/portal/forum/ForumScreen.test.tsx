@@ -136,6 +136,8 @@ describe("ThreadForm", () => {
       expect(p.className).toMatch(/\bwhitespace-nowrap\b/);
       const dot = p.firstElementChild as HTMLElement;
       expect(dot.getAttribute("aria-hidden")).toBe("true");
+      // Marked so the overflow guard reads its line-start clip as decoration.
+      expect(dot.hasAttribute("data-clip-ok")).toBe(true);
       expect(dot.textContent).toBe("·");
     }
     expect(document.body.textContent).not.toMatch(/Started/);

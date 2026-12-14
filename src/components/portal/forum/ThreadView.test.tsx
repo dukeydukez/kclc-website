@@ -228,6 +228,8 @@ describe("ThreadView", () => {
       // A real dot node, hidden from assistive tech, before the part's own text.
       const dot = p.firstElementChild as HTMLElement;
       expect(dot.getAttribute("aria-hidden")).toBe("true");
+      // Marked so the overflow guard reads its line-start clip as decoration.
+      expect(dot.hasAttribute("data-clip-ok")).toBe(true);
       expect(dot.textContent).toBe("·");
       expect(dot.className.split(" ")).toContain("w-[1.25em]");
       expect(p.querySelector("[data-meta-text]")?.textContent).not.toContain("·");
