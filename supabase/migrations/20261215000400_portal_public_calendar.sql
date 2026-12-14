@@ -21,6 +21,9 @@
 --     no end). p_to is capped at 400 days after p_from; the caller expands the
 --     repeats, as the portal does.
 --   * An archived ministry's name is null, so the website never shows it.
+--   * portal.audit_public_event() writes audit_log for every website-facing
+--     change: public on or off, confirmed while public, edited while public,
+--     and deleted while public.
 
 -- 1 ---------------------------------------------------------------------------
 alter table public.events
@@ -193,3 +196,72 @@ $$;
 
 revoke all on function portal.public_calendar(timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function portal.public_calendar(timestamptz, timestamptz) to service_role;
+
+-- 4 ---------------------------------------------------------------------------
+-- Every change that touches the public website is audited, whoever makes it.
+-- Runs after guard_event, so it records the row as saved (a lead's retitle
+-- already sent back to Proposed shows as public_edited with that status).
+--   event.public_on         an event becomes public (insert or update)
+--   event.public_off        a public event stops being public
+--   event.public_confirmed  a public event is confirmed
+--   event.public_edited     a public event's website-facing fields change
+--   event.public_deleted    a public event is deleted
+-- The actor is auth.uid(): null for the service role or the migration owner.
+-- detail keeps the old and new name, summary and status, so the record holds
+-- what the website said even after the row changes or goes.
+create function portal.audit_public_event()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  was_public boolean := tg_op <> 'INSERT' and old.visibility = 'public';
+  is_public  boolean := tg_op <> 'DELETE' and new.visibility = 'public';
+  act text;
+begin
+  if not (was_public or is_public) then
+    return null;
+  end if;
+
+  if tg_op = 'DELETE' then
+    act := 'event.public_deleted';
+  elsif not was_public then
+    act := 'event.public_on';
+  elsif not is_public then
+    act := 'event.public_off';
+  elsif new.status = 'confirmed' and old.status is distinct from 'confirmed' then
+    act := 'event.public_confirmed';
+  elsif (new.title, new.public_summary, new.status, new.starts_at, new.ends_at, new.all_day,
+         new.recurrence, new.recurrence_until, new.location_id, new.ministry_id)
+        is distinct from
+        (old.title, old.public_summary, old.status, old.starts_at, old.ends_at, old.all_day,
+         old.recurrence, old.recurrence_until, old.location_id, old.ministry_id) then
+    act := 'event.public_edited';
+  else
+    return null;
+  end if;
+
+  insert into public.audit_log (actor_id, action, target_type, target_id, detail)
+  values (
+    (select auth.uid()),
+    act,
+    'event',
+    case when tg_op = 'DELETE' then old.id else new.id end,
+    jsonb_build_object(
+      'title', case when tg_op = 'DELETE' then null else new.title end,
+      'public_summary', case when tg_op = 'DELETE' then null else new.public_summary end,
+      'status', case when tg_op = 'DELETE' then null else new.status::text end,
+      'old_title', case when tg_op = 'INSERT' then null else old.title end,
+      'old_public_summary', case when tg_op = 'INSERT' then null else old.public_summary end,
+      'old_status', case when tg_op = 'INSERT' then null else old.status::text end
+    )
+  );
+  return null;
+end
+$$;
+
+revoke all on function portal.audit_public_event() from public, anon, authenticated;
+
+create trigger audit_public_event
+  after insert or update or delete on public.events
+  for each row execute function portal.audit_public_event();

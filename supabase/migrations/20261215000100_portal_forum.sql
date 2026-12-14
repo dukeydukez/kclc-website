@@ -17,6 +17,9 @@
 --     insert triggers (portal.record_forum_post), so a direct PostgREST insert
 --     can't skip it. A refused post raises SQLSTATE 54000.
 --   * Pin, lock, remove and restore are audited in public.audit_log.
+--   * Every admin power here (moderating, reading removed posts, replying in
+--     a locked thread) needs portal.is_admin() and portal.session_aal2(). An
+--     admin signed in at aal1 is treated as regular staff.
 --   * Attachments live in the private `portal-files` bucket under
 --     `forum/<thread_id>/<name>`, at most 5 per thread body or reply, uploaded
 --     by that post's author. Storage reads follow the attachment row's
@@ -150,7 +153,7 @@ as $$
     select 1 from public.forum_threads t
     where t.id = thread
       and portal.is_approved()
-      and (t.removed_at is null or portal.is_admin())
+      and (t.removed_at is null or (portal.is_admin() and portal.session_aal2()))
   )
 $$;
 
@@ -165,7 +168,7 @@ as $$
     select 1 from public.forum_replies r
     where r.id = reply
       and portal.can_see_thread(r.thread_id)
-      and (r.removed_at is null or portal.is_admin())
+      and (r.removed_at is null or (portal.is_admin() and portal.session_aal2()))
   )
 $$;
 
@@ -179,7 +182,7 @@ as $$
     where t.id = thread
       and portal.can_see_thread(t.id)
       and t.removed_at is null
-      and (not t.locked or portal.is_admin())
+      and (not t.locked or (portal.is_admin() and portal.session_aal2()))
   )
 $$;
 
@@ -237,7 +240,7 @@ as $$
 declare
   api boolean := current_user in ('authenticated', 'anon');
   actor uuid := (select auth.uid());
-  admin boolean := portal.is_admin();
+  admin boolean := portal.is_admin() and portal.session_aal2();
 begin
   if tg_op = 'INSERT' then
     if api then
@@ -331,7 +334,7 @@ as $$
 declare
   api boolean := current_user in ('authenticated', 'anon');
   actor uuid := (select auth.uid());
-  admin boolean := portal.is_admin();
+  admin boolean := portal.is_admin() and portal.session_aal2();
   thread_locked boolean;
 begin
   if tg_op = 'INSERT' then
@@ -577,7 +580,7 @@ create policy forum_threads_select on public.forum_threads
   for select to authenticated
   using (
     (select portal.is_approved())
-    and (removed_at is null or (select portal.is_admin()) or portal.can_see_thread(id))
+    and (removed_at is null or (select portal.is_admin() and portal.session_aal2()) or portal.can_see_thread(id))
   );
 
 create policy forum_threads_insert on public.forum_threads
@@ -591,11 +594,11 @@ create policy forum_threads_update on public.forum_threads
   for update to authenticated
   using (
     (author_id = (select auth.uid()) and (select portal.is_approved()))
-    or (select portal.is_admin())
+    or (select portal.is_admin() and portal.session_aal2())
   )
   with check (
     (author_id = (select auth.uid()) and (select portal.is_approved()))
-    or (select portal.is_admin())
+    or (select portal.is_admin() and portal.session_aal2())
   );
 
 -- forum_replies
@@ -603,7 +606,7 @@ create policy forum_replies_select on public.forum_replies
   for select to authenticated
   using (
     portal.can_see_thread(thread_id)
-    and (removed_at is null or (select portal.is_admin()) or portal.can_see_reply(id))
+    and (removed_at is null or (select portal.is_admin() and portal.session_aal2()) or portal.can_see_reply(id))
   );
 
 create policy forum_replies_insert on public.forum_replies
@@ -617,11 +620,11 @@ create policy forum_replies_update on public.forum_replies
   for update to authenticated
   using (
     (author_id = (select auth.uid()) and (select portal.is_approved()))
-    or (select portal.is_admin())
+    or (select portal.is_admin() and portal.session_aal2())
   )
   with check (
     (author_id = (select auth.uid()) and (select portal.is_approved()))
-    or (select portal.is_admin())
+    or (select portal.is_admin() and portal.session_aal2())
   );
 
 -- forum_attachments: read with the post; added by the post's author while the

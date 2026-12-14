@@ -193,7 +193,7 @@ describe("pin and lock", () => {
     const admin = await person("a@kclc.test", { role: "admin" });
     const thread = await seedThread(staff);
     const reply = await seedReply(staff, thread);
-    const q = await asUser(db, admin);
+    const q = await asUser(db, admin, { aal: "aal2" });
     const steps: Array<[string, string, string]> = [
       ["update public.forum_threads set pinned = true where id = $1", thread, "forum.pin"],
       ["update public.forum_threads set locked = true where id = $1", thread, "forum.lock"],
@@ -222,6 +222,40 @@ describe("pin and lock", () => {
     );
     expect(rows[0].removed_by).toBeNull();
   });
+
+  it("an admin at aal1 is treated as staff: no pin, lock, restore, locked reply or removed reads; at aal2 all are allowed", async () => {
+    const staff = await person("s@kclc.test");
+    const admin = await person("a@kclc.test", { role: "admin" });
+    const thread = await seedThread(staff);
+    const removed = await seedThread(staff);
+    const reply = await seedReply(staff, thread);
+    await db.query("update public.forum_threads set removed_at = now() where id = $1", [removed]);
+    await db.query("update public.forum_replies set removed_at = now() where id = $1", [reply]);
+    const aal1 = await asUser(db, admin);
+
+    // Not the author and not an admin at aal2: the update policy matches nothing.
+    for (const column of ["pinned", "locked"]) {
+      expect(await aal1(`update public.forum_threads set ${column} = true where id = $1 returning id`, [thread])).toHaveLength(0);
+    }
+    expect(await count("select count(*)::int as n from public.forum_threads where pinned or locked")).toBe(0);
+    // Removed rows are invisible at aal1, so a restore matches nothing.
+    expect(await aal1("update public.forum_threads set removed_at = null where id = $1 returning id", [removed])).toHaveLength(0);
+    expect(await aal1("update public.forum_replies set removed_at = null where id = $1 returning id", [reply])).toHaveLength(0);
+    expect(await aal1("select id from public.forum_threads where id = $1", [removed])).toHaveLength(0);
+    expect(await aal1("select id from public.forum_replies where id = $1", [reply])).toHaveLength(0);
+    // Removing someone else's live thread is moderation too.
+    expect(await aal1("update public.forum_threads set removed_at = now() where id = $1 returning id", [thread])).toHaveLength(0);
+    await db.query("update public.forum_threads set locked = true where id = $1", [thread]);
+    expect(await sqlState(replyAs(aal1, admin, thread))).toBe("42501");
+    expect(await count("select count(*)::int as n from public.audit_log where actor_id = $1", [admin])).toBe(0);
+
+    const aal2 = await asUser(db, admin, { aal: "aal2" });
+    expect(await aal2("select id from public.forum_threads where id = $1", [removed])).toHaveLength(1);
+    expect(await aal2("select id from public.forum_replies where id = $1", [reply])).toHaveLength(1);
+    expect(await aal2("update public.forum_threads set pinned = true where id = $1 returning id", [thread])).toHaveLength(1);
+    expect(await aal2("update public.forum_threads set removed_at = null where id = $1 returning id", [removed])).toHaveLength(1);
+    await replyAs(aal2, admin, thread);
+  });
 });
 
 describe("replies to locked and removed threads (Review Focus 5)", () => {
@@ -240,7 +274,7 @@ describe("replies to locked and removed threads (Review Focus 5)", () => {
     expect(caught.code).toBe("42501");
     expect(caught.message).toBe("thread is locked");
 
-    await replyAs(await asUser(db, admin), admin, thread);
+    await replyAs(await asUser(db, admin, { aal: "aal2" }), admin, thread);
     expect(await count("select count(*)::int as n from public.forum_replies where thread_id = $1", [thread])).toBe(1);
   });
 
@@ -250,7 +284,7 @@ describe("replies to locked and removed threads (Review Focus 5)", () => {
     const thread = await seedThread(staff);
     await db.query("update public.forum_threads set removed_at = now(), removed_by = $2 where id = $1", [thread, admin]);
     expect(await sqlState(replyAs(await asUser(db, staff), staff, thread))).toBe("42501");
-    expect(await sqlState(replyAs(await asUser(db, admin), admin, thread))).toBe("42501");
+    expect(await sqlState(replyAs(await asUser(db, admin, { aal: "aal2" }), admin, thread))).toBe("42501");
     expect(await count("select count(*)::int as n from public.forum_replies")).toBe(0);
   });
 
@@ -260,9 +294,9 @@ describe("replies to locked and removed threads (Review Focus 5)", () => {
     const thread = await seedThread(staff);
     await seedReply(staff, thread);
     await seedAttachment(thread, staff);
-    await (await asUser(db, admin))("update public.forum_threads set removed_at = now() where id = $1", [thread]);
+    await (await asUser(db, admin, { aal: "aal2" }))("update public.forum_threads set removed_at = now() where id = $1", [thread]);
     expect(await visibleCounts(await asUser(db, staff))).toEqual({ t: 0, r: 0, a: 0 });
-    expect(await visibleCounts(await asUser(db, admin))).toEqual({ t: 1, r: 1, a: 1 });
+    expect(await visibleCounts(await asUser(db, admin, { aal: "aal2" }))).toEqual({ t: 1, r: 1, a: 1 });
   });
 });
 
@@ -303,7 +337,7 @@ describe("authors edit and remove their own posts", () => {
     expect(await count("select count(*)::int as n from public.forum_replies where removed_at is not null")).toBe(1);
 
     expect(
-      await (await asUser(db, admin))("update public.forum_replies set removed_at = null where id = $1 returning id", [reply]),
+      await (await asUser(db, admin, { aal: "aal2" }))("update public.forum_replies set removed_at = null where id = $1 returning id", [reply]),
     ).toHaveLength(1);
     expect(await q("select id from public.forum_replies")).toHaveLength(1);
   });
@@ -326,7 +360,7 @@ describe("authors edit and remove their own posts", () => {
     const admin = await person("a@kclc.test", { role: "admin" });
     const thread = await seedThread(staff);
     const reply = await seedReply(staff, thread);
-    const a = await asUser(db, admin);
+    const a = await asUser(db, admin, { aal: "aal2" });
     await a("update public.forum_replies set removed_at = now() where id = $1", [reply]);
     await a("update public.forum_threads set removed_at = now() where id = $1", [thread]);
     const q = await asUser(db, staff);
@@ -352,7 +386,7 @@ describe("authors edit and remove their own posts", () => {
   it("an admin can still change removed rows", async () => {
     const staff = await person("s@kclc.test");
     const admin = await person("a@kclc.test", { role: "admin" });
-    const a = await asUser(db, admin);
+    const a = await asUser(db, admin, { aal: "aal2" });
     const thread = await threadAs(a, admin);
     const reply = await replyAs(a, admin, thread);
     await a("update public.forum_replies set removed_at = now() where id = $1", [reply]);
@@ -375,7 +409,7 @@ describe("authors edit and remove their own posts", () => {
     const admin = await person("a@kclc.test", { role: "admin" });
     const thread = await seedThread(staff);
     await expect(
-      (await asUser(db, admin))("update public.forum_threads set title = 'Changed' where id = $1", [thread]),
+      (await asUser(db, admin, { aal: "aal2" }))("update public.forum_threads set title = 'Changed' where id = $1", [thread]),
     ).rejects.toThrow(/author/);
   });
 });
@@ -455,10 +489,10 @@ describe("forum attachments and storage (Review Focus 1 and 5)", () => {
     const r = await asUser(db, reader);
     expect(await r(SELECT_OBJECT, [BUCKET, path])).toHaveLength(1);
 
-    await (await asUser(db, admin))("update public.forum_replies set removed_at = now() where id = $1", [reply]);
+    await (await asUser(db, admin, { aal: "aal2" }))("update public.forum_replies set removed_at = now() where id = $1", [reply]);
     expect(await r(SELECT_OBJECT, [BUCKET, path])).toHaveLength(0);
     expect(await (await asUser(db, author))(SELECT_OBJECT, [BUCKET, path])).toHaveLength(1);
-    expect(await (await asUser(db, admin))(SELECT_OBJECT, [BUCKET, path])).toHaveLength(1);
+    expect(await (await asUser(db, admin, { aal: "aal2" }))(SELECT_OBJECT, [BUCKET, path])).toHaveLength(1);
   });
 
   it("an orphan object (no attachment row) is readable by its uploader only", async () => {

@@ -10,6 +10,7 @@ type Call = { table: string; op: string; args: unknown[] };
 let calls: Call[] = [];
 let results: Record<string, Result[]> = {};
 let role = "staff";
+let aal2 = true;
 let signedIn = true;
 const OPS = ["select", "insert", "update", "eq", "is", "in", "order", "range", "limit", "maybeSingle", "single"];
 
@@ -32,7 +33,11 @@ const createClient = vi.fn(async () => ({
   from: (table: string) => builder(table),
   schema: () => ({
     rpc: async (fn: string) =>
-      fn === "my_access" ? { data: [{ status: "approved", church_role: role }], error: null } : { data: null, error: { message: "unknown" } },
+      fn === "my_access"
+        ? { data: [{ status: "approved", church_role: role }], error: null }
+        : fn === "session_aal2"
+          ? { data: aal2, error: null }
+          : { data: null, error: { message: "unknown" } },
   }),
 }));
 vi.mock("@/lib/portal/supabase/server", () => ({ createPortalServerClient: () => createClient() }));
@@ -51,6 +56,7 @@ beforeEach(() => {
   calls = [];
   results = {};
   role = "staff";
+  aal2 = true;
   signedIn = true;
   revalidatePath.mockReset();
   createClient.mockClear();
@@ -140,6 +146,17 @@ describe("moderation", () => {
       expect(await moderateThread(THREAD, action)).toEqual({ ok: false, error: "You can’t do that here." });
     }
     expect(ops("forum_threads", "update")).toEqual([]);
+  });
+
+  it("an admin at aal1 can't pin, lock or restore, and nothing is written", async () => {
+    role = "admin";
+    aal2 = false;
+    for (const action of ["pin", "unpin", "lock", "unlock", "restore"] as const) {
+      expect(await moderateThread(THREAD, action)).toEqual({ ok: false, error: "You can’t do that here." });
+    }
+    expect(await restoreReply(REPLY)).toEqual({ ok: false, error: "You can’t do that here." });
+    expect(ops("forum_threads", "update")).toEqual([]);
+    expect(ops("forum_replies", "update")).toEqual([]);
   });
 
   it("an author removes their own thread; the database stamps the time and remover", async () => {

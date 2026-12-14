@@ -33,8 +33,9 @@ const reply = (over: Partial<ReplyRow> = {}): ReplyRow => ({
   ...over,
 });
 
-const staff = { uid: ME, admin: false };
-const admin = { uid: ADMIN, admin: true };
+const staff = { uid: ME, admin: false, aal2: false };
+const admin = { uid: ADMIN, admin: true, aal2: true };
+const adminAal1 = { uid: ADMIN, admin: true, aal2: false };
 const people = new Map([[ME, "Keisha"]]);
 
 describe("forum view rules", () => {
@@ -53,6 +54,7 @@ describe("forum view rules", () => {
   it("only admins moderate; only the author edits, admins included", () => {
     expect(canModerate(admin)).toBe(true);
     expect(canModerate(staff)).toBe(false);
+    expect(canModerate(adminAal1)).toBe(false);
     expect(canEditPost(staff, ME)).toBe(true);
     expect(canEditPost(admin, ME)).toBe(false);
     expect(canEditPost(staff, null)).toBe(false);

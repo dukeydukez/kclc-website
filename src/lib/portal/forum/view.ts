@@ -44,7 +44,8 @@ export type ReplyRow = {
 export type AttachmentRow = { id: string; thread_id: string; reply_id: string | null; name: string; size_bytes: number; mime: string };
 
 /** The signed-in, approved person. */
-export type ForumViewer = { uid: string; admin: boolean };
+/** `aal2`: the session passed two-step sign-in. An admin at aal1 is regular staff here. */
+export type ForumViewer = { uid: string; admin: boolean; aal2: boolean };
 
 export type ForumAttachment = { id: string; name: string; kind: string; size: string };
 
@@ -107,9 +108,9 @@ export type EntryContext = {
   attachments: ReadonlyMap<string, readonly AttachmentRow[]>;
 };
 
-/** Pin, lock, restore and removing someone else's post: admins only. */
+/** Pin, lock, restore and removing someone else's post: admins at aal2 only, as the forum guards require. */
 export function canModerate(v: ForumViewer): boolean {
-  return v.admin;
+  return v.admin && v.aal2;
 }
 
 /** Title and body edits: the author only, admins included. */

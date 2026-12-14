@@ -336,3 +336,86 @@ describe("guard_event: the website copy of a confirmed public event", () => {
     expect(await statusOf(id)).toEqual({ status: "proposed", approved_by: null, approved_at: null });
   });
 });
+
+describe("audit_public_event: every website-facing change is audited", () => {
+  type AuditRow = { action: string; actor_id: string | null; target_type: string; target_id: string; detail: Record<string, unknown> };
+
+  async function auditFor(id: string): Promise<AuditRow[]> {
+    const { rows } = await db.query<AuditRow>(
+      "select action, actor_id, target_type, target_id, detail from public.audit_log where target_id = $1 order by id",
+      [id],
+    );
+    return rows;
+  }
+
+  /** Runs `sql` and returns the audit rows it added for `id`. */
+  async function added(id: string, run: () => Promise<unknown>): Promise<AuditRow[]> {
+    const before = (await auditFor(id)).length;
+    await run();
+    return (await auditFor(id)).slice(before);
+  }
+
+  it("public on, confirmed, edited, off and deleted each write one row with the caller as actor", async () => {
+    const leaderId = await person("leader@example.com", "leadership");
+    const adminId = await person("admin@example.com", "admin");
+    const leader = await asUser(db, leaderId, { aal: "aal2" });
+    const admin = await asUser(db, adminId, { aal: "aal2" });
+    const id = await event({ status: "proposed", visibility: "staff", summary: null });
+
+    const on = await added(id, () =>
+      leader("update public.events set visibility = 'public', public_summary = 'Join us.' where id = $1", [id]),
+    );
+    expect(on).toEqual([
+      expect.objectContaining({ action: "event.public_on", actor_id: leaderId, target_type: "event", target_id: id }),
+    ]);
+    expect(on[0].detail).toMatchObject({ public_summary: "Join us.", old_public_summary: null, status: "proposed" });
+
+    const confirmed = await added(id, () => leader("update public.events set status = 'confirmed' where id = $1", [id]));
+    expect(confirmed).toEqual([expect.objectContaining({ action: "event.public_confirmed", actor_id: leaderId })]);
+
+    const edited = await added(id, () =>
+      leader("update public.events set title = 'Carols by candlelight' where id = $1", [id]),
+    );
+    expect(edited).toEqual([expect.objectContaining({ action: "event.public_edited", actor_id: leaderId })]);
+    expect(edited[0].detail).toMatchObject({ title: "Carols by candlelight", old_title: "Carol service", status: "confirmed" });
+
+    const off = await added(id, () =>
+      leader("update public.events set visibility = 'staff', public_summary = null where id = $1", [id]),
+    );
+    expect(off).toEqual([expect.objectContaining({ action: "event.public_off", actor_id: leaderId })]);
+    expect(off[0].detail).toMatchObject({ old_public_summary: "Join us.", public_summary: null });
+
+    await leader("update public.events set visibility = 'public', public_summary = 'Back on.' where id = $1", [id]);
+    const deleted = await added(id, () => admin("delete from public.events where id = $1", [id]));
+    expect(deleted).toEqual([expect.objectContaining({ action: "event.public_deleted", actor_id: adminId, target_id: id })]);
+    expect(deleted[0].detail).toMatchObject({ old_title: "Carols by candlelight", old_public_summary: "Back on." });
+  });
+
+  it("a notes-only edit to a public event writes nothing", async () => {
+    const leader = await asUser(db, await person("leader@example.com", "leadership"), { aal: "aal2" });
+    const id = await event();
+    const rows = await added(id, () => leader("update public.events set notes = 'Chairs from the hall' where id = $1", [id]));
+    expect(rows).toEqual([]);
+  });
+
+  it("a lead's retitle that sends a public event back to proposed is audited as an edit by the lead", async () => {
+    const leadId = await person("lead@example.com");
+    const id = await confirmedPublicEventLedBy(leadId);
+    const rows = await added(id, () =>
+      asUser(db, leadId).then((q) => q("update public.events set title = 'Carols (inside)' where id = $1", [id])),
+    );
+    expect(rows).toEqual([expect.objectContaining({ action: "event.public_edited", actor_id: leadId })]);
+    expect(rows[0].detail).toMatchObject({ status: "proposed", old_status: "confirmed" });
+  });
+
+  it("a staff-only event writes nothing: created, confirmed, edited or deleted", async () => {
+    const leaderId = await person("leader@example.com", "leadership");
+    const adminId = await person("admin@example.com", "admin");
+    const leader = await asUser(db, leaderId, { aal: "aal2" });
+    const id = await event({ status: "proposed", visibility: "staff", summary: null });
+    await leader("update public.events set status = 'confirmed' where id = $1", [id]);
+    await leader("update public.events set title = 'Staff lunch' where id = $1", [id]);
+    await (await asUser(db, adminId, { aal: "aal2" }))("delete from public.events where id = $1", [id]);
+    expect(await auditFor(id)).toEqual([]);
+  });
+});

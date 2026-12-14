@@ -25,8 +25,8 @@ const PEOPLE = new Map([
   [id(955), "Marcus Vance"],
 ]);
 
-export const STAFF_VIEWER: ForumViewer = { uid: ME, admin: false };
-export const ADMIN_VIEWER: ForumViewer = { uid: ADMIN, admin: true };
+export const STAFF_VIEWER: ForumViewer = { uid: ME, admin: false, aal2: false };
+export const ADMIN_VIEWER: ForumViewer = { uid: ADMIN, admin: true, aal2: true };
 
 /** The thread the thread preview opens. */
 export const PREVIEW_THREAD = id(701);
