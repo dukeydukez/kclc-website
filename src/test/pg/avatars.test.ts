@@ -32,7 +32,7 @@ async function person(email: string, opts: { role?: string; status?: string } = 
   await db.query(
     `update public.profiles
         set status = $3::account_status, church_role = $2::church_role,
-            mfa_required_from = case when $2::church_role in ('admin', 'leadership') then '2999-01-01'::date end
+            mfa_required_from = case when $2::church_role in ('super_admin', 'admin', 'leadership') then '2999-01-01'::date end
       where id = $1`,
     [rows[0].id, role, opts.status ?? "approved"],
   );
@@ -124,7 +124,7 @@ describe("own picture", () => {
 
   it("direct update of profiles.avatar_path by authenticated raises 42501", async () => {
     const me = await person("s@kclc.test");
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const name = avatarName(me);
     await storeObject(name, me);
     const update = "update public.profiles set avatar_path = $1 where id = $2";

@@ -93,7 +93,7 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
 
 ### Gates from Task 0 (each needs Dwayne)
 
-- [ ] **Push gate.** Only after Task 14, only once Phase 1 is live on kclcministries.org, and only with Dwayne's OK in writing: `npx supabase db push` to `kclc-portal`, then confirm all thirteen Phase 2 and pictures migrations applied, in this order (checked against `supabase/migrations/` on December 14, 2026; there is no 20261215000800):
+- [ ] **Push gate.** Only after Task 14, only once Phase 1 is live on kclcministries.org, and only with Dwayne's OK in writing: `npx supabase db push` to `kclc-portal`, then confirm all fifteen Phase 2, pictures and super admin migrations applied, in this order (checked against `supabase/migrations/` on December 14, 2026; there is no 20261215000800):
   1. `20261215000100_portal_forum.sql`
   2. `20261215000200_portal_plans.sql`
   3. `20261215000300_portal_digest.sql`
@@ -107,6 +107,7 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
   11. `20261215001200_portal_storage_sweep_listing.sql`
   12. `20261215001300_portal_offboard_refuses_pending.sql`
   13. `20261215001400_portal_leads_upload_church_wide.sql` (ministry leads may upload into church-wide "all" folders; leadership-only folders stay closed to them)
+  14. `20261215001450_portal_super_admin_role.sql` and `20261215001500_portal_super_admin.sql`, in that order (the super admin tier). 1450 only adds the `super_admin` role value: Postgres won't use a new enum value in the transaction that added it, so it has to commit before 1500 runs. 1500 makes people management (approvals, roles, suspend, offboard, two-step dates and resets, the audit log, the digest send) super admin only, keeps content work with admin, and promotes the earliest-created approved admin to super admin. After the push, check it picked the right person: `select full_name, church_role from public.profiles where church_role = 'super_admin';` should return Dwayne alone.
 
   Then `npm run gen:types`, diff against the hand-written types and fix any drift, and commit `chore(portal): regenerate types after Phase 2 push`. The migrations go live before the Phase 2 code deploys.
 - [ ] **Digest switch.** A separate OK from Dwayne: set `PORTAL_DIGEST_ENABLED=true` in Production only. On the first Monday after, check the Vercel cron log and the Resend dashboard.

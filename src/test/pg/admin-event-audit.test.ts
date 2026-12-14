@@ -21,7 +21,7 @@ async function person(email: string, role: string): Promise<string> {
     [email, JSON.stringify({ full_name: email.split("@")[0] })],
   );
   await db.query(
-    "update public.profiles set status = 'approved', church_role = $2::church_role, mfa_required_from = case when $2::church_role in ('admin', 'leadership') then '2999-01-01'::date end where id = $1",
+    "update public.profiles set status = 'approved', church_role = $2::church_role, mfa_required_from = case when $2::church_role in ('super_admin', 'admin', 'leadership') then '2999-01-01'::date end where id = $1",
     [rows[0].id, role],
   );
   await db.query("delete from public.audit_log");
@@ -43,7 +43,7 @@ async function rows() {
 
 describe("portal.log_admin_event", () => {
   it("stamps the calling admin as actor, whatever the caller would like to claim", async () => {
-    const admin = await person("admin@kclc.test", "admin");
+    const admin = await person("admin@kclc.test", "super_admin");
     const MINISTRY = await aMinistry();
     const q = await asUser(db, admin, { aal: "aal2" });
     await q(LOG, ["digest.manual_send", "digest", null, JSON.stringify({ week: "2027-03-15", sent: 12, actor_id: "someone-else" })]);
@@ -55,7 +55,7 @@ describe("portal.log_admin_event", () => {
   });
 
   it("accepts every allow-listed action with its own target, and refuses anything else with 22023", async () => {
-    const admin = await person("admin@kclc.test", "admin");
+    const admin = await person("admin@kclc.test", "super_admin");
     const staff = await person("staff@kclc.test", "staff");
     const ministry = await aMinistry();
     const q = await asUser(db, admin, { aal: "aal2" });
@@ -84,7 +84,7 @@ describe("portal.log_admin_event", () => {
     ["profile.avatar_set with no id", "profile.avatar_set", "profile", null],
     ["profile.avatar_removed with an id that isn't a profile", "profile.avatar_removed", "profile", "ministry"],
   ])("refuses %s with 22023", async (_label, action, targetType, target) => {
-    const admin = await person("admin@kclc.test", "admin");
+    const admin = await person("admin@kclc.test", "super_admin");
     const staff = await person("staff@kclc.test", "staff");
     const ministry = await aMinistry();
     const ids: Record<string, string> = { staff, ministry };
@@ -94,7 +94,7 @@ describe("portal.log_admin_event", () => {
   });
 
   it("refuses an admin without aal2 with 42501, and anyone who isn't an admin", async () => {
-    const admin = await person("admin@kclc.test", "admin");
+    const admin = await person("admin@kclc.test", "super_admin");
     const staff = await person("staff@kclc.test", "staff");
     await expect((await asUser(db, admin, { aal: "aal1" }))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toMatchObject({ code: "42501" });
     await expect((await asUser(db, staff, { aal: "aal2" }))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toMatchObject({ code: "42501" });
@@ -127,7 +127,7 @@ describe("ministries update needs aal2", () => {
   const ARCHIVE = "update public.ministries set archived = true where id = $1 returning archived";
 
   it("an admin at aal1 updates nothing", async () => {
-    const admin = await person("admin@kclc.test", "admin");
+    const admin = await person("admin@kclc.test", "super_admin");
     const id = await ministry();
     const q = await asUser(db, admin, { aal: "aal1" });
     expect(await q(RENAME, [id])).toEqual([]);
@@ -137,7 +137,7 @@ describe("ministries update needs aal2", () => {
   });
 
   it("nobody signed in can delete a ministry, not even an admin at aal2; archiving still works", async () => {
-    const admin = await person("admin@kclc.test", "admin");
+    const admin = await person("admin@kclc.test", "super_admin");
     const id = await ministry();
     const q = await asUser(db, admin, { aal: "aal2" });
     await expect(q("delete from public.ministries where id = $1", [id])).rejects.toThrow(/permission denied/);
@@ -147,7 +147,7 @@ describe("ministries update needs aal2", () => {
   });
 
   it("an admin at aal2 renames and archives", async () => {
-    const admin = await person("admin@kclc.test", "admin");
+    const admin = await person("admin@kclc.test", "super_admin");
     const id = await ministry();
     const q = await asUser(db, admin, { aal: "aal2" });
     expect(await q(RENAME, [id])).toEqual([{ name: "Youth Ministry" }]);
@@ -156,7 +156,7 @@ describe("ministries update needs aal2", () => {
 
   it("staff at aal2 still can't update a ministry, and an aal1 admin can still add one", async () => {
     const staff = await person("staff@kclc.test", "staff");
-    const admin = await person("admin@kclc.test", "admin");
+    const admin = await person("admin@kclc.test", "super_admin");
     const id = await ministry();
     expect(await (await asUser(db, staff, { aal: "aal2" }))(RENAME, [id])).toEqual([]);
     const added = await (await asUser(db, admin, { aal: "aal1" }))("insert into public.ministries (slug, name) values ('media', 'Media') returning slug");

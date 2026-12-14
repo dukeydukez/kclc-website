@@ -7,7 +7,7 @@ import { asAnon, asService, asUser, createTestDb } from "./db";
 // portal.offboard_person suspends, clears memberships, hands over future events
 // and leaves one profile.offboard audit row a checklist screen can read back.
 
-type ChurchRole = "admin" | "leadership" | "staff" | "member";
+type ChurchRole = "super_admin" | "admin" | "leadership" | "staff" | "member";
 type Status = "pending" | "approved" | "declined" | "suspended";
 
 const FAR = "2999-01-01";
@@ -37,7 +37,7 @@ async function person(
   opts: { status?: Status; role?: ChurchRole } = {},
 ): Promise<string> {
   const role = opts.role ?? "staff";
-  const privileged = role === "admin" || role === "leadership";
+  const privileged = role === "super_admin" || role === "admin" || role === "leadership";
   const { rows } = await db.query<{ id: string }>(
     "insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id",
     [email, JSON.stringify({ full_name: email.split("@")[0] })],
@@ -122,7 +122,7 @@ async function count(sql: string): Promise<number> {
 
 describe("who can offboard", () => {
   it("staff, leadership and an admin at aal1 cannot run offboard_person; an admin at aal2 can", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const leader = await person("l@kclc.test", { role: "leadership" });
     const staff = await person("s@kclc.test");
     const target = await person("t@kclc.test");
@@ -150,14 +150,14 @@ describe("who can offboard", () => {
   });
 
   it("an admin cannot offboard themselves; offboarding the last admin is refused", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
 
     // The only admin trying to offboard themselves: refused, nothing changes.
     expect(await sqlState(offboard(admin, admin))).toBe("42501");
     expect(await statusOf(admin)).toBe("approved");
 
     // A second admin can be offboarded by the first; the caller stays the approved admin.
-    const other = await person("b@kclc.test", { role: "admin" });
+    const other = await person("b@kclc.test", { role: "super_admin" });
     await offboard(admin, other);
     expect(await statusOf(other)).toBe("suspended");
     expect(await sqlState(offboard(admin, admin))).toBe("42501");
@@ -167,7 +167,7 @@ describe("who can offboard", () => {
 
 describe("pending applicants", () => {
   it("offboarding a pending applicant raises 42501 and changes nothing: they're declined, not offboarded", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const applicant = await person("p@kclc.test", { status: "pending" });
     const youth = await ministry("youth");
     await member(youth, applicant, "team");
@@ -184,7 +184,7 @@ describe("pending applicants", () => {
 
 describe("bad arguments", () => {
   it("a null or unknown p_profile raises 22023 for an admin at aal2, and a non-admin still gets 42501 first", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const staff = await person("s@kclc.test");
     const unknown = "00000000-0000-4000-8000-000000000000";
     const q = await asUser(db, admin, { aal: "aal2" });
@@ -203,7 +203,7 @@ describe("bad arguments", () => {
 
 describe("what offboarding does", () => {
   it("offboard suspends, removes every membership and audits each removal plus one profile.offboard row", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const target = await person("t@kclc.test");
     const m1 = await ministry("worship");
     const m2 = await ministry("youth");
@@ -240,7 +240,7 @@ describe("what offboarding does", () => {
   });
 
   it("a ministry whose only lead was offboarded is listed in ministries_without_lead", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const target = await person("t@kclc.test");
     const coLead = await person("c@kclc.test");
     const soleLed = await ministry("worship");
@@ -256,7 +256,7 @@ describe("what offboarding does", () => {
   });
 
   it("future events move to an eligible successor; past events keep the original owner", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const target = await person("t@kclc.test");
     const successor = await person("n@kclc.test");
     const m1 = await ministry("worship");
@@ -292,7 +292,7 @@ describe("what offboarding does", () => {
   });
 
   it("with no successor, or an ineligible one, future events end up with no owner and are listed in events_unowned", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const m1 = await ministry("worship");
     const m2 = await ministry("youth");
 
@@ -338,7 +338,7 @@ describe("what offboarding does", () => {
   });
 
   it("an ineligible successor (pending or suspended) is not named and gets nothing", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const m1 = await ministry("worship");
     for (const status of ["pending", "suspended"] as const) {
       const target = await person(`t-${status}@kclc.test`);
@@ -355,7 +355,7 @@ describe("what offboarding does", () => {
   });
 
   it("a successor equal to the person being offboarded is not named and gets nothing", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const target = await person("t@kclc.test", { role: "leadership" });
     const future = await event(target, null, "7 days");
 
@@ -367,7 +367,7 @@ describe("what offboarding does", () => {
   });
 
   it("posts, threads, files and plan stamps still name the offboarded person", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const target = await person("t@kclc.test");
     const m1 = await ministry("worship");
 
@@ -399,7 +399,7 @@ describe("what offboarding does", () => {
   });
 
   it("running it twice is safe: the second run changes nothing else and reports already_suspended", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const target = await person("t@kclc.test");
     const successor = await person("l@kclc.test", { role: "leadership" });
     const m1 = await ministry("worship");
@@ -424,7 +424,7 @@ describe("what offboarding does", () => {
   });
 
   it("reinstating (status back to approved, as an admin) restores status only: memberships stay empty and events stay with the successor", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const target = await person("t@kclc.test");
     const successor = await person("l@kclc.test", { role: "leadership" });
     const m1 = await ministry("worship");

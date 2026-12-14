@@ -3,7 +3,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { asAnon, asService, asUser, createTestDb, type Query } from "./db";
 
 type Status = "pending" | "approved" | "declined" | "suspended";
-type ChurchRole = "admin" | "leadership" | "staff" | "member";
+type ChurchRole = "super_admin" | "admin" | "leadership" | "staff" | "member";
 
 const RLS_EVENTS = /new row violates row-level security policy for table "events"/;
 const RLS_FEEDS = /new row violates row-level security policy for table "calendar_feeds"/;
@@ -35,7 +35,7 @@ async function person(
   const id = rows[0].id;
   await db.query(
     `update public.profiles
-        set status = $2::account_status, church_role = $3::church_role, mfa_required_from = coalesce($4::date, case when $3::church_role in ('admin', 'leadership') then '2999-01-01'::date end)
+        set status = $2::account_status, church_role = $3::church_role, mfa_required_from = coalesce($4::date, case when $3::church_role in ('super_admin', 'admin', 'leadership') then '2999-01-01'::date end)
       where id = $1`,
     [id, status, role, mfaRequiredFrom],
   );
@@ -498,7 +498,7 @@ describe("portal calendar schema", () => {
     const alice = await person("alice@kclc.test", "approved");
     const bob = await person("bob@kclc.test", "approved");
     const leader = await person("leader@kclc.test", "approved", "leadership");
-    const admin = await person("admin@kclc.test", "approved", "admin");
+    const admin = await person("admin@kclc.test", "approved", "super_admin");
     const service = await asService(db);
     await service("insert into public.calendar_feeds (profile_id) values ($1), ($2)", [alice, bob]);
 
@@ -533,7 +533,7 @@ describe("portal calendar schema", () => {
     // Only an admin can revoke someone else's feed (offboarding), and it's audited.
     await expect(
       asAlice("select portal.revoke_calendar_feed($1)", [bob]),
-    ).rejects.toThrow(/only an admin can revoke a calendar feed/);
+    ).rejects.toThrow(/only a super admin can revoke a calendar feed/);
     const [revoked] = await (await asUser(db, admin))<{ ok: boolean }>(
       "select portal.revoke_calendar_feed($1) as ok",
       [bob],

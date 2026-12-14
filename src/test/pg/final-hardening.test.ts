@@ -5,7 +5,7 @@ import { applyMigrationsFrom, asService, asUser, createTestDb } from "./db";
 // Final fix wave (migration 0800): null two-step dates, gated helpers, event
 // owner and blackout rules, name audit, narrowed profile columns, upload limit.
 
-type ChurchRole = "admin" | "leadership" | "staff" | "member";
+type ChurchRole = "super_admin" | "admin" | "leadership" | "staff" | "member";
 type Status = "pending" | "approved" | "declined" | "suspended";
 
 const FINAL = "20261214000800_portal_final_hardening.sql";
@@ -22,7 +22,7 @@ async function person(
   opts: { status?: Status; role?: ChurchRole; mfaFrom?: string | null } = {},
 ): Promise<string> {
   const role = opts.role ?? "staff";
-  const privileged = role === "admin" || role === "leadership";
+  const privileged = role === "super_admin" || role === "admin" || role === "leadership";
   const { rows } = await db.query<{ id: string }>(
     "insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id",
     [email, JSON.stringify({ full_name: email.split("@")[0] })],
@@ -276,7 +276,7 @@ describe("profile columns other people can read (S8)", () => {
   });
 
   it("admin_profile_facts serves the admin and nobody else", async () => {
-    const admin = await person("a@kclc.test", { role: "admin" });
+    const admin = await person("a@kclc.test", { role: "super_admin" });
     const staff = await person("s@kclc.test");
     const sql = "select id, mfa_required_from::text as d from portal.admin_profile_facts($1)";
     expect(await (await asUser(db, admin))(sql, [staff])).toEqual([{ id: staff, d: null }]);

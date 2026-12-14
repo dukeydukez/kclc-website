@@ -3,7 +3,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { asAnon, asService, asUser, createTestDb } from "./db";
 
 type Status = "pending" | "approved" | "declined" | "suspended";
-type ChurchRole = "admin" | "leadership" | "staff" | "member";
+type ChurchRole = "super_admin" | "admin" | "leadership" | "staff" | "member";
 
 let db: PGlite;
 
@@ -34,7 +34,7 @@ async function setProfile(
        church_role = coalesce($3::church_role, church_role),
        mfa_required_from = coalesce(
          case when $4::boolean then $5::date else mfa_required_from end,
-         case when coalesce($3::church_role, church_role) in ('admin', 'leadership') then '2999-01-01'::date end
+         case when coalesce($3::church_role, church_role) in ('super_admin', 'admin', 'leadership') then '2999-01-01'::date end
        )
      where id = $1`,
     [
@@ -230,7 +230,7 @@ describe("portal identity schema", () => {
   });
 
   it("admin can approve a pending profile and an audit_log row records actor and change", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const pending = await createUser("p@example.com", { full_name: "Pending" });
 
     const q = await asUser(db, admin);
@@ -289,7 +289,7 @@ describe("portal identity schema", () => {
   });
 
   it("admin approves → person reads ministries", async () => {
-    const admin = await person("admin2@example.com", "approved", "admin");
+    const admin = await person("admin2@example.com", "approved", "super_admin");
     const youth = await ministry("youth", "Youth");
     const worship = await ministry("worship", "Worship");
     const pending = await createUser("joiner@example.com", { full_name: "Joiner" });

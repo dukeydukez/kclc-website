@@ -24,7 +24,7 @@ async function person(
   );
   const id = rows[0].id;
   await db.query(
-    "update public.profiles set status = $2::account_status, church_role = $3::church_role, mfa_required_from = coalesce($4::date, case when $3::church_role in ('admin', 'leadership') then '2999-01-01'::date end) where id = $1",
+    "update public.profiles set status = $2::account_status, church_role = $3::church_role, mfa_required_from = coalesce($4::date, case when $3::church_role in ('super_admin', 'admin', 'leadership') then '2999-01-01'::date end) where id = $1",
     [id, status, role, mfaFrom],
   );
   // Setup writes would otherwise show up in the audit log under test.
@@ -51,7 +51,7 @@ async function auditRows(): Promise<LogRow[]> {
 
 describe("portal.log_admin_action", () => {
   it("writes a row with the admin as actor", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const target = await person("t@example.com", "approved", "staff");
     const q = await asUser(db, admin);
 
@@ -72,8 +72,8 @@ describe("portal.log_admin_action", () => {
   });
 
   it("refuses a suspended admin and an admin past their two-factor date at aal1", async () => {
-    const suspended = await person("sa@example.com", "suspended", "admin");
-    const gated = await person("ga@example.com", "approved", "admin", "2020-01-01");
+    const suspended = await person("sa@example.com", "suspended", "super_admin");
+    const gated = await person("ga@example.com", "approved", "super_admin", "2020-01-01");
     const target = await person("t@example.com", "approved", "staff");
 
     for (const id of [suspended, gated]) {
@@ -86,7 +86,7 @@ describe("portal.log_admin_action", () => {
   });
 
   it("refuses actions outside the allowed list", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const q = await asUser(db, admin);
     await expect(q("select portal.log_admin_action('profile.status', $1, '{}'::jsonb)", [admin])).rejects.toThrow();
     expect(await auditRows()).toEqual([]);
@@ -117,7 +117,7 @@ describe("portal.can_administer", () => {
 
 describe("audit triggers added for admin work", () => {
   it("records ministry membership add, role change and removal with the actor", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const member = await person("m@example.com", "approved", "staff");
     const youth = await ministry("youth");
     const q = await asUser(db, admin);
@@ -140,7 +140,7 @@ describe("audit triggers added for admin work", () => {
   });
 
   it("records a two-factor date change", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const lead = await person("l@example.com", "approved", "leadership", "2099-01-01");
     const q = await asUser(db, admin);
 
@@ -167,7 +167,7 @@ describe("audit triggers added for admin work", () => {
   });
 
   it("still records status and role changes", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const staff = await person("s@example.com", "approved", "staff");
     const q = await asUser(db, admin);
     await q("update public.profiles set status = 'suspended' where id = $1", [staff]);
@@ -177,7 +177,7 @@ describe("audit triggers added for admin work", () => {
 
 describe("portal.session_aal2", () => {
   it("reads the session's assurance level from the JWT", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const at = async (aal: "aal1" | "aal2") =>
       (await (await asUser(db, admin, { aal }))<{ ok: boolean }>("select portal.session_aal2() as ok"))[0].ok;
     expect(await at("aal1")).toBe(false);
@@ -185,11 +185,11 @@ describe("portal.session_aal2", () => {
   });
 });
 
-describe("last approved admin guard", () => {
-  const LAST = /at least one approved admin/;
+describe("last approved super admin guard", () => {
+  const LAST = /at least one approved super admin/;
 
   it("refuses demoting, suspending or declining the last approved admin, even through service_role", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const q = await asUser(db, admin);
     await expect(q("update public.profiles set church_role = 'leadership' where id = $1", [admin])).rejects.toThrow(LAST);
     await expect(q("update public.profiles set status = 'suspended' where id = $1", [admin])).rejects.toThrow(LAST);
@@ -200,12 +200,12 @@ describe("last approved admin guard", () => {
       "select status, church_role from public.profiles where id = $1",
       [admin],
     );
-    expect(rows[0]).toEqual({ status: "approved", church_role: "admin" });
+    expect(rows[0]).toEqual({ status: "approved", church_role: "super_admin" });
   });
 
   it("allows the demotion when another approved admin exists", async () => {
-    const a = await person("a@example.com", "approved", "admin");
-    await person("b@example.com", "approved", "admin");
+    const a = await person("a@example.com", "approved", "super_admin");
+    await person("b@example.com", "approved", "super_admin");
     const q = await asUser(db, a);
     await q("update public.profiles set church_role = 'leadership' where id = $1", [a]);
     const { rows } = await db.query<{ church_role: string }>("select church_role from public.profiles where id = $1", [a]);
@@ -213,21 +213,21 @@ describe("last approved admin guard", () => {
   });
 
   it("doesn't count a suspended admin as the other admin", async () => {
-    const a = await person("a@example.com", "approved", "admin");
-    await person("b@example.com", "suspended", "admin");
+    const a = await person("a@example.com", "approved", "super_admin");
+    await person("b@example.com", "suspended", "super_admin");
     const q = await asUser(db, a);
     await expect(q("update public.profiles set church_role = 'staff' where id = $1", [a])).rejects.toThrow(LAST);
   });
 
   it("refuses a single statement that demotes every admin at once", async () => {
-    await person("a@example.com", "approved", "admin");
-    await person("b@example.com", "approved", "admin");
+    await person("a@example.com", "approved", "super_admin");
+    await person("b@example.com", "approved", "super_admin");
     const svc = await asService(db);
-    await expect(svc("update public.profiles set church_role = 'staff' where church_role = 'admin'")).rejects.toThrow(LAST);
+    await expect(svc("update public.profiles set church_role = 'staff' where church_role = 'super_admin'")).rejects.toThrow(LAST);
   });
 
   it("leaves other updates to an admin alone", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const q = await asUser(db, admin);
     await q("update public.profiles set full_name = 'Renamed' where id = $1", [admin]);
   });
@@ -242,8 +242,8 @@ describe("two-step date rules in the database", () => {
       .rows[0].d;
 
   it("refuses an admin changing their own date, even within the rules", async () => {
-    const admin = await person("admin@example.com", "approved", "admin", "2099-01-01");
-    await person("b@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin", "2099-01-01");
+    await person("b@example.com", "approved", "super_admin");
     const q = await asUser(db, admin);
     await expect(q("update public.profiles set mfa_required_from = null where id = $1", [admin])).rejects.toThrow(/your own/);
     await expect(q("update public.profiles set mfa_required_from = '2020-01-01' where id = $1", [admin])).rejects.toThrow(/your own/);
@@ -251,15 +251,15 @@ describe("two-step date rules in the database", () => {
   });
 
   it("refuses clearing another admin's date", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
-    const other = await person("b@example.com", "approved", "admin", "2026-01-05");
+    const admin = await person("admin@example.com", "approved", "super_admin");
+    const other = await person("b@example.com", "approved", "super_admin", "2026-01-05");
     const q = await asUser(db, admin);
     await expect(q("update public.profiles set mfa_required_from = null where id = $1", [other])).rejects.toThrow(FORWARD);
     expect(await dateOf(other)).toBe("2026-01-05");
   });
 
   it("refuses pushing a leader's date past the later of their date and today + 7", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const lead = await person("l@example.com", "approved", "leadership", "2026-01-05");
     const q = await asUser(db, admin);
     await expect(q("update public.profiles set mfa_required_from = '2099-01-01' where id = $1", [lead])).rejects.toThrow(FORWARD);
@@ -269,7 +269,7 @@ describe("two-step date rules in the database", () => {
   });
 
   it("allows bringing a leader's date earlier", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const lead = await person("l@example.com", "approved", "leadership", "2099-01-01");
     const q = await asUser(db, admin);
     await q("update public.profiles set mfa_required_from = '2098-06-01' where id = $1", [lead]);
@@ -277,7 +277,7 @@ describe("two-step date rules in the database", () => {
   });
 
   it("lets staff dates be set far out or cleared", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const staff = await person("s@example.com", "approved", "staff", "2026-01-05");
     const q = await asUser(db, admin);
     await q("update public.profiles set mfa_required_from = '2099-01-01' where id = $1", [staff]);
@@ -286,7 +286,7 @@ describe("two-step date rules in the database", () => {
   });
 
   it("refuses promoting with a far-off date in the same statement", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const staff = await person("s@example.com", "approved", "staff", "2026-01-05");
     const q = await asUser(db, admin);
     await expect(
@@ -301,7 +301,7 @@ describe("two-step date rules in the database", () => {
   });
 
   it("caps a date set while staff when they're promoted later (2099-then-promote)", async () => {
-    const admin = await person("admin@example.com", "approved", "admin");
+    const admin = await person("admin@example.com", "approved", "super_admin");
     const staff = await person("s@example.com", "approved", "staff");
     const q = await asUser(db, admin);
     await q("update public.profiles set mfa_required_from = '2099-01-01' where id = $1", [staff]);
@@ -314,7 +314,7 @@ describe("two-step date rules in the database", () => {
   });
 
   it("leaves service_role free to set any date, but never none (migration 0800 check)", async () => {
-    const admin = await person("admin@example.com", "approved", "admin", "2026-01-05");
+    const admin = await person("admin@example.com", "approved", "super_admin", "2026-01-05");
     const svc = await asService(db);
     await expect(svc("update public.profiles set mfa_required_from = null where id = $1", [admin])).rejects.toThrow(
       /profiles_privileged_mfa_date/,

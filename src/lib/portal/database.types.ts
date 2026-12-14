@@ -12,8 +12,10 @@
 //   Treat those as nullable at call sites.
 // - Phase 2 hand-edits, in the generated format, until the push step allows a
 //   regenerate: the forum (migration 20261215000100), the plan tracker
-//   (migration 20261215000200) and the digest opt-out and run ledger
-//   (migration 20261215000300).
+//   (migration 20261215000200), the digest opt-out and run ledger
+//   (migration 20261215000300), and the super_admin church role with
+//   portal.is_super_admin and portal.can_manage_people (migrations
+//   20261215001450 and 20261215001500).
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
@@ -169,6 +171,7 @@ export type Database = {
       }
       can_administer: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_manage_folder: { Args: { folder: string }; Returns: boolean }
+      can_manage_people: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_pin: { Args: { ministry: string }; Returns: boolean }
       can_post_to: { Args: { ministry: string }; Returns: boolean }
       can_reply: { Args: { thread: string }; Returns: boolean }
@@ -214,6 +217,7 @@ export type Database = {
       is_lead: { Args: { ministry: string }; Returns: boolean }
       is_leadership: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member: { Args: { ministry: string }; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       log_admin_action: {
         Args: { p_action: string; p_detail: Json; p_target: string }
         Returns: number
@@ -1041,7 +1045,7 @@ export type Database = {
     }
     Enums: {
       account_status: "pending" | "approved" | "declined" | "suspended"
-      church_role: "admin" | "leadership" | "staff" | "member"
+      church_role: "super_admin" | "admin" | "leadership" | "staff" | "member"
       event_recurrence: "none" | "weekly" | "monthly"
       event_status: "proposed" | "confirmed" | "declined"
       event_visibility: "staff" | "leadership" | "public"
@@ -1182,7 +1186,7 @@ export const Constants = {
   public: {
     Enums: {
       account_status: ["pending", "approved", "declined", "suspended"],
-      church_role: ["admin", "leadership", "staff", "member"],
+      church_role: ["super_admin", "admin", "leadership", "staff", "member"],
       event_recurrence: ["none", "weekly", "monthly"],
       event_status: ["proposed", "confirmed", "declined"],
       event_visibility: ["staff", "leadership", "public"],
