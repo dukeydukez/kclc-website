@@ -67,16 +67,26 @@ describe("admin controls", () => {
     expect(summary.className).toMatch(/\bitems-center\b/);
   });
 
-  it("the admin sub-navigation is two rows of three below sm", () => {
+  it("the admin sub-navigation is two rows of four below sm, with even padding on every link", () => {
     render(
       <AdminFrame title="People" current="/portal/admin/people" load={{ kind: "ok" }}>
         <p>Body</p>
       </AdminFrame>,
     );
     const nav = screen.getByRole("navigation", { name: "Admin" });
-    expect(nav.className).toMatch(/\bgrid\b/);
-    expect(nav.className).toMatch(/\bgrid-cols-3\b/);
-    expect(nav.className).toMatch(/\bsm:flex\b/);
+    const links = within(nav).getAllByRole("link");
+    // Seven links in four columns: 4 + 3, never one alone on a third row.
+    expect(Math.ceil(links.length / 4)).toBe(2);
+    const grid = links[0].parentElement as HTMLElement;
+    expect(grid.className).toMatch(/\bgrid\b/);
+    expect(grid.className).toMatch(/\bgrid-cols-4\b/);
+    expect(grid.className).toMatch(/\bsm:flex\b/);
+    expect(grid.className.split(" ")).toContain("-mx-2");
+    for (const l of links) {
+      expect(l.className).toMatch(/\bpx-2\b/);
+      expect(l.className).toMatch(/\bmin-h-11\b/);
+      expect(l.className).toMatch(/\bmin-w-11\b/);
+    }
   });
 
   it("every admin sub-navigation link shows the portal's navy focus ring", () => {

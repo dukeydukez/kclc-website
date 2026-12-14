@@ -41,18 +41,25 @@ export function AdminFrame({
       ) : (
         <h1 className={`mb-4 mt-2 ${h1}`}>{title}</h1>
       )}
-      <nav aria-label="Admin" className="mb-8 grid grid-cols-3 gap-x-5 border-b border-silver pb-1 text-sm sm:flex sm:flex-wrap">
-        {LINKS.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={l.href === current ? "page" : undefined}
-            // Each link is a 44px row, so the sub-navigation is a full tap target at 390.
-            className={`inline-flex min-h-11 min-w-11 items-center justify-self-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${l.href === current ? "font-semibold text-burgundy underline underline-offset-4" : "text-navy hover:text-burgundy"}`}
-          >
-            {l.label}
-          </Link>
-        ))}
+      <nav aria-label="Admin" className="mb-8 border-b border-silver pb-1 text-sm">
+        {/*
+          Seven links: two rows of four columns below sm, so nothing sits alone on a third row at 390;
+          one wrapping row from sm. Every link carries the same 8px padding each side (the -mx-2 keeps
+          the first word on the page's left edge), so the gaps between words are even and each link is
+          at least 44px wide and tall.
+        */}
+        <div className="-mx-2 grid grid-cols-4 sm:flex sm:flex-wrap sm:gap-x-1">
+          {LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              aria-current={l.href === current ? "page" : undefined}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-self-start px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${l.href === current ? "font-semibold text-burgundy underline underline-offset-4" : "text-navy hover:text-burgundy"}`}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </div>
       </nav>
       {load.kind === "forbidden" ? (
         <p role="alert" className="rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
