@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PHOTOS_URL } from "@/lib/portal/files/external";
 import type { LibraryData } from "@/lib/portal/files/load";
 import type { FolderCard } from "@/lib/portal/files/view";
 import { ThemeLine } from "../ThemeLine";
@@ -77,14 +78,17 @@ function LibraryBody({ basePath, data }: { basePath: string; data: LibraryData }
 }
 
 function FolderGrid({ folders, href, searching }: { folders: FolderCard[]; href: (id: string) => string; searching: boolean }) {
-  if (folders.length === 0) {
-    return searching ? null : <EmptyState title="No folders yet.">An admin adds folders from the Admin area.</EmptyState>;
-  }
+  if (folders.length === 0 && searching) return null;
   return (
     <section aria-labelledby="folders-heading">
       <h2 id="folders-heading" className="mb-3 font-[family-name:var(--font-display)] text-2xl text-navy">
         {searching ? "Matching folders" : "Folders"}
       </h2>
+      {folders.length === 0 ? (
+        <div className="mb-4">
+          <EmptyState title="No folders yet.">An admin adds folders from the Admin area.</EmptyState>
+        </div>
+      ) : null}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {folders.map((f) => (
           <li key={f.id} className="min-w-0">
@@ -102,8 +106,44 @@ function FolderGrid({ folders, href, searching }: { folders: FolderCard[]; href:
             </Link>
           </li>
         ))}
+        {searching ? null : (
+          <li className="min-w-0">
+            <PhotosCard />
+          </li>
+        )}
       </ul>
     </section>
+  );
+}
+
+/** The church photo library lives on Google Drive, not in the portal. */
+function PhotosCard() {
+  return (
+    <a href={PHOTOS_URL} target="_blank" rel="noopener noreferrer" className={CARD_LINK}>
+      <span className="flex items-start gap-3">
+        <PhotoMark />
+        <span className="min-w-0">
+          <span className="block text-lg font-semibold text-navy group-hover:text-burgundy">
+            Photos<span className="sr-only"> (opens in a new tab)</span>
+          </span>
+          <span className="block text-sm text-subtext">Church photo library on Google Drive. Ask Dwayne if it won’t open.</span>
+        </span>
+      </span>
+      <span className="flex flex-wrap gap-2">
+        <Badge>Google Drive</Badge>
+      </span>
+    </a>
+  );
+}
+
+function PhotoMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-6 w-6 shrink-0 text-navy">
+      <path
+        fill="currentColor"
+        d="M4.5 4A1.5 1.5 0 0 0 3 5.5v13A1.5 1.5 0 0 0 4.5 20h15a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 19.5 4h-15ZM8 7.5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5ZM5 18l4.5-5.5 3 3.5 2.5-3 4 5H5Z"
+      />
+    </svg>
   );
 }
 
