@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersonEntry } from "@/lib/portal/admin/load";
 import type { AccountStatus } from "@/lib/portal/database.aliases";
@@ -11,7 +11,8 @@ vi.mock("next/link", async () => {
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/portal/avatars/actions", () => ({}));
-vi.mock("@/lib/portal/admin/actions", () => ({}));
+const resetTwoFactor = vi.fn(async (_id: string) => ({ ok: true as const, message: "Reset." }));
+vi.mock("@/lib/portal/admin/actions", () => ({ resetTwoFactor: (id: string) => resetTwoFactor(id) }));
 
 const { PersonScreen } = await import("./PersonScreen");
 const { PersonRow } = await import("./PersonRow");
@@ -56,37 +57,6 @@ describe("PersonScreen", () => {
   });
 });
 
-describe("PersonRow picture link", () => {
-  const entry = (status: AccountStatus): PersonEntry => ({
-    id: JORDAN,
-    fullName: "Jordan Clarke",
-    roleTitle: null,
-    status,
-    churchRole: "staff",
-    mfaRequiredFrom: null,
-    ministries: [],
-    avatarUrl: null,
-  });
-
-  it.each([
-    ["approved", false],
-    ["suspended", false],
-    ["declined", false],
-    ["approved", true],
-  ] as const)("links to the person page for a %s person (self: %s)", (status, isSelf) => {
-    render(
-      <table>
-        <tbody>
-          <PersonRow person={entry(status)} isSelf={isSelf} />
-        </tbody>
-      </table>,
-    );
-    const link = screen.getByRole("link", { name: "Picture for Jordan Clarke" });
-    expect(link.getAttribute("href")).toBe(`/portal/admin/people/${JORDAN}`);
-    expect(link.className).toMatch(/\bmin-h-11\b/);
-  });
-});
-
 describe("PersonRow avatar", () => {
   const entry: PersonEntry = {
     id: JORDAN,
@@ -116,6 +86,62 @@ describe("PersonRow avatar", () => {
   it("shows initials without a picture", () => {
     row({ ...entry, avatarUrl: null });
     expect(screen.getByRole("rowheader").textContent).toContain("JC");
+  });
+});
+
+describe("PersonScreen account actions (moved from the People row)", () => {
+  it("offers Offboard as a link to the offboarding page, for an approved person who isn't you", () => {
+    render(<PersonScreen data={{ person: person("approved"), isSelf: false }} />);
+    const panel = screen.getByRole("region", { name: "Account" });
+    const link = within(panel).getByRole("link", { name: "Offboard Jordan Clarke" });
+    expect(link.getAttribute("href")).toBe(`/portal/admin/people/${JORDAN}/offboard`);
+    expect(link.className).toMatch(/\bmin-h-11\b/);
+  });
+
+  it("resets two-step sign-in only after the same confirm step, through the same aal2-gated action", async () => {
+    resetTwoFactor.mockClear();
+    render(<PersonScreen data={{ person: person("approved"), isSelf: false }} />);
+    const panel = screen.getByRole("region", { name: "Account" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Reset two-step sign-in" }));
+    expect(resetTwoFactor).not.toHaveBeenCalled();
+    expect(within(panel).getByText("Remove Jordan Clarke’s sign-in app? Only do this after confirming who they are.")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Confirm" }));
+    });
+    expect(resetTwoFactor).toHaveBeenCalledWith(JORDAN);
+    expect(within(panel).getByText("Reset.")).toBeTruthy();
+  });
+
+  it("Cancel leaves the reset undone", () => {
+    resetTwoFactor.mockClear();
+    render(<PersonScreen data={{ person: person("approved"), isSelf: false }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reset two-step sign-in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(resetTwoFactor).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Reset two-step sign-in" })).toBeTruthy();
+  });
+
+  it("keeps Reset for a suspended person, as the row did, but not Offboard", () => {
+    render(<PersonScreen data={{ person: person("suspended"), isSelf: false }} />);
+    expect(screen.getByRole("button", { name: "Reset two-step sign-in" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Offboard/ })).toBeNull();
+  });
+
+  it("offers neither on your own page", () => {
+    render(<PersonScreen data={{ person: person("approved"), isSelf: true }} />);
+    expect(screen.queryByRole("region", { name: "Account" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset two-step sign-in" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Offboard/ })).toBeNull();
+  });
+
+  it("never runs the reset in preview", async () => {
+    resetTwoFactor.mockClear();
+    render(<PersonScreen data={{ person: person("approved"), isSelf: false }} preview />);
+    fireEvent.click(screen.getByRole("button", { name: "Reset two-step sign-in" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    });
+    expect(resetTwoFactor).not.toHaveBeenCalled();
   });
 });
 

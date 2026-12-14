@@ -2,7 +2,7 @@
 // Previews never call the server. Every case runs the same interaction twice:
 // live (the action is called, so the interaction really reaches it) and with
 // `preview` set (it isn't).
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Mock } from "vitest";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { previewOffboard } from "@/app/portal/preview/admin/offboard/fixtures";
@@ -216,7 +216,7 @@ const CASES: Case[] = [
   },
   {
     name: "PeopleScreen passes preview to every row control",
-    actions: () => [adminActions.setChurchRole as Mock, adminActions.suspendPerson as Mock, adminActions.resetTwoFactor as Mock],
+    actions: () => [adminActions.setChurchRole as Mock, adminActions.suspendPerson as Mock],
     run: async (preview) => {
       const bo = {
         id: "p-bo",
@@ -229,13 +229,27 @@ const CASES: Case[] = [
         avatarUrl: null,
       };
       render(<PeopleScreen people={[bo]} selfId="me" preview={preview} />);
-      fireEvent.change(screen.getByLabelText("Church role for Bo Chen"), { target: { value: "leadership" } });
+      // Cards and table are both in the DOM (CSS shows one); drive the table.
+      const table = within(screen.getByRole("table"));
+      fireEvent.change(table.getByLabelText("Church role for Bo Chen"), { target: { value: "leadership" } });
       // The role control's Save comes first; the two-step date has its own.
       await act(async () => {
-        fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
+        fireEvent.click(table.getAllByRole("button", { name: "Save" })[0]);
       });
-      await click("Suspend");
-      await click("Confirm");
+      await act(async () => {
+        fireEvent.click(table.getByRole("button", { name: "Suspend" }));
+      });
+      await act(async () => {
+        fireEvent.click(table.getByRole("button", { name: "Confirm" }));
+      });
+    },
+  },
+  {
+    name: "PersonScreen passes preview to the two-step reset",
+    actions: () => [adminActions.resetTwoFactor as Mock],
+    run: async (preview) => {
+      const person = { id: "p-bo", fullName: "Bo Chen", status: "approved" as const, avatarUrl: null, hasPicture: false };
+      render(<PersonScreen data={{ person, isSelf: false }} preview={preview} />);
       await click("Reset two-step sign-in");
       await click("Confirm");
     },

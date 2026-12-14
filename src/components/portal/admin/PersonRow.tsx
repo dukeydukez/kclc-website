@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   reinstatePerson,
-  resetTwoFactor,
   setChurchRole,
   setMfaRequiredFrom,
   suspendPerson,
@@ -15,24 +14,13 @@ import { Avatar } from "../Avatar";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { useAdminRun } from "./useAdminRun";
-import { INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay } from "./format";
+import { INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay, ministryList } from "./format";
 import { unbreakableName } from "@/lib/portal/names";
 
-/** Stacked under xl (each row a card), a table cell from xl. */
-const CELL = "block py-1 xl:table-cell xl:py-3 xl:pr-4";
-
-/** The column heading, shown only while the row is stacked (the table header takes over at xl). */
-function CellLabel({ children }: { children: string }) {
-  return <span className="block text-xs font-semibold uppercase tracking-wide text-burgundy xl:hidden">{children}</span>;
-}
-
-const PERSON_LINK =
-  "inline-flex min-h-11 min-w-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
-
-function RoleControl({ person, preview }: { person: PersonEntry; preview: boolean }) {
+function RoleControl({ person, preview, layout }: { person: PersonEntry; preview: boolean; layout: Layout }) {
   const [role, setRole] = useState<ChurchRole>(person.churchRole);
   const { result, pending, run } = useAdminRun(preview);
-  const id = `role-${person.id}`;
+  const id = `role-${layout}-${person.id}`;
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="sr-only">Church role for {person.fullName}</label>
@@ -62,19 +50,19 @@ function requiredLine(from: string | null) {
   );
 }
 
-function MfaControl({ person, preview }: { person: PersonEntry; preview: boolean }) {
+function MfaControl({ person, preview, layout }: { person: PersonEntry; preview: boolean; layout: Layout }) {
   const [date, setDate] = useState(person.mfaRequiredFrom ?? "");
   const { result, pending, run } = useAdminRun(preview);
-  const id = `mfa-${person.id}`;
+  const id = `mfa-${layout}-${person.id}`;
   // Admin and leadership dates can only move earlier, and can't be cleared.
   const requiredRole = person.churchRole === "admin" || person.churchRole === "leadership";
   return (
     <div className="space-y-1">
       <p className="text-xs text-subtext">{requiredLine(person.mfaRequiredFrom)}</p>
       <label htmlFor={id} className="sr-only">Two-step sign-in required from, for {person.fullName}</label>
-      <div className="flex flex-wrap gap-2">
-        {/* In the table (xl) the date takes the cell's full width and the buttons sit under it, at every width from 1280 up. */}
-        <input id={id} type="date" className={`${INPUT} xl:basis-full`} value={date} onChange={(e) => setDate(e.target.value)} />
+      {/* Date and Save side by side in both layouts, so a table row stays one control tall. */}
+      <div className="flex flex-wrap gap-2 xl:flex-nowrap">
+        <input id={id} type="date" className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} />
         <button type="button" className={SECONDARY} disabled={pending || !date} onClick={() => run(() => setMfaRequiredFrom(person.id, date))}>
           Save
         </button>
@@ -98,76 +86,118 @@ function MfaSummary({ person }: { person: PersonEntry }) {
   );
 }
 
-/** `preview`: dev preview only, never calls an action. */
-export function PersonRow({ person, isSelf, preview = false }: { person: PersonEntry; isSelf: boolean; preview?: boolean }) {
+type Layout = "card" | "table";
+type RowProps = { person: PersonEntry; isSelf: boolean; preview?: boolean };
+
+const NAME_LINK =
+  "inline-flex min-h-11 items-center rounded underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+
+/** The name, linked to the person's page (picture, two-step reset, offboarding). */
+function NameLink({ person, isSelf }: { person: PersonEntry; isSelf: boolean }) {
   return (
-    <tr className="block border-t border-silver py-3 align-top first:border-t-0 xl:table-row xl:py-0 xl:first:border-t">
+    <>
+      <Link href={`/portal/admin/people/${person.id}`} className={NAME_LINK}>
+        {unbreakableName(person.fullName) || "No name given"}
+      </Link>
+      {isSelf ? <span className="ml-1 font-normal text-subtext">(you)</span> : null}
+    </>
+  );
+}
+
+/** Suspend or Reinstate, the one account action kept in the list. Rarer ones live on the person page. */
+function AccountAction({ person, isSelf, preview }: { person: PersonEntry; isSelf: boolean; preview: boolean }) {
+  if (isSelf) return <p className="text-xs text-subtext">Another admin manages your account.</p>;
+  return person.status === "suspended" ? (
+    <ActionButton label="Reinstate" confirm={`Let ${person.fullName} sign in again?`} action={() => reinstatePerson(person.id)} preview={preview} />
+  ) : (
+    <ActionButton
+      label="Suspend"
+      tone="danger"
+      confirm={`Suspend ${person.fullName}? They’ll be signed out and blocked from signing in.`}
+      action={() => suspendPerson(person.id)}
+      preview={preview}
+    />
+  );
+}
+
+const MINISTRIES = "text-sm text-balance";
+const CELL = "py-3 pr-4 align-top";
+
+/** A table row, from xl. `preview`: dev preview only, never calls an action. */
+export function PersonRow({ person, isSelf, preview = false }: RowProps) {
+  return (
+    <tr className="border-t border-silver">
       <th scope="row" className={`${CELL} text-left font-semibold text-navy`}>
-        {/* The avatar lines up with the name's first line (32px circle, 24px line, so 4px down), not the middle of the block. */}
+        {/* The avatar lines up with the name's first line: a 32px circle beside a 44px link, so 6px down. */}
         <div className="flex items-start gap-3">
-          <Avatar name={person.fullName} src={person.avatarUrl} size="sm" />
-          <div className="min-w-0 pt-1">
-            {unbreakableName(person.fullName) || "No name given"}
-            {isSelf ? <span className="ml-1 font-normal text-subtext">(you)</span> : null}
+          <span className="pt-1.5">
+            <Avatar name={person.fullName} src={person.avatarUrl} size="sm" />
+          </span>
+          <div className="min-w-0">
+            <NameLink person={person} isSelf={isSelf} />
             {person.roleTitle ? <span className="block text-xs font-normal text-balance text-subtext">{person.roleTitle}</span> : null}
           </div>
         </div>
       </th>
-      <td className={`${CELL} text-sm`}>
-        <CellLabel>Status</CellLabel>
-        {STATUS_LABELS[person.status]}
-      </td>
+      <td className={`${CELL} pt-[1.375rem] text-sm`}>{STATUS_LABELS[person.status]}</td>
       <td className={CELL}>
-        <CellLabel>Church role</CellLabel>
-        <RoleControl person={person} preview={preview} />
+        <RoleControl person={person} preview={preview} layout="table" />
       </td>
-      <td className={`${CELL} text-sm`}>
-        <CellLabel>Ministries</CellLabel>
-        {person.ministries.length ? person.ministries.join(", ") : "None"}
-      </td>
+      <td className={`${CELL} pt-[1.375rem] ${MINISTRIES}`}>{ministryList(person.ministries)}</td>
       <td className={CELL}>
-        <CellLabel>Two-step sign-in</CellLabel>
-        {isSelf ? <MfaSummary person={person} /> : <MfaControl person={person} preview={preview} />}
+        {isSelf ? <MfaSummary person={person} /> : <MfaControl person={person} preview={preview} layout="table" />}
       </td>
-      <td className="block space-y-2 py-1 xl:table-cell xl:py-3">
-        <CellLabel>Account</CellLabel>
-        <div>
-          <Link href={`/portal/admin/people/${person.id}`} className={`${PERSON_LINK} text-navy hover:text-burgundy`}>
-            Picture<span className="sr-only"> for {person.fullName}</span>
-          </Link>
-        </div>
-        {isSelf ? null : person.status === "suspended" ? (
-          <ActionButton label="Reinstate" confirm={`Let ${person.fullName} sign in again?`} action={() => reinstatePerson(person.id)} preview={preview} />
-        ) : (
-          <ActionButton
-            label="Suspend"
-            tone="danger"
-            confirm={`Suspend ${person.fullName}? They’ll be signed out and blocked from signing in.`}
-            action={() => suspendPerson(person.id)}
-            preview={preview}
-          />
-        )}
-        {!isSelf && person.status === "approved" ? (
-          <div>
-            <Link href={`/portal/admin/people/${person.id}/offboard`} className={`${PERSON_LINK} font-semibold text-burgundy`}>
-              Offboard<span className="sr-only"> {person.fullName}</span>
-            </Link>
-          </div>
-        ) : null}
-        {isSelf ? (
-          <p className="text-xs text-subtext">Another admin manages your account.</p>
-        ) : (
-          <div>
-            <ActionButton
-              label="Reset two-step sign-in"
-              tone="danger"
-              confirm={`Remove ${person.fullName}’s sign-in app? Only do this after confirming who they are.`}
-              action={() => resetTwoFactor(person.id)}
-              preview={preview}
-            />
-          </div>
-        )}
+      <td className="py-3 align-top">
+        <AccountAction person={person} isSelf={isSelf} preview={preview} />
       </td>
     </tr>
+  );
+}
+
+const TERM = "text-xs font-semibold uppercase tracking-wide text-burgundy";
+
+/** A card, below xl: the name at 18px with the status beside it, then label and value pairs. */
+export function PersonCard({ person, isSelf, preview = false }: RowProps) {
+  return (
+    <li className="rounded-lg bg-white p-4 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span className="pt-1.5">
+          <Avatar name={person.fullName} src={person.avatarUrl} size="sm" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3">
+            <h3 className="text-lg font-semibold text-navy">
+              <NameLink person={person} isSelf={isSelf} />
+            </h3>
+            <span className="text-sm text-subtext">{STATUS_LABELS[person.status]}</span>
+          </div>
+          {person.roleTitle ? <p className="text-sm text-balance text-subtext">{person.roleTitle}</p> : null}
+        </div>
+      </div>
+      <dl className="mt-3 grid gap-3">
+        <div>
+          <dt className={TERM}>Church role</dt>
+          <dd className="mt-1">
+            <RoleControl person={person} preview={preview} layout="card" />
+          </dd>
+        </div>
+        <div>
+          <dt className={TERM}>Ministries</dt>
+          <dd className={`mt-1 ${MINISTRIES}`}>{ministryList(person.ministries)}</dd>
+        </div>
+        <div>
+          <dt className={TERM}>Two-step sign-in</dt>
+          <dd className="mt-1">
+            {isSelf ? <MfaSummary person={person} /> : <MfaControl person={person} preview={preview} layout="card" />}
+          </dd>
+        </div>
+        <div>
+          <dt className={TERM}>Account</dt>
+          <dd className="mt-1">
+            <AccountAction person={person} isSelf={isSelf} preview={preview} />
+          </dd>
+        </div>
+      </dl>
+    </li>
   );
 }

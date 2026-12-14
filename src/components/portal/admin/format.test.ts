@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatStamp } from "./format";
+import { formatDay, formatStamp, ministryList } from "./format";
 
 describe("admin date formatting", () => {
   it("reads Month Day, Year without shifting date-only values", () => {
@@ -18,5 +18,16 @@ describe("admin date formatting", () => {
 
   it("never ends in a full stop, so a sentence can add its own", () => {
     expect(formatStamp("2027-01-04T15:00:00Z")).not.toMatch(/\.$/);
+  });
+});
+
+describe("ministryList", () => {
+  it("joins ministries with commas and keeps each name's last two words together", () => {
+    expect(ministryList(["Youth", "Hospitality and Welcome Team"])).toBe("Youth, Hospitality and Welcome Team");
+    expect(ministryList(["Children’s Ministry (lead)"])).toBe("Children’s Ministry (lead)");
+  });
+
+  it("says None for no ministries", () => {
+    expect(ministryList([])).toBe("None");
   });
 });

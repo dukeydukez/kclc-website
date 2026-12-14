@@ -2,12 +2,13 @@ import Link from "next/link";
 import type { PersonPageData } from "@/lib/portal/admin/person-load";
 import { AvatarEditor } from "../account/AvatarEditor";
 import { Empty } from "./AdminFrame";
+import { PersonAccountActions } from "./PersonAccountActions";
 import { STATUS_LABELS } from "./format";
 
 const BACK =
   "inline-flex min-h-11 items-center text-sm text-navy underline underline-offset-4 hover:text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-/** One person's admin page: who they are, and their profile picture (any status, yourself included). */
+/** One person's admin page: who they are, their profile picture (any status, yourself included) and, for anyone else, the two-step reset and offboarding. */
 export function PersonScreen({ data, preview = false }: { data: PersonPageData; preview?: boolean }) {
   const back = (
     <Link href="/portal/admin/people" className={BACK}>
@@ -36,6 +37,14 @@ export function PersonScreen({ data, preview = false }: { data: PersonPageData; 
           preview={preview}
         />
       </section>
+      {data.isSelf ? null : (
+        <section aria-labelledby="person-account" className="mb-6 rounded-lg bg-white p-6 shadow-sm">
+          <h2 id="person-account" className="mb-4 font-[family-name:var(--font-display)] text-xl text-navy">
+            Account
+          </h2>
+          <PersonAccountActions person={person} preview={preview} />
+        </section>
+      )}
       {back}
     </>
   );

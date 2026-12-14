@@ -31,3 +31,8 @@ export const BUTTON =
 export const PRIMARY = `${BUTTON} bg-navy text-white hover:bg-navy-light`;
 export const SECONDARY = `${BUTTON} border border-navy bg-white text-navy hover:bg-offwhite`;
 export const DANGER = `${BUTTON} border border-burgundy bg-white text-burgundy hover:bg-burgundy/5`;
+
+/** "Youth, Hospitality and Welcome Team" with each name's last two words joined, so "Team" or "(lead)" never sits alone. */
+export function ministryList(names: string[]): string {
+  return names.length ? names.map((n) => n.trim().replace(/ (\S+)$/, " $1")).join(", ") : "None";
+}
