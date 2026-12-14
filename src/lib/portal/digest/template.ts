@@ -75,9 +75,23 @@ const unbroken = (value: string) =>
     .replace(new RegExp(`\\b(${MONTHS}) (\\d)`, "g"), "$1&nbsp;$2")
     .replace(/(\d) (AM|PM)\b/g, "$1&nbsp;$2");
 /** Escaped text with its last two words joined, so a wrapped line never holds one word alone. */
-const keepLastPair = (value: string) => escapeHtml(value).replace(/ (\S+)$/, "&nbsp;$1");
-/** "Keisha Campbell-Richards" -> "Keisha"; a blank name -> "there", for "Hi there,". */
-const greetingName = (value: string) => oneLine(value).split(/\s+/)[0] || "there";
+const keepLastPair = (value: string) => escapeHtml(value.trim()).replace(/ (\S+)$/, "&nbsp;$1");
+
+/** Titles skipped at the start of a name when another word follows: "Pastor Marcus Reid" -> "Marcus". */
+const HONORIFIC =
+  /^(pastor|rev|reverend|elder|deacon|deaconess|minister|bishop|apostle|evangelist|dr|mr|mrs|ms|miss|sister|brother|sis|bro)\.?$/i;
+
+/**
+ * The word after "Hi": the first word of the name, past one leading honorific.
+ * Invisible format characters (zero-width spaces, joiners, soft hyphens) are
+ * dropped first. A blank name, or a first word ending in a comma ("Smith,
+ * Keisha"), gives "there", for "Hi there,".
+ */
+function greetingName(value: string): string {
+  const words = oneLine(value.replace(/\p{Cf}/gu, "")).split(/\s+/).filter(Boolean);
+  const first = words.length > 1 && HONORIFIC.test(words[0]) ? words[1] : words[0];
+  return !first || first.endsWith(",") ? "there" : first;
+}
 const nowrap = (html: string) => `<span style="white-space:nowrap">${html}</span>`;
 /** "Youth · Manifest Growth": each part unbreakable, the dot glued to the part before it, so a line never starts on "·". */
 const labelParts = (parts: string[]) =>

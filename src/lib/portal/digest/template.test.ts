@@ -68,6 +68,59 @@ describe("renderDigest", () => {
     }
   });
 
+  const HONORIFICS = ["Pastor", "Rev", "Reverend", "Elder", "Deacon", "Deaconess", "Minister", "Bishop", "Apostle", "Evangelist", "Dr", "Mr", "Mrs", "Ms", "Miss", "Sister", "Brother", "Sis", "Bro"];
+  const greeting = (name: string) => renderDigest(view({ name }), SITE).text.split("\n")[0];
+
+  it("skips a leading honorific, with or without a dot, when a name follows it", () => {
+    for (const h of HONORIFICS) {
+      expect(greeting(`${h} Marcus Reid`), h).toBe("Hi Marcus,");
+      expect(greeting(`${h}. Marcus Reid`), `${h}.`).toBe("Hi Marcus,");
+      expect(greeting(`${h.toLowerCase()} Marcus`), h.toLowerCase()).toBe("Hi Marcus,");
+    }
+  });
+
+  it("keeps an honorific that is the whole name, and a name that only starts like one", () => {
+    expect(greeting("Pastor")).toBe("Hi Pastor,");
+    expect(greeting("Dr.")).toBe("Hi Dr.,");
+    expect(greeting("Bishop Pastor")).toBe("Hi Pastor,");
+    expect(greeting("Missy Chen")).toBe("Hi Missy,");
+    expect(greeting("Bronwen Ellis")).toBe("Hi Bronwen,");
+    expect(greeting("Drew Adams")).toBe("Hi Drew,");
+  });
+
+  it("says \"Hi there,\" when the first word ends in a comma, such as \"Smith, Keisha\"", () => {
+    expect(greeting("Smith, Keisha")).toBe("Hi there,");
+    expect(greeting("Pastor Reid, Marcus")).toBe("Hi there,");
+  });
+
+  it("strips invisible format characters before reading the name", () => {
+    expect(greeting("\u200B")).toBe("Hi there,");
+    expect(greeting("\u200BKeisha\u200D Campbell")).toBe("Hi Keisha,");
+    expect(greeting("\uFEFFPastor\u2060 Marcus")).toBe("Hi Marcus,");
+    expect(renderDigest(view({ name: "Ke\u00ADisha" }), SITE).html).toContain("Hi Keisha,</p>");
+  });
+
+  it("escapes the greeting in the HTML", () => {
+    const tagged = renderDigest(view({ name: "<b>Ann</b> Lee" }), SITE);
+    expect(tagged.html).toContain("Hi &lt;b&gt;Ann&lt;/b&gt;,</p>");
+    expect(tagged.html).not.toContain("<b>Ann");
+    const apostrophe = renderDigest(view({ name: "D'Arcy O'Neil" }), SITE);
+    expect(apostrophe.html).toContain("Hi D&#39;Arcy,</p>");
+    expect(apostrophe.text.startsWith("Hi D'Arcy,\n")).toBe(true);
+  });
+
+  it("joins a theme's last two words after escaping, never double-escaping the no-break space", () => {
+    const email = renderDigest(view({ theme: { month: "April", theme: "Rest & Renewal" } }), SITE);
+    expect(email.html).toContain(">April theme: Rest &amp;&nbsp;Renewal</p>");
+    expect(email.html).not.toContain("&amp;nbsp;");
+    expect(email.text).toContain("April theme: Rest & Renewal");
+  });
+
+  it("still joins the last two words when the theme has trailing space", () => {
+    const email = renderDigest(view({ theme: { month: "March", theme: "Life Management  " } }), SITE);
+    expect(email.html).toContain(">March theme: Life&nbsp;Management</p>");
+  });
+
   it("keeps a clock time with its AM or PM in the HTML, and plain spaces in the text", () => {
     const when = "Wednesday, March 17, 2027, 7:00 AM – 8:30 AM";
     const email = renderDigest(view({ events: [{ ...EVENT, when }] }), SITE);
