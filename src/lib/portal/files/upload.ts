@@ -5,6 +5,7 @@ import "server-only";
 // and sign the upload path, remove an orphan after a refused row insert, clear
 // an abandoned upload, and sign a short download link. Each flow validates the
 // file with validateUpload and checks its own path before calling these.
+import { logPortalNotice } from "../log";
 import { GENERIC, UPLOAD_WINDOW_MS } from "./checks";
 import { BUCKET, type FilesCaller, logFilesFailure } from "./session";
 
@@ -41,7 +42,7 @@ export async function removeOrphan(caller: FilesCaller, path: string): Promise<v
   try {
     const removed = await caller.supabase.storage.from(BUCKET).remove([path]);
     if (removed.error || !removed.data || removed.data.length === 0) {
-      console.warn("[portal files] failed upload kept as an orphan", removed.error ? "error" : "policy");
+      logPortalNotice(`files: failed upload kept as an orphan (${removed.error ? "error" : "policy"})`);
     }
   } catch (err) {
     logFilesFailure("orphan clean-up", err);
@@ -67,7 +68,7 @@ export async function removeAbandoned(
   if (info.error || !(Date.now() - created <= UPLOAD_WINDOW_MS)) return { ok: false, error: badPath };
   const removed = await caller.supabase.storage.from(BUCKET).remove([path]);
   if (removed.error || !removed.data || removed.data.length === 0) {
-    console.warn("[portal files] abandoned upload kept as an orphan", removed.error ? "error" : "policy");
+    logPortalNotice(`files: abandoned upload kept as an orphan (${removed.error ? "error" : "policy"})`);
     return { ok: false, error: GENERIC };
   }
   return { ok: true };
