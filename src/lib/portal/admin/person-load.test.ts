@@ -65,16 +65,21 @@ describe("loadPerson", () => {
     expect(createSignedUrls).toHaveBeenCalledWith([PIC], 3600);
   });
 
-  it("reads a suspended person but never serves their picture; Remove still shows", async () => {
+  it("reads any status, with a one-hour signed picture link (Task 2)", async () => {
     const load = await loadPerson(JORDAN);
-    expect(load.kind === "ok" && load.data.person).toEqual({
-      id: JORDAN,
-      fullName: "Jordan Clarke",
-      status: "suspended",
-      avatarUrl: null,
-      hasPicture: true,
+    expect(load).toEqual({
+      kind: "ok",
+      data: {
+        person: { id: JORDAN, fullName: "Jordan Clarke", status: "suspended", avatarUrl: `https://x.test/${PIC}`, hasPicture: true },
+        isSelf: false,
+      },
     });
-    expect(createSignedUrls).not.toHaveBeenCalled();
+  });
+
+  it("shows the moderating admin a suspended person's picture, so Remove is never blind", async () => {
+    const load = await loadPerson(JORDAN);
+    expect(load.kind === "ok" && load.data.person).toMatchObject({ status: "suspended", avatarUrl: `https://x.test/${PIC}` });
+    expect(createSignedUrls).toHaveBeenCalledWith([PIC], 3600);
   });
 
   it("marks your own page and signs nothing without a picture", async () => {

@@ -63,6 +63,8 @@ export type ThreadListEntry = Removal & {
   title: string;
   author: string;
   authorId: string | null;
+  /** False for a former member: the author's profile isn't readable, so there's no name or face. */
+  authorKnown: boolean;
   /** A signed picture link, or null for initials. */
   authorAvatarUrl: string | null;
   startedOn: string;
@@ -95,6 +97,8 @@ export type ReplyEntry = Removal & {
   source: string | null;
   author: string;
   authorId: string | null;
+  /** False for a former member: the author's profile isn't readable, so there's no name or face. */
+  authorKnown: boolean;
   /** A signed picture link, or null for initials. */
   authorAvatarUrl: string | null;
   postedOn: string;
@@ -130,6 +134,7 @@ export function sortThreads<T extends { pinned: boolean; last_activity_at: strin
 }
 
 const authorOf = (authorId: string | null, people: ReadonlyMap<string, string>) => (authorId && people.get(authorId)) || FORMER;
+const knownAuthor = (authorId: string | null, people: ReadonlyMap<string, string>) => Boolean(authorId && people.has(authorId));
 const avatarOf = (authorId: string | null, avatars: ReadonlyMap<string, string> | undefined) =>
   (authorId && avatars?.get(authorId)) || null;
 
@@ -155,6 +160,7 @@ export function threadListEntry(
     title: row.title,
     author: authorOf(row.author_id, people),
     authorId: row.author_id,
+    authorKnown: knownAuthor(row.author_id, people),
     authorAvatarUrl: avatarOf(row.author_id, avatars),
     startedOn: formatDay(row.created_at),
     lastActivityOn: formatDay(row.last_activity_at),
@@ -194,6 +200,7 @@ export function replyEntry(row: ReplyRow, ctx: EntryContext): ReplyEntry {
     source: canEdit ? row.body : null,
     author: authorOf(row.author_id, ctx.people),
     authorId: row.author_id,
+    authorKnown: knownAuthor(row.author_id, ctx.people),
     authorAvatarUrl: avatarOf(row.author_id, ctx.avatars),
     postedOn: formatDay(row.created_at),
     edited: row.edited_at !== null,

@@ -298,3 +298,25 @@ describe("AvatarEditor", () => {
     expect((screen.getByLabelText("Zoom") as HTMLElement).className).toMatch(/\bmin-h-11\b/);
   });
 });
+
+describe("AvatarEditor initials", () => {
+  it("shows your initials at 96 px when there's no picture, and keeps Add a picture", () => {
+    const { container } = render(<AvatarEditor mode="own" name="Keisha Campbell-Richards" current={null} />);
+    const circle = container.querySelector("[aria-hidden='true'].rounded-full") as HTMLElement;
+    expect(circle.textContent).toBe("KC");
+    expect(circle.className).toMatch(/\bbg-(navy|burgundy|gold|offwhite|navy-light)\b/);
+    expect(screen.getByRole("button", { name: "Add a picture" })).toBeTruthy();
+  });
+
+  it("uses the person's name for initials in admin mode", () => {
+    const { container } = render(<AvatarEditor mode="admin" profileId="p" name="Jordan Clarke" current={null} />);
+    expect((container.querySelector("[aria-hidden='true'].rounded-full") as HTMLElement).textContent).toBe("JC");
+  });
+
+  it("falls back to initials when the picture fails to load", () => {
+    const { container } = render(<AvatarEditor mode="own" name="Bo Chen" current="https://x.test/expired.webp" hasPicture />);
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(container.textContent).toContain("BC");
+    expect(screen.getByRole("button", { name: "Replace picture" })).toBeTruthy();
+  });
+});

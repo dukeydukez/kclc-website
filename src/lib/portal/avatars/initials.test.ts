@@ -39,6 +39,10 @@ describe("colourFor", () => {
     for (const pair of INITIALS_COLOURS) expect(contrastRatio(pair.bg, pair.fg)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("names each pair by its theme-token classes, so no inline style is needed", () => {
+    for (const pair of INITIALS_COLOURS) expect(pair.className).toMatch(/^bg-[a-z-]+ text-[a-z-]+$/);
+  });
+
   it("measures contrast correctly", () => {
     expect(contrastRatio("#000000", "#FFFFFF")).toBeCloseTo(21, 0);
   });

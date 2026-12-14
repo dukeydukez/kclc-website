@@ -2,14 +2,15 @@
 // Colours come from the KCLC palette, picked by name so each person always
 // gets the same circle, and every pair passes AA (4.5:1) for its text.
 
-export type InitialsColour = { bg: string; fg: string };
+/** Hex values (for the contrast test) and the matching theme-token classes (for rendering). */
+export type InitialsColour = { bg: string; fg: string; className: string };
 
 export const INITIALS_COLOURS: readonly InitialsColour[] = [
-  { bg: "#131537", fg: "#FFFFFF" }, // navy, white
-  { bg: "#6B2640", fg: "#FFFFFF" }, // burgundy, white
-  { bg: "#E8B820", fg: "#131537" }, // gold, navy
-  { bg: "#F5F5F0", fg: "#6B2640" }, // off-white, burgundy
-  { bg: "#1A1D4A", fg: "#E8B820" }, // light navy, gold
+  { bg: "#131537", fg: "#FFFFFF", className: "bg-navy text-white" },
+  { bg: "#6B2640", fg: "#FFFFFF", className: "bg-burgundy text-white" },
+  { bg: "#E8B820", fg: "#131537", className: "bg-gold text-navy" },
+  { bg: "#F5F5F0", fg: "#6B2640", className: "bg-offwhite text-burgundy" },
+  { bg: "#1A1D4A", fg: "#E8B820", className: "bg-navy-light text-gold" },
 ];
 
 /** The first letter or digit of a word, skipping leading punctuation. */

@@ -20,11 +20,14 @@ import { INPUT_TYPES, MAX_INPUT_BYTES, decodeForCrop, encodeAvatar } from "@/lib
 import { AVATAR_BUCKET } from "@/lib/portal/avatars/paths";
 import { createPortalBrowserClient } from "@/lib/portal/supabase/browser";
 import { Alert, Button, buttonClass } from "../ui";
+import { InitialsCircle } from "../Avatar";
 import { AvatarCropDialog } from "./AvatarCropDialog";
 import { previewPhoto } from "./preview-photo";
 
 export type AvatarTarget = { mode: "own" } | { mode: "admin"; profileId: string; name: string };
 export type AvatarEditorProps = AvatarTarget & {
+  /** Your name, for the initials shown when there's no picture (own mode; admin mode uses the target's name). */
+  name?: string;
   /** A signed link to the current picture, or null. */
   current: string | null;
   /**
@@ -106,6 +109,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
     [],
   );
 
+  const initialsName = admin ? admin.name : props.name;
   const imgAlt = admin ? `${admin.name}’s profile picture` : "Your profile picture";
   const forName = admin ? <span className="sr-only"> for {admin.name}</span> : null;
 
@@ -195,6 +199,8 @@ export function AvatarEditor(props: AvatarEditorProps) {
           // A signed or local link, so next/image's loader doesn't apply.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={shown} alt={imgAlt} width={96} height={96} className="h-full w-full object-cover" onError={() => setShown(null)} />
+        ) : initialsName !== undefined ? (
+          <InitialsCircle name={initialsName} className="h-full w-full text-3xl" />
         ) : (
           <Placeholder />
         )}

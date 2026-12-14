@@ -73,6 +73,7 @@ export function AccountScreen({
           <Section id="picture" title="Profile picture">
             <AvatarEditor
               mode="own"
+              name={loaded.view.profile.fullName}
               current={loaded.view.avatarUrl}
               hasPicture={loaded.view.hasPicture}
               preview={preview}

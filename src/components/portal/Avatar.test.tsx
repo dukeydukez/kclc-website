@@ -30,6 +30,23 @@ describe("Avatar", () => {
     expect(circle.className).toContain("h-8");
   });
 
+  it("colours the initials with theme classes, not an inline style", () => {
+    const { container } = render(<Avatar name="Jordan Clarke" src={null} size="sm" />);
+    const circle = container.firstElementChild as HTMLElement;
+    expect(circle.getAttribute("style")).toBeNull();
+    expect(circle.className).toMatch(/\bbg-(navy|burgundy|gold|offwhite|navy-light)\b/);
+  });
+
+  it("shows a neutral, hidden circle with no initials for an unknown person", () => {
+    const { container } = render(<Avatar name="A former member" src="https://x.test/a.webp" size="md" unknown />);
+    const circle = container.firstElementChild as HTMLElement;
+    expect(container.querySelector("img")).toBeNull();
+    expect(circle.textContent).toBe("");
+    expect(circle.getAttribute("aria-hidden")).toBe("true");
+    expect(circle.className).toContain("bg-silver");
+    expect(circle.className).not.toMatch(/\bbg-(navy|burgundy|gold)\b/);
+  });
+
   it("names the initials circle when the name isn't shown beside it", () => {
     render(<Avatar name="Jordan Clarke" src={null} size="lg" nameShown={false} />);
     expect(screen.getByRole("img", { name: "Jordan Clarke" }).textContent).toBe("JC");

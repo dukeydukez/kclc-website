@@ -13,6 +13,22 @@ const SIZES: Record<AvatarSize, { px: number; box: string; text: string }> = {
   sm: { px: 32, box: "h-8 w-8", text: "text-xs" },
 };
 
+const CIRCLE = "inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ring-1 ring-navy/10";
+
+/**
+ * The initials circle in the person's brand colour pair. Decorative
+ * (aria-hidden) unless `label` is set, for when no name shows beside it.
+ * `className` sets the size and text size.
+ */
+export function InitialsCircle({ name, className, label }: { name: string; className: string; label?: string }) {
+  const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
+  return (
+    <span {...a11y} className={`${CIRCLE} ${colourFor(name).className} ${className}`}>
+      {initialsFor(name)}
+    </span>
+  );
+}
+
 type Props = {
   name: string;
   /** A signed link from a server loader, never signed on the client. */
@@ -20,26 +36,27 @@ type Props = {
   size: AvatarSize;
   /** The name shows next to the avatar, so the initials are decorative. Defaults to true. */
   nameShown?: boolean;
+  /**
+   * No readable profile (a former member or an unknown author): a neutral
+   * circle with no initials and no brand colour, hidden from screen readers
+   * because the visible label already says who it is.
+   */
+  unknown?: boolean;
 };
 
-export function Avatar({ name, src, size, nameShown = true }: Props) {
+export function Avatar({ name, src, size, nameShown = true, unknown = false }: Props) {
   const [failed, setFailed] = useState<string | null>(null);
   const { px, box, text } = SIZES[size];
-  const shape = `${box} shrink-0 rounded-full`;
+
+  if (unknown) return <span aria-hidden="true" className={`${box} shrink-0 rounded-full bg-silver`} />;
 
   if (src && failed !== src) {
     return (
       // A signed Supabase link; next/image would proxy it through the server.
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt={name} width={px} height={px} className={`${shape} object-cover`} onError={() => setFailed(src)} />
+      <img src={src} alt={name} width={px} height={px} className={`${box} shrink-0 rounded-full object-cover`} onError={() => setFailed(src)} />
     );
   }
 
-  const { bg, fg } = colourFor(name);
-  const label = nameShown ? { "aria-hidden": true } : { role: "img", "aria-label": name };
-  return (
-    <span {...label} className={`${shape} ${text} inline-flex select-none items-center ring-1 ring-navy/10 justify-center font-semibold`} style={{ backgroundColor: bg, color: fg }}>
-      {initialsFor(name)}
-    </span>
-  );
+  return <InitialsCircle name={name} className={`${box} ${text}`} label={nameShown ? undefined : name} />;
 }

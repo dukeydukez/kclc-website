@@ -36,6 +36,7 @@ const thread = (over: Partial<ThreadEntry> = {}): ThreadEntry => ({
   title: "Parking on Sunday mornings",
   author: "Tamsin Okafor",
   authorId: AUTHOR,
+  authorKnown: true,
   authorAvatarUrl: null,
   lastActivityOn: "December 12, 2026",
   pinned: false,
@@ -61,6 +62,7 @@ const reply = (over: Partial<ReplyEntry> = {}): ReplyEntry => ({
   source: null,
   author: "Desmond Achebe",
   authorId: OTHER,
+  authorKnown: true,
   authorAvatarUrl: null,
   postedOn: "December 12, 2026",
   edited: false,
@@ -83,6 +85,14 @@ const threadActions = () => screen.getByRole("group", { name: "Thread actions" }
 afterEach(cleanup);
 
 describe("ThreadView", () => {
+  it("shows a former member as a neutral circle, never their label's initials", () => {
+    const { container } = view(thread(), [reply({ author: "A former member", authorId: null, authorKnown: false })]);
+    const article = screen.getByRole("article", { name: "Reply from A former member" });
+    expect(article.textContent).not.toContain("AM");
+    expect(article.querySelector(".bg-silver[aria-hidden='true']")).toBeTruthy();
+    expect(container.textContent).toContain("A former member");
+  });
+
   it("shows each author's picture by their name, or their initials", () => {
     const { container } = view(thread(), [reply({ authorAvatarUrl: "https://x.test/d.webp" })]);
     const pic = screen.getByRole("img", { name: "Desmond Achebe" });

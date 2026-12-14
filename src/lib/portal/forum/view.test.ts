@@ -119,3 +119,16 @@ describe("forum view rules", () => {
     expect(threadEntry(thread({ removed_at: "2026-12-12T00:00:00Z", removed_by: ME }), ctx).source).toBeNull();
   });
 });
+
+describe("authorKnown", () => {
+  it("is true only when the author resolves to a readable profile", () => {
+    const ctx = { viewer: staff, people, attachments: new Map() };
+    expect(threadEntry(thread(), ctx).authorKnown).toBe(true);
+    expect(threadEntry(thread({ author_id: null }), ctx).authorKnown).toBe(false);
+    // A suspended or deleted author: staff can't read the profile, so no name came back.
+    expect(replyEntry(reply({ author_id: "99999999-9999-4999-8999-999999999999" }), ctx)).toMatchObject({
+      author: "A former member",
+      authorKnown: false,
+    });
+  });
+});

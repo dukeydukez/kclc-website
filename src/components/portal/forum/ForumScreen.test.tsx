@@ -19,6 +19,7 @@ const entry = (over: Partial<ThreadListEntry> = {}): ThreadListEntry => ({
   title: "Parking on Sunday mornings",
   author: "Tamsin Okafor",
   authorId: "11111111-1111-4111-8111-111111111111",
+  authorKnown: true,
   authorAvatarUrl: null,
   startedOn: "December 11, 2026",
   lastActivityOn: "December 12, 2026",
@@ -35,6 +36,14 @@ const page = (over: Partial<ForumListPage> = {}): ForumListPage => ({ threads: [
 afterEach(cleanup);
 
 describe("ForumScreen", () => {
+  it("shows a former member's thread with a neutral circle", () => {
+    const { container } = render(
+      <ForumScreen basePath="/portal/forum" data={page({ threads: [entry({ author: "A former member", authorId: null, authorKnown: false })] })} />,
+    );
+    expect(container.querySelector("li .bg-silver[aria-hidden='true']")).toBeTruthy();
+    expect(container.textContent).not.toContain("AM");
+  });
+
   it("shows the author's picture in the thread list", () => {
     render(<ForumScreen basePath="/portal/forum" data={page({ threads: [entry({ authorAvatarUrl: "https://x.test/t.webp" })] })} />);
     const pic = screen.getByRole("img", { name: "Tamsin Okafor" });
