@@ -19,14 +19,14 @@ export function AdminFrame({ title, current, load, children }: { title: string; 
     <div className={pageClass()}>
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal · Admin</p>
       <h1 className="mb-4 mt-2 font-[family-name:var(--font-display)] text-3xl text-navy">{title}</h1>
-      <nav aria-label="Admin" className="mb-8 flex flex-wrap gap-x-5 border-b border-silver pb-1 text-sm">
+      <nav aria-label="Admin" className="mb-8 grid grid-cols-3 gap-x-5 border-b border-silver pb-1 text-sm sm:flex sm:flex-wrap">
         {LINKS.map((l) => (
           <Link
             key={l.href}
             href={l.href}
             aria-current={l.href === current ? "page" : undefined}
             // Each link is a 44px row, so the sub-navigation is a full tap target at 390.
-            className={`inline-flex min-h-11 min-w-11 items-center justify-center ${l.href === current ? "font-semibold text-burgundy underline underline-offset-4" : "text-navy hover:text-burgundy"}`}
+            className={`inline-flex min-h-11 min-w-11 items-center justify-self-start ${l.href === current ? "font-semibold text-burgundy underline underline-offset-4" : "text-navy hover:text-burgundy"}`}
           >
             {l.label}
           </Link>

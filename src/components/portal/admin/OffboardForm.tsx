@@ -72,7 +72,7 @@ export function OffboardForm({ person, successors, again = false, preview = fals
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
-          <p className="text-xs text-subtext">
+          <p className="max-w-[56ch] text-xs text-pretty text-subtext">
             Events only move to someone who leads, or belongs to that event’s ministry. The rest are left without an owner for you to sort out.
           </p>
         </div>

@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+// Admin forms use the portal's 44px control scale and its navy primary.
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { previewOffboard } from "@/app/portal/preview/admin/offboard/fixtures";
+import { buttonClass } from "../ui";
+import { AdminFrame } from "./AdminFrame";
+import { BUTTON, DANGER, INPUT, PRIMARY, SECONDARY } from "./format";
+import { MinistriesScreen } from "./MinistriesScreen";
+import { OffboardScreen } from "./OffboardScreen";
+
+vi.mock("next/link", async () => {
+  const { createElement } = await import("react");
+  return { default: ({ href, ...rest }: { href: string }) => createElement("a", { href, ...rest }) };
+});
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/portal/admin/offboard", () => ({ offboardPerson: vi.fn(), retryOffboardBan: vi.fn() }));
+vi.mock("@/lib/portal/admin/content-actions", () => ({
+  createMinistry: vi.fn(),
+  updateMinistry: vi.fn(),
+  addMinistryMember: vi.fn(),
+  removeMinistryMember: vi.fn(),
+  setMinistryArchived: vi.fn(),
+}));
+
+afterEach(cleanup);
+
+const MINISTRY = { id: "hospitality", slug: "hospitality", name: "Hospitality", description: null, sortOrder: 1, archived: false, members: [] };
+
+describe("admin controls", () => {
+  it("inputs, selects and every button style are at least 44px tall", () => {
+    for (const cls of [INPUT, BUTTON, PRIMARY, SECONDARY, DANGER]) expect(cls).toMatch(/\bmin-h-11\b/);
+  });
+
+  it("the admin primary is the portal's navy primary, not gold", () => {
+    expect(PRIMARY).toMatch(/\bbg-navy\b/);
+    expect(PRIMARY).not.toMatch(/\bbg-gold\b/);
+    expect(buttonClass("primary")).toMatch(/\bbg-navy\b/);
+  });
+
+  it("Edit details is a 44px row", () => {
+    render(<MinistriesScreen data={{ ministries: [MINISTRY], people: [] }} />);
+    const summary = document.querySelector("summary") as HTMLElement;
+    expect(summary.textContent).toContain("Edit details");
+    expect(summary.className).toMatch(/\bflex\b/);
+    expect(summary.className).toMatch(/\bmin-h-11\b/);
+    expect(summary.className).toMatch(/\bitems-center\b/);
+  });
+
+  it("the admin sub-navigation is two rows of three below sm", () => {
+    render(
+      <AdminFrame title="People" current="/portal/admin/people" load={{ kind: "ok" }}>
+        <p>Body</p>
+      </AdminFrame>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Admin" });
+    expect(nav.className).toMatch(/\bgrid\b/);
+    expect(nav.className).toMatch(/\bgrid-cols-3\b/);
+    expect(nav.className).toMatch(/\bsm:flex\b/);
+  });
+
+  it("the offboard successor hint holds a 56ch measure", () => {
+    render(<OffboardScreen data={previewOffboard("confirm")} />);
+    const hint = screen.getByText(/^Events only move to someone who leads/);
+    expect(hint.className).toMatch(/max-w-\[56ch\]/);
+    expect(hint.className).toMatch(/\btext-pretty\b/);
+  });
+});

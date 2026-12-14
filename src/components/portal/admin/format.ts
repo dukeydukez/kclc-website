@@ -22,10 +22,12 @@ export const ROLE_LABELS = { admin: "Admin", leadership: "Leadership", staff: "S
 export const STATUS_LABELS = { pending: "Waiting", approved: "Approved", declined: "Declined", suspended: "Suspended" } as const;
 export const VISIBILITY_LABELS = { all: "All staff", leadership: "Leadership only", ministry: "Ministry members" } as const;
 
+// The portal's 44px control scale, as the forum, plans and account forms use it.
 export const INPUT =
-  "rounded border border-line bg-white px-2 py-1.5 text-sm text-darktext focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+  "min-h-11 rounded border border-line bg-white px-2 py-1.5 text-sm text-darktext focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 export const BUTTON =
-  "rounded px-3 py-1.5 text-sm font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
-export const PRIMARY = `${BUTTON} bg-gold text-navy hover:bg-gold-dark`;
+  "inline-flex min-h-11 items-center justify-center rounded px-3 py-1.5 text-sm font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+/** Navy, like every other primary on a light surface. Gold fills are for navy bands only. */
+export const PRIMARY = `${BUTTON} bg-navy text-white hover:bg-navy-light`;
 export const SECONDARY = `${BUTTON} border border-navy bg-white text-navy hover:bg-offwhite`;
 export const DANGER = `${BUTTON} border border-burgundy bg-white text-burgundy hover:bg-burgundy/5`;

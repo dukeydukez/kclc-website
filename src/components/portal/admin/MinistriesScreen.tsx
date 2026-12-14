@@ -23,8 +23,13 @@ export function MinistriesScreen({ data, preview = false }: { data: MinistriesDa
                 No lead
               </p>
             ) : null}
-            <details className="mb-4">
-              <summary className="cursor-pointer text-sm font-semibold text-burgundy">Edit details</summary>
+            <details className="group mb-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded text-sm font-semibold text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy [&::-webkit-details-marker]:hidden">
+                <span aria-hidden="true" className="inline-block transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none">
+                  ▸
+                </span>
+                Edit details
+              </summary>
               <div className="mt-3">
                 <MinistryForm ministry={m} preview={preview} />
               </div>
