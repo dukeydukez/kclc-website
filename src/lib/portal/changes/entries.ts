@@ -15,8 +15,9 @@ export const CHANGES: readonly PortalChange[] = [
   {
     // Placeholder time: set to the real push time at release.
     at: "2026-12-14T23:59:00-05:00",
-    title: "What’s new in the portal",
+    title: "One page for every portal change",
     body: "This page lists every change to the portal by date. Tap Ask for a feature to start a new thread in Ideas.",
+    // Asked Dec 14, 2026 by KCLC staff in the portal build thread, for a place to see portal changes.
     asked: true,
   },
   {
@@ -30,6 +31,7 @@ export const CHANGES: readonly PortalChange[] = [
     title: "Super admins can tidy forum posts",
     body: "Super admins can now edit any thread or reply that hasn’t been removed, for example to fix a typo or a wrong category.",
     href: "/portal/forum",
+    // Asked Dec 14, 2026 by KCLC staff in the portal build thread, to tidy a misfiled forum post.
     asked: true,
   },
   {
@@ -37,6 +39,7 @@ export const CHANGES: readonly PortalChange[] = [
     title: "Web addresses in forum posts are clickable",
     body: "When someone pastes a link into a forum post, you can now click it and go straight there.",
     href: "/portal/forum",
+    // Asked Dec 14, 2026 by KCLC staff in the portal build thread, after a link in a forum post wasn't clickable.
     asked: true,
   },
   {
