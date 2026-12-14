@@ -45,7 +45,7 @@ export function AdminFrame({
         {/*
           Seven links: two rows of four columns below sm, so nothing sits alone on a third row at 390;
           one wrapping row from sm. Every link carries the same 8px padding each side (the -mx-2 keeps
-          the first word on the page's left edge), so the gaps between words are even and each link is
+          the first word on the left edge of the page), so the gaps between words are even and each link is
           at least 44px wide and tall.
         */}
         <div className="-mx-2 grid grid-cols-4 sm:flex sm:flex-wrap sm:gap-x-1">
