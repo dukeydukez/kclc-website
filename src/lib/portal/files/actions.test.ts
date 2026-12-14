@@ -183,13 +183,21 @@ describe("beginUpload", () => {
     });
 
     it("matches a church-wide update to a church-wide folder, and refuses a ministry folder", async () => {
+      role = "leadership";
       results["posts.select"] = [post(null, UID), post(null, UID)];
       results["folders.select"] = [folder(null), folder(YOUTH)];
       results["storage.createSignedUploadUrl"] = [signed];
       expect((await beginUpload(begin)).ok).toBe(true);
       expect((await beginUpload(begin)).ok).toBe(false);
       expect(ops("storage", "createSignedUploadUrl")).toHaveLength(1);
-      expect(rpc).toHaveBeenCalledWith("portal", "can_post_to", { ministry: null });
+      expect(rpc).not.toHaveBeenCalledWith("portal", "can_post_to", expect.anything());
+    });
+
+    it("refuses a church-wide update's attachment when the caller isn't leadership (null ministry fails closed)", async () => {
+      results["posts.select"] = [post(null, UID)];
+      results["folders.select"] = [folder(null)];
+      expect(await beginUpload(begin)).toEqual({ ok: false, error: "You can’t attach files to this update." });
+      expect(storageCalls()).toEqual([]);
     });
   });
 
@@ -318,6 +326,7 @@ describe("finishUpload", () => {
     });
 
     it("accepts a same-ministry folder and a church-wide pair", async () => {
+      role = "leadership";
       results["storage.info"] = [stored(), stored()];
       results["files.insert"] = [{ data: { id: FILE }, error: null }, { data: { id: FILE }, error: null }];
       results["posts.select"] = [post(YOUTH), post(null)];

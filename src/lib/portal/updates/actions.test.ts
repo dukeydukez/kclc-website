@@ -72,7 +72,8 @@ describe("createPost", () => {
       body: "Doors at **10 PM**.",
       priority: null,
     });
-    expect(rpc).toHaveBeenCalledWith("can_post_to", { ministry: null });
+    // Church-wide is decided from the caller's role: the generated RPC type takes a uuid only.
+    expect(rpc).not.toHaveBeenCalledWith("can_post_to", expect.anything());
     expect(announceChurchWide).toHaveBeenCalledWith({ id: POST, title: post.title, body: post.body, authorName: "Pastor Holness" });
   });
 
@@ -159,8 +160,10 @@ describe("createPost", () => {
 
   it("refuses a channel the caller can't post to before inserting, with a field error", async () => {
     rpc.mockResolvedValue({ data: false, error: null });
+    caller = { uid: UID, admin: false, leadership: false, supabase };
     const out = await createPost(post);
     expect(out).toMatchObject({ ok: false, fieldErrors: { ministryId: "Only leadership and admins post church-wide." } });
+    expect(rpc).not.toHaveBeenCalled();
     expect(ops("posts", "insert")).toHaveLength(0);
     expect(announceChurchWide).not.toHaveBeenCalled();
   });

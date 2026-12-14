@@ -3,6 +3,7 @@ import "server-only";
 // Reads the upload actions need before they write. Each returns an error
 // message for the person, or null when the check passed. Database text never
 // reaches the page.
+import { canPostTo } from "../can-post";
 import { MAX_BYTES } from "./rules";
 import { BUCKET, type FilesCaller } from "./session";
 
@@ -60,9 +61,7 @@ export async function checkPostAttachment(caller: FilesCaller, postId: string, f
   if (!folder.data) return NO_UPLOAD;
   if (post.data.author_id !== caller.uid) return NOT_YOUR_POST;
   const ministry = post.data.ministry_id;
-  const rights = await caller.supabase.schema("portal").rpc("can_post_to", { ministry });
-  if (rights.error) throw rights.error;
-  if (rights.data !== true) return NO_POST_RIGHTS;
+  if (!(await canPostTo(caller, ministry))) return NO_POST_RIGHTS;
   return folder.data.ministry_id === ministry ? null : WRONG_FOLDER;
 }
 

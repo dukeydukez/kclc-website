@@ -6,6 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fieldErrorsOf } from "../auth/schema";
+import { canPostTo } from "../can-post";
 import { announceChurchWide, announcementMessage } from "./announce";
 import { type EditFields, type PostFields, editSchema, postSchema } from "./schema";
 import { type UpdatesCaller, logUpdatesFailure, updatesCaller, viewerOf } from "./session";
@@ -67,9 +68,7 @@ export async function createPost(input: PostFields): Promise<PostResult> {
   try {
     caller = await updatesCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
-    const may = await caller.supabase.schema("portal").rpc("can_post_to", { ministry: v.ministryId });
-    if (may.error) throw may.error;
-    if (may.data !== true) return refusedChannel(v.ministryId);
+    if (!(await canPostTo(caller, v.ministryId))) return refusedChannel(v.ministryId);
     if (v.ministryId === null) {
       // Durable 3-per-24-hours limit per sender: a church-wide post emails everyone opted in.
       const slot = await caller.supabase.schema("portal").rpc("record_announcement");
