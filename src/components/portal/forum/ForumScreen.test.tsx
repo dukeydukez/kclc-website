@@ -118,6 +118,15 @@ describe("ThreadForm", () => {
     expect(document.body.textContent).not.toMatch(/Started/);
   });
 
+  it.each([
+    [0, "0 replies"],
+    [1, "1 reply"],
+    [2, "2 replies"],
+  ])("a thread with %i replies reads \"%s\"", (replyCount, label) => {
+    render(<ForumScreen basePath="/portal/forum" data={page({ threads: [entry({ replyCount })] })} />);
+    expect(screen.getByText(label)).toBeTruthy();
+  });
+
   it("inside one category, line 1 is just the author", () => {
     render(<ForumScreen basePath="/portal/forum" data={page({ category: "help" })} />);
     const first = screen.getAllByRole("heading", { level: 3 })[0].nextElementSibling as HTMLElement;

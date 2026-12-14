@@ -252,7 +252,8 @@ for (const [route, minStops] of TAB_WALKS) {
       }
       if (!focus) continue;
       checked++;
-      expect(focus.bottom, `"${focus.name}" must sit above the tab bar`).toBeLessThanOrEqual(focus.barTop);
+      // 16px clear of the bar, matching BAR_CLEARANCE and the scroll padding (WCAG 2.4.11).
+      expect(focus.bottom, `"${focus.name}" must clear the tab bar by 16px`).toBeLessThanOrEqual(focus.barTop - 16);
     }
     expect(left, "focus must leave the document (no trap)").toBe(true);
     expect(checked, `${route} should offer at least ${minStops} focus stops`).toBeGreaterThanOrEqual(minStops);

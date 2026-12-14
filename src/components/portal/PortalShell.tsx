@@ -32,7 +32,11 @@ function Wordmark() {
   );
 }
 
-/** How far a focused control stays above the tab bar (WCAG 2.4.11), matching the scroll padding in globals.css. */
+/**
+ * How far a focused control stays above the tab bar (WCAG 2.4.11). Keep it equal
+ * to the 1rem in globals.css's scroll-padding-bottom (the "below lg" block);
+ * change one, change both.
+ */
 const BAR_CLEARANCE = 16;
 
 /**
@@ -52,6 +56,9 @@ function useFocusClearsTabBar(bar: RefObject<HTMLElement | null>, header: RefObj
       const need = box.bottom - (bar.current.getBoundingClientRect().top - BAR_CLEARANCE);
       const room = box.top - (header.current?.getBoundingClientRect().bottom ?? 0) - BAR_CLEARANCE;
       const by = Math.min(need, room);
+      // No behavior option on purpose: the scroll follows the CSS scroll-behavior,
+      // smooth by default and auto under prefers-reduced-motion (globals.css,
+      // pinned by src/app/reduced-motion.test.ts).
       if (by > 0) window.scrollBy({ top: by });
     };
     document.addEventListener("focusin", onFocus);

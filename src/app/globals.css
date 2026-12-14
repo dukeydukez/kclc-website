@@ -62,7 +62,8 @@ body:has([data-solid-nav]) nav.fixed {
 /* Below lg the portal's tab bar (56px + 1px border + the safe area) is fixed
    to the bottom. Scroll padding keeps a focused control, or a scrolled-to
    anchor, 16px clear of it (WCAG 2.4.11). PortalShell nudges a control that
-   was already in view but inside that band, which the browser leaves alone. */
+   was already in view but inside that band, which the browser leaves alone.
+   The 1rem below is BAR_CLEARANCE in PortalShell.tsx; change one, change both. */
 @media (width < 64rem) {
   html:has([data-portal-shell]) {
     scroll-padding-bottom: calc(3.5rem + 1px + 1rem + env(safe-area-inset-bottom));
