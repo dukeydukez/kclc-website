@@ -35,8 +35,11 @@ describe("preview routes in production", () => {
   });
 
   it.each(files.map((f) => [path.relative(ROOT, f), f]))("%s calls notFound()", async (_name, file) => {
-    vi.stubEnv("NODE_ENV", "production");
+    // Import first, then stub: the guard reads NODE_ENV at call time, and stubbing
+    // before the import would load React's production jsx-dev-runtime (no jsxDEV)
+    // under JSX compiled for dev, so any module-scope JSX would throw on import.
     const mod = (await import(/* @vite-ignore */ file)) as { default: (p: unknown) => unknown };
+    vi.stubEnv("NODE_ENV", "production");
     await expect(Promise.resolve().then(() => mod.default({ searchParams: Promise.resolve({}) }))).rejects.toBeInstanceOf(NotFound);
   });
 });

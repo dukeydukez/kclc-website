@@ -6,13 +6,11 @@ export const FORMAT_HINT = "Leave a blank line between paragraphs. Start a line 
 
 const CHIP = "rounded bg-offwhite px-1.5 py-0.5 font-mono text-xs text-navy ring-1 ring-silver";
 
-// Plain data only: JSX at module scope runs at import time, which breaks the
-// production-mode import check in preview.test.ts.
 const SAMPLES = [
-  { code: "**bold**", gives: "bold", as: "strong" },
-  { code: "*italic*", gives: "italic", as: "em" },
-  { code: "- item", gives: "a list item", as: null },
-  { code: "[link text](https://…)", gives: "a link", as: null },
+  { code: "**bold**", gives: <strong>bold</strong> },
+  { code: "*italic*", gives: <em>italic</em> },
+  { code: "- item", gives: "a list item" },
+  { code: "[link text](https://…)", gives: "a link" },
 ] as const;
 
 export function FormattingHelp() {
@@ -27,7 +25,7 @@ export function FormattingHelp() {
       <ul className="mt-1 space-y-2 text-sm text-darktext">
         {SAMPLES.map((s) => (
           <li key={s.code}>
-            <code className={CHIP}>{s.code}</code> gives {s.as === "strong" ? <strong>{s.gives}</strong> : s.as === "em" ? <em>{s.gives}</em> : s.gives}
+            <code className={CHIP}>{s.code}</code> gives {s.gives}
           </li>
         ))}
       </ul>
