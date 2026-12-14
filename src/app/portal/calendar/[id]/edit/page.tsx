@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { EventFormPage } from "@/components/portal/calendar/EventFormPage";
-import { Alert } from "@/components/portal/ui";
+import { Alert, pageClass } from "@/components/portal/ui";
 import { loadForm } from "@/lib/portal/calendar/load";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export default async function EditEventPage({ params }: { params: Params }) {
   if (load.kind === "not_found" || load.kind === "forbidden") notFound();
   if (load.kind === "error") {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className={pageClass("3xl")}>
         <Alert>We couldn’t load this event. Please refresh or try again later.</Alert>
       </div>
     );

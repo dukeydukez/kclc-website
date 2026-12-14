@@ -26,3 +26,12 @@ describe("portal landmarks", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("portal page column", () => {
+  it("builds every screen's outer column from pageClass, so the left edge never moves", () => {
+    const offenders = ROOTS.flatMap(sources).filter(
+      (f) => f !== "src/components/portal/ui.tsx" && /className="mx-auto max-w-/.test(readFileSync(f, "utf8")),
+    );
+    expect(offenders).toEqual([]);
+  });
+});

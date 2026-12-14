@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { FolderData } from "@/lib/portal/files/load";
 import { FileUpload, type UploadState } from "../FileUpload";
-import { Alert, Badge, Card, EmptyState } from "../ui";
+import { Alert, Badge, Card, EmptyState, pageClass } from "../ui";
 import { FileList } from "./FileList";
 
 const BACK =
@@ -18,7 +18,7 @@ type Props = {
 /** One folder: its files, and the upload form for people who may add to it. */
 export function FolderScreen({ basePath, data, error, uploadPreview }: Props) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass()}>
       <Link href={basePath} className={BACK}>
         <span aria-hidden="true">←</span> All folders
       </Link>

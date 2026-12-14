@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { MinistryData } from "@/lib/portal/updates/load";
 import { FileList } from "../files/FileList";
-import { Alert, Badge, ButtonLink, Card, EmptyState } from "../ui";
+import { Alert, Badge, ButtonLink, Card, EmptyState, pageClass } from "../ui";
 import { PostCard } from "./PostCard";
 
 const LINK =
@@ -66,7 +66,7 @@ function Files({ data, filesPath }: { data: MinistryData; filesPath: string }) {
 /** A ministry's page: its updates, upcoming events and files. */
 export function MinistryScreen({ data, error, updatesPath, filesPath }: Props) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass()}>
       {error ? <Alert>{error}</Alert> : null}
       {data ? (
         <>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { EventDetail } from "@/lib/portal/calendar/screen";
-import { Badge, ButtonLink, Card } from "../ui";
+import { Badge, ButtonLink, Card, pageClass } from "../ui";
 import { ApprovalActions } from "./ApprovalActions";
 import { ClashWarning } from "./ClashWarning";
 import { LEAD_TIME_NOTE, LeadTimeFlag, LeadershipOnlyBadge, StatusBadge } from "./EventBadges";
@@ -19,7 +19,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 /** One event: when, where, who, its flags, and the actions this person may take. */
 export function EventDetailView({ detail, editHref }: { detail: EventDetail; editHref: string }) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass("4xl")}>
       <p className="mb-4">
         <Link href="/portal/calendar" className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
           <span aria-hidden="true">←&nbsp;</span>Back to the calendar

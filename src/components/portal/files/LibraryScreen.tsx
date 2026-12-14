@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { LibraryData } from "@/lib/portal/files/load";
 import type { FolderCard } from "@/lib/portal/files/view";
-import { Alert, Badge, Button, Card, EmptyState } from "../ui";
+import { Alert, Badge, Button, Card, EmptyState, pageClass } from "../ui";
 import { FileList } from "./FileList";
 
 const INPUT =
@@ -15,7 +15,7 @@ type Props = { basePath: string; data?: LibraryData; error?: string };
 export function LibraryScreen({ basePath, data, error }: Props) {
   const query = data?.query ?? "";
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass()}>
       <header className="mb-6 space-y-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">File library</p>

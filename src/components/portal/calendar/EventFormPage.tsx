@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { EventCheck } from "@/lib/portal/calendar/actions";
 import type { FormSetup } from "@/lib/portal/calendar/screen";
+import { pageClass } from "../ui";
 import { EventForm } from "./EventForm";
 
 /** The propose and edit pages, shared with the dev preview. */
@@ -9,7 +10,7 @@ export function EventFormPage({ setup, preview }: { setup: FormSetup; preview?: 
   const back = editing ? `/portal/calendar/${setup.eventId}` : "/portal/calendar";
   const leadership = setup.allowLeadershipVisibility;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass()}>
       <div className="max-w-3xl">
         <p className="mb-4">
           <Link href={back} className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">

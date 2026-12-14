@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { CalendarFeedSection } from "@/components/portal/account/CalendarFeedSection";
 import { ProfileForm } from "@/components/portal/account/ProfileForm";
 import { SignOutButton } from "@/components/portal/SignOutButton";
+import { pageClass } from "@/components/portal/ui";
 import { TextLink } from "@/components/portal/auth/fields";
 import { type AccountView, loadAccount } from "@/lib/portal/account/load";
 
@@ -50,7 +51,7 @@ export default async function AccountPage() {
   if (loaded.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent("/portal/account")}`);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <div className={pageClass("3xl")}>
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Staff Portal</p>
       <h1 className="mb-8 mt-2 font-[family-name:var(--font-display)] text-3xl text-navy">My account</h1>
       {loaded.kind === "error" ? (

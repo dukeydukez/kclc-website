@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PROPOSE_EVENT_ENABLED } from "@/lib/portal/home/links";
 import type { HomeData, HomePost } from "@/lib/portal/home/select";
-import { Badge, ButtonLink, Card, EmptyState } from "../ui";
+import { Badge, ButtonLink, Card, EmptyState, pageClass } from "../ui";
 import { ThemeCard } from "./ThemeCard";
 import { ThemeStrip } from "./ThemeStrip";
 
@@ -158,7 +158,7 @@ function PostsCard({ id, title, posts, empty, more }: PostsCardProps) {
 /** The portal home. Presentational: the page and the preview pass the data in. */
 export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { data: HomeData; proposeEnabled?: boolean }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass()}>
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{data.todayLabel}</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">{data.greeting}</h1>

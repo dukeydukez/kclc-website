@@ -1,5 +1,5 @@
 import { HomeView } from "@/components/portal/home/HomeView";
-import { Alert } from "@/components/portal/ui";
+import { Alert, pageClass } from "@/components/portal/ui";
 import { loadHome } from "@/lib/portal/home/load";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export default async function PortalHomePage() {
   const load = await loadHome();
   if (load.kind === "error") {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-10">
+      <div className={pageClass()}>
         <h1 className="mb-4 font-[family-name:var(--font-display)] text-3xl text-navy">Good to see you</h1>
         <Alert>We couldn’t load your home page. Please refresh or try again later.</Alert>
       </div>

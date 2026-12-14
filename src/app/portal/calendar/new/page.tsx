@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { EventFormPage } from "@/components/portal/calendar/EventFormPage";
-import { Alert } from "@/components/portal/ui";
+import { Alert, pageClass } from "@/components/portal/ui";
 import { loadForm } from "@/lib/portal/calendar/load";
 
 export const dynamic = "force-dynamic";
@@ -10,14 +10,14 @@ export default async function NewEventPage() {
   if (load.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent("/portal/calendar/new")}`);
   if (load.kind !== "ok") {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className={pageClass("3xl")}>
         <Alert>We couldn’t load the event form. Please refresh or try again later.</Alert>
       </div>
     );
   }
   if (load.data.ministries.length === 0 && !load.data.allowChurchWide) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className={pageClass("3xl")}>
         <Alert>You can propose events once you’re added to a ministry. Ask your ministry lead or the church office.</Alert>
       </div>
     );

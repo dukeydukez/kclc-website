@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import type { DirectoryData } from "@/lib/portal/directory/load";
 import { type DirectoryCard, ROLE_LABEL, filterCards } from "@/lib/portal/directory/view";
 import { INPUT } from "../calendar/FormControls";
-import { Badge, Button, EmptyState } from "../ui";
+import { Badge, Button, EmptyState, pageClass } from "../ui";
 import { ContactDialog, type ContactPreview, type ContactTarget } from "./ContactDialog";
 
 type Props = {
@@ -96,7 +96,7 @@ export function DirectoryScreen({ data, preview }: Props) {
   const people = cards.length === 1 ? "1 person" : `${cards.length} people`;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className={pageClass()}>
       <header className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Who leads what</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">Directory</h1>
