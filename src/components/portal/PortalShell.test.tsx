@@ -17,6 +17,47 @@ afterEach(cleanup);
 const navs = () => screen.getAllByRole("navigation", { name: "Portal" });
 
 describe("PortalShell", () => {
+  describe("below lg, a focused control clears the tab bar by 16px", () => {
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 390, width: 390, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    const setup = (field: [number, number], wide = false) => {
+      window.matchMedia = vi.fn((q: string) => ({ matches: !wide && q.includes("64rem"), media: q })) as unknown as typeof window.matchMedia;
+      const scrollBy = vi.fn();
+      window.scrollBy = scrollBy as unknown as typeof window.scrollBy;
+      render(<PortalShell isAdmin={false}><textarea aria-label="Message" /></PortalShell>);
+      const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
+      bar.getBoundingClientRect = () => rect(787, 844);
+      (document.querySelector("header") as HTMLElement).getBoundingClientRect = () => rect(0, 68);
+      const box = screen.getByLabelText("Message");
+      box.getBoundingClientRect = () => rect(...field);
+      fireEvent.focusIn(box);
+      return scrollBy;
+    };
+
+    it("scrolls a box that sits in the 16px band just far enough to clear it", () => {
+      expect(setup([572, 782])).toHaveBeenCalledWith({ top: 11 });
+    });
+
+    it("leaves a box that already clears the bar alone", () => {
+      expect(setup([500, 771])).not.toHaveBeenCalled();
+    });
+
+    it("never scrolls a tall box's top under the header", () => {
+      expect(setup([90, 800])).toHaveBeenCalledWith({ top: 6 });
+    });
+
+    it("does nothing at lg and up, where there is no tab bar", () => {
+      expect(setup([572, 782], true)).not.toHaveBeenCalled();
+    });
+  });
+
+  it("Skip to content shows a gold focus ring, since it sits on navy", () => {
+    render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
+    const skip = screen.getByRole("link", { name: "Skip to content" });
+    expect(skip.className).toMatch(/\bfocus-visible:outline-2\b/);
+    expect(skip.className).toMatch(/\bfocus-visible:outline-offset-2\b/);
+    expect(skip.className).toMatch(/\bfocus-visible:outline-gold\b/);
+  });
+
   it("never wires Sign out to the server on a fixture preview", () => {
     pathname = "/portal/preview/forum";
     try {

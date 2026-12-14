@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
 import { type NavItem, isNavActive, mobileTabs, navItems } from "@/lib/portal/shell/nav";
 import { NavIcon } from "./NavIcon";
 import { SignOutButton } from "./SignOutButton";
@@ -30,6 +30,33 @@ function Wordmark() {
       </span>
     </Link>
   );
+}
+
+/** How far a focused control stays above the tab bar (WCAG 2.4.11), matching the scroll padding in globals.css. */
+const BAR_CLEARANCE = 16;
+
+/**
+ * Below lg, nudges a focused control up until it clears the tab bar by 16px.
+ * Scroll padding covers controls the browser has to scroll to; Chrome leaves
+ * one that is already inside the viewport where it is, even when it sits in
+ * the band just above the bar. A tall control never has its top pushed under
+ * the sticky header.
+ */
+function useFocusClearsTabBar(bar: RefObject<HTMLElement | null>, header: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const onFocus = (e: FocusEvent) => {
+      if (!window.matchMedia("(width < 64rem)").matches) return;
+      const el = e.target;
+      if (!(el instanceof HTMLElement) || !el.closest("#portal-content") || !bar.current) return;
+      const box = el.getBoundingClientRect();
+      const need = box.bottom - (bar.current.getBoundingClientRect().top - BAR_CLEARANCE);
+      const room = box.top - (header.current?.getBoundingClientRect().bottom ?? 0) - BAR_CLEARANCE;
+      const by = Math.min(need, room);
+      if (by > 0) window.scrollBy({ top: by });
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, [bar, header]);
 }
 
 const TAB =
@@ -147,12 +174,15 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
   const preview = (routerPath ?? "").startsWith("/portal/preview");
   const items = navItems({ admin: isAdmin, plans });
   const { tabs, more } = mobileTabs(items);
+  const barRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  useFocusClearsTabBar(barRef, headerRef);
 
   return (
     <div data-portal-shell="" className="min-h-screen bg-offwhite text-darktext">
       <a
         href="#portal-content"
-        className="sr-only z-50 rounded bg-gold px-4 py-2 font-semibold text-navy focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className={`sr-only z-50 rounded bg-gold px-4 py-2 font-semibold text-navy focus:not-sr-only focus:fixed focus:left-4 focus:top-4 ${FOCUS_ON_NAVY}`}
       >
         Skip to content
       </a>
@@ -197,7 +227,7 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
       </aside>
 
       {/* Mobile top bar. Sign out lives on the Account page (and the desktop sidebar). */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-navy px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
+      <header ref={headerRef} className="sticky top-0 z-30 flex items-center justify-between bg-navy px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
         <Wordmark />
         <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-2 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>
           Account
@@ -211,6 +241,7 @@ export function PortalShell({ isAdmin, plans = false, children, currentPath }: P
 
       {/* Mobile tab bar */}
       <nav
+        ref={barRef}
         aria-label="Portal"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-silver bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(19,21,55,0.08)] lg:hidden"
       >

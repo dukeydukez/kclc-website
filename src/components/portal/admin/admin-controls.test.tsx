@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Admin forms use the portal's 44px control scale and its navy primary.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { previewOffboard } from "@/app/portal/preview/admin/offboard/fixtures";
 import { buttonClass } from "../ui";
@@ -77,6 +77,21 @@ describe("admin controls", () => {
     expect(nav.className).toMatch(/\bgrid\b/);
     expect(nav.className).toMatch(/\bgrid-cols-3\b/);
     expect(nav.className).toMatch(/\bsm:flex\b/);
+  });
+
+  it("every admin sub-navigation link shows the portal's navy focus ring", () => {
+    render(
+      <AdminFrame title="People" current="/portal/admin/people" load={{ kind: "ok" }}>
+        <p>Body</p>
+      </AdminFrame>,
+    );
+    const links = within(screen.getByRole("navigation", { name: "Admin" })).getAllByRole("link");
+    expect(links).toHaveLength(6);
+    for (const l of links) {
+      expect(l.className).toMatch(/\bfocus-visible:outline-2\b/);
+      expect(l.className).toMatch(/\bfocus-visible:outline-offset-2\b/);
+      expect(l.className).toMatch(/\bfocus-visible:outline-navy\b/);
+    }
   });
 
   it("the offboard successor hint holds a 56ch measure", () => {
