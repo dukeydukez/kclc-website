@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { feedMinistriesSchema, profileInputFromForm, profileSchema } from "./schema";
 
 const valid = {
-  fullName: "Marsha Brown",
+  fullName: "Odette Fraser",
   phone: "416-555-0100",
   roleTitle: "Youth Pastor",
   directoryShowEmail: true,

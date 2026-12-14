@@ -70,7 +70,7 @@ type TargetOver = Partial<{
 function target(over: TargetOver = {}) {
   return {
     id: OTHER,
-    full_name: "Marsha Brown",
+    full_name: "Odette Fraser",
     status: "approved",
     church_role: "staff",
     mfa_required_from: null,
@@ -104,7 +104,7 @@ beforeEach(() => {
     if (fn === "can_administer") return { data: true, error: null };
     if (fn === "session_aal2") return { data: sessionAal2, error: null };
     if (fn === "admin_profile_facts") return { data: facts, error: null };
-    if (fn === "profile_contact") return { data: [{ email: "marsha@example.com", phone: null }], error: null };
+    if (fn === "profile_contact") return { data: [{ email: "odette@example.com", phone: null }], error: null };
     return { data: 1, error: null };
   });
   sessionAal2 = true;
@@ -279,7 +279,7 @@ describe("approvePerson", () => {
       church_role: "leadership",
       mfa_required_from: "2026-12-20",
     });
-    expect(sendPortalEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "marsha@example.com" }));
+    expect(sendPortalEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "odette@example.com" }));
     expect(rpcCalls("log_admin_action")[0][2]).toMatchObject({ p_action: "email.approved", p_detail: { sent: true } });
   });
 

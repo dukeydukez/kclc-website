@@ -3,8 +3,8 @@ import { buildConfirmationEmail, buildMediaEmail, type EmailMeta } from "./email
 import type { AnnouncementInput } from "./schema";
 
 const input: AnnouncementInput = {
-  name: "Marsha Brown",
-  email: "marsha@example.com",
+  name: "Odette Fraser",
+  email: "odette@example.com",
   ministry: "Youth",
   title: "Winter Retreat",
   description: "A weekend away <script>alert(1)</script>",

@@ -57,7 +57,7 @@ beforeEach(() => {
   people = {
     data: [
       { id: SENDER, full_name: "Bo Chen", email: "bo@kclc.test", church_role: "leadership" },
-      { id: RECIPIENT, full_name: "Ada Brown", email: "ada.private@kclc.test" },
+      { id: RECIPIENT, full_name: "Ada Nwosu", email: "ada.private@kclc.test" },
     ],
     error: null,
   };
@@ -141,7 +141,7 @@ describe("contactPerson", () => {
     people = {
       data: [
         { id: SENDER, full_name: "Bo\r\nBcc: evil@x.test", email: "bo@kclc.test" },
-        { id: RECIPIENT, full_name: "Ada Brown", email: "ada.private@kclc.test" },
+        { id: RECIPIENT, full_name: "Ada Nwosu", email: "ada.private@kclc.test" },
       ],
       error: null,
     };

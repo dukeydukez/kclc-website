@@ -36,9 +36,9 @@ describe("sendPortalEmail", () => {
   it("keeps the subject, which can carry a sender's name, out of the missing-key warning", async () => {
     vi.stubEnv("PORTAL_RESEND_API_KEY", "");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await sendPortalEmail({ ...message, subject: "Message from Ana Brown via the KCLC staff portal" });
+    await sendPortalEmail({ ...message, subject: "Message from Ana Nwosu via the KCLC staff portal" });
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(warn.mock.calls)).not.toContain("Ana Brown");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("Ana Nwosu");
   });
 
   it("returns false when the portal env is incomplete", async () => {

@@ -175,7 +175,7 @@ describe("saveEvent", () => {
 describe("approveEvent and declineEvent", () => {
   const ROW = { id: EVENT, title: "Youth games night", starts_at: "2027-03-14T23:00:00Z", ends_at: "2027-03-15T01:00:00Z", all_day: false, recurrence: "none", recurrence_until: null };
   const OWNER = "44444444-4444-4444-8444-444444444444";
-  const OWNER_ROW = { data: { full_name: "Marsha Brown", email: "marsha@example.com", status: "approved" }, error: null };
+  const OWNER_ROW = { data: { full_name: "Odette Fraser", email: "odette@example.com", status: "approved" }, error: null };
   const decided = (status: string, approvedBy = UID) => ({ data: { status, approved_by: approvedBy, owner_id: OWNER }, error: null });
   const adminCalls = () => calls.filter((c) => c.table.startsWith("admin:"));
 
@@ -200,7 +200,7 @@ describe("approveEvent and declineEvent", () => {
     expect(calls).toContainEqual({ table: "admin:profiles", op: "select", args: ["full_name, email, status"] });
     expect(calls).toContainEqual({ table: "admin:profiles", op: "eq", args: ["id", OWNER] });
     const message = sendPortalEmail.mock.calls[0][0];
-    expect(message.to).toBe("marsha@example.com");
+    expect(message.to).toBe("odette@example.com");
     expect(message.subject).toBe("Approved: Youth games night");
     expect(message.text).toContain("Sunday, March 14, 2027, 7:00 PM – 9:00 PM");
     expect(out).toEqual({ ok: true, message: "Approved. We emailed the owner." });

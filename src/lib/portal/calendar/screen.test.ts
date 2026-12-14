@@ -59,7 +59,7 @@ describe("buildQueue", () => {
 
 describe("buildDetail", () => {
   const viewer = { uid: "me", leadership: false, admin: false, leads: [] as string[] };
-  const raw = { row: { ...row(), created_by: "someone" }, others: [youthNight], ownerName: "Marsha Brown", ministries, locations };
+  const raw = { row: { ...row(), created_by: "someone" }, others: [youthNight], ownerName: "Odette Fraser", ministries, locations };
 
   it("fills the theme from the Toronto date and lists clashes", () => {
     const d = buildDetail(raw, viewer, NOW);

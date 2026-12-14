@@ -34,12 +34,12 @@ describe("file library view", () => {
   });
 
   it("shapes a file with uploader, size and kind, and names a missing uploader kindly", () => {
-    expect(fileEntry(file, new Map([["u1", "Marsha Brown"]]))).toEqual({
+    expect(fileEntry(file, new Map([["u1", "Odette Fraser"]]))).toEqual({
       id: "x",
       name: "Board Mins (Dec).pdf",
       kind: "PDF",
       size: "1.5 MB",
-      uploadedBy: "Marsha Brown",
+      uploadedBy: "Odette Fraser",
       uploadedOn: "December 31, 2026",
     });
     expect(fileEntry({ ...file, uploaded_by: null }, new Map()).uploadedBy).toBe("A former member");

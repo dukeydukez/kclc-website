@@ -142,14 +142,14 @@ describe("setFeedMinistries", () => {
 });
 
 describe("updateProfile", () => {
-  const fields = { fullName: "Marsha Brown", phone: "416-555-0100", roleTitle: "", directoryShowEmail: "on" };
+  const fields = { fullName: "Odette Fraser", phone: "416-555-0100", roleTitle: "", directoryShowEmail: "on" };
 
   it("updates only the listed columns on the caller's own row, with no select", async () => {
     const result = await updateProfile(form({ ...fields, church_role: "admin" }));
     expect(result).toEqual({ ok: true, message: "Your profile is saved." });
     const update = calls.find((c) => c.op === "update");
     expect(update?.args[0]).toEqual({
-      full_name: "Marsha Brown",
+      full_name: "Odette Fraser",
       phone: "416-555-0100",
       role_title: null,
       directory_show_email: true,

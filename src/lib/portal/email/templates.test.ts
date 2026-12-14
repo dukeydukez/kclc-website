@@ -8,7 +8,7 @@ describe("pendingSignupEmail", () => {
     const email = pendingSignupEmail(
       {
         fullName: `<script>alert("x")</script>`,
-        email: "marsha@example.com",
+        email: "odette@example.com",
         phone: null,
         roleTitle: "Lead & co",
         ministries: [`<img src=x onerror=1>`, "Media"],
@@ -26,7 +26,7 @@ describe("pendingSignupEmail", () => {
 
   it("keeps new lines out of the subject", () => {
     const email = pendingSignupEmail(
-      { fullName: "Marsha\r\nBcc: x@y.z", email: "m@example.com", phone: null, roleTitle: null, ministries: [] },
+      { fullName: "Odette\r\nBcc: x@y.z", email: "m@example.com", phone: null, roleTitle: null, ministries: [] },
       SITE,
     );
     expect(email.subject).not.toMatch(/[\r\n]/);
@@ -34,17 +34,17 @@ describe("pendingSignupEmail", () => {
 
   it("keeps Unicode line and paragraph separators and NEL out of the subject", () => {
     const email = pendingSignupEmail(
-      { fullName: "Marsha\u2028Bcc: a@b.c\u2029Cc: d@e.f\u0085x", email: "m@example.com", phone: null, roleTitle: null, ministries: [] },
+      { fullName: "Odette\u2028Bcc: a@b.c\u2029Cc: d@e.f\u0085x", email: "m@example.com", phone: null, roleTitle: null, ministries: [] },
       SITE,
     );
     expect(email.subject).not.toMatch(/[\r\n\u2028\u2029\u0085]/u);
-    expect(email.subject).toBe("Staff portal request from Marsha Bcc: a@b.c Cc: d@e.f x");
+    expect(email.subject).toBe("Staff portal request from Odette Bcc: a@b.c Cc: d@e.f x");
   });
 });
 
 describe("approvedEmail", () => {
   it("links to /portal/sign-in on siteUrl", () => {
-    const email = approvedEmail("Marsha Brown", `${SITE}/`);
+    const email = approvedEmail("Odette Fraser", `${SITE}/`);
     expect(email.html).toContain(`href="${SITE}/portal/sign-in"`);
     expect(email.text).toContain(`${SITE}/portal/sign-in`);
   });
@@ -73,7 +73,7 @@ describe("copy rules", () => {
 });
 
 const EVENT = {
-  ownerName: "Marsha Brown",
+  ownerName: "Odette Fraser",
   title: "Youth <games> night",
   when: "Sunday, March 14, 2027, 7:00 PM – 9:00 PM",
   eventId: "evt-1",

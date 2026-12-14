@@ -54,7 +54,7 @@ const FULL: HomeRaw = {
     { id: "k4", date: "2027-10-31", label: "All-staff meeting (proposed)", is_blackout: true },
   ],
   brandFolderId: "preview-brand-folder",
-  fullName: "Grace Thompson",
+  fullName: "Keisha Campbell-Richards",
 };
 
 const EMPTY: HomeRaw = { ministries: [], events: [], churchPosts: [], ministryPosts: [], keyDates: [], brandFolderId: null, fullName: null };

@@ -3,7 +3,7 @@ import { type DirectoryProfile, directoryCard, directoryCards, filterCards } fro
 
 const ada: DirectoryProfile = {
   id: "a",
-  fullName: "Ada Brown",
+  fullName: "Ada Nwosu",
   roleTitle: "Youth Pastor",
   showEmail: true,
   showPhone: false,
@@ -45,7 +45,7 @@ describe("directoryCard", () => {
 
   it("always offers Contact me and falls back to an empty role title", () => {
     const card = directoryCard({ ...ada, roleTitle: null }, []);
-    expect(card).toMatchObject({ id: "a", name: "Ada Brown", roleTitle: "", canContact: true });
+    expect(card).toMatchObject({ id: "a", name: "Ada Nwosu", roleTitle: "", canContact: true });
   });
 
   it("doesn't change the memberships it was given", () => {
@@ -64,7 +64,7 @@ describe("directoryCards", () => {
       { profileId: "b", ...worshipLead },
       { profileId: "a", ...youthTeam },
     ]);
-    expect(cards.map((c) => c.name)).toEqual(["Ada Brown", "Bo Chen", "zed Okafor"]);
+    expect(cards.map((c) => c.name)).toEqual(["Ada Nwosu", "Bo Chen", "zed Okafor"]);
     expect(cards[0].ministries.map((m) => m.name)).toEqual(["Youth"]);
     expect(cards[1].ministries.map((m) => m.name)).toEqual(["Worship"]);
     expect(cards[2].ministries).toEqual([]);
@@ -95,7 +95,7 @@ describe("filterCards", () => {
 
   it("searches names ignoring case and accents, trimmed", () => {
     expect(filterCards(cards, { query: "  CHLOE " }).map((c) => c.id)).toEqual(["c"]);
-    expect(filterCards(cards, { query: "bro" }).map((c) => c.id)).toEqual(["a"]);
+    expect(filterCards(cards, { query: "nwo" }).map((c) => c.id)).toEqual(["a"]);
   });
 
   it("combines ministry and name", () => {

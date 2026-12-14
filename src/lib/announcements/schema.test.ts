@@ -11,8 +11,8 @@ const file = (over: Record<string, unknown> = {}) => ({
 });
 
 const valid = {
-  name: "Marsha Brown",
-  email: "marsha@example.com",
+  name: "Odette Fraser",
+  email: "odette@example.com",
   ministry: "Youth",
   title: "Winter Retreat",
   description: "A weekend away for youth.",

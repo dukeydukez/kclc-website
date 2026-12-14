@@ -3,7 +3,7 @@ import { directoryCards } from "@/lib/portal/directory/view";
 
 // Fictional people for the dev-only directory preview. Example.test addresses only.
 // The preview cast is invented. Each person keeps one role on every preview
-// screen: Pastor Marcus Reid (Executive Pastor), Marsha Brown (Operations
+// screen: Pastor Marcus Reid (Executive Pastor), Odette Fraser (Operations
 // Coordinator), Keisha Campbell-Richards (Youth Pastor), Samuel Osei (Worship
 // Leader), Jordan Clarke (Media Lead).
 const M = {
@@ -24,8 +24,8 @@ export function previewDirectory(empty = false): DirectoryData {
     [
       { id: "p-keisha", fullName: "Keisha Campbell-Richards", roleTitle: "Youth Pastor", showEmail: true, showPhone: true, email: "keisha.campbell-richards@example.test", phone: "416-555-0142" },
       { id: "p-marcus", fullName: "Marcus Reid", roleTitle: "Executive Pastor", showEmail: true, showPhone: false, email: "marcus.reid@example.test", phone: null },
-      { id: "p-marsha", fullName: "Marsha Brown", roleTitle: "Operations Coordinator", showEmail: false, showPhone: true, phone: "416-555-0187" },
-      { id: "p-bo", fullName: "Bo Chen", roleTitle: "Media Director", showEmail: true, showPhone: false, email: "bo.chen.media.department@example.test", phone: null },
+      { id: "p-odette", fullName: "Odette Fraser", roleTitle: "Operations Coordinator", showEmail: false, showPhone: true, phone: "416-555-0187" },
+      { id: "p-bo", fullName: "Bo Chen", roleTitle: "Camera Operator", showEmail: true, showPhone: false, email: "bo.chen.media.department@example.test", phone: null },
       { id: "p-chloe", fullName: "Chloé Dubois", roleTitle: null, showEmail: false, showPhone: false },
       { id: PREVIEW_VIEWER, fullName: "Jordan Clarke", roleTitle: "Media Lead", showEmail: false, showPhone: true, phone: "705-555-0199" },
       { id: "p-grace", fullName: "Grace Adeyemi-Williamson", roleTitle: "Children’s Ministry Coordinator and Curriculum Lead", showEmail: false, showPhone: false },
@@ -34,7 +34,7 @@ export function previewDirectory(empty = false): DirectoryData {
     [
       { profileId: "p-keisha", role: "lead", ...M.youth },
       { profileId: "p-keisha", role: "team", ...M.worship },
-      { profileId: "p-bo", role: "lead", ...M.media },
+      { profileId: "p-bo", role: "team", ...M.media },
       { profileId: "p-chloe", role: "team", ...M.youth },
       { profileId: "p-chloe", role: "team", ...M.hospitality },
       { profileId: PREVIEW_VIEWER, role: "team", ...M.youth },

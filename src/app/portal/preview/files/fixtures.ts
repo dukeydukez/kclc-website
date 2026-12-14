@@ -12,11 +12,11 @@ const MINISTRIES = new Map([
   [id(103), "Marriage and Family"],
 ]);
 // The preview cast is invented. Each person keeps one role on every preview
-// screen: Pastor Marcus Reid (Executive Pastor), Marsha Brown (Operations
+// screen: Pastor Marcus Reid (Executive Pastor), Odette Fraser (Operations
 // Coordinator), Keisha Campbell-Richards (Youth Pastor), Samuel Osei (Worship
 // Leader), Jordan Clarke (Media Lead).
 const PEOPLE = new Map([
-  [id(901), "Marsha Brown"],
+  [id(901), "Odette Fraser"],
   [id(902), "Pastor Marcus Reid"],
   [id(903), "Keisha Campbell-Richards"],
 ]);
