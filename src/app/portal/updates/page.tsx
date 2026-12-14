@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { MarkSeen } from "@/components/portal/seen/MarkSeen";
 import { UpdatesScreen } from "@/components/portal/updates/UpdatesScreen";
 import { loadFeed } from "@/lib/portal/updates/load";
 import { parseChannel } from "@/lib/portal/updates/view";
@@ -15,6 +16,9 @@ export default async function UpdatesPage({ searchParams }: { searchParams: Sear
   const feed = await loadFeed(channel);
   if (feed.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(BASE)}`);
   return (
-    <UpdatesScreen basePath={BASE} data={feed.kind === "ok" ? feed.data : undefined} error={feed.kind === "ok" ? undefined : LOAD_ERROR} />
+    <>
+      {feed.kind === "ok" && <MarkSeen section="updates" />}
+      <UpdatesScreen basePath={BASE} data={feed.kind === "ok" ? feed.data : undefined} error={feed.kind === "ok" ? undefined : LOAD_ERROR} />
+    </>
   );
 }

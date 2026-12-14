@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { MarkSeen } from "@/components/portal/seen/MarkSeen";
 import { ForumScreen } from "@/components/portal/forum/ForumScreen";
 import { forumListHref } from "@/components/portal/forum/CategoryTabs";
 import { categoryBySlug } from "@/lib/portal/forum/categories";
@@ -19,5 +20,10 @@ export default async function ForumPage({ searchParams }: { searchParams: Search
   const category = categoryBySlug(one(params.category));
   const list = await loadForumList({ category, page: Number(one(params.page) || "1") });
   if (list.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(forumListHref(BASE, category))}`);
-  return <ForumScreen basePath={BASE} data={list.kind === "ok" ? list.data : undefined} error={list.kind === "ok" ? undefined : LOAD_ERROR} />;
+  return (
+    <>
+      {list.kind === "ok" && <MarkSeen section="forum" />}
+      <ForumScreen basePath={BASE} data={list.kind === "ok" ? list.data : undefined} error={list.kind === "ok" ? undefined : LOAD_ERROR} />
+    </>
+  );
 }

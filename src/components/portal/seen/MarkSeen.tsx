@@ -1,0 +1,21 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { markSeen } from "@/lib/portal/seen/actions";
+import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
+import type { Section } from "@/lib/portal/seen/sections";
+
+/** Marks a section seen once when it opens, then tells the nav to clear its dot. Renders nothing. */
+export function MarkSeen({ section }: { section: Section }) {
+  const sent = useRef(false);
+  useEffect(() => {
+    if (sent.current) return;
+    sent.current = true;
+    void markSeen(section).then((res) => {
+      if (!res.ok) return;
+      const detail: SeenDetail = { sections: [section] };
+      window.dispatchEvent(new CustomEvent(SEEN_EVENT, { detail }));
+    });
+  }, [section]);
+  return null;
+}

@@ -1,0 +1,51 @@
+// @vitest-environment jsdom
+import { render, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const markSeen = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/portal/seen/actions", () => ({ markSeen }));
+
+import { MarkSeen } from "./MarkSeen";
+import { SEEN_EVENT } from "@/lib/portal/seen/events";
+
+afterEach(() => vi.clearAllMocks());
+
+function listen() {
+  const heard: unknown[] = [];
+  const on = (e: Event) => heard.push((e as CustomEvent).detail);
+  window.addEventListener(SEEN_EVENT, on);
+  return { heard, stop: () => window.removeEventListener(SEEN_EVENT, on) };
+}
+
+describe("MarkSeen", () => {
+  it("marks its section once on mount and announces it", async () => {
+    markSeen.mockResolvedValue({ ok: true });
+    const { heard, stop } = listen();
+    render(<MarkSeen section="forum" />);
+    await waitFor(() => expect(heard).toEqual([{ sections: ["forum"] }]));
+    expect(markSeen).toHaveBeenCalledTimes(1);
+    expect(markSeen).toHaveBeenCalledWith("forum");
+    stop();
+  });
+
+  it("announces nothing when the action fails", async () => {
+    markSeen.mockResolvedValue({ ok: false });
+    const { heard, stop } = listen();
+    render(<MarkSeen section="updates" />);
+    await waitFor(() => expect(markSeen).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+    expect(heard).toEqual([]);
+    stop();
+  });
+
+  it("doesn't mark twice under StrictMode", async () => {
+    markSeen.mockResolvedValue({ ok: true });
+    render(
+      <StrictMode>
+        <MarkSeen section="calendar" />
+      </StrictMode>,
+    );
+    await waitFor(() => expect(markSeen).toHaveBeenCalledTimes(1));
+  });
+});

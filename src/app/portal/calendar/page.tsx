@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { MarkSeen } from "@/components/portal/seen/MarkSeen";
 import { CalendarScreen, parseTab } from "@/components/portal/calendar/CalendarScreen";
 import { loadMonth, loadQueue } from "@/lib/portal/calendar/load";
 import { parseMonth } from "@/lib/portal/calendar/view";
@@ -25,19 +26,25 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
   if (tab === "queue") {
     return (
-      <CalendarScreen {...common} tab="queue" leadership queueCount={queueCount} queue={queue.kind === "ok" ? queue.data : []} />
+      <>
+        {queue.kind === "ok" && <MarkSeen section="calendar" />}
+        <CalendarScreen {...common} tab="queue" leadership queueCount={queueCount} queue={queue.kind === "ok" ? queue.data : []} />
+      </>
     );
   }
   const screen = await loadMonth(month, now);
   if (screen.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(BASE)}`);
   return (
-    <CalendarScreen
-      {...common}
-      tab={tab}
-      leadership={leadership}
-      queueCount={queueCount}
-      screen={screen.kind === "ok" ? screen.data : undefined}
-      error={screen.kind === "ok" ? undefined : LOAD_ERROR}
-    />
+    <>
+      {screen.kind === "ok" && <MarkSeen section="calendar" />}
+      <CalendarScreen
+        {...common}
+        tab={tab}
+        leadership={leadership}
+        queueCount={queueCount}
+        screen={screen.kind === "ok" ? screen.data : undefined}
+        error={screen.kind === "ok" ? undefined : LOAD_ERROR}
+      />
+    </>
   );
 }
