@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { MANIFEST_PRIORITIES as PRIORITIES, type MonthTheme } from "@/lib/portal/calendar/themes";
+import { bindScripture } from "@/lib/portal/scripture";
 
 /** This month's 2027 theme, framed by the three Manifest priorities and an optional KJV verse. */
 export function ThemeCard({ theme }: { theme: MonthTheme | null }) {
@@ -24,7 +25,7 @@ export function ThemeCard({ theme }: { theme: MonthTheme | null }) {
       {theme?.verse ? (
         <figure className="relative mt-4 min-w-0 sm:mt-5 max-w-[46ch]">
           <blockquote className="font-[family-name:var(--font-display)] text-lg italic text-offwhite/85">{theme.verse.text}</blockquote>
-          <figcaption className="mt-1 text-sm text-offwhite/85">{`${theme.verse.ref} (KJV)`}</figcaption>
+          <figcaption className="mt-1 text-sm text-offwhite/85">{bindScripture(`${theme.verse.ref} (KJV)`)}</figcaption>
         </figure>
       ) : (
         <p className="relative mt-4 min-w-0 max-w-[46ch] text-base text-white/80 sm:mt-5">

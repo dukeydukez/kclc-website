@@ -9,6 +9,8 @@
 // The output is the only HTML the updates screens pass to
 // dangerouslySetInnerHTML.
 
+import { bindScripture } from "../scripture";
+
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
 export function escapeHtml(value: string): string {
@@ -42,24 +44,27 @@ function emphasis(escaped: string): string {
     .replace(/(^|[^A-Za-z0-9_])_([^_\n]+?)_(?![A-Za-z0-9_])/g, "$1<em>$2</em>");
 }
 
+/** Escaped, emphasised text with scripture references bound so they never break. */
+const text = (raw: string) => emphasis(escapeHtml(bindScripture(raw)));
+
 function inline(raw: string): string {
   let out = "";
   let last = 0;
   for (const match of raw.matchAll(LINK)) {
     const [whole, label, url] = match;
     const at = match.index ?? 0;
-    out += emphasis(escapeHtml(raw.slice(last, at)));
+    out += text(raw.slice(last, at));
     const link = safeLink(url);
     if (link) {
       const target = link.external ? ' target="_blank"' : "";
-      out += `<a href="${escapeHtml(link.href)}" rel="noopener noreferrer"${target}>${emphasis(escapeHtml(label))}</a>`;
+      out += `<a href="${escapeHtml(link.href)}" rel="noopener noreferrer"${target}>${text(label)}</a>`;
     } else {
       // A refused link keeps its words and drops the URL entirely.
-      out += emphasis(escapeHtml(label));
+      out += text(label);
     }
     last = at + whole.length;
   }
-  return out + emphasis(escapeHtml(raw.slice(last)));
+  return out + text(raw.slice(last));
 }
 
 type ListKind = "ul" | "ol";
