@@ -1,6 +1,8 @@
 import "server-only";
 import { logPortalFailure } from "../log";
 import { createPortalServerClient } from "../supabase/server";
+import { CHANGES } from "../changes/entries";
+import { latestUnseen } from "../changes/view";
 import {
   NO_UNREAD,
   SECTIONS,
@@ -27,9 +29,9 @@ type LooseQuery = PromiseLike<{ data: unknown[] | null; error: unknown; count?: 
   limit(n: number): LooseQuery;
 };
 type LooseTable = { select(columns: string, opts?: { count: "exact"; head: boolean }): LooseQuery };
-type WhatsNew = { items: WhatsNewItem[]; more: number; moreBySection: MoreBySection };
+type WhatsNew = { items: WhatsNewItem[]; more: number; moreBySection: MoreBySection; latestChange: { title: string } | null };
 
-const EMPTY: WhatsNew = { items: [], more: 0, moreBySection: NO_MORE };
+const EMPTY: WhatsNew = { items: [], more: 0, moreBySection: NO_MORE, latestChange: null };
 
 // Each section's table, the column naming who added it, and its extra filters.
 const SOURCES = {
@@ -85,7 +87,7 @@ export async function loadUnread(now: Date = new Date()): Promise<UnreadFlags> {
         return (data?.length ?? 0) > 0;
       }),
     );
-    return { updates: flags[0], calendar: flags[1], forum: flags[2], changes: false };
+    return { updates: flags[0], calendar: flags[1], forum: flags[2], changes: latestUnseen(CHANGES, ctx.since.changes) !== null };
   } catch (err) {
     logPortalFailure("whats new unread", err);
     return NO_UNREAD;
@@ -125,7 +127,13 @@ export async function loadWhatsNew(now: Date = new Date()): Promise<WhatsNew> {
       calendar: merged.moreBySection.calendar + reads[1].unseen,
       forum: merged.moreBySection.forum + reads[2].unseen,
     };
-    return { items: merged.items, more: merged.more + reads.reduce((n, r) => n + r.unseen, 0), moreBySection };
+    const latest = latestUnseen(CHANGES, ctx.since.changes);
+    return {
+      items: merged.items,
+      more: merged.more + reads.reduce((n, r) => n + r.unseen, 0),
+      moreBySection,
+      latestChange: latest ? { title: latest.title } : null,
+    };
   } catch (err) {
     logPortalFailure("whats new items", err);
     return EMPTY;

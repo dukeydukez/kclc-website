@@ -1,0 +1,71 @@
+/**
+ * What staff see on the "What’s new in the portal" page.
+ *
+ * Rule: add an entry in the same commit as any staff-visible change, and set
+ * `at` to the push time (Toronto, with its offset). Newest first. Entries that
+ * share a minute keep the order they are listed in here.
+ */
+export type PortalChange = { at: string; title: string; body: string; href?: string };
+
+export const CHANGES_PATH = "/portal/changes";
+
+export const CHANGES: readonly PortalChange[] = [
+  {
+    at: "2026-12-14T17:40:00-05:00",
+    title: "React to forum posts",
+    body: "Tap a reaction under any forum post or reply to let people know what you think, without writing a whole reply.",
+    href: "/portal/forum",
+  },
+  {
+    at: "2026-12-14T17:35:00-05:00",
+    title: "Web addresses in forum posts are clickable",
+    body: "When someone pastes a link into a forum post, you can now click it and go straight there.",
+    href: "/portal/forum",
+  },
+  {
+    at: "2026-12-14T17:35:00-05:00",
+    title: "Super admins can tidy forum posts",
+    body: "Super admins can now remove a forum post that doesn’t belong, so threads stay easy to read.",
+    href: "/portal/forum",
+  },
+  {
+    at: "2026-12-14T17:30:00-05:00",
+    title: "Image thumbnails and a Photos card on Files",
+    body: "Images in Files now show a small preview, and a Photos card at the top gathers every picture in one place.",
+    href: "/portal/files",
+  },
+  {
+    at: "2026-12-14T17:05:00-05:00",
+    title: "Search the whole portal",
+    body: "Type a word in the search box on Home to find matching updates, events and forum threads in one place.",
+    href: "/portal",
+  },
+  {
+    at: "2026-12-14T17:03:00-05:00",
+    title: "Beta badge",
+    body: "A small Beta badge now sits beside the portal name, a reminder that we’re still testing and want your feedback.",
+  },
+  {
+    at: "2026-12-14T16:55:00-05:00",
+    title: "Search the forum",
+    body: "Use the search box at the top of the forum to find a thread by a word in its title or text.",
+    href: "/portal/forum",
+  },
+  {
+    at: "2026-12-14T16:50:00-05:00",
+    title: "New since your last visit",
+    body: "Home now lists what was added to Updates, Calendar and the forum since you last looked, and a dot marks sections with something new.",
+    href: "/portal",
+  },
+  {
+    at: "2026-12-14T10:50:00-05:00",
+    title: "Follow Kingsway links",
+    body: "Links to Kingsway pages now open correctly from the portal, so you land on the page the link promised.",
+  },
+  {
+    at: "2026-12-14T09:40:00-05:00",
+    title: "Profile pictures",
+    body: "Add a picture to your profile from My account, and it will show beside your name across the portal.",
+    href: "/portal/account",
+  },
+];

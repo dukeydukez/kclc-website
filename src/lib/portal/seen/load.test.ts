@@ -30,6 +30,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
 
 const { loadNewEvents, loadUnread, loadWhatsNew } = await import("./load");
 const { NO_UNREAD } = await import("./sections");
+const { CHANGES } = await import("../changes/entries");
 
 const NOW = new Date("2027-01-04T15:00:00Z");
 const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -86,6 +87,16 @@ describe("loadUnread", () => {
     results = { section_visits: { data: null, error: { code: "42501" } } };
     expect(await loadUnread(NOW)).toEqual(NO_UNREAD);
     expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it("flags changes when the page was never visited", async () => {
+    expect((await loadUnread(new Date("2026-12-15T15:00:00Z"))).changes).toBe(true);
+  });
+
+  it("clears changes once the page was seen after the newest entry", async () => {
+    const seen = new Date(new Date(CHANGES[0].at).getTime() + 60_000).toISOString();
+    results = { section_visits: { data: [{ section: "changes", seen_at: seen }], error: null } };
+    expect((await loadUnread(new Date("2026-12-15T15:00:00Z"))).changes).toBe(false);
   });
 
   it("returns NO_UNREAD when signed out", async () => {
@@ -148,15 +159,23 @@ describe("loadWhatsNew", () => {
     expect(out.moreBySection).toEqual({ updates: 0, calendar: 1, forum: 3 });
   });
 
+  it("reports the latest unseen change, or null once seen", async () => {
+    const later = new Date("2026-12-15T15:00:00Z");
+    expect((await loadWhatsNew(later)).latestChange).toEqual({ title: CHANGES[0].title });
+    const seen = new Date(new Date(CHANGES[0].at).getTime() + 60_000).toISOString();
+    results = { section_visits: { data: [{ section: "changes", seen_at: seen }], error: null } };
+    expect((await loadWhatsNew(later)).latestChange).toBeNull();
+  });
+
   it("returns empty and logs when the visits read errors", async () => {
     results = { section_visits: { data: null, error: { code: "42501" } } };
-    expect(await loadWhatsNew(NOW)).toEqual({ items: [], more: 0, moreBySection: { updates: 0, calendar: 0, forum: 0 } });
+    expect(await loadWhatsNew(NOW)).toEqual({ items: [], more: 0, moreBySection: { updates: 0, calendar: 0, forum: 0 }, latestChange: null });
     expect(errorSpy).toHaveBeenCalled();
   });
 
   it("returns empty when signed out", async () => {
     user = null;
-    expect(await loadWhatsNew(NOW)).toEqual({ items: [], more: 0, moreBySection: { updates: 0, calendar: 0, forum: 0 } });
+    expect(await loadWhatsNew(NOW)).toEqual({ items: [], more: 0, moreBySection: { updates: 0, calendar: 0, forum: 0 }, latestChange: null });
   });
 });
 
