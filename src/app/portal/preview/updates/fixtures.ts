@@ -18,10 +18,15 @@ const MINISTRIES = new Map<string, MinistryRef>([
   [id(103), { name: "Marriage and Family", slug: "marriage-and-family" }],
 ]);
 const ME = id(903);
+// The preview cast is invented. Each person keeps one role on every preview
+// screen: Pastor Marcus Reid (Executive Pastor), Marsha Brown (Operations
+// Coordinator), Keisha Campbell-Richards (Youth Pastor), Samuel Osei (Worship
+// Leader), Jordan Clarke (Media Lead).
 const PEOPLE = new Map([
   [id(901), "Marsha Brown"],
-  [id(902), "Pastor Dwayne Holness"],
+  [id(902), "Pastor Marcus Reid"],
   [ME, "Keisha Campbell-Richards"],
+  [id(904), "Samuel Osei"],
 ]);
 /** The preview viewer leads Youth and holds leadership. */
 const VIEWER: Viewer = { uid: ME, admin: false, leadership: true, leadOf: new Set([YOUTH]) };
@@ -65,7 +70,7 @@ const POSTS: PostRow[] = [
   }),
   post(604, {
     ministry_id: WORSHIP,
-    author_id: id(901),
+    author_id: id(904),
     title: "Rehearsals move to Thursday evenings starting the first week of January for the whole worship and production team",
     body: "Same time, 7 PM, in the main church area.",
     created_at: "2026-12-08T23:00:00Z",

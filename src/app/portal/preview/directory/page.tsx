@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { DirectoryScreen } from "@/components/portal/directory/DirectoryScreen";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { CONTACT_LIMIT_MESSAGE } from "@/lib/portal/directory/schema";
-import { previewDirectory } from "./fixtures";
+import { PREVIEW_CONTACT, previewDirectory } from "./fixtures";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
 // ?state=empty | contact (form open) | limit (form open, rate-limit message) | sent.
@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 function contactState(state: unknown) {
-  if (state === "contact") return { openFor: "p-ada", contact: {} };
-  if (state === "limit") return { openFor: "p-ada", contact: { error: CONTACT_LIMIT_MESSAGE } };
-  if (state === "sent") return { openFor: "p-ada", contact: { done: "Message sent. Their reply will come to your email." } };
+  if (state === "contact") return { openFor: PREVIEW_CONTACT, contact: {} };
+  if (state === "limit") return { openFor: PREVIEW_CONTACT, contact: { error: CONTACT_LIMIT_MESSAGE } };
+  if (state === "sent") return { openFor: PREVIEW_CONTACT, contact: { done: "Message sent. Their reply will come to your email." } };
   return { contact: {} };
 }
 
