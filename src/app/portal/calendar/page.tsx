@@ -1,8 +1,11 @@
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { MarkSeen } from "@/components/portal/seen/MarkSeen";
-import { CalendarScreen, parseTab } from "@/components/portal/calendar/CalendarScreen";
+import { CalendarScreen } from "@/components/portal/calendar/CalendarScreen";
+import { RememberView } from "@/components/portal/calendar/RememberView";
 import { loadMonth, loadQueue } from "@/lib/portal/calendar/load";
 import { parseMonth } from "@/lib/portal/calendar/view";
+import { CALENDAR_VIEW_COOKIE, chooseCalendarTab, isPhone, rememberableView } from "@/lib/portal/calendar/view-pref";
 import { loadNewEvents } from "@/lib/portal/seen/load";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +19,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   const params = await searchParams;
   const now = new Date();
   const month = parseMonth(typeof params.month === "string" ? params.month : undefined, now);
-  const requested = parseTab(params.view);
+  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  // The link's tab, else this device's last choice, else Agenda on phones (the grid is only dots there).
+  const requested = chooseCalendarTab({
+    requested: params.view,
+    saved: cookieStore.get(CALENDAR_VIEW_COOKIE)?.value,
+    phone: isPhone(headerList.get("user-agent"), headerList.get("sec-ch-ua-mobile")),
+  });
   const common = { basePath: BASE, proposeHref: `${BASE}/new`, month };
 
   const queue = await loadQueue(now);
@@ -36,10 +45,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   }
   // Read what's new on the server, before MarkSeen (a client effect) stamps this visit.
   const [screen, newEvents] = await Promise.all([loadMonth(month, now), loadNewEvents(now)]);
+  const remember = rememberableView(params.view, tab);
   if (screen.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(BASE)}`);
   return (
     <>
       {screen.kind === "ok" && <MarkSeen section="calendar" />}
+      {/* A tab named in the link (a tab, the month arrows, a shared link) is remembered; the phone default alone is not. */}
+      {remember ? <RememberView view={remember} /> : null}
       <CalendarScreen
         {...common}
         tab={tab}
