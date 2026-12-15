@@ -49,10 +49,25 @@ describe("EventDetailView", () => {
     expect(screen.queryByText(warning)).toBeNull();
   });
 
-  it("says a repeating event is added as the whole series", () => {
-    render(<EventDetailView detail={{ ...previewDetail(), repeat: "Every week until June 30, 2027" }} editHref="/portal/calendar/x/edit" />);
-    expect(screen.getByText(/This adds every date in the series\. On a phone, Google adds only the first date, so use Apple or Outlook\. It’s a copy, so if the event changes, your calendar won’t\./)).toBeTruthy();
-    expect(screen.queryByText(/one-time/)).toBeNull();
+  it("tells phone users which button keeps a series, before the buttons", () => {
+    render(<EventDetailView detail={{ ...previewDetail(), status: "confirmed", repeat: "Every week until June 30, 2027" }} editHref="/portal/calendar/x/edit" />);
+    const phone = screen.getByText("On a phone, tap Apple or Outlook to get every date. Google adds only the first one.");
+    const google = screen.getByRole("link", { name: "Google Calendar (opens in a new tab)" });
+    expect(phone.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(/^Apple or Outlook adds every date in the series\. It’s a copy, so if the event changes, your calendar won’t\./)).toBeTruthy();
+    expect(screen.queryByText(/This adds every date/)).toBeNull();
+  });
+
+  it("puts the proposed warning first, then the phone line, when an event is both", () => {
+    render(<EventDetailView detail={{ ...previewDetail(), status: "proposed", repeat: "Every week until June 30, 2027" }} editHref="/portal/calendar/x/edit" />);
+    const proposed = screen.getByText("This event isn’t approved yet. If it’s declined, delete it from your calendar.");
+    const phone = screen.getByText("On a phone, tap Apple or Outlook to get every date. Google adds only the first one.");
+    expect(proposed.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows no phone line on a one-off event", () => {
+    render(<EventDetailView detail={{ ...previewDetail(), repeat: null }} editHref="/portal/calendar/x/edit" />);
+    expect(screen.queryByText(/On a phone/)).toBeNull();
   });
 
   it("explains a single event is a copy, in the same words", () => {

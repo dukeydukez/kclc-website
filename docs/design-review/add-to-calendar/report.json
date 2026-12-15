@@ -7,7 +7,9 @@
     "event-1440": [],
     "home-1440": [],
     "repeating-375": [],
-    "repeating-1440": []
+    "whats-new-375": [],
+    "repeating-1440": [],
+    "whats-new-1440": []
   },
   "contrast": {
     "event-375": [
@@ -48,7 +50,7 @@
       },
       {
         "label": "clock",
-        "text": "9:19 AM",
+        "text": "9:23 AM",
         "size": "14px",
         "weight": "400",
         "ratio": 6.93
@@ -92,7 +94,7 @@
       },
       {
         "label": "clock",
-        "text": "9:20 AM",
+        "text": "9:24 AM",
         "size": "14px",
         "weight": "400",
         "ratio": 6.93
@@ -136,7 +138,7 @@
       },
       {
         "label": "clock",
-        "text": "Tuesday, December 159:20 AM",
+        "text": "Tuesday, December 159:25 AM",
         "size": "16px",
         "weight": "400",
         "ratio": 8.99
@@ -150,7 +152,7 @@
       },
       {
         "label": "clock",
-        "text": "9:20 AM",
+        "text": "9:25 AM",
         "size": "24px",
         "weight": "400",
         "ratio": 17.65
@@ -163,9 +165,9 @@
     "calendar link on your account page"
   ],
   "cls": {
-    "home-375": 0.0006,
+    "home-375": 0.0005,
     "event-375": 0,
-    "home-1440": 0,
+    "home-1440": 0.0002,
     "event-1440": 0
   },
   "repeating": {

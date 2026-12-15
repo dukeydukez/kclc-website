@@ -60,7 +60,7 @@ const CLS_INIT = () => {
   new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });
 };
 
-async function focusCardButton(page, w) {
+async function focusCardButton(page, w, name = "google") {
   for (let i = 0; i < 60; i++) {
     await page.keyboard.press("Tab");
     const inCard = await page.evaluate(() => !!document.activeElement?.closest("[aria-labelledby='add-to-calendar-heading']"));
@@ -69,7 +69,7 @@ async function focusCardButton(page, w) {
   const focused = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? "");
   if (!focused.startsWith("Google Calendar")) throw new Error(`focus landed on "${focused}" at ${w}`);
   // An element shot scrolls the card into view itself, so the ring is always in frame.
-  await page.locator("[aria-labelledby='add-to-calendar-heading']").first().screenshot({ path: path.join(OUT, `focus-${w}-google.png`) });
+  await page.locator("[aria-labelledby='add-to-calendar-heading']").first().screenshot({ path: path.join(OUT, `focus-${w}-${name}.png`) });
 }
 
 (async () => {
@@ -126,6 +126,16 @@ async function focusCardButton(page, w) {
     const q = new URL(google).searchParams;
     report.repeating[w] = { text: q.get("text"), dates: q.get("dates"), ctz: q.get("ctz"), recur: q.get("recur") };
     report.checks[`repeating-${w}`] = await page.evaluate(checkInPage);
+    await page.goto(`${BASE}${EVENT}?kind=repeating`, { waitUntil: "networkidle" });
+    await waitForClock(page);
+    await focusCardButton(page, w, "repeating");
+    // The What’s New entry that announces the feature, as staff will read it.
+    await page.goto(`${BASE}/portal/preview/changes`, { waitUntil: "networkidle" });
+    await waitForClock(page);
+    const entry = page.locator("li, article").filter({ hasText: "Add an event to your own calendar" }).first();
+    await entry.scrollIntoViewIfNeeded();
+    await entry.screenshot({ path: path.join(OUT, `whats-new-entry-${w}.png`) });
+    report.checks[`whats-new-${w}`] = await page.evaluate(checkInPage);
     await page.close();
   }
   await browser.close();

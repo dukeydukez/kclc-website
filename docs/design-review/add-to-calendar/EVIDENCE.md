@@ -1,14 +1,14 @@
-# Add to calendar and the portal clock: evidence pack, round 4
+# Add to calendar and the portal clock: evidence pack, round 5
 
 Captured December 15, 2026 on branch `feat/portal-add-to-calendar` (through 9fe1af5, local, not pushed). Status: round 3 came back SHIP from the Idea head and screen-motion; canon was REVISE pending a real-phone check, now done (below). One copy line changed after that check. The maker doesn't judge or approve.
 
 ## Piece
 Two small additions inside the KCLC staff portal. This isn't a campaign.
 
-1. **Add to your calendar** card on every event page (below Details, above Actions). There are two secondary buttons, **Google Calendar** (opens Google's create-event page prefilled, in a new tab) and **Apple or Outlook** (downloads a one-event `.ics` file). A help line follows: "It’s a copy, so if the event changes, your calendar won’t. To keep every staff event current, use the calendar link on your account page." A proposed event shows, in semibold navy directly under the card title and before the buttons (so it’s read and tabbed to first): "This event isn’t approved yet. If it’s declined, delete it from your calendar." The link goes to `/portal/account#calendar-link`, the existing private subscription feed. A repeating event adds: "This adds every date in the series. On a phone, Google adds only the first date, so use Apple or Outlook." Declined events get no card.
+1. **Add to your calendar** card on every event page (below Details, above Actions). There are two secondary buttons, **Google Calendar** (opens Google's create-event page prefilled, in a new tab) and **Apple or Outlook** (downloads a one-event `.ics` file). A help line follows: "It’s a copy, so if the event changes, your calendar won’t. To keep every staff event current, use the calendar link on your account page." A proposed event shows, in semibold navy directly under the card title and before the buttons (so it’s read and tabbed to first): "This event isn’t approved yet. If it’s declined, delete it from your calendar." The link goes to `/portal/account#calendar-link`, the existing private subscription feed. A repeating event shows, above the buttons in the same semibold navy (after the proposed warning when both apply): "On a phone, tap Apple or Outlook to get every date. Google adds only the first one." Its help line then opens "Apple or Outlook adds every date in the series." Declined events get no card.
 2. **Portal clock**, in Toronto time. In the desktop sidebar it sits under the Kingsway wordmark: the date as an eyebrow (12 px, semibold, tracked caps, white/70), then the time in Georgia display at 24 px, white, tabular numerals. In the phone top bar the time alone (14 px regular, white/60, so it reads as information, not a link) sits left of Account. It turns over exactly on the minute, refreshes when a tab comes back into view, isn't an ARIA live region, and renders nothing until mounted (no server/browser mismatch).
 
-Two What’s New entries announce them: "Add an event to your own calendar" and "See the time at a glance".
+Two What’s New entries announce them (render: `whats-new-entry-{375,1440}.png`): "Add an event to your own calendar" and "See the time at a glance".
 
 ## One-page brief
 About 60 approved KCLC staff use the portal, mostly on phones. Dwayne asked for both on December 15, 2026: "I want to be able to add a single calendar event to my personal calendar" and "add a clock somewhere so someone can see the time".
@@ -44,7 +44,7 @@ About 60 approved KCLC staff use the portal, mostly on phones. Dwayne asked for 
 - Card close-ups: `card-375.png`, `card-768.png`, `card-1440.png`.
 - Clock in context (Home): `home-{375,768,1440}-viewport.png`; close-ups: `clock-{375,768,1440}-closeup.png`.
 - Keyboard focus on the first card button (card shot taken while focused): `focus-375-google.png`, `focus-1440-google.png`.
-- Repeating event (weekly worship team rehearsal, `?kind=repeating`): `repeating-{375,1440}-full.png`, `repeating-card-{375,1440}.png`.
+- Repeating event (weekly worship team rehearsal, `?kind=repeating`): `repeating-{375,1440}-full.png`, `repeating-card-{375,1440}.png`, focused: `focus-{375,1440}-repeating.png`.
 
 Preview note: the preview Home is pinned to Monday, January 4, 2027 for its content, while the clock reads the real time (Tuesday, December 15). Live, both read today. The red "N" bubble at the bottom left is the Next.js dev indicator, not part of the portal.
 
@@ -96,3 +96,14 @@ Preview note: the preview Home is pinned to Monday, January 4, 2027 for its cont
 
 ## Facts and consent
 No claims, numbers or photos. Event content is the existing preview fixture (fictional). No people's likeness is added.
+
+## Round 4 defects and what changed
+| Defect | Fix |
+|---|---|
+| Phone line sat below the buttons, so phone users could tap Google first | Moved above the buttons in semibold navy: "On a phone, tap Apple or Outlook to get every date. Google adds only the first one." Proposed warning first when both apply; tests pin both orders |
+| Help line opened "This adds every date", false on a phone | Now "Apple or Outlook adds every date in the series. It’s a copy, so…" |
+| What’s New advice in brackets, "for those" vague | "For a repeating event on a phone, use Apple or Outlook: Google adds only the first date." Render supplied |
+
+## Still open after deploy
+The Apple or Outlook download on a real event, on an iPhone. Phone users of repeating events now depend on it, so it's checked and logged in the ledger before staff are pointed to the feature.
+
