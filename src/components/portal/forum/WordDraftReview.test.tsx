@@ -214,19 +214,37 @@ describe("WordDraftReview, round 2", () => {
     expect(screen.getByRole("button", { name: "Show me: Respond: Pastor Dennis, last week" })).toBeTruthy();
   });
 
-  it("Show me highlights the quote in the preview and moves focus to it", () => {
+  it("Show me wraps the whole quote in one focusable box, even across bold text, and focuses it", () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
     render(<WordDraftReview draft={quoted()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Show me: Arise, shine; for thy light" }));
-    const preview = screen.getByRole("region", { name: "Preview: not posted yet" });
-    const marks = [...preview.querySelectorAll("mark")];
-    expect(marks.map((m) => m.textContent).join("")).toBe("Arise, shine; for thy light");
-    expect(document.activeElement).toBe(marks[0]);
-    expect(scroll).toHaveBeenCalled();
-    // A second Show me clears the first highlight.
     fireEvent.click(screen.getByRole("button", { name: "Show me: Respond: Pastor Dennis, last week" }));
-    expect([...preview.querySelectorAll("mark")].map((m) => m.textContent).join("")).toBe("Respond: Pastor Dennis, last week");
+    const preview = screen.getByRole("region", { name: "Preview: not posted yet" });
+    const box = screen.getByRole("group", { name: "Flagged quote: Respond: Pastor Dennis, last week" });
+    expect(preview.contains(box)).toBe(true);
+    expect(box.getAttribute("tabindex")).toBe("-1");
+    expect(box.querySelectorAll("mark")).toHaveLength(1);
+    expect(box.textContent).toBe("Respond: Pastor Dennis, last week");
+    expect(box.querySelector("strong")?.textContent).toBe("R");
+    expect(document.activeElement).toBe(box);
+    expect(scroll).toHaveBeenCalled();
+    // A second Show me clears the first highlight and leaves the text as it was.
+    fireEvent.click(screen.getByRole("button", { name: "Show me: Arise, shine; for thy light" }));
+    expect(preview.querySelectorAll("[data-flag-quote]")).toHaveLength(1);
+    expect(screen.getByRole("group", { name: "Flagged quote: Arise, shine; for thy light" }).textContent).toBe("Arise, shine; for thy light");
+    expect(preview.textContent).toContain("Respond: Pastor Dennis, last week");
+  });
+
+  it("puts Back to the checks after the quote, returning to the next flag’s Show me, or the flags box after the last", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    render(<WordDraftReview draft={quoted()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show me: Respond: Pastor Dennis, last week" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the checks" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show me: Arise, shine; for thy light" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show me: Arise, shine; for thy light" }));
+    expect(screen.getAllByRole("button", { name: "Back to the checks" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Back to the checks" }));
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Check before posting" }));
   });
 
   it("keeps the flags box to a readable width", () => {
@@ -239,6 +257,46 @@ describe("WordDraftReview, round 2", () => {
     const link = screen.getByRole("region", { name: "Preview: not posted yet" }).querySelector("a");
     expect(link?.getAttribute("tabindex")).toBe("-1");
     expect(link?.getAttribute("href")).toBe("https://www.youtube.com/watch?v=abc");
+  });
+
+  it("marks the disclosure ▸ when closed and names it Hide the text when open", () => {
+    render(<WordDraftReview draft={draft()} />);
+    const toggle = screen.getByRole("button", { name: "Edit the text" });
+    expect(toggle.textContent).toContain("▸");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toggle.textContent).toContain("Hide the text");
+    expect(toggle.querySelector("[aria-hidden=true]")?.className).toContain("rotate-90");
+  });
+
+  it("scrolls the fields into view on open, and moves focus to Title only when opened from the keyboard", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<WordDraftReview draft={draft()} />);
+    const toggle = screen.getByRole("button", { name: "Edit the text" });
+    fireEvent.click(toggle, { detail: 1 });
+    expect(scroll).toHaveBeenCalledWith({ block: "start" });
+    expect(document.activeElement).not.toBe(screen.getByLabelText("Title"));
+    fireEvent.click(toggle, { detail: 1 });
+    // Enter or Space on a button fires a click with detail 0.
+    fireEvent.click(toggle, { detail: 0 });
+    expect(document.activeElement).toBe(screen.getByLabelText("Title"));
+  });
+
+  it("hides the posting footnote while the skip question is open", () => {
+    render(<WordDraftReview draft={draft()} />);
+    expect(screen.getByText("Posting puts this in General under your name.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Skip this week" }));
+    expect(screen.queryByText("Posting puts this in General under your name.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Keep the draft" }));
+    expect(screen.getByText("Posting puts this in General under your name.")).toBeTruthy();
+  });
+
+  it("keeps the fields and the actions in one column that stays beside the preview from lg", () => {
+    render(<WordDraftReview draft={draft()} />);
+    const column = screen.getByRole("button", { name: "Post to the forum" }).closest("[data-word-column]");
+    expect(column?.contains(screen.getByLabelText("Title"))).toBe(true);
+    expect(column?.className).toContain("lg:sticky");
   });
 
   it("puts the fields behind a closed Edit the text disclosure on small screens", () => {
@@ -257,7 +315,7 @@ describe("WordDraftReview, round 2", () => {
     publishWordDraft.mockResolvedValue({ ok: false, error: "Check the highlighted fields.", fieldErrors: { body: "Write between 1 and 10,000 characters." } });
     render(<WordDraftReview draft={draft()} />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Post to the forum" })));
-    expect(screen.getByRole("button", { name: "Edit the text" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Hide the text" }).getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(screen.getByLabelText("Message"));
   });
 
@@ -286,7 +344,45 @@ describe("WordDraftReview, round 2", () => {
     const bar = screen.getByRole("button", { name: "Post to the forum" }).closest("[data-word-actions]");
     expect(bar?.className).toMatch(/\bsticky\b/);
     expect(bar?.className).toContain("bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))]");
-    expect(bar?.className).toContain("lg:top-6");
+    expect(bar?.closest("[data-word-column]")?.className).toContain("lg:top-6");
+  });
+
+  describe("below lg, a focused field clears the sticky actions by 16px", () => {
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 375, width: 375, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    const setup = (field: [number, number], wide = false) => {
+      window.matchMedia = vi.fn((q: string) => ({ matches: !wide && q.includes("64rem"), media: q })) as unknown as typeof window.matchMedia;
+      const scrollBy = vi.fn();
+      window.scrollBy = scrollBy as unknown as typeof window.scrollBy;
+      render(
+        <>
+          <header className="sticky" />
+          <WordDraftReview draft={draft()} />
+        </>,
+      );
+      (document.querySelector("header.sticky") as HTMLElement).getBoundingClientRect = () => rect(0, 68);
+      const bar = document.querySelector("[data-word-actions]") as HTMLElement;
+      bar.getBoundingClientRect = () => rect(658, 755);
+      const box = screen.getByLabelText("Title");
+      box.getBoundingClientRect = () => rect(...field);
+      fireEvent.focusIn(box);
+      return scrollBy;
+    };
+
+    it("scrolls a field hidden by the bar just far enough, at once, so the shell's own nudge sees it clear", () => {
+      expect(setup([670, 714])).toHaveBeenCalledWith({ top: 72, behavior: "instant" });
+    });
+
+    it("leaves a field that already clears the bar alone", () => {
+      expect(setup([285, 600])).not.toHaveBeenCalled();
+    });
+
+    it("never scrolls a tall field's top under the 68px header", () => {
+      expect(setup([100, 700])).toHaveBeenCalledWith({ top: 16, behavior: "instant" });
+    });
+
+    it("does nothing from lg, where the actions are not sticky over the form", () => {
+      expect(setup([670, 714], true)).not.toHaveBeenCalled();
+    });
   });
 
   it("leaves out who decided when it isn't known", () => {
