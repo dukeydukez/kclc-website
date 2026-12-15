@@ -56,7 +56,7 @@ function Text({ value }: { value: unknown }) {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-xs font-semibold text-navy">{label}</dt>
+      <dt className="text-xs font-semibold text-pretty text-navy">{label}</dt>
       <dd className="text-sm text-pretty text-darktext">{children}</dd>
     </div>
   );

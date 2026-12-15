@@ -86,14 +86,13 @@ Capture notes:
 
 Same detector as the What's New pack (single-word lines in multi-line text, text past its box, hyphen breaks, page-level horizontal scroll, text past the viewport; skips sr-only text). 26 screens x 3 widths = 78 runs.
 
-**Result: 40 flags, all at 375, all in the reader, 4 distinct findings repeated on the 10 reader screens that show the whole submitted plan.** Raw output: `widow-check.json`.
+**Result: 10 flags, all at 375, all one finding repeated on the 10 reader screens that show the whole submitted plan.** Raw output: `widow-check.json`. The first run had 40 flags (4 findings); `text-pretty` on the reader's question labels (`dt` in `Row`) cleared the three label cases ("required", "ministries?", "plan?"). The section heading already had `text-balance`.
 
-| Finding | Where | Screens |
+| Finding | Where | Status |
 |---|---|---|
-| Last line is the single word "required" | Reader question label, "Describe the current safeguarding process and support required" | reader-reviewer, -resolved-open, -revising, -revising-draft, -entered, -final-locked, -mark-final, -reopen, -aal1, -writer-tabs |
-| Line 2 of 3 is the single word "Accountability" | Reader section 10 heading, "10. Reporting, Accountability & Submission" | same 10 |
-| Last line is the single word "ministries?" | Reader question label, "What support is required from Operations or other ministries?" | same 10 |
-| Last line is the single word "plan?" | Reader question label, "Anything else leadership should know when reviewing this plan?" | same 10 |
+| Line 2 of 3 is the single word "Accountability" | Reader section 10 heading, "10. Reporting, Accountability & Submission" | Not fixable without changing the wording or the type size. Accepted, see below. |
+
+Why it stays: the heading is verbatim from the Word form and is 5 tokens ("10.", "Reporting,", "Accountability", "&", "Submission"), so three lines cannot all hold two words. Two lines do not fit at 375: "Accountability & Submission" is 306 px wide against a 295 px heading box. Gluing "Reporting, Accountability" (273 px) leaves "10." alone on line 1, which is a new stranded word. `text-balance` already gives the most even break. The word sits mid-heading, not as the last line, and is 14 characters long, so it reads as a natural break. If the review insists on zero, the one lever left is `text-xl sm:text-2xl` on the reader section headings (a type-scale change, not made here).
 
 Zero flags at 768 and 1440. Zero overflow, hyphen-break, past-viewport or page-scroll flags anywhere. The board, editor and admin screens are clean at all three widths.
 

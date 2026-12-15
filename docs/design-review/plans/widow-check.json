@@ -3,46 +3,6 @@
     {
       "screen": "reader-reviewer",
       "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
-    },
-    {
-      "screen": "reader-reviewer",
-      "width": 375,
-      "where": "line 2 of 3",
-      "word": "Accountability",
-      "el": "h2#read-section-10.mb-4",
-      "text": "10. Reporting, Accountability & Submission"
-    },
-    {
-      "screen": "reader-reviewer",
-      "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-reviewer",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
-    },
-    {
-      "screen": "reader-reviewer-resolved-open",
-      "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
-    },
-    {
-      "screen": "reader-reviewer-resolved-open",
-      "width": 375,
       "where": "line 2 of 3",
       "word": "Accountability",
       "el": "h2#read-section-10.mb-4",
@@ -51,26 +11,10 @@
     {
       "screen": "reader-reviewer-resolved-open",
       "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-reviewer-resolved-open",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
-    },
-    {
-      "screen": "reader-revising",
-      "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
+      "where": "line 2 of 3",
+      "word": "Accountability",
+      "el": "h2#read-section-10.mb-4",
+      "text": "10. Reporting, Accountability & Submission"
     },
     {
       "screen": "reader-revising",
@@ -81,60 +25,12 @@
       "text": "10. Reporting, Accountability & Submission"
     },
     {
-      "screen": "reader-revising",
-      "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-revising",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
-    },
-    {
-      "screen": "reader-revising-draft",
-      "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
-    },
-    {
       "screen": "reader-revising-draft",
       "width": 375,
       "where": "line 2 of 3",
       "word": "Accountability",
       "el": "h2#read-section-10.mb-4",
       "text": "10. Reporting, Accountability & Submission"
-    },
-    {
-      "screen": "reader-revising-draft",
-      "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-revising-draft",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
-    },
-    {
-      "screen": "reader-entered",
-      "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
     },
     {
       "screen": "reader-entered",
@@ -145,60 +41,12 @@
       "text": "10. Reporting, Accountability & Submission"
     },
     {
-      "screen": "reader-entered",
-      "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-entered",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
-    },
-    {
-      "screen": "reader-final-locked",
-      "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
-    },
-    {
       "screen": "reader-final-locked",
       "width": 375,
       "where": "line 2 of 3",
       "word": "Accountability",
       "el": "h2#read-section-10.mb-4",
       "text": "10. Reporting, Accountability & Submission"
-    },
-    {
-      "screen": "reader-final-locked",
-      "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-final-locked",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
-    },
-    {
-      "screen": "reader-mark-final",
-      "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
     },
     {
       "screen": "reader-mark-final",
@@ -209,60 +57,12 @@
       "text": "10. Reporting, Accountability & Submission"
     },
     {
-      "screen": "reader-mark-final",
-      "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-mark-final",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
-    },
-    {
-      "screen": "reader-reopen",
-      "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
-    },
-    {
       "screen": "reader-reopen",
       "width": 375,
       "where": "line 2 of 3",
       "word": "Accountability",
       "el": "h2#read-section-10.mb-4",
       "text": "10. Reporting, Accountability & Submission"
-    },
-    {
-      "screen": "reader-reopen",
-      "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-reopen",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
-    },
-    {
-      "screen": "reader-aal1",
-      "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
     },
     {
       "screen": "reader-aal1",
@@ -273,59 +73,20 @@
       "text": "10. Reporting, Accountability & Submission"
     },
     {
-      "screen": "reader-aal1",
-      "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-aal1",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
-    },
-    {
-      "screen": "reader-writer-tabs",
-      "width": 375,
-      "where": "last line",
-      "word": "required",
-      "el": "dt.text-xs",
-      "text": "Describe the current safeguarding process and support required"
-    },
-    {
       "screen": "reader-writer-tabs",
       "width": 375,
       "where": "line 2 of 3",
       "word": "Accountability",
       "el": "h2#read-section-10.mb-4",
       "text": "10. Reporting, Accountability & Submission"
-    },
-    {
-      "screen": "reader-writer-tabs",
-      "width": 375,
-      "where": "last line",
-      "word": "ministries?",
-      "el": "dt.text-xs",
-      "text": "What support is required from Operations or other ministries?"
-    },
-    {
-      "screen": "reader-writer-tabs",
-      "width": 375,
-      "where": "last line",
-      "word": "plan?",
-      "el": "dt.text-xs",
-      "text": "Anything else leadership should know when reviewing this plan?"
     }
   ],
   "notes": [
+    "editor-revising-tabs 768: needed 2 loads",
+    "reader-reviewer-resolved-open 768: needed 2 loads",
     "reader-entered 768: needed 2 loads",
-    "reader-writer-tabs 768: needed 2 loads",
-    "editor-blank 1440: needed 2 loads",
-    "reader-reviewer-resolved-open 1440: needed 2 loads"
+    "reader-revising 1440: needed 2 loads",
+    "reader-mark-final 1440: needed 2 loads"
   ],
   "shots": [
     "board-admin-375.png",
