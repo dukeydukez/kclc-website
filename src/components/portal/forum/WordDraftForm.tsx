@@ -166,9 +166,18 @@ function Flags({ flags, html }: { flags: DraftFlag[]; html: string }) {
             {flag.quote !== null && found[i] ? (
               <>
                 {" "}
-                {/* Negative margins keep the 44px target from stretching the line it sits on. */}
-                <Button id={showId(i)} variant="quiet" className="-my-3 underline" aria-label={`Show me: ${flag.quote}`} onClick={() => show(i, flag.quote as string)}>
-                  Show me
+                {/* Negative margins keep the 44px target from stretching the line it sits on, so the
+                    focus ring goes on the label alone, where it can’t cross the line above. */}
+                <Button
+                  id={showId(i)}
+                  variant="quiet"
+                  className="group -my-3 underline focus-visible:outline-none!"
+                  aria-label={`Show me: ${flag.quote}`}
+                  onClick={() => show(i, flag.quote as string)}
+                >
+                  <span data-show-label className="rounded-sm group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-navy">
+                    Show me
+                  </span>
                 </Button>
               </>
             ) : null}
@@ -216,6 +225,9 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
   const [reveal, setReveal] = useState<{ keyboard: boolean } | null>(null);
   const html = useMemo(() => previewHtml(body), [body]);
   const alertRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
 
   // After a refusal, focus goes to the first field in error, or else to the message.
   useEffect(() => {
@@ -223,6 +235,22 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
     const first = Object.keys(errors)[0];
     (first ? document.getElementById(FIELD_IDS[first] ?? TITLE_ID) : alertRef.current)?.focus();
   }, [error, errors]);
+
+  // From lg the actions stick under the fields, so they need the fields' height as their offset, and
+  // the fields keep the actions' height free below them so the two can't overlap at the end of the page.
+  useEffect(() => {
+    const fields = fieldsRef.current;
+    const actions = actionsRef.current;
+    if (!fields || !actions || typeof ResizeObserver === "undefined") return;
+    const sync = () => {
+      gridRef.current?.style.setProperty("--word-fields-h", `${fields.offsetHeight}px`);
+      gridRef.current?.style.setProperty("--word-actions-h", `${actions.offsetHeight}px`);
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(fields);
+    observer.observe(actions);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!reveal) return;
@@ -240,7 +268,7 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
     if (!bar) return;
     const box = (e.target as HTMLElement).getBoundingClientRect();
     const need = box.bottom - (bar.top - BAR_CLEARANCE);
-    const room = box.top - (document.querySelector("header.sticky")?.getBoundingClientRect().bottom ?? 0) - BAR_CLEARANCE;
+    const room = box.top - (document.querySelector("[data-portal-header]")?.getBoundingClientRect().bottom ?? 0) - BAR_CLEARANCE;
     const by = Math.min(need, room);
     if (need > 0 && by > 0) window.scrollBy({ top: by, behavior: "instant" });
   }
@@ -290,94 +318,94 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
           <Alert>{error}</Alert>
         </div>
       ) : null}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
-        {/* Below lg the column dissolves (contents) so the preview can sit between the fields and the
-            sticky bar; from lg the fields and the actions travel together beside the preview. */}
-        <div data-word-column className="contents lg:sticky lg:top-6 lg:col-start-1 lg:row-start-1 lg:block lg:min-w-0 lg:space-y-6">
-          <div className="order-1 min-w-0">
-            <Button variant="secondary" aria-expanded={open} aria-controls={EDIT_ID} onClick={(e) => toggle(e.detail === 0)} className="lg:hidden">
-              <span aria-hidden="true" className={`inline-block text-burgundy transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
-                ▸
-              </span>
-              {open ? "Hide the text" : "Edit the text"}
-            </Button>
-            <div
-              id={EDIT_ID}
-              onFocus={clearActions}
-              className={`${open ? "mt-4" : "hidden"} min-w-0 scroll-mt-20 space-y-6 rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7 lg:mt-0 lg:block`}
-            >
-              <Control id={TITLE_ID} label="Title" error={errors.title}>
-                {(p) => (
-                  <textarea
-                    {...p}
-                    value={title}
-                    rows={2}
-                    // One line of text that wraps: a pasted line break becomes a space, and Enter adds nothing.
-                    onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, " "))}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") e.preventDefault();
-                    }}
-                    maxLength={TITLE_MAX}
-                    autoComplete="off"
-                    // Two rows at least, growing with a long title where the browser can.
-                    className={`${p.className} min-h-[calc(2lh+1rem+2px)] resize-none [field-sizing:content]`}
-                  />
-                )}
-              </Control>
-              <Control id={BODY_ID} label="Message" hint={FORMAT_HINT} error={errors.body}>
-                {(p) => (
-                  <textarea
-                    {...p}
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    maxLength={BODY_MAX}
-                    rows={14}
-                    // From lg the column is sticky, so it has to fit the window with the actions under it.
-                    className={`${p.className} min-h-64 lg:max-h-[calc(100dvh-26rem)]`}
-                  />
-                )}
-              </Control>
-              <FormattingHelp autolinks />
-            </div>
-          </div>
+      {/* DOM order is the phone order: fields, Preview, actions. From lg the Preview spans the right
+          column, the fields stick at the top of the left one, and the actions stick right under them
+          (their offset is the fields’ measured height). */}
+      <div ref={gridRef} className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-y-0">
+        <div data-word-fields ref={fieldsRef} className="min-w-0 lg:sticky lg:top-6 lg:col-start-1 lg:row-start-1 lg:mb-[calc(1.5rem+var(--word-actions-h,0px))]">
+          <Button variant="secondary" aria-expanded={open} aria-controls={EDIT_ID} onClick={(e) => toggle(e.detail === 0)} className="lg:hidden">
+            <span aria-hidden="true" className={`inline-block text-burgundy transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+              ▸
+            </span>
+            {open ? "Hide the text" : "Edit the text"}
+          </Button>
           <div
-            data-word-actions
-            className="order-3 sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 -mx-4 space-y-2 border-t border-silver bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0"
+            id={EDIT_ID}
+            onFocus={clearActions}
+            className={`${open ? "mt-4" : "hidden"} min-w-0 scroll-mt-20 space-y-6 rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7 lg:mt-0 lg:block`}
           >
-            {confirming ? (
-              <SkipConfirm
-                pending={pending}
-                onYes={skip}
-                onNo={() => {
-                  setBackOut(true);
-                  setConfirming(false);
-                }}
-              />
-            ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <Button disabled={pending} onClick={post}>
-                  {pending ? "Posting…" : "Post to the forum"}
-                </Button>
-                <Button
-                  id={SKIP_ID}
-                  variant="secondary"
-                  disabled={pending}
-                  onClick={() => {
-                    // A fresh question: only a later "Keep the draft" should bring focus back here.
-                    setBackOut(false);
-                    setConfirming(true);
+            <Control id={TITLE_ID} label="Title" error={errors.title}>
+              {(p) => (
+                <textarea
+                  {...p}
+                  value={title}
+                  rows={2}
+                  // One line of text that wraps: a pasted line break becomes a space, and Enter adds nothing.
+                  onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, " "))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.preventDefault();
                   }}
-                >
-                  Skip this week
-                </Button>
-              </div>
-            )}
-            {/* While the skip question is open, posting isn't on the table. */}
-            {confirming ? null : <p className="text-sm text-pretty text-subtext">Posting puts this in General under your name.</p>}
+                  maxLength={TITLE_MAX}
+                  autoComplete="off"
+                  // Two rows at least, growing with a long title where the browser can.
+                  className={`${p.className} min-h-[calc(2lh+1rem+2px)] resize-none [field-sizing:content]`}
+                />
+              )}
+            </Control>
+            <Control id={BODY_ID} label="Message" hint={FORMAT_HINT} error={errors.body}>
+              {(p) => (
+                <textarea
+                  {...p}
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  maxLength={BODY_MAX}
+                  rows={14}
+                  // From lg the fields and the actions stick together, so they have to fit the window.
+                  className={`${p.className} min-h-64 lg:max-h-[calc(100dvh-26rem)]`}
+                />
+              )}
+            </Control>
+            <FormattingHelp autolinks />
           </div>
         </div>
-        <div className="order-2 min-w-0 lg:col-start-2 lg:row-start-1">
+        <div className="min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-1">
           <Preview title={title} html={html} />
+        </div>
+        <div
+          data-word-actions
+          ref={actionsRef}
+          className="sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 -mx-4 space-y-2 border-t border-silver bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:sticky lg:bottom-auto lg:top-[calc(3rem+var(--word-fields-h,0px))] lg:col-start-1 lg:row-start-2 lg:-mt-[var(--word-actions-h,0px)] lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0"
+        >
+          {confirming ? (
+            <SkipConfirm
+              pending={pending}
+              onYes={skip}
+              onNo={() => {
+                setBackOut(true);
+                setConfirming(false);
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button disabled={pending} onClick={post}>
+                {pending ? "Posting…" : "Post to the forum"}
+              </Button>
+              <Button
+                id={SKIP_ID}
+                variant="secondary"
+                disabled={pending}
+                onClick={() => {
+                  // A fresh question: only a later "Keep the draft" should bring focus back here.
+                  setBackOut(false);
+                  setConfirming(true);
+                }}
+              >
+                Skip this week
+              </Button>
+            </div>
+          )}
+          {/* While the skip question is open, posting isn't on the table. */}
+          {confirming ? null : <p className="text-sm text-pretty text-subtext">Posting puts this in General under your name.</p>}
         </div>
       </div>
     </div>

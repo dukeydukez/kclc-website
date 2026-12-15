@@ -63,6 +63,11 @@ describe("PortalShell", () => {
     });
   });
 
+  it("marks the sticky mobile header, so page code can measure it", () => {
+    render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
+    expect(document.querySelector("header")?.hasAttribute("data-portal-header")).toBe(true);
+  });
+
   it("Skip to content shows a gold focus ring, since it sits on navy", () => {
     render(<PortalShell isAdmin={false}><p>body</p></PortalShell>);
     const skip = screen.getByRole("link", { name: "Skip to content" });

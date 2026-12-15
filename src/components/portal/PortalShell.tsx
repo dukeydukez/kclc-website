@@ -340,7 +340,7 @@ export function PortalShell({ isAdmin, plans = false, unread = NO_UNREAD, childr
       </aside>
 
       {/* Mobile top bar. Sign out lives on the Account page (and the desktop sidebar). */}
-      <header ref={headerRef} className="sticky top-0 z-30 flex items-center justify-between bg-navy px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
+      <header ref={headerRef} data-portal-header className="sticky top-0 z-30 flex items-center justify-between bg-navy px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
         <Wordmark />
         <div className="flex items-center gap-3">
           <PortalClock look="bar" />

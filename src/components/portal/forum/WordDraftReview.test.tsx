@@ -214,6 +214,15 @@ describe("WordDraftReview, round 2", () => {
     expect(screen.getByRole("button", { name: "Show me: Respond: Pastor Dennis, last week" })).toBeTruthy();
   });
 
+  it("rings only the Show me label when focused, so the 44px target’s ring can’t cross the line above", () => {
+    render(<WordDraftReview draft={quoted()} />);
+    const button = screen.getByRole("button", { name: "Show me: Respond: Pastor Dennis, last week" });
+    expect(button.className).toContain("focus-visible:outline-none!");
+    const label = button.querySelector("[data-show-label]") as HTMLElement;
+    expect(label.textContent).toBe("Show me");
+    for (const c of ["group-focus-visible:outline-2", "group-focus-visible:outline-offset-2", "group-focus-visible:outline-navy"]) expect(label.className.split(" ")).toContain(c);
+  });
+
   it("Show me wraps the whole quote in one focusable box, even across bold text, and focuses it", () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
@@ -292,11 +301,44 @@ describe("WordDraftReview, round 2", () => {
     expect(screen.getByText("Posting puts this in General under your name.")).toBeTruthy();
   });
 
-  it("keeps the fields and the actions in one column that stays beside the preview from lg", () => {
+  it("reads fields, then the Preview, then the actions, so the DOM order matches the phone layout", () => {
     render(<WordDraftReview draft={draft()} />);
-    const column = screen.getByRole("button", { name: "Post to the forum" }).closest("[data-word-column]");
-    expect(column?.contains(screen.getByLabelText("Title"))).toBe(true);
-    expect(column?.className).toContain("lg:sticky");
+    const title = screen.getByLabelText("Title");
+    const preview = screen.getByText("Preview: not posted yet");
+    const post = screen.getByRole("button", { name: "Post to the forum" });
+    expect(title.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(preview.compareDocumentPosition(post) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("from lg, the fields stick at the top and the actions stick right under them, beside the preview", () => {
+    const observed: Element[] = [];
+    let report: () => void = () => {};
+    globalThis.ResizeObserver = class {
+      constructor(cb: () => void) {
+        report = cb;
+      }
+      observe(el: Element) {
+        observed.push(el);
+      }
+      disconnect() {}
+      unobserve() {}
+    } as unknown as typeof ResizeObserver;
+    render(<WordDraftReview draft={draft()} />);
+    const fields = document.querySelector("[data-word-fields]") as HTMLElement;
+    expect(fields.contains(screen.getByLabelText("Title"))).toBe(true);
+    expect(fields.className.split(" ")).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-6"]));
+    const bar = document.querySelector("[data-word-actions]") as HTMLElement;
+    expect(bar.className.split(" ")).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-[calc(3rem+var(--word-fields-h,0px))]"]));
+    // The fields keep room for the actions below them, so at the end of the page the two never overlap.
+    expect(fields.className).toContain("lg:mb-[calc(1.5rem+var(--word-actions-h,0px))]");
+    expect(bar.className).toContain("lg:-mt-[var(--word-actions-h,0px)]");
+    expect(observed).toEqual(expect.arrayContaining([fields, bar]));
+    Object.defineProperty(fields, "offsetHeight", { value: 640, configurable: true });
+    Object.defineProperty(bar, "offsetHeight", { value: 72, configurable: true });
+    act(() => report());
+    const grid = fields.parentElement as HTMLElement;
+    expect(grid.style.getPropertyValue("--word-fields-h")).toBe("640px");
+    expect(grid.style.getPropertyValue("--word-actions-h")).toBe("72px");
   });
 
   it("puts the fields behind a closed Edit the text disclosure on small screens", () => {
@@ -344,7 +386,7 @@ describe("WordDraftReview, round 2", () => {
     const bar = screen.getByRole("button", { name: "Post to the forum" }).closest("[data-word-actions]");
     expect(bar?.className).toMatch(/\bsticky\b/);
     expect(bar?.className).toContain("bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))]");
-    expect(bar?.closest("[data-word-column]")?.className).toContain("lg:top-6");
+    expect(bar?.className).toContain("lg:sticky");
   });
 
   describe("below lg, a focused field clears the sticky actions by 16px", () => {
@@ -355,11 +397,11 @@ describe("WordDraftReview, round 2", () => {
       window.scrollBy = scrollBy as unknown as typeof window.scrollBy;
       render(
         <>
-          <header className="sticky" />
+          <header data-portal-header />
           <WordDraftReview draft={draft()} />
         </>,
       );
-      (document.querySelector("header.sticky") as HTMLElement).getBoundingClientRect = () => rect(0, 68);
+      (document.querySelector("[data-portal-header]") as HTMLElement).getBoundingClientRect = () => rect(0, 68);
       const bar = document.querySelector("[data-word-actions]") as HTMLElement;
       bar.getBoundingClientRect = () => rect(658, 755);
       const box = screen.getByLabelText("Title");
