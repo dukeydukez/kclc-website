@@ -20,15 +20,33 @@ const NO_UNREAD = { updates: false, calendar: false, forum: false };
 const { loadShellViewer } = await import("./load");
 const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-/** A caller whose ministry_members lead lookup returns `leadRows` (or `error`). */
-function caller(leadership: boolean, leadRows: unknown[] | null, error: unknown = null) {
-  const query = {
-    select: () => query,
-    eq: () => query,
+type Read = { data: unknown; error: unknown };
+
+/**
+ * A caller whose ministry_members lead lookup returns `leadRows` (or `error`) and whose
+ * own profiles row read returns `profile` (default: shown online).
+ */
+function caller(
+  leadership: boolean,
+  leadRows: unknown[] | null,
+  error: unknown = null,
+  profile: Read = { data: { show_online: true }, error: null },
+) {
+  const leads = {
+    select: () => leads,
+    eq: () => leads,
     limit: async () => ({ data: leadRows, error }),
   };
-  return { uid: "u1", admin: false, leadership, supabase: { from: vi.fn(() => query) } };
+  const profiles = {
+    select: vi.fn(() => profiles),
+    eq: vi.fn(() => profiles),
+    maybeSingle: async () => profile,
+  };
+  const from = vi.fn((table: string) => (table === "profiles" ? profiles : leads));
+  return { uid: "u1", admin: false, leadership, supabase: { from }, profiles };
 }
+
+const ME = { id: "u1", showOnline: true };
 
 beforeEach(() => {
   requireAdmin.mockReset();
@@ -51,8 +69,8 @@ describe("loadShellViewer", () => {
     requireAdmin.mockResolvedValue(null);
     const c = caller(true, []);
     calendarCaller.mockResolvedValue(c);
-    expect(await loadShellViewer()).toEqual({ admin: false, plans: true, unread: NO_UNREAD });
-    expect(c.supabase.from).not.toHaveBeenCalled();
+    expect(await loadShellViewer()).toEqual({ admin: false, plans: true, unread: NO_UNREAD, me: ME });
+    expect(c.supabase.from).not.toHaveBeenCalledWith("ministry_members");
   });
 
   it("plans is true for the lead of any ministry, false for team members", async () => {
@@ -66,13 +84,13 @@ describe("loadShellViewer", () => {
   it("plans is false when signed out or not approved", async () => {
     requireAdmin.mockResolvedValue(null);
     calendarCaller.mockResolvedValue(null);
-    expect(await loadShellViewer()).toEqual({ admin: false, plans: false, unread: NO_UNREAD });
+    expect(await loadShellViewer()).toEqual({ admin: false, plans: false, unread: NO_UNREAD, me: null });
   });
 
   it("fails closed and logs when a lookup throws or errors", async () => {
     requireAdmin.mockRejectedValue(new Error("boom"));
     calendarCaller.mockResolvedValue(caller(false, null, { code: "42501" }));
-    expect(await loadShellViewer()).toEqual({ admin: false, plans: false, unread: NO_UNREAD });
+    expect(await loadShellViewer()).toEqual({ admin: false, plans: false, unread: NO_UNREAD, me: ME });
     expect(errorSpy).toHaveBeenCalledWith("[portal] shell admin check failed", "Error");
     expect(errorSpy).toHaveBeenCalledWith("[portal] shell plans check failed", "42501");
   });
@@ -81,5 +99,32 @@ describe("loadShellViewer", () => {
     const unread = { updates: true, calendar: false, forum: true };
     loadUnread.mockResolvedValue(unread);
     expect((await loadShellViewer()).unread).toEqual(unread);
+  });
+
+  it("me carries the viewer's id and show_online, read once for their own row", async () => {
+    requireAdmin.mockResolvedValue(null);
+    const c = caller(false, [], null, { data: { show_online: false }, error: null });
+    calendarCaller.mockResolvedValue(c);
+    expect((await loadShellViewer()).me).toEqual({ id: "u1", showOnline: false });
+    expect(c.supabase.from).toHaveBeenCalledWith("profiles");
+    expect(c.profiles.select).toHaveBeenCalledWith("show_online");
+    expect(c.profiles.eq).toHaveBeenCalledWith("id", "u1");
+    expect(calendarCaller).toHaveBeenCalledTimes(1);
+  });
+
+  it("me fails closed to null and logs when the profile read errors or finds no row", async () => {
+    requireAdmin.mockResolvedValue(null);
+    calendarCaller.mockResolvedValue(caller(false, [], null, { data: null, error: { code: "42501" } }));
+    expect((await loadShellViewer()).me).toBeNull();
+    expect(errorSpy).toHaveBeenCalledWith("[portal] shell me failed", "42501");
+    calendarCaller.mockResolvedValue(caller(false, [], null, { data: null, error: null }));
+    expect((await loadShellViewer()).me).toBeNull();
+  });
+
+  it("me is null and every reader fails closed when the session lookup throws", async () => {
+    requireAdmin.mockResolvedValue(null);
+    calendarCaller.mockRejectedValue(new Error("boom"));
+    expect(await loadShellViewer()).toEqual({ admin: false, plans: false, unread: NO_UNREAD, me: null });
+    expect(errorSpy).toHaveBeenCalledWith("[portal] shell me failed", "Error");
   });
 });

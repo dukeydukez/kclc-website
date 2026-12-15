@@ -5,13 +5,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 let pathname = "/portal";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("@/lib/portal/auth/actions", () => ({ signOut: vi.fn() }));
-const NONE = { admin: false, plans: false, unread: { updates: false, calendar: false, forum: false, changes: false } };
+const NONE = { admin: false, plans: false, unread: { updates: false, calendar: false, forum: false, changes: false }, me: null };
 const shellAccess = vi.fn(async () => NONE);
 vi.mock("@/lib/portal/shell/actions", () => ({ shellAccess: () => shellAccess() }));
+const useOnlinePresence = vi.fn((_opts: unknown): ReadonlySet<string> | null => null);
+vi.mock("@/lib/portal/online/useOnlinePresence", () => ({
+  useOnlinePresence: (opts: unknown) => useOnlinePresence(opts),
+}));
 
 const { PortalShell } = await import("./PortalShell");
 const { PortalFrame } = await import("./PortalFrame");
 const { SEEN_EVENT } = await import("@/lib/portal/seen/events");
+const { useOnline } = await import("./online/OnlineContext");
 const FORUM_UNREAD = { updates: false, calendar: false, forum: true, changes: false };
 
 afterEach(cleanup);
@@ -373,6 +378,25 @@ describe("PortalFrame", () => {
     expect(navs()).toHaveLength(2);
   });
 
+  it("shares Online now below the shell for the viewer, seen only with admin access", () => {
+    pathname = "/portal";
+    useOnlinePresence.mockClear();
+    useOnlinePresence.mockReturnValue(new Set(["a", "b"]));
+    const Count = () => <p>online {useOnline()?.size ?? "hidden"}</p>;
+    const me = { id: "u1", showOnline: true };
+    render(<PortalFrame viewer={{ ...NONE, admin: true, me }}><Count /></PortalFrame>);
+    expect(useOnlinePresence).toHaveBeenLastCalledWith({ me, canSee: true });
+    expect(screen.getByText("online 2")).toBeTruthy();
+    useOnlinePresence.mockReturnValue(null);
+  });
+
+  it("never joins Online now on bare screens", () => {
+    pathname = "/portal/pending";
+    useOnlinePresence.mockClear();
+    render(<PortalFrame viewer={{ ...NONE, me: { id: "u1", showOnline: true } }}><p>body</p></PortalFrame>);
+    expect(useOnlinePresence).not.toHaveBeenCalled();
+  });
+
   it("leaves the sign-in page bare", () => {
     pathname = "/portal/sign-in";
     render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
@@ -475,7 +499,7 @@ describe("PortalFrame", () => {
       pathname = "/portal/forum";
       await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>));
       act(() => seen(["forum"]));
-      await act(async () => slow.resolve({ admin: true, plans: false, unread: FORUM_UNREAD }));
+      await act(async () => slow.resolve({ admin: true, plans: false, unread: FORUM_UNREAD, me: null }));
       expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(1);
       expect(dotted()).toBe(0);
     });

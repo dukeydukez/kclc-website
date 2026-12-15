@@ -6,11 +6,14 @@ import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
 import { NO_UNREAD, SEEN_SECTIONS, type SeenSection, type UnreadFlags } from "@/lib/portal/seen/sections";
 import { shellAccess } from "@/lib/portal/shell/actions";
 import { type ShellViewer, showsPortalShell } from "@/lib/portal/shell/nav";
+import { OnlineProvider } from "./online/OnlineContext";
 import { PortalShell } from "./PortalShell";
 
-const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD };
+const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD, me: null };
 
 const sameUnread = (a: UnreadFlags, b: UnreadFlags) => SEEN_SECTIONS.every((s) => a[s] === b[s]);
+const sameMe = (a: ShellViewer["me"], b: ShellViewer["me"]) =>
+  a === b || (a !== null && b !== null && a.id === b.id && a.showOnline === b.showOnline);
 
 function withCleared(flags: UnreadFlags, sections: readonly SeenSection[]): UnreadFlags {
   return { ...flags, ...Object.fromEntries(sections.map((s) => [s, false])) };
@@ -33,7 +36,12 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
 
   // Compare by value: the layout sends a new object on every render. A new
   // layout value resets the viewer during render, not in an effect.
-  if (initial.admin !== seen.admin || initial.plans !== seen.plans || !sameUnread(initial.unread, seen.unread)) {
+  if (
+    initial.admin !== seen.admin ||
+    initial.plans !== seen.plans ||
+    !sameUnread(initial.unread, seen.unread) ||
+    !sameMe(initial.me, seen.me)
+  ) {
     setSeen(initial);
     setViewer(initial);
   }
@@ -71,15 +79,20 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
   return viewer;
 }
 
-/** Wraps signed-in screens in the shell; sign-in, pending, two-step and preview stay bare. */
+/**
+ * Wraps signed-in screens in the shell and "Online now"; sign-in, pending, two-step and
+ * preview stay bare and never join presence.
+ */
 export function PortalFrame({ viewer, children }: { viewer: ShellViewer; children: ReactNode }) {
   const pathname = usePathname();
   const inShell = showsPortalShell(pathname);
   const current = useShellViewer(viewer, pathname, inShell);
   if (!inShell) return <>{children}</>;
   return (
-    <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
-      {children}
-    </PortalShell>
+    <OnlineProvider me={current.me} canSee={current.admin}>
+      <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
+        {children}
+      </PortalShell>
+    </OnlineProvider>
   );
 }

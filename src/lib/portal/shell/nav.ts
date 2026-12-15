@@ -1,6 +1,7 @@
 // Pure navigation rules for the signed-in portal shell.
 import { CHANGES_PATH } from "../changes/path";
 import { DEV_PREVIEW_PATH, isPublicPortalPath } from "../access";
+import type { OnlineMe } from "../online/presence";
 import { SEEN_SECTIONS, type SeenSection, type UnreadFlags } from "../seen/sections";
 
 export type NavKey = "home" | "updates" | "calendar" | "files" | "forum" | "plans" | "directory" | "admin" | "changes";
@@ -10,9 +11,10 @@ const HOME = "/portal";
 
 /**
  * What the shell may show: Admin when can_administer(), Plans for leadership-or-above
- * or any ministry lead, and which sections have something new since the last visit.
+ * or any ministry lead, which sections have something new since the last visit, and who
+ * the viewer is for "Online now" (`me`, null when signed out or on failure).
  */
-export type ShellViewer = { admin: boolean; plans: boolean; unread: UnreadFlags };
+export type ShellViewer = { admin: boolean; plans: boolean; unread: UnreadFlags; me: OnlineMe | null };
 
 const HEAD_ITEMS: readonly NavItem[] = [
   { key: "home", href: HOME, label: "Home" },
