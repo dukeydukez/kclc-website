@@ -17,17 +17,14 @@
 //   read contact details through portal.profile_contact.
 // - profiles.show_online has no column SELECT grant either (20261219000200):
 //   read the caller's own value through portal.my_show_online(), which returns
-//   null when the caller has no profile row. Hand-added until the next regenerate.
-// - Plan documents (20261220000100) hand-added until the next regenerate:
-//   ministries.writes_plan, profiles.approves_plans, the new ministry_plans
-//   columns, plan_snapshots, plan_dates, the plan_review_state enum and the
-//   plan RPCs. set_plan_dates takes null for a date it clears.
-// - Plan comments (20261220000200) hand-added until the next regenerate:
-//   plan_comments, the plan_comment_kind enum and resolve_plan_comment.
+//   null when the caller has no profile row.
+// - Plan documents, comments and entry (20261220000100 to 0300): checked
+//   against a live regenerate on December 15, 2026 and matching. The generator
+//   drops null from set_plan_dates args (null clears a date) and writes plan
+//   content as NonNullable<Json>; keep the hand-written forms here.
 //   `authenticated` inserts only ministry_id, section, parent_id, snapshot_id,
-//   kind, discussed_on, body and author_id; it never updates or deletes.
-// - Plan entry (20261220000300) hand-added until the next regenerate:
-//   plan_snapshots.entered_for_ministry.
+//   kind, discussed_on, body and author_id on plan_comments; it never updates
+//   or deletes.
 
 export type Json =
   | string
