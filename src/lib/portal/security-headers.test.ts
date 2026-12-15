@@ -28,12 +28,24 @@ describe("portalContentSecurityPolicy", () => {
 
   it("lets the browser reach Supabase and Turnstile, and nothing else", () => {
     const csp = directives(portalContentSecurityPolicy({ supabaseUrl: `${SUPABASE}/`, dev: false }));
-    expect(csp.get("connect-src")).toEqual(["'self'", SUPABASE]);
+    // Realtime ("Online now") is a WebSocket to the same host: the https origin alone doesn't allow wss.
+    expect(csp.get("connect-src")).toEqual(["'self'", SUPABASE, "wss://abcd.supabase.co"]);
     expect(csp.get("script-src")).toEqual(["'self'", "'unsafe-inline'", "https://challenges.cloudflare.com"]);
     expect(csp.get("frame-src")).toEqual(["https://challenges.cloudflare.com"]);
     // Profile pictures load from one-hour signed Supabase Storage links.
     expect(csp.get("img-src")).toEqual(["'self'", "data:", "blob:", SUPABASE]);
     expect(csp.get("style-src")).toEqual(["'self'", "'unsafe-inline'"]);
+  });
+
+  it("allows Realtime's wss on exactly the Supabase host, whatever path or port the URL carries", () => {
+    expect(directives(portalContentSecurityPolicy({ supabaseUrl: `${SUPABASE}/rest/v1`, dev: false })).get("connect-src")).toEqual([
+      "'self'",
+      SUPABASE,
+      "wss://abcd.supabase.co",
+    ]);
+    expect(
+      directives(portalContentSecurityPolicy({ supabaseUrl: "https://abcd.supabase.co:8443/", dev: false })).get("connect-src"),
+    ).toEqual(["'self'", "https://abcd.supabase.co:8443", "wss://abcd.supabase.co:8443"]);
   });
 
   it("adds 'unsafe-eval' only in development, where Next's dev runtime needs it", () => {

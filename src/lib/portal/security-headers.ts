@@ -14,7 +14,7 @@
 const TURNSTILE = "https://challenges.cloudflare.com";
 
 export type HeaderOptions = {
-  /** NEXT_PUBLIC_SUPABASE_URL; the browser talks to it for TOTP and uploads, and loads signed profile pictures from it. */
+  /** NEXT_PUBLIC_SUPABASE_URL; the browser talks to it for TOTP, uploads and Realtime, and loads signed profile pictures from it. */
   supabaseUrl: string | undefined;
   /** Next's dev runtime evaluates code, so dev needs 'unsafe-eval'. */
   dev: boolean;
@@ -33,6 +33,11 @@ function supabaseOrigin(url: string | undefined): string | null {
   }
 }
 
+/** The same host over wss, for Realtime ("Online now"): an https source isn't reliably taken to cover a WebSocket (Chrome blocked it). */
+function realtimeOrigin(origin: string): string {
+  return `wss://${new URL(origin).host}`;
+}
+
 export function portalContentSecurityPolicy({ supabaseUrl, dev }: HeaderOptions): string {
   const supabase = supabaseOrigin(supabaseUrl);
   const directives: [string, string[]][] = [
@@ -41,7 +46,7 @@ export function portalContentSecurityPolicy({ supabaseUrl, dev }: HeaderOptions)
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
     ["form-action", ["'self'"]],
-    ["connect-src", supabase ? ["'self'", supabase] : ["'self'"]],
+    ["connect-src", supabase ? ["'self'", supabase, realtimeOrigin(supabase)] : ["'self'"]],
     ["img-src", supabase ? ["'self'", "data:", "blob:", supabase] : ["'self'", "data:", "blob:"]],
     ["script-src", ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), TURNSTILE]],
     ["frame-src", [TURNSTILE]],
