@@ -77,4 +77,29 @@ describe("OnlineNow", () => {
     expect(screen.queryByText(/^\+/)).toBeNull();
     expect(screen.queryByRole("link", { name: /people online/ })).toBeNull();
   });
+
+  it("lets the name run wider than the face from 768 up, and keeps it at 44px on a phone", () => {
+    renderRow(new Set(["p1"]));
+    const face = screen.getAllByRole("link")[0];
+    expect(face.className).toMatch(/(^|\s)w-11(\s|$)/);
+    expect(face.className).toMatch(/\bmd:w-auto\b/);
+    expect(face.className).toMatch(/\bmd:max-w-24\b/);
+  });
+
+  it("underlines +N at rest so it reads as a link", () => {
+    renderRow(new Set(people.slice(0, 8).map((p) => p.id)));
+    const label = screen.getByText("+2");
+    expect(label.className).toMatch(/\bunderline\b/);
+    expect(label.className).toMatch(/\bunderline-offset-/);
+  });
+
+  it("omits the name label, with no empty box, when the name is only spaces", () => {
+    const blank = [{ id: "x", name: "   ", avatarSrc: null }];
+    render(
+      <OnlineContext.Provider value={new Set(["x"])}>
+        <OnlineNow people={blank} />
+      </OnlineContext.Provider>,
+    );
+    expect(document.querySelector("a span.truncate")).toBeNull();
+  });
 });

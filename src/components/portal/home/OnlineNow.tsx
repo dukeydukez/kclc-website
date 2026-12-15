@@ -9,11 +9,13 @@ import { useOnline } from "../online/OnlineContext";
 const MAX_FACES = 6;
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
-// Narrow on purpose: six faces and the +N link have to fit one line at 375. The name truncates inside it.
-const FACE_LINK = `inline-flex min-h-11 w-11 min-w-11 flex-col items-center rounded-lg ${FOCUS}`;
+// 44px wide on a phone on purpose: six faces and the +N link have to fit one line at 375, so the name truncates
+// there. From 768 up there is room, so the item grows to fit the name (capped at 6rem) and centres it under the face.
+const FACE_LINK = `inline-flex min-h-11 w-11 min-w-11 flex-col items-center rounded-lg md:w-auto md:max-w-24 ${FOCUS}`;
 const MORE_LINK = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold text-navy ${FOCUS}`;
 
-const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+/** The first word of a name, or "" when the name is only spaces. */
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 
 /**
  * Who has the portal open right now, for admins. Renders nothing for anyone else
@@ -36,16 +38,20 @@ export function OnlineNow({ people }: { people: OnlinePerson[] }) {
           <li key={p.id}>
             <Link href={`/portal/directory#person-${p.id}`} aria-label={p.name} className={FACE_LINK}>
               <Avatar name={p.name} src={p.avatarSrc} size="md" nameShown={false} />
-              <span aria-hidden="true" className="mt-0.5 block w-full truncate text-center text-xs text-subtext">
-                {firstName(p.name)}
-              </span>
+              {firstName(p.name) ? (
+                <span aria-hidden="true" className="mt-0.5 block w-full truncate text-center text-xs text-subtext">
+                  {firstName(p.name)}
+                </span>
+              ) : null}
             </Link>
           </li>
         ))}
         {rest > 0 ? (
           <li>
             <Link href="/portal/directory?online=1" aria-label={`See all ${here.length} people online`} className={MORE_LINK}>
-              <span aria-hidden="true">+{rest}</span>
+              <span aria-hidden="true" className="underline underline-offset-4">
+                +{rest}
+              </span>
             </Link>
           </li>
         ) : null}
