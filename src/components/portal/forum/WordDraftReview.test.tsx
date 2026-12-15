@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { WordDraftView } from "@/lib/portal/word-drafts/load";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+const publishWordDraft = vi.fn();
+const skipWordDraft = vi.fn();
+vi.mock("@/lib/portal/word-drafts/actions", () => ({
+  publishWordDraft: (...a: unknown[]) => publishWordDraft(...a),
+  skipWordDraft: (...a: unknown[]) => skipWordDraft(...a),
+}));
+
+const { WordDraftReview } = await import("./WordDraftReview");
+
+const ID = "55555555-5555-4555-8555-555555555555";
+const THREAD = "66666666-6666-4666-8666-666666666666";
+const draft = (over: Partial<WordDraftView> = {}): WordDraftView => ({
+  id: ID,
+  serviceDate: "December 13, 2026",
+  preacher: "Pastor Patrick",
+  videoUrl: "https://www.youtube.com/watch?v=abc",
+  title: "Walking in the light",
+  body: "Pastor opened with **John 8:12**.",
+  flags: ["Check the spelling of Brenae.", "Confirm the closing hymn."],
+  status: "draft",
+  threadId: null,
+  ...over,
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("WordDraftReview", () => {
+  it("shows the header, the flags, the editable fields, the preview and both buttons", () => {
+    render(<WordDraftReview draft={draft()} />);
+    expect(screen.getByText(/December 13, 2026/)).toBeTruthy();
+    expect(screen.getByText(/Pastor Patrick/)).toBeTruthy();
+    const video = screen.getByRole("link", { name: /Watch the service/ });
+    expect(video.getAttribute("href")).toBe("https://www.youtube.com/watch?v=abc");
+    expect(video.getAttribute("target")).toBe("_blank");
+    expect(video.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(screen.getByRole("heading", { name: "Check before posting" })).toBeTruthy();
+    expect(screen.getByText("Check the spelling of Brenae.")).toBeTruthy();
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Walking in the light");
+    expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe("Pastor opened with **John 8:12**.");
+    const preview = screen.getByRole("region", { name: "Preview" });
+    // Scripture references are bound with a non-breaking space, as on the thread page.
+    expect(preview.querySelector("strong")?.textContent).toBe("John\u00a08:12");
+    expect(screen.getByRole("button", { name: "Post to the forum" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Skip this week" })).toBeTruthy();
+  });
+
+  it("hides the flags section when there are none", () => {
+    render(<WordDraftReview draft={draft({ flags: [] })} />);
+    expect(screen.queryByRole("heading", { name: "Check before posting" })).toBeNull();
+  });
+
+  it("updates the preview as the reviewer types", () => {
+    render(<WordDraftReview draft={draft()} />);
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "A *new* line" } });
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Fresh title" } });
+    const preview = screen.getByRole("region", { name: "Preview" });
+    expect(preview.querySelector("em")?.textContent).toBe("new");
+    expect(preview.textContent).toContain("Fresh title");
+  });
+
+  it("posts the edited title and body", async () => {
+    publishWordDraft.mockResolvedValue({ ok: true, id: THREAD });
+    render(<WordDraftReview draft={draft()} />);
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Fresh title" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Post to the forum" })));
+    expect(publishWordDraft).toHaveBeenCalledWith(ID, { title: "Fresh title", body: "Pastor opened with **John 8:12**." });
+  });
+
+  it("shows field errors and moves focus to the first one", async () => {
+    publishWordDraft.mockResolvedValue({ ok: false, error: "Check the highlighted fields.", fieldErrors: { title: "Use at least 3 characters." } });
+    render(<WordDraftReview draft={draft()} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Post to the forum" })));
+    expect(screen.getByText("Use at least 3 characters.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Title"));
+  });
+
+  it("shows the already-decided message from the server", async () => {
+    publishWordDraft.mockResolvedValue({ ok: false, error: "This week’s draft has already been posted or skipped." });
+    render(<WordDraftReview draft={draft()} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Post to the forum" })));
+    expect(screen.getByRole("alert").textContent).toBe("This week’s draft has already been posted or skipped.");
+  });
+
+  it("asks for confirmation before skipping", async () => {
+    skipWordDraft.mockResolvedValue({ ok: true });
+    render(<WordDraftReview draft={draft()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip this week" }));
+    expect(skipWordDraft).not.toHaveBeenCalled();
+    const yes = screen.getByRole("button", { name: "Yes, skip this week" });
+    expect(document.activeElement).toBe(yes);
+    await act(async () => fireEvent.click(yes));
+    expect(skipWordDraft).toHaveBeenCalledWith(ID);
+    expect(refresh).toHaveBeenCalled();
+    expect(screen.getByText("Skipped")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Post to the forum" })).toBeNull();
+  });
+
+  it("can back out of skipping", () => {
+    render(<WordDraftReview draft={draft()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip this week" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep the draft" }));
+    expect(screen.queryByRole("button", { name: "Yes, skip this week" })).toBeNull();
+    expect(skipWordDraft).not.toHaveBeenCalled();
+  });
+
+  it("disables both buttons while an action is pending", async () => {
+    publishWordDraft.mockReturnValue(new Promise(() => {}));
+    render(<WordDraftReview draft={draft()} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Post to the forum" })));
+    expect((screen.getByRole("button", { name: /Posting/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Skip this week" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows a posted draft as Already posted with the thread link and no buttons", () => {
+    render(<WordDraftReview draft={draft({ status: "posted", threadId: THREAD })} />);
+    expect(screen.getByText("Already posted")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Open the thread/ }).getAttribute("href")).toBe(`/portal/forum/${THREAD}`);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryByLabelText("Title")).toBeNull();
+  });
+
+  it("shows a skipped draft as Skipped with no buttons", () => {
+    render(<WordDraftReview draft={draft({ status: "skipped" })} />);
+    expect(screen.getByText("Skipped")).toBeTruthy();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+});

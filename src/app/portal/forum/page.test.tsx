@@ -13,7 +13,11 @@ vi.mock("@/lib/portal/forum/load", () => ({
   normalizeQuery: (q: string) => (q.trim().length >= 2 ? q.trim() : null),
 }));
 
+const waitingWordDrafts = vi.fn(async () => ({ count: 0, latestId: null as string | null }));
+vi.mock("@/lib/portal/word-drafts/load", () => ({ waitingWordDrafts: () => waitingWordDrafts() }));
+
 const { default: ForumPage } = await import("./page");
+const { ForumScreen } = await import("@/components/portal/forum/ForumScreen");
 const { MarkSeen } = await import("@/components/portal/seen/MarkSeen");
 
 function hasMarkSeen(node: ReactElement): boolean {
@@ -36,5 +40,25 @@ describe("forum page seen marker", () => {
 
   it("does not mark it seen while a search is active", async () => {
     expect(hasMarkSeen(await render({ q: "word" }, "word"))).toBe(false);
+  });
+});
+
+const DRAFT = "55555555-5555-4555-8555-555555555555";
+
+function screenProps(node: ReactElement): Record<string, unknown> {
+  const kids = [(node.props as { children?: unknown }).children].flat();
+  const forum = kids.find((c) => (c as ReactElement | null)?.type === ForumScreen) as ReactElement;
+  return forum.props as Record<string, unknown>;
+}
+
+describe("forum page drafts link", () => {
+  it("passes Drafts waiting to the screen when an admin at aal2 has one waiting", async () => {
+    waitingWordDrafts.mockResolvedValueOnce({ count: 1, latestId: DRAFT });
+    expect(screenProps(await render({}, null)).draftsWaiting).toEqual({ count: 1, href: `/portal/forum/drafts/${DRAFT}` });
+  });
+
+  it("passes nothing when none are waiting (staff and admins at aal1 always get zero)", async () => {
+    waitingWordDrafts.mockResolvedValueOnce({ count: 0, latestId: null });
+    expect(screenProps(await render({}, null)).draftsWaiting).toBeUndefined();
   });
 });

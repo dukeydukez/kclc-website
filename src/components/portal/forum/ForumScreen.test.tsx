@@ -218,3 +218,18 @@ describe("ThreadForm", () => {
     expect(parts[0].querySelector("[data-meta-text]")?.textContent?.startsWith("·")).toBe(false);
   });
 });
+
+describe("ForumScreen drafts link", () => {
+  const empty: ForumListPage = { threads: [], category: null, page: 1, hasMore: false, q: null };
+  const HREF = "/portal/forum/drafts/55555555-5555-4555-8555-555555555555";
+
+  it("shows Drafts waiting (1) linking to the draft", () => {
+    render(<ForumScreen basePath="/portal/forum" data={empty} draftsWaiting={{ count: 1, href: HREF }} />);
+    expect(screen.getByRole("link", { name: "Drafts waiting (1)" }).getAttribute("href")).toBe(HREF);
+  });
+
+  it("shows no drafts link without one", () => {
+    render(<ForumScreen basePath="/portal/forum" data={empty} />);
+    expect(screen.queryByRole("link", { name: /Drafts waiting/ })).toBeNull();
+  });
+});

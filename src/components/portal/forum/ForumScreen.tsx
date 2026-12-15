@@ -21,6 +21,8 @@ type Props = {
   threadHref?: (id: string) => string;
   /** Pins the theme line's month (the dev preview's ?date=). Defaults to today. */
   themeDate?: Date;
+  /** The Word This Week drafts waiting for a decision. The page passes it only to an admin at aal2, only when some wait. */
+  draftsWaiting?: { count: number; href: string };
 };
 
 const replies = (n: number) => (n === 1 ? "1 reply" : `${n} replies`);
@@ -118,7 +120,7 @@ function SearchForm({ basePath, data }: { basePath: string; data: ForumListPage 
   );
 }
 
-export function ForumScreen({ basePath, data, error, threadHref, themeDate }: Props) {
+export function ForumScreen({ basePath, data, error, threadHref, themeDate, draftsWaiting }: Props) {
   const hrefOf = threadHref ?? ((id: string) => `${basePath}/${id}`);
   const newHref = data?.category ? `${basePath}/new?category=${categoryInfo(data.category).slug}` : `${basePath}/new`;
   return (
@@ -129,11 +131,18 @@ export function ForumScreen({ basePath, data, error, threadHref, themeDate }: Pr
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-balance text-navy sm:text-4xl">Forum</h1>
           <ThemeLine date={themeDate} className="mt-1" />
         </div>
-        {data ? (
-          <ButtonLink href={newHref} variant="primary">
-            New thread
-          </ButtonLink>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          {draftsWaiting && draftsWaiting.count > 0 ? (
+            <ButtonLink href={draftsWaiting.href} variant="secondary">
+              Drafts waiting ({draftsWaiting.count})
+            </ButtonLink>
+          ) : null}
+          {data ? (
+            <ButtonLink href={newHref} variant="primary">
+              New thread
+            </ButtonLink>
+          ) : null}
+        </div>
       </header>
       {error ? <Alert>{error}</Alert> : null}
       {data ? (
