@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { asService, asUser, createTestDb, type Query } from "./db";
+import { asAnon, asService, asUser, createTestDb, type Query } from "./db";
 
 // The Word This Week, Task 1 (migration 20261221000100): word_drafts, its
 // admin-only read policy and the publish/skip functions.
@@ -175,6 +175,7 @@ describe("publish_word_draft", () => {
     expect((await failure(publish(q, id, "  ab  ")))?.code).toBe("23514");
     expect((await failure(publish(q, id, TITLE, "x".repeat(10001))))?.code).toBe("23514");
     expect((await failure(publish(q, id, TITLE, "")))?.code).toBe("23514");
+    expect((await failure(publish(q, id, TITLE, "   \n\t ")))?.code).toBe("23514");
     expect(await count("select count(*)::int as n from public.forum_threads")).toBe(0);
     expect((await draft(id)).status).toBe("draft");
   });
@@ -200,5 +201,86 @@ describe("skip_word_draft", () => {
     await publish(q, id);
     expect((await failure(skip(q, id)))?.message).toContain("already decided");
     expect((await draft(id)).status).toBe("posted");
+  });
+});
+
+describe("round 1 hardening", () => {
+  it("keeps the body as typed when it has surrounding whitespace", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    await publish(q, id, TITLE, "  Body with spaces \n");
+    expect((await draft(id)).body).toBe("  Body with spaces \n");
+  });
+
+  it("refuses to republish a posted draft whose thread was hard-deleted", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    const [{ thread }] = await publish(q, id);
+    await db.query("delete from public.forum_threads where id = $1", [thread]);
+    expect(await draft(id)).toMatchObject({ status: "posted", thread_id: null });
+
+    const err = await failure(publish(q, id));
+    expect(err?.code).toBe("55000");
+    expect(err?.message).toContain("already decided");
+    expect(await count("select count(*)::int as n from public.forum_threads")).toBe(0);
+  });
+
+  it("the service role can't reopen or overwrite a decided draft", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const posted = await seedDraft("2026-12-20");
+    const skipped = await seedDraft("2026-12-27");
+    const q = await asUser(db, admin, { aal: "aal2" });
+    await publish(q, posted);
+    await skip(q, skipped);
+
+    const svc = await asService(db);
+    for (const [id, sql] of [
+      [posted, "update public.word_drafts set body = 'Overwritten' where id = $1"],
+      [posted, "update public.word_drafts set status = 'draft' where id = $1"],
+      [skipped, "update public.word_drafts set status = 'draft' where id = $1"],
+      [skipped, "update public.word_drafts set title = 'Overwritten' where id = $1"],
+    ] as const) {
+      expect((await failure(svc(sql, [id])))?.code).toBe("55000");
+    }
+    // The migration role (superuser) is refused too.
+    expect((await failure(db.query("update public.word_drafts set body = 'x' where id = $1", [posted])))?.code).toBe(
+      "55000",
+    );
+    expect(await draft(posted)).toMatchObject({ status: "posted", body: BODY });
+    expect(await draft(skipped)).toMatchObject({ status: "skipped", title: "Draft title" });
+  });
+
+  it("the service role can still edit a waiting draft", async () => {
+    const id = await seedDraft();
+    const svc = await asService(db);
+    await svc("update public.word_drafts set body = 'New body', reminded_at = now() where id = $1", [id]);
+    expect((await draft(id)).body).toBe("New body");
+  });
+
+  it("anon can't read drafts or run either function", async () => {
+    const id = await seedDraft();
+    const anon = await asAnon(db);
+    expect((await failure(anon("select * from public.word_drafts")))?.code).toBe("42501");
+    expect((await failure(publish(anon, id)))?.code).toBe("42501");
+    expect((await failure(skip(anon, id)))?.code).toBe("42501");
+  });
+
+  it("the service role can't run either function", async () => {
+    const id = await seedDraft();
+    const svc = await asService(db);
+    expect((await failure(publish(svc, id)))?.code).toBe("42501");
+    expect((await failure(skip(svc, id)))?.code).toBe("42501");
+  });
+
+  it("an unknown draft id raises P0002", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const q = await asUser(db, admin, { aal: "aal2" });
+    const missing = "00000000-0000-4000-8000-000000000000";
+    expect((await failure(publish(q, missing)))?.code).toBe("P0002");
+    expect((await failure(skip(q, missing)))?.code).toBe("P0002");
   });
 });

@@ -11,6 +11,10 @@
 --     that admin and marks it posted; public.skip_word_draft marks it skipped.
 --     A posted or skipped draft is final. Publishing again returns the same
 --     thread, so a second press does nothing.
+--   * A decided (posted or skipped) row is frozen by a before update trigger,
+--     for every role, so the service role's draft door can never reopen or
+--     overwrite it. The only change let through is thread_id going to null
+--     when the forum thread is hard-deleted (the foreign key's set null).
 --   * RPC errors the app maps on: 'not allowed' (42501), 'already decided'
 --     (55000), 'draft not found' (P0002), and the title/body limits (23514).
 
@@ -33,10 +37,34 @@ create table public.word_drafts (
   decided_at timestamptz
 );
 
+-- Runs as the caller; it doesn't read anything, so no security definer.
+create function portal.guard_word_draft()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.status in ('posted', 'skipped') then
+    if old.thread_id is not null and new.thread_id is null
+       and (to_jsonb(new) - 'thread_id') = (to_jsonb(old) - 'thread_id') then
+      return new;
+    end if;
+    raise exception 'already decided' using errcode = '55000';
+  end if;
+  return new;
+end
+$$;
+
+create trigger guard_word_draft
+  before update on public.word_drafts
+  for each row execute function portal.guard_word_draft();
+
 -- 2. RPCs ------------------------------------------------------------------------
 
 -- Posts the draft to General as the calling admin and returns the thread id.
--- Already posted: returns the existing thread id. Skipped: refuses.
+-- Already posted: returns the existing thread id, or refuses when that thread
+-- was hard-deleted. Skipped: refuses. The body is checked trimmed but stored
+-- as typed.
 -- Runs as the definer, so the forum thread guard treats the insert as a
 -- trusted write and keeps the author_id given here (the caller).
 create function public.publish_word_draft(draft_id uuid, new_title text, new_body text)
@@ -46,7 +74,7 @@ set search_path = ''
 as $$
 declare
   me uuid := (select auth.uid());
-  clean_title text := btrim(coalesce(new_title, ''));
+  clean_title text := btrim(coalesce(new_title, ''), E' \t\r\n');
   current_status text;
   current_thread uuid;
   thread uuid;
@@ -63,17 +91,17 @@ begin
   if not found then
     raise exception 'draft not found' using errcode = 'P0002';
   end if;
-  if current_status = 'posted' then
+  if current_status = 'posted' and current_thread is not null then
     return current_thread;
   end if;
-  if current_status = 'skipped' then
+  if current_status <> 'draft' then
     raise exception 'already decided' using errcode = '55000';
   end if;
 
   if char_length(clean_title) not between 3 and 120 then
     raise exception 'title must be 3 to 120 characters' using errcode = '23514';
   end if;
-  if char_length(coalesce(new_body, '')) not between 1 and 10000 then
+  if char_length(btrim(coalesce(new_body, ''), E' \t\r\n')) not between 1 and 10000 then
     raise exception 'body must be 1 to 10000 characters' using errcode = '23514';
   end if;
 
@@ -135,10 +163,12 @@ end
 $$;
 
 -- 3. Function privileges -----------------------------------------------------------
+revoke all on function portal.guard_word_draft() from public, anon, authenticated;
+
 revoke all on function
   public.publish_word_draft(uuid, text, text),
   public.skip_word_draft(uuid)
-from public, anon, authenticated;
+from public, anon, authenticated, service_role;
 
 grant execute on function
   public.publish_word_draft(uuid, text, text),
