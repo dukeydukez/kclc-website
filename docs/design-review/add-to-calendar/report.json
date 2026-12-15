@@ -41,14 +41,14 @@
       },
       {
         "label": "card note",
-        "text": "This is a one-time copy. If the event ch",
+        "text": "It’s a copy, so if the event changes, yo",
         "size": "14px",
         "weight": "400",
         "ratio": 7.3
       },
       {
         "label": "clock",
-        "text": "8:15 AM",
+        "text": "8:21 AM",
         "size": "14px",
         "weight": "400",
         "ratio": 6.93
@@ -85,14 +85,14 @@
       },
       {
         "label": "card note",
-        "text": "This is a one-time copy. If the event ch",
+        "text": "It’s a copy, so if the event changes, yo",
         "size": "14px",
         "weight": "400",
         "ratio": 7.3
       },
       {
         "label": "clock",
-        "text": "8:15 AM",
+        "text": "8:22 AM",
         "size": "14px",
         "weight": "400",
         "ratio": 6.93
@@ -129,14 +129,14 @@
       },
       {
         "label": "card note",
-        "text": "This is a one-time copy. If the event ch",
+        "text": "It’s a copy, so if the event changes, yo",
         "size": "14px",
         "weight": "400",
         "ratio": 7.3
       },
       {
         "label": "clock",
-        "text": "Tuesday, December 158:16 AM",
+        "text": "Tuesday, December 158:22 AM",
         "size": "16px",
         "weight": "400",
         "ratio": 8.99
@@ -150,7 +150,7 @@
       },
       {
         "label": "clock",
-        "text": "8:16 AM",
+        "text": "8:22 AM",
         "size": "24px",
         "weight": "400",
         "ratio": 17.65

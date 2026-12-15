@@ -1,11 +1,11 @@
-# Add to calendar and the portal clock: evidence pack, round 2
+# Add to calendar and the portal clock: evidence pack, round 3
 
-Captured December 15, 2026 on branch `feat/portal-add-to-calendar` (b488b0a plus the round 1 fixes, local, not pushed). Status: round 1 came back REVISE from every reviewer; this pack is for the re-review. The maker doesn't judge or approve.
+Captured December 15, 2026 on branch `feat/portal-add-to-calendar` (through 9fe1af5, local, not pushed). Status: rounds 1 and 2 came back REVISE; this pack is for the round 3 re-review. The maker doesn't judge or approve.
 
 ## Piece
 Two small additions inside the KCLC staff portal. This isn't a campaign.
 
-1. **Add to your calendar** card on every event page (below Details, above Actions). There are two secondary buttons, **Google Calendar** (opens Google's create-event page prefilled, in a new tab) and **Apple or Outlook** (downloads a one-event `.ics` file). A help line follows: "This is a one-time copy. If the event changes, your calendar won’t. To keep every staff event current, use the calendar link on your account page." A proposed event also shows, in semibold navy above it: "This event isn’t approved yet. If it’s declined, delete it from your calendar." The link goes to `/portal/account#calendar-link`, the existing private subscription feed. A repeating event adds the sentence "This adds every date in the series." Declined events get no card.
+1. **Add to your calendar** card on every event page (below Details, above Actions). There are two secondary buttons, **Google Calendar** (opens Google's create-event page prefilled, in a new tab) and **Apple or Outlook** (downloads a one-event `.ics` file). A help line follows: "It’s a copy, so if the event changes, your calendar won’t. To keep every staff event current, use the calendar link on your account page." A proposed event shows, in semibold navy directly under the card title and before the buttons (so it’s read and tabbed to first): "This event isn’t approved yet. If it’s declined, delete it from your calendar." The link goes to `/portal/account#calendar-link`, the existing private subscription feed. A repeating event adds the sentence "This adds every date in the series." Declined events get no card.
 2. **Portal clock**, in Toronto time. In the desktop sidebar it sits under the Kingsway wordmark: the date as an eyebrow (12 px, semibold, tracked caps, white/70), then the time in Georgia display at 24 px, white, tabular numerals. In the phone top bar the time alone (14 px regular, white/60, so it reads as information, not a link) sits left of Account. It turns over exactly on the minute, refreshes when a tab comes back into view, isn't an ARIA live region, and renders nothing until mounted (no server/browser mismatch).
 
 Two What’s New entries announce them: "Add an event to your own calendar" and "See the time at a glance".
@@ -57,7 +57,15 @@ Preview note: the preview Home is pinned to Monday, January 4, 2027 for its cont
 - **Tap targets:** both buttons use the shared `buttonClass` (min-height 44 px).
 - **Motion:** none added. The clock swaps text once a minute with no animation.
 - **Captions:** no video.
-- **Not measured:** LCP and INP. The dev server doesn't give production numbers, and the change adds no images, fonts or scripts beyond one small client component, so no production Lighthouse run was done. No real-phone photo either: captures are Chrome at 2x device scale, not a handset.
+- **Production speed (round 3):** `next build` then `next start`, Chrome emulating a phone at 375 px with Lighthouse's mobile throttling (4x CPU slowdown, 150 ms round trip, 1.6 Mbps down), three runs per page. Interactions: a tap on the card's help text, then two Tab presses.
+
+  | Page | LCP (runs) | CLS | INP |
+  |---|---|---|---|
+  | Home | 1020, 980, 992 ms | 0 | 40, 40, 32 ms |
+  | Event | 960, 968, 964 ms | 0 | 32, 32, 32 ms |
+
+  All are inside the "good" thresholds (LCP under 2.5 s, CLS under 0.1, INP under 200 ms). Method note: production serves no preview pages and the real pages need a staff sign-in, so for this run only the preview gate was lifted by a temporary local edit (three lines, never committed, reverted, then a clean build passed). Measured with the browser's own Performance APIs, not the Lighthouse CLI, which isn't installed here.
+- **Real phone:** not done. Every capture is Chrome at 2x device scale. A handset check (iPhone Safari: bar time legibility in daylight, the two buttons on one row, tap targets, the `.ics` download) needs Dwayne's phone, on a Vercel preview or after deploy.
 - **Dev console:** four `PortalEnvError` logs (What’s New unread, shell admin, plans and "me" checks) because the preview has no Supabase environment, plus Vercel Analytics blocked by the local CSP. Both predate this branch; none is a hydration error from the clock.
 
 ## Round 1 defects and what changed
@@ -71,6 +79,14 @@ Preview note: the preview Home is pinned to Monday, January 4, 2027 for its cont
 | No repeating-event proof | Preview fixture and shots, Google `recur` captured |
 | Clock missing at 768/1440; focus ring not shown at 375 | Recaptured |
 | Idea not one sentence | Rewritten above |
+
+## Round 2 defects and what changed
+| Defect | Fix |
+|---|---|
+| "One-time copy" beside "every date" read as one date; two sentences opened with "This" | Line is now "It’s a copy, so if the event changes, your calendar won’t." for single and repeating events alike (tests pin both) |
+| Proposed warning came after the buttons in reading and Tab order | Moved under the card title, above the buttons (test pins the order); `card-*`, `focus-*` recaptured |
+| LCP and INP not measured | Production run above |
+| No real-phone check | Still open: needs Dwayne's phone |
 
 ## Facts and consent
 No claims, numbers or photos. Event content is the existing preview fixture (fictional). No people's likeness is added.
