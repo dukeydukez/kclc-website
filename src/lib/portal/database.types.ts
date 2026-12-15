@@ -1075,6 +1075,7 @@ export type Database = {
           phone: string | null
           requested_ministries: string[]
           role_title: string | null
+          show_online: boolean
           status: Database["public"]["Enums"]["account_status"]
         }
         ComputedFields: never
@@ -1097,6 +1098,7 @@ export type Database = {
           phone?: string | null
           requested_ministries?: string[]
           role_title?: string | null
+          show_online?: boolean
           status?: Database["public"]["Enums"]["account_status"]
         }
         Update: {
@@ -1118,6 +1120,7 @@ export type Database = {
           phone?: string | null
           requested_ministries?: string[]
           role_title?: string | null
+          show_online?: boolean
           status?: Database["public"]["Enums"]["account_status"]
         }
         Relationships: [
