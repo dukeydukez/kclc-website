@@ -11,6 +11,20 @@ import { Alert, Badge, EmptyState, RING, pageClass } from "../ui";
 
 const LINK = `inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 hover:text-burgundy ${RING} focus-visible:outline-navy`;
 
+/** "2 and 4 to 10": the section numbers not yet done, as ranges, for the screen-reader value. */
+function sectionsLeft(sections: readonly boolean[]): { count: number; text: string } {
+  const left = sections.flatMap((isDone, i) => (isDone ? [] : [i + 1]));
+  const runs: string[] = [];
+  for (let i = 0; i < left.length; ) {
+    let j = i;
+    while (j + 1 < left.length && left[j + 1] === left[j] + 1) j++;
+    runs.push(j > i ? `${left[i]} to ${left[j]}` : `${left[i]}`);
+    i = j + 1;
+  }
+  const text = runs.length > 1 ? `${runs.slice(0, -1).join(", ")} and ${runs[runs.length - 1]}` : (runs[0] ?? "");
+  return { count: left.length, text };
+}
+
 /**
  * One segment per section of Patrick's form, lit navy when that section is done;
  * empty segments keep a navy outline so they show on the white card. The count in
@@ -18,6 +32,9 @@ const LINK = `inline-flex min-h-11 items-center text-sm font-semibold text-navy 
  */
 function PlanProgress({ name, done, total, sections }: { name: string; done: number; total: number; sections: readonly boolean[] }) {
   const words = `${done} of ${total} sections done`;
+  // The segments show which sections are left; say the same to a screen reader.
+  const left = sectionsLeft(sections);
+  const spoken = done === 0 || left.count === 0 ? words : `${words}. Still to do: section${left.count > 1 ? "s" : ""} ${left.text}.`;
   return (
     <div className="mt-3 max-w-md">
       <div
@@ -26,7 +43,7 @@ function PlanProgress({ name, done, total, sections }: { name: string; done: num
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={done}
-        aria-valuetext={words}
+        aria-valuetext={spoken}
         className="flex gap-0.5"
       >
         {sections.map((isDone, i) => (

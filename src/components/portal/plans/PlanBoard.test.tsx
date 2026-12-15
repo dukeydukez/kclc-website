@@ -151,7 +151,7 @@ describe("PlanBoard progress", () => {
     const bar = screen.getByRole("progressbar", { name: "Youth plan progress" });
     expect(bar.getAttribute("aria-valuenow")).toBe("1");
     expect(bar.getAttribute("aria-valuemax")).toBe("10");
-    expect(bar.getAttribute("aria-valuetext")).toBe("1 of 10 sections done");
+    expect(bar.getAttribute("aria-valuetext")).toBe("1 of 10 sections done. Still to do: sections 2 to 10.");
     expect(screen.getByText("1 of 10 sections done")).toBeTruthy();
     expect(screen.getByText(/Draft saved December 15, 2026/)).toBeTruthy();
     expect(screen.getByText("Draft in progress")).toBeTruthy();
@@ -194,6 +194,20 @@ describe("PlanBoard progress", () => {
     // Empty segments keep a navy outline so they show against the white card.
     expect(segments[1].className).toMatch(/ring-navy/);
     expect(segments[0].className).toMatch(/bg-navy/);
+  });
+
+  it("tells a screen reader which sections are still to do, in ranges", () => {
+    const valueOf = (done: number[]) => {
+      cleanup();
+      render(<PlanBoard board={board({ rows: [row({ progress: progressOf(done) })] })} />);
+      return screen.getByRole("progressbar").getAttribute("aria-valuetext");
+    };
+    expect(valueOf([1, 3])).toBe("2 of 10 sections done. Still to do: sections 2 and 4 to 10.");
+    expect(valueOf([1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe("9 of 10 sections done. Still to do: section 10.");
+    expect(valueOf([2, 5])).toBe("2 of 10 sections done. Still to do: sections 1, 3 to 4 and 6 to 10.");
+    // None or all done: the count says it.
+    expect(valueOf([])).toBe("0 of 10 sections done");
+    expect(valueOf([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toBe("10 of 10 sections done");
   });
 });
 

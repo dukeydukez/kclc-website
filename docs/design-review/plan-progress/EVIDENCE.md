@@ -8,6 +8,7 @@ Dwayne chose Murray's route to Surprise 4 over a waiver (December 15, 2026). The
 - Data: the board now gets one done/not-done flag per section (still no draft text on the page), computed by the same test Submit uses.
 - What's New copy updated to match: "The Plans page now shows each ministry’s 10 sections as a bar, with each section filled in once it’s done. A plan you’ve saved but not submitted shows as Draft in progress."
 - Every render in this folder is re-captured with the segments.
+- Screen readers hear which sections are left, matching what the segments show: "1 of 10 sections done. Still to do: sections 2 to 10." (none or all done: the count alone). Murray's lane note, added after his round 3 SHIP.
 
 ## Round 2: what changed, per reviewer
 | Ask | Who | Done |
@@ -104,7 +105,7 @@ Preview note: the preview board is pinned to January 2027, so Children and Praye
 
 - **Motion:** none. The fill width is set once; no transition.
 - **Performance:** the board query now also reads each plan's draft and saved time (12 rows); counts are computed on the server.
-- **Tests:** 2,932 passing; typecheck and lint clean.
+- **Tests:** 2,933 passing; typecheck and lint clean.
 
 ## Facts and consent
 No claims or photos. Preview names and data are fixtures.
