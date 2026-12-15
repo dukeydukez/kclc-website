@@ -1,0 +1,204 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { PGlite } from "@electric-sql/pglite";
+import { asService, asUser, createTestDb, type Query } from "./db";
+
+// The Word This Week, Task 1 (migration 20261221000100): word_drafts, its
+// admin-only read policy and the publish/skip functions.
+
+type ChurchRole = "admin" | "leadership" | "staff" | "member";
+
+const FAR = "2999-01-01";
+const TITLE = "The Word This Week: See (December 20, 2026)";
+const BODY = "Sunday's message in short.";
+
+let db: PGlite;
+
+beforeEach(async () => {
+  db = await createTestDb();
+});
+
+afterEach(async () => {
+  await db.close();
+});
+
+async function person(email: string, role: ChurchRole = "staff"): Promise<string> {
+  const privileged = role === "admin" || role === "leadership";
+  const { rows } = await db.query<{ id: string }>(
+    "insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id",
+    [email, JSON.stringify({ full_name: email.split("@")[0] })],
+  );
+  await db.query(
+    "update public.profiles set status = 'approved', church_role = $2::church_role, mfa_required_from = $3::date where id = $1",
+    [rows[0].id, role, privileged ? FAR : null],
+  );
+  return rows[0].id;
+}
+
+async function seedDraft(serviceDate = "2026-12-20"): Promise<string> {
+  const svc = await asService(db);
+  const rows = await svc<{ id: string }>(
+    "insert into public.word_drafts (service_date, title, body) values ($1, 'Draft title', 'Draft body') returning id",
+    [serviceDate],
+  );
+  return rows[0].id;
+}
+
+async function draft(id: string) {
+  const { rows } = await db.query<{
+    status: string;
+    thread_id: string | null;
+    decided_by: string | null;
+    decided_at: string | null;
+    title: string;
+    body: string;
+  }>("select status, thread_id, decided_by, decided_at, title, body from public.word_drafts where id = $1", [id]);
+  return rows[0];
+}
+
+async function count(sql: string, params: unknown[] = []): Promise<number> {
+  const { rows } = await db.query<{ n: number }>(sql, params);
+  return rows[0].n;
+}
+
+async function failure(promise: Promise<unknown>): Promise<{ code?: string; message: string } | undefined> {
+  try {
+    await promise;
+  } catch (error) {
+    const e = error as { code?: string; message: string };
+    return { code: e.code, message: e.message };
+  }
+  return undefined;
+}
+
+function publish(q: Query, id: string, title = TITLE, body = BODY) {
+  return q<{ thread: string }>("select public.publish_word_draft($1, $2, $3) as thread", [id, title, body]);
+}
+
+function skip(q: Query, id: string) {
+  return q("select public.skip_word_draft($1)", [id]);
+}
+
+describe("who sees drafts", () => {
+  it("admins at aal2 can read drafts; staff and admins at aal1 see none", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const staff = await person("s@kclc.test");
+    await seedDraft();
+
+    const read = "select count(*)::int as n from public.word_drafts";
+    expect((await (await asUser(db, admin, { aal: "aal2" }))<{ n: number }>(read))[0].n).toBe(1);
+    expect((await (await asUser(db, admin, { aal: "aal1" }))<{ n: number }>(read))[0].n).toBe(0);
+    expect((await (await asUser(db, staff, { aal: "aal2" }))<{ n: number }>(read))[0].n).toBe(0);
+  });
+
+  it("no signed-in role can insert or delete a draft", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    const inserted = await failure(
+      q("insert into public.word_drafts (service_date, title, body) values ('2026-12-27', 'T', 'B')"),
+    );
+    expect(inserted?.code).toBe("42501");
+
+    const deleted = await failure(q("delete from public.word_drafts where id = $1", [id]));
+    expect(deleted?.code).toBe("42501");
+    expect(await count("select count(*)::int as n from public.word_drafts")).toBe(1);
+  });
+
+  it("an admin at aal2 can't update a draft directly", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    const updated = await failure(
+      q("update public.word_drafts set status = 'posted', title = 'Hacked' where id = $1", [id]),
+    );
+    expect(updated?.code).toBe("42501");
+    expect(await draft(id)).toMatchObject({ status: "draft", title: "Draft title" });
+  });
+});
+
+describe("publish_word_draft", () => {
+  it("publishes once", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    const [{ thread }] = await publish(q, id);
+    expect(thread).toMatch(/^[0-9a-f-]{36}$/);
+
+    const { rows } = await db.query<{ category: string; author_id: string; title: string; body: string }>(
+      "select category::text, author_id, title, body from public.forum_threads",
+    );
+    expect(rows).toEqual([{ category: "general", author_id: admin, title: TITLE, body: BODY }]);
+
+    const after = await draft(id);
+    expect(after).toMatchObject({ status: "posted", thread_id: thread, decided_by: admin, title: TITLE, body: BODY });
+    expect(after.decided_at).not.toBeNull();
+
+    const [{ thread: again }] = await publish(q, id, "Another title", "Another body");
+    expect(again).toBe(thread);
+    expect(await count("select count(*)::int as n from public.forum_threads")).toBe(1);
+  });
+
+  it("refuses staff and admins at aal1", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const staff = await person("s@kclc.test");
+    const id = await seedDraft();
+
+    for (const q of [await asUser(db, admin, { aal: "aal1" }), await asUser(db, staff, { aal: "aal2" })]) {
+      const err = await failure(publish(q, id));
+      expect(err?.message).toContain("not allowed");
+      expect((await failure(skip(q, id)))?.message).toContain("not allowed");
+    }
+    expect(await count("select count(*)::int as n from public.forum_threads")).toBe(0);
+    expect((await draft(id)).status).toBe("draft");
+  });
+
+  it("won't publish a skipped draft", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    await skip(q, id);
+    const err = await failure(publish(q, id));
+    expect(err?.message).toContain("already decided");
+    expect(await count("select count(*)::int as n from public.forum_threads")).toBe(0);
+  });
+
+  it("rejects a title over 120 or a body over 10000 characters", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    expect((await failure(publish(q, id, "x".repeat(121))))?.code).toBe("23514");
+    expect((await failure(publish(q, id, "  ab  ")))?.code).toBe("23514");
+    expect((await failure(publish(q, id, TITLE, "x".repeat(10001))))?.code).toBe("23514");
+    expect((await failure(publish(q, id, TITLE, "")))?.code).toBe("23514");
+    expect(await count("select count(*)::int as n from public.forum_threads")).toBe(0);
+    expect((await draft(id)).status).toBe("draft");
+  });
+});
+
+describe("skip_word_draft", () => {
+  it("skip marks the draft skipped and records who", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    await skip(q, id);
+    const after = await draft(id);
+    expect(after).toMatchObject({ status: "skipped", decided_by: admin, thread_id: null });
+    expect(after.decided_at).not.toBeNull();
+  });
+
+  it("won't skip a posted draft", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+
+    await publish(q, id);
+    expect((await failure(skip(q, id)))?.message).toContain("already decided");
+    expect((await draft(id)).status).toBe("posted");
+  });
+});

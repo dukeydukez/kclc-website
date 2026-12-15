@@ -1418,12 +1418,86 @@ export type Database = {
           },
         ]
       }
+      word_drafts: {
+        Row: {
+          body: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          flags: Json
+          id: string
+          preacher: string | null
+          reminded_at: string | null
+          service_date: string
+          status: string
+          summary: string | null
+          thread_id: string | null
+          title: string
+          updated_at: string
+          video_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          flags?: Json
+          id?: string
+          preacher?: string | null
+          reminded_at?: string | null
+          service_date: string
+          status?: string
+          summary?: string | null
+          thread_id?: string | null
+          title: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          flags?: Json
+          id?: string
+          preacher?: string | null
+          reminded_at?: string | null
+          service_date?: string
+          status?: string
+          summary?: string | null
+          thread_id?: string | null
+          title?: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "word_drafts_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "word_drafts_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "forum_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      publish_word_draft: {
+        Args: { draft_id: string; new_body: string; new_title: string }
+        Returns: string
+      }
+      skip_word_draft: { Args: { draft_id: string }; Returns: undefined }
     }
     Enums: {
       account_status: "pending" | "approved" | "declined" | "suspended"
