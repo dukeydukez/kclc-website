@@ -28,14 +28,14 @@ export const PLANS_CHANGE: PortalChange = {
 export const RELEASED: readonly PortalChange[] = [
   {
     // Set to the time this went live, before the deploy, so no stale visit can predate it.
-    at: "2026-12-15T07:56:00-05:00",
+    at: "2026-12-15T09:37:00-05:00",
     title: "Add an event to your own calendar",
     body: "Open any event and tap Google Calendar, or Apple or Outlook, to copy it into your own calendar. For a repeating event on a phone, use Apple or Outlook: Google adds only the first date.",
     href: "/portal/calendar",
   },
   {
     // Same go-live minute as Add to calendar; listed second.
-    at: "2026-12-15T07:56:00-05:00",
+    at: "2026-12-15T09:37:00-05:00",
     title: "See the time at a glance",
     body: "The portal now shows Toronto time: the date and time at the top of the menu on a computer, and the time in the top bar on a phone.",
   },
