@@ -1,7 +1,7 @@
 "use client";
 
-// The Word This Week review page: the service, the flags to check, then the
-// editable draft beside its live preview. A posted or skipped draft is final,
+// The Word This Week review page: the service, then the flags to check and the
+// editable draft with its live preview (WordDraftForm). A posted or skipped draft is final,
 // so it shows its state and nothing to press.
 import Link from "next/link";
 import { useState } from "react";
@@ -49,28 +49,15 @@ function Header({ draft, decided }: { draft: WordDraftView; decided: boolean }) 
   );
 }
 
-function Flags({ flags }: { flags: string[] }) {
-  if (flags.length === 0) return null;
-  return (
-    <section aria-labelledby="word-draft-flags" className="mb-6 rounded-lg border border-navy bg-gold/10 px-5 py-4">
-      <h2 id="word-draft-flags" className="font-[family-name:var(--font-display)] text-xl text-navy">
-        Check before posting
-      </h2>
-      <ul className="mt-2 list-disc space-y-1 pl-6 text-pretty text-darktext [overflow-wrap:anywhere]">
-        {flags.map((flag, i) => (
-          <li key={i}>{flag}</li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Decided({ status, threadId }: { status: Exclude<WordDraftStatus, "draft">; threadId: string | null }) {
+function Decided({ status, threadId, decided }: { status: Exclude<WordDraftStatus, "draft">; threadId: string | null; decided: WordDraftView["decided"] }) {
+  // "Posted December 14 at 10:12 AM by you", from the row itself; who is left out when unknown.
+  const when = decided ? `${status === "posted" ? "Posted" : "Skipped"} ${decided.at}${decided.by ? ` by ${decided.by}` : ""}` : null;
   return (
     <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7">
       {status === "posted" ? (
         <>
           <Badge tone="navy">Already posted</Badge>
+          {when ? <p className="mt-3 text-pretty text-darktext">{when}</p> : null}
           {threadId ? (
             <p className="mt-3">
               <Link href={`${FORUM}/${threadId}`} className={LINK}>
@@ -84,6 +71,7 @@ function Decided({ status, threadId }: { status: Exclude<WordDraftStatus, "draft
       ) : (
         <>
           <Badge tone="neutral">Skipped</Badge>
+          {when ? <p className="mt-3 text-pretty text-darktext">{when}</p> : null}
           <p className="mt-3 text-pretty text-subtext">Nothing goes to the forum for this week.</p>
         </>
       )}
@@ -102,12 +90,9 @@ export function WordDraftReview({ draft }: { draft: WordDraftView }) {
       </Link>
       <Header draft={draft} decided={status !== "draft"} />
       {status === "draft" ? (
-        <>
-          <Flags flags={draft.flags} />
-          <WordDraftForm draft={draft} onSkipped={() => setSkipped(true)} />
-        </>
+        <WordDraftForm draft={draft} onSkipped={() => setSkipped(true)} />
       ) : (
-        <Decided status={status} threadId={draft.threadId} />
+        <Decided status={status} threadId={draft.threadId} decided={draft.decided} />
       )}
     </div>
   );

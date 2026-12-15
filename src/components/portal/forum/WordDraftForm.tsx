@@ -1,14 +1,20 @@
 "use client";
 
-// The editable draft and its live preview, side by side from lg up and stacked
-// below that. The preview uses the forum's own renderer, so it shows the post
-// exactly as the thread page will. Skipping asks once more, inline.
+// The flags, the editable draft and its live preview. From lg up the fields and
+// the preview sit side by side; below that the preview comes first and the
+// fields wait behind "Edit the text". The preview uses the forum's own
+// renderer, so it shows the post exactly as the thread page will. A flag that
+// quotes the post can point at it ("Show me"). The actions stay in reach: a
+// bar above the tab bar on phones, sticky in the form column from lg up.
+// Skipping asks once more, inline.
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { BODY_MAX, TITLE_MAX } from "@/lib/portal/forum/schema";
 import { FORUM_MARKDOWN, renderPostMarkdown } from "@/lib/portal/updates/markdown";
 import { publishWordDraft, skipWordDraft } from "@/lib/portal/word-drafts/actions";
 import type { WordDraftView } from "@/lib/portal/word-drafts/load";
+import { findQuote, quoteInHtml } from "@/lib/portal/word-drafts/quote";
+import type { DraftFlag } from "@/lib/portal/word-drafts/schema";
 import { Control } from "../calendar/FormControls";
 import { FORMAT_HINT, FormattingHelp } from "../FormattingHelp";
 import { Alert, Button } from "../ui";
@@ -18,34 +24,112 @@ const TITLE_ID = "word-draft-title";
 const BODY_ID = "word-draft-body";
 const FIELD_IDS: Record<string, string> = { title: TITLE_ID, body: BODY_ID };
 
-function Preview({ title, body }: { title: string; body: string }) {
+const BODY_ROOT_ID = "word-draft-preview-body";
+const EDIT_ID = "word-draft-edit";
+const MARK = "rounded-sm bg-gold/30 text-darktext outline-2 outline-offset-1 outline-navy";
+
+/** The preview's HTML, with links kept out of the Tab order: it isn't the post yet, but a click still opens them. */
+function previewHtml(body: string): string {
+  return renderPostMarkdown(body, FORUM_MARKDOWN).replace(/<a /g, '<a tabindex="-1" ');
+}
+
+/** Wraps the first match of `quote` under `root` in marks and returns the first one, clearing earlier marks. */
+function highlight(root: HTMLElement, quote: string): HTMLElement | null {
+  root.querySelectorAll("mark[data-flag-mark]").forEach((m) => m.replaceWith(...m.childNodes));
+  root.normalize();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes: { node: Text; start: number }[] = [];
+  let text = "";
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    nodes.push({ node, start: text.length });
+    text += node.data;
+  }
+  const hit = findQuote(text, quote);
+  if (!hit) return null;
+  const marks: HTMLElement[] = [];
+  for (const { node, start } of nodes) {
+    const from = Math.max(hit[0], start) - start;
+    const to = Math.min(hit[1], start + node.data.length) - start;
+    if (from >= to || !node.data.slice(from, to).trim()) continue;
+    if (to < node.data.length) node.splitText(to);
+    const part = from > 0 ? node.splitText(from) : node;
+    const mark = document.createElement("mark");
+    mark.dataset.flagMark = "";
+    mark.className = MARK;
+    part.replaceWith(mark);
+    mark.append(part);
+    marks.push(mark);
+  }
+  return marks[0] ?? null;
+}
+
+function Preview({ title, html }: { title: string; html: string }) {
   // Same renderer, options and body component as the thread page, so the preview can't drift from it.
-  const html = useMemo(() => renderPostMarkdown(body, FORUM_MARKDOWN), [body]);
   return (
-    <section aria-labelledby="word-draft-preview" className="min-w-0 rounded-lg bg-offwhite/70 p-5 ring-1 ring-silver sm:p-6">
+    <section aria-labelledby="word-draft-preview" className="min-w-0 rounded-lg bg-white p-5 shadow-sm ring-1 ring-line sm:p-6">
       <h2 id="word-draft-preview" className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">
-        Preview
+        Preview: not posted yet
       </h2>
       <p className="mt-2 font-[family-name:var(--font-display)] text-2xl text-balance text-navy [overflow-wrap:anywhere]">{title}</p>
-      <PostBody html={html} />
+      <div id={BODY_ROOT_ID}>
+        <PostBody html={html} />
+      </div>
+    </section>
+  );
+}
+
+function Flags({ flags, html }: { flags: DraftFlag[]; html: string }) {
+  // Decided from the HTML itself, on the server and in the browser alike, so the button never shifts the layout.
+  const found = useMemo(() => flags.map((f) => f.quote !== null && quoteInHtml(html, f.quote)), [flags, html]);
+  if (flags.length === 0) return null;
+  function show(quote: string) {
+    const root = document.getElementById(BODY_ROOT_ID);
+    const first = root ? highlight(root, quote) : null;
+    if (!first) return;
+    first.tabIndex = -1;
+    first.scrollIntoView({ block: "center" });
+    first.focus({ preventScroll: true });
+  }
+  return (
+    <section aria-labelledby="word-draft-flags" className="max-w-[70ch] rounded-lg border border-navy bg-gold/10 px-5 py-4">
+      <h2 id="word-draft-flags" className="font-[family-name:var(--font-display)] text-xl text-navy">
+        Check before posting
+      </h2>
+      <ul className="mt-2 list-disc space-y-2 pl-6 text-pretty text-darktext [overflow-wrap:anywhere]">
+        {flags.map((flag, i) => (
+          <li key={i}>
+            {flag.text}
+            {flag.quote !== null && found[i] ? (
+              <>
+                {" "}
+                <Button variant="quiet" className="underline" aria-label={`Show me: ${flag.quote}`} onClick={() => show(flag.quote as string)}>
+                  Show me
+                </Button>
+              </>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
 const SKIP_ID = "word-draft-skip";
-const SKIP_YES_ID = "word-draft-skip-yes";
+const SKIP_NO_ID = "word-draft-skip-no";
 
 function SkipConfirm({ pending, onYes, onNo }: { pending: boolean; onYes: () => void; onNo: () => void }) {
-  useEffect(() => document.getElementById(SKIP_YES_ID)?.focus(), []);
+  // Focus lands on the safe answer.
+  useEffect(() => document.getElementById(SKIP_NO_ID)?.focus(), []);
   return (
     <div role="group" aria-labelledby="word-draft-skip-q" className="flex flex-wrap items-center gap-3">
       <p id="word-draft-skip-q" className="w-full text-pretty font-semibold text-navy">
         Skip this week? Nothing goes to the forum, and this draft can’t be posted later.
       </p>
-      <Button id={SKIP_YES_ID} variant="secondary" disabled={pending} onClick={onYes}>
+      <Button variant="secondary" disabled={pending} onClick={onYes}>
         {pending ? "Skipping…" : "Yes, skip this week"}
       </Button>
-      <Button variant="quiet" disabled={pending} onClick={onNo}>
+      <Button id={SKIP_NO_ID} variant="secondary" disabled={pending} onClick={onNo}>
         Keep the draft
       </Button>
     </div>
@@ -62,6 +146,9 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
   const [confirming, setConfirming] = useState(false);
   // Set by "Keep the draft", so focus goes back to the button that opened the question.
   const [backOut, setBackOut] = useState(false);
+  // Below lg the fields start closed behind "Edit the text"; from lg up they always show.
+  const [open, setOpen] = useState(false);
+  const html = useMemo(() => previewHtml(body), [body]);
   const alertRef = useRef<HTMLDivElement>(null);
 
   // After a refusal, focus goes to the first field in error, or else to the message.
@@ -76,6 +163,7 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
   }, [backOut, confirming]);
 
   function fail(message: string, fieldErrors: Record<string, string> = {}) {
+    if (Object.keys(fieldErrors).length > 0) setOpen(true);
     setErrors(fieldErrors);
     setError(message);
   }
@@ -104,54 +192,81 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
 
   return (
     <div className="space-y-6">
+      <Flags flags={draft.flags} html={html} />
       {error ? (
         <div ref={alertRef} tabIndex={-1} className="focus-visible:outline-none">
           <Alert>{error}</Alert>
         </div>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="min-w-0 space-y-6 rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7">
-          <Control id={TITLE_ID} label="Title" error={errors.title}>
-            {(p) => <input {...p} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} autoComplete="off" />}
-          </Control>
-          <Control id={BODY_ID} label="Message" hint={FORMAT_HINT} error={errors.body}>
-            {(p) => (
-              <textarea {...p} value={body} onChange={(e) => setBody(e.target.value)} maxLength={BODY_MAX} rows={14} className={`${p.className} min-h-64`} />
-            )}
-          </Control>
-          <FormattingHelp autolinks />
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <Preview title={title} html={html} />
         </div>
-        <Preview title={title} body={body} />
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <Button variant="secondary" aria-expanded={open} aria-controls={EDIT_ID} onClick={() => setOpen(!open)} className="lg:hidden">
+            Edit the text
+          </Button>
+          <div id={EDIT_ID} className={`${open ? "mt-4" : "hidden"} min-w-0 space-y-6 rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7 lg:mt-0 lg:block`}>
+            <Control id={TITLE_ID} label="Title" error={errors.title}>
+              {(p) => (
+                <textarea
+                  {...p}
+                  value={title}
+                  rows={2}
+                  // One line of text that wraps: a pasted line break becomes a space, and Enter adds nothing.
+                  onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, " "))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.preventDefault();
+                  }}
+                  maxLength={TITLE_MAX}
+                  autoComplete="off"
+                  className={`${p.className} resize-none`}
+                />
+              )}
+            </Control>
+            <Control id={BODY_ID} label="Message" hint={FORMAT_HINT} error={errors.body}>
+              {(p) => (
+                <textarea {...p} value={body} onChange={(e) => setBody(e.target.value)} maxLength={BODY_MAX} rows={14} className={`${p.className} min-h-64`} />
+              )}
+            </Control>
+            <FormattingHelp autolinks />
+          </div>
+        </div>
+        <div
+          data-word-actions
+          className="sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-20 -mx-4 space-y-2 border-t border-silver bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:top-6 lg:bottom-auto lg:col-start-1 lg:row-start-2 lg:mx-0 lg:self-start lg:border-0 lg:bg-transparent lg:p-0"
+        >
+          {confirming ? (
+            <SkipConfirm
+              pending={pending}
+              onYes={skip}
+              onNo={() => {
+                setBackOut(true);
+                setConfirming(false);
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button disabled={pending} onClick={post}>
+                {pending ? "Posting…" : "Post to the forum"}
+              </Button>
+              <Button
+                id={SKIP_ID}
+                variant="secondary"
+                disabled={pending}
+                onClick={() => {
+                  // A fresh question: only a later "Keep the draft" should bring focus back here.
+                  setBackOut(false);
+                  setConfirming(true);
+                }}
+              >
+                Skip this week
+              </Button>
+            </div>
+          )}
+          <p className="text-sm text-pretty text-subtext">Posting puts this in General under your name.</p>
+        </div>
       </div>
-      {confirming ? (
-        <SkipConfirm
-          pending={pending}
-          onYes={skip}
-          onNo={() => {
-            setBackOut(true);
-            setConfirming(false);
-          }}
-        />
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={pending} onClick={post}>
-            {pending ? "Posting…" : "Post to the forum"}
-          </Button>
-          <Button
-            id={SKIP_ID}
-            variant="secondary"
-            disabled={pending}
-            onClick={() => {
-              // A fresh question: only a later "Keep the draft" should bring focus back here.
-              setBackOut(false);
-              setConfirming(true);
-            }}
-          >
-            Skip this week
-          </Button>
-        </div>
-      )}
-      <p className="text-sm text-pretty text-subtext">Posting puts this in General under your name.</p>
     </div>
   );
 }

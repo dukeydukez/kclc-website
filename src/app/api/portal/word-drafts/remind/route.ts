@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { isCronAuthorized } from "@/lib/portal/cron-auth";
 import { sendPortalEmail } from "@/lib/portal/email/send";
 import { portalEnv, wordDraftReviewerEmail } from "@/lib/portal/env";
@@ -7,6 +6,7 @@ import { logPortalFailure, logPortalNotice } from "@/lib/portal/log";
 import { createPortalAdminClient } from "@/lib/portal/supabase/admin";
 import { wordDraftReminderEmail } from "@/lib/portal/word-drafts/email";
 import { isReminderTime } from "@/lib/portal/word-drafts/schedule";
+import { normalizeFlags } from "@/lib/portal/word-drafts/schema";
 
 // The Tuesday "Still waiting" reminder, called by Vercel Cron (vercel.json)
 // with `Authorization: Bearer <CRON_SECRET>`. GET only, never cached, on the
@@ -14,7 +14,6 @@ import { isReminderTime } from "@/lib/portal/word-drafts/schedule";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const flagList = z.array(z.string()).catch([]);
 const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: NO_STORE });
 
 export async function GET(request: Request): Promise<Response> {
@@ -55,7 +54,7 @@ export async function GET(request: Request): Promise<Response> {
         const ok = await sendPortalEmail({
           to,
           ...wordDraftReminderEmail(
-            { id: draft.id, title: draft.title, summary: draft.summary ?? "", flags: flagList.parse(draft.flags), preacher: draft.preacher ?? "", serviceDate: draft.service_date },
+            { id: draft.id, title: draft.title, summary: draft.summary ?? "", flags: normalizeFlags(draft.flags), preacher: draft.preacher ?? "", serviceDate: draft.service_date },
             siteUrl,
           ),
           idempotencyKey: `word-draft-remind-${draft.id}`,

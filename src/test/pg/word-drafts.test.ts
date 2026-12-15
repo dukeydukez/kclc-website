@@ -193,6 +193,16 @@ describe("skip_word_draft", () => {
     expect(after.decided_at).not.toBeNull();
   });
 
+  it("another admin at aal2 can read who decided, through RLS", async () => {
+    const admin = await person("decider@kclc.test", "admin");
+    const other = await person("other@kclc.test", "admin");
+    const id = await seedDraft();
+    await skip(await asUser(db, admin, { aal: "aal2" }), id);
+    const who = "select p.full_name from public.word_drafts d join public.profiles p on p.id = d.decided_by where d.id = $1";
+    const q = await asUser(db, other, { aal: "aal2" });
+    expect(await q<{ full_name: string }>(who, [id])).toEqual([{ full_name: "decider" }]);
+  });
+
   it("won't skip a posted draft", async () => {
     const admin = await person("a@kclc.test", "admin");
     const id = await seedDraft();

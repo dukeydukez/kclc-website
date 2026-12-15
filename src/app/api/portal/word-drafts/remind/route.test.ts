@@ -116,6 +116,14 @@ describe("GET /api/portal/word-drafts/remind", () => {
     expect((sendPortalEmail.mock.calls[1][0] as { idempotencyKey: string }).idempotencyKey).toBe("word-draft-remind-b");
   });
 
+  it("lists stored flags of either shape by their text", async () => {
+    waiting = { data: [{ id: "a" }], error: null };
+    claims = { a: { data: [{ ...row("a"), flags: ["Plain flag", { text: "Quoted flag", quote: "Pastor Dennis" }] }], error: null } };
+    await call(`Bearer ${SECRET}`);
+    const sent = sendPortalEmail.mock.calls[0][0] as { text: string };
+    expect(sent.text).toContain("- Plain flag\n- Quoted flag");
+  });
+
   it("sends nothing for a draft whose claim returns no row (another run got it)", async () => {
     waiting = { data: [{ id: "a" }, { id: "b" }], error: null };
     claims = { a: { data: [], error: null }, b: { data: [row("b")], error: null } };

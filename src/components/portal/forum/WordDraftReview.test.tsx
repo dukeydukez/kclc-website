@@ -23,9 +23,13 @@ const draft = (over: Partial<WordDraftView> = {}): WordDraftView => ({
   videoUrl: "https://www.youtube.com/watch?v=abc",
   title: "Walking in the light",
   body: "Pastor opened with **John 8:12**.",
-  flags: ["Check the spelling of Brenae.", "Confirm the closing hymn."],
+  flags: [
+    { text: "Check the spelling of Brenae.", quote: null },
+    { text: "Confirm the closing hymn.", quote: null },
+  ],
   status: "draft",
   threadId: null,
+  decided: null,
   ...over,
 });
 
@@ -55,7 +59,7 @@ describe("WordDraftReview", () => {
     expect(screen.getByText("Check the spelling of Brenae.")).toBeTruthy();
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Walking in the light");
     expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe("Pastor opened with **John 8:12**.");
-    const preview = screen.getByRole("region", { name: "Preview" });
+    const preview = screen.getByRole("region", { name: "Preview: not posted yet" });
     // Scripture references are bound with a non-breaking space, as on the thread page.
     expect(preview.querySelector("strong")?.textContent).toBe("John\u00a08:12");
     expect(screen.getByRole("button", { name: "Post to the forum" })).toBeTruthy();
@@ -71,7 +75,7 @@ describe("WordDraftReview", () => {
     render(<WordDraftReview draft={draft()} />);
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "A *new* line" } });
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Fresh title" } });
-    const preview = screen.getByRole("region", { name: "Preview" });
+    const preview = screen.getByRole("region", { name: "Preview: not posted yet" });
     expect(preview.querySelector("em")?.textContent).toBe("new");
     expect(preview.textContent).toContain("Fresh title");
   });
@@ -105,7 +109,7 @@ describe("WordDraftReview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip this week" }));
     expect(skipWordDraft).not.toHaveBeenCalled();
     const yes = screen.getByRole("button", { name: "Yes, skip this week" });
-    expect(document.activeElement).toBe(yes);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep the draft" }));
     await act(async () => fireEvent.click(yes));
     expect(skipWordDraft).toHaveBeenCalledWith(ID);
     expect(refresh).toHaveBeenCalled();
@@ -153,7 +157,7 @@ describe("WordDraftReview", () => {
 
   it("autolinks bare addresses in the preview, as the thread page does", () => {
     render(<WordDraftReview draft={draft({ body: "See www.kclcministries.org" })} />);
-    const preview = screen.getByRole("region", { name: "Preview" });
+    const preview = screen.getByRole("region", { name: "Preview: not posted yet" });
     expect(preview.querySelector("a")?.getAttribute("href")).toBe("https://www.kclcministries.org");
   });
 
@@ -176,7 +180,8 @@ describe("WordDraftReview", () => {
   });
 
   it("shows a posted draft as Already posted with the thread link and no buttons", () => {
-    render(<WordDraftReview draft={draft({ status: "posted", threadId: THREAD })} />);
+    render(<WordDraftReview draft={draft({ status: "posted", threadId: THREAD, decided: { at: "December 14 at 10:12 AM", by: "you" } })} />);
+    expect(screen.getByText("Posted December 14 at 10:12 AM by you")).toBeTruthy();
     expect(screen.getByText("Already posted")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Open the thread/ }).getAttribute("href")).toBe(`/portal/forum/${THREAD}`);
     expect(screen.queryAllByRole("button")).toHaveLength(0);
@@ -184,8 +189,108 @@ describe("WordDraftReview", () => {
   });
 
   it("shows a skipped draft as Skipped with no buttons", () => {
-    render(<WordDraftReview draft={draft({ status: "skipped" })} />);
+    render(<WordDraftReview draft={draft({ status: "skipped", decided: { at: "December 14 at 10:12 AM", by: "Elena Rossiter" } })} />);
+    expect(screen.getByText("Skipped December 14 at 10:12 AM by Elena Rossiter")).toBeTruthy();
     expect(screen.getByText("Skipped")).toBeTruthy();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+});
+
+describe("WordDraftReview, round 2", () => {
+  const quoted = () =>
+    draft({
+      body: "- **R**espond: Pastor Dennis, last week\n\n*Arise, shine;* for thy light is come. See [the service](https://www.youtube.com/watch?v=abc).",
+      flags: [
+        { text: "Check the name.", quote: "Respond: Pastor Dennis, last week" },
+        { text: "Check the verse.", quote: "Arise, shine; for thy light" },
+        { text: "Not in the post.", quote: "Pastor Denis" },
+        { text: "No quote.", quote: null },
+      ],
+    });
+
+  it("offers Show me only for quotes found in the preview", () => {
+    render(<WordDraftReview draft={quoted()} />);
+    expect(screen.getAllByRole("button", { name: /^Show me/ })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Show me: Respond: Pastor Dennis, last week" })).toBeTruthy();
+  });
+
+  it("Show me highlights the quote in the preview and moves focus to it", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<WordDraftReview draft={quoted()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show me: Arise, shine; for thy light" }));
+    const preview = screen.getByRole("region", { name: "Preview: not posted yet" });
+    const marks = [...preview.querySelectorAll("mark")];
+    expect(marks.map((m) => m.textContent).join("")).toBe("Arise, shine; for thy light");
+    expect(document.activeElement).toBe(marks[0]);
+    expect(scroll).toHaveBeenCalled();
+    // A second Show me clears the first highlight.
+    fireEvent.click(screen.getByRole("button", { name: "Show me: Respond: Pastor Dennis, last week" }));
+    expect([...preview.querySelectorAll("mark")].map((m) => m.textContent).join("")).toBe("Respond: Pastor Dennis, last week");
+  });
+
+  it("keeps the flags box to a readable width", () => {
+    render(<WordDraftReview draft={draft()} />);
+    expect(screen.getByRole("region", { name: "Check before posting" }).className).toContain("max-w-[70ch]");
+  });
+
+  it("labels the preview as not posted yet and keeps its links out of the Tab order", () => {
+    render(<WordDraftReview draft={quoted()} />);
+    const link = screen.getByRole("region", { name: "Preview: not posted yet" }).querySelector("a");
+    expect(link?.getAttribute("tabindex")).toBe("-1");
+    expect(link?.getAttribute("href")).toBe("https://www.youtube.com/watch?v=abc");
+  });
+
+  it("puts the fields behind a closed Edit the text disclosure on small screens", () => {
+    render(<WordDraftReview draft={draft()} />);
+    const toggle = screen.getByRole("button", { name: "Edit the text" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(panel?.className).toContain("hidden");
+    expect(panel?.className).toContain("lg:block");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(panel?.className.split(" ")).not.toContain("hidden");
+  });
+
+  it("opens the disclosure on field errors before focusing the first field", async () => {
+    publishWordDraft.mockResolvedValue({ ok: false, error: "Check the highlighted fields.", fieldErrors: { body: "Write between 1 and 10,000 characters." } });
+    render(<WordDraftReview draft={draft()} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Post to the forum" })));
+    expect(screen.getByRole("button", { name: "Edit the text" }).getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByLabelText("Message"));
+  });
+
+  it("wraps the title in a two-row field that won't take a new line", () => {
+    render(<WordDraftReview draft={draft()} />);
+    const title = screen.getByLabelText("Title") as HTMLTextAreaElement;
+    expect(title.tagName).toBe("TEXTAREA");
+    expect(title.rows).toBe(2);
+    fireEvent.change(title, { target: { value: "Line one\nline two" } });
+    expect(title.value).toBe("Line one line two");
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    title.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+  });
+
+  it("gives both skip answers the same secondary style", () => {
+    render(<WordDraftReview draft={draft()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip this week" }));
+    const yes = screen.getByRole("button", { name: "Yes, skip this week" }).className;
+    expect(screen.getByRole("button", { name: "Keep the draft" }).className).toBe(yes);
+    expect(yes).toContain("border-navy");
+  });
+
+  it("keeps the actions in reach: sticky above the tab bar, and sticky in the form column from lg", () => {
+    render(<WordDraftReview draft={draft()} />);
+    const bar = screen.getByRole("button", { name: "Post to the forum" }).closest("[data-word-actions]");
+    expect(bar?.className).toMatch(/\bsticky\b/);
+    expect(bar?.className).toContain("bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))]");
+    expect(bar?.className).toContain("lg:top-6");
+  });
+
+  it("leaves out who decided when it isn't known", () => {
+    render(<WordDraftReview draft={draft({ status: "posted", threadId: THREAD, decided: { at: "December 14 at 10:12 AM", by: null } })} />);
+    expect(screen.getByText("Posted December 14 at 10:12 AM")).toBeTruthy();
   });
 });

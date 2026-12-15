@@ -40,16 +40,47 @@ describe("word draft emails", () => {
   });
   it("ties the last two words of the heading and every paragraph, after escaping", () => {
     const e = wordDraftEmail({ ...d, summary: "Keep &nbsp; literal <b>x</b>" }, site);
-    expect(e.html).toContain("Illuminate (December 13,&nbsp;2026)</h1>");
-    expect(e.html).toContain("ready for&nbsp;you.</p>");
+    expect(e.html).toContain("Illuminate is ready for your&nbsp;OK</h1>");
     expect(e.html).toContain("Pastor&nbsp;Example</p>");
     // The text is escaped first, so a typed "&nbsp;" or tag stays text.
     expect(e.html).toContain("Keep &amp;nbsp; literal&nbsp;&lt;b&gt;x&lt;/b&gt;</p>");
-    expect(e.text).toContain("Illuminate (December 13, 2026)");
-    expect(e.text).not.toContain("13,&nbsp;2026");
+    expect(e.text).not.toContain("your&nbsp;OK");
     const f = wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "No captions yet" }, site);
     expect(f.html).toContain("didn’t get&nbsp;drafted</h1>");
     expect(f.html).toContain("come&nbsp;through.</p>");
+  });
+  it("leads the heading with the ask, taking the message title from the thread title", () => {
+    expect(wordDraftEmail(d, site).html).toContain("<h1 style=");
+    expect(wordDraftEmail(d, site).html).toMatch(/>Illuminate is ready for your&nbsp;OK<\/h1>/);
+    expect(wordDraftReminderEmail(d, site).html).toMatch(/>Illuminate is still waiting for your&nbsp;OK<\/h1>/);
+    expect(wordDraftEmail(d, site).text.split("\n")[0]).toBe("Illuminate is ready for your OK");
+    expect(wordDraftReminderEmail(d, site).text.split("\n")[0]).toBe("Illuminate is still waiting for your OK");
+  });
+  it("falls back to This week’s Word when the title isn’t in the house pattern", () => {
+    const odd = { ...d, title: "Sunday notes" };
+    expect(wordDraftEmail(odd, site).html).toMatch(/>This week’s Word is ready for your&nbsp;OK<\/h1>/);
+    expect(wordDraftReminderEmail(odd, site).html).toMatch(/>This week’s Word is still waiting for your&nbsp;OK<\/h1>/);
+    expect(wordDraftEmail(odd, site).subject).toBe("Ready for your OK: Sunday notes");
+  });
+  it("keeps the full title in a body line with the date bound", () => {
+    const e = wordDraftEmail(d, site);
+    expect(e.html).toContain("The Word This Week: Illuminate&nbsp;(December&nbsp;13,&nbsp;2026)</p>");
+    expect(e.text).toContain(`\n\n${d.title}\n`);
+  });
+  it("shows only the text of quoted flags", () => {
+    const e = wordDraftEmail({ ...d, flags: [{ text: "Check the name", quote: "Pastor Dennis" }, "Plain one"] }, site);
+    expect(e.html).toContain("<li>Check the&nbsp;name</li>");
+    expect(e.html).toContain("<li>Plain&nbsp;one</li>");
+    expect(e.html).not.toContain("Pastor Dennis");
+    expect(e.text).toContain("- Check the name\n- Plain one");
+  });
+  it("tells the failure reader nothing goes out and links to the forum", () => {
+    const e = wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "x" }, site);
+    expect(e.html).toContain("Nothing goes to the forum this week unless you post it&nbsp;yourself.");
+    expect(e.html).toContain('href="https://kclc.example/portal/forum"');
+    expect(e.html).toContain("Open the forum");
+    expect(e.text).toContain("Nothing goes to the forum this week unless you post it yourself.");
+    expect(e.text).toContain("Open the forum: https://kclc.example/portal/forum");
   });
   it("omits the flag list when none", () => {
     const e = wordDraftEmail({ ...d, flags: [] }, site);
@@ -60,6 +91,7 @@ describe("word draft emails", () => {
     expect(e.subject).toBe(`Still waiting: ${d.title}`);
     expect(e.html).toContain("still waiting");
     expect(e.html).toContain(url);
+    expect(e.html).not.toContain("drafted and ready");
   });
   it("failed email", () => {
     const e = wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "No <transcript>" }, site);

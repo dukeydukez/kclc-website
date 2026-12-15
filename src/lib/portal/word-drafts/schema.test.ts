@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wordDraftInput } from "./schema";
+import { normalizeFlags, wordDraftInput } from "./schema";
 
 const draft = {
   kind: "draft",
@@ -70,5 +70,34 @@ describe("wordDraftInput", () => {
     expect(wordDraftInput.safeParse({ ...draft, preacher: "  " }).success).toBe(false);
     expect(wordDraftInput.safeParse({ ...draft, flags: ["  "] }).success).toBe(false);
     expect(wordDraftInput.safeParse({ ...draft, summary: "" }).success).toBe(true);
+  });
+});
+
+describe("flags with a quote", () => {
+  it("accepts a string or { text, quote? }, trimmed, and stores what was sent", () => {
+    const r = wordDraftInput.parse({ ...draft, flags: [" plain ", { text: " Check the name ", quote: " Pastor Dennis " }, { text: "No quote" }] });
+    expect(r).toMatchObject({ flags: ["plain", { text: "Check the name", quote: "Pastor Dennis" }, { text: "No quote" }] });
+  });
+  it("limits text to 300 and quote to 200, and refuses blanks", () => {
+    expect(wordDraftInput.safeParse({ ...draft, flags: [{ text: "x".repeat(301) }] }).success).toBe(false);
+    expect(wordDraftInput.safeParse({ ...draft, flags: [{ text: "a", quote: "x".repeat(201) }] }).success).toBe(false);
+    expect(wordDraftInput.safeParse({ ...draft, flags: [{ text: "  " }] }).success).toBe(false);
+    expect(wordDraftInput.safeParse({ ...draft, flags: [{ text: "a", quote: " " }] }).success).toBe(false);
+    expect(wordDraftInput.safeParse({ ...draft, flags: [{ text: "a", quote: "b" }] }).success).toBe(true);
+  });
+});
+
+describe("normalizeFlags", () => {
+  it("gives every flag as { text, quote }, from either shape", () => {
+    expect(normalizeFlags(["a", { text: "b", quote: "c" }, { text: "d" }])).toEqual([
+      { text: "a", quote: null },
+      { text: "b", quote: "c" },
+      { text: "d", quote: null },
+    ]);
+  });
+  it("drops anything else and reads junk as no flags", () => {
+    expect(normalizeFlags(["a", 3, { quote: "x" }, { text: "" }, null])).toEqual([{ text: "a", quote: null }]);
+    expect(normalizeFlags("nope")).toEqual([]);
+    expect(normalizeFlags(null)).toEqual([]);
   });
 });

@@ -1,11 +1,13 @@
 import { escapeHtml } from "@/lib/announcements/emails";
 import { button, layout, subjectSafe, type PortalEmail } from "../email/templates";
+import { type DraftFlag, type FlagInput, normalizeFlags } from "./schema";
 
 export type WordDraftNotice = {
   id: string;
   title: string;
   summary: string;
-  flags: readonly string[];
+  /** As the job sent them: plain text, or { text, quote }. Only the text goes in the email. */
+  flags: readonly (FlagInput | DraftFlag)[];
   preacher: string;
   serviceDate: string;
 };
@@ -43,28 +45,44 @@ function subjectWith(prefix: string, title: string): string {
   return subjectSafe(prefix + out);
 }
 
-function draftContent(lead: string, d: WordDraftNotice, siteUrl: string, subject: string): PortalEmail {
+const HOUSE_TITLE = /^The Word This Week: (.+) \(([^()]+)\)$/;
+
+/** "Illuminate" from "The Word This Week: Illuminate (December 13, 2026)", or null. */
+function messageTitle(title: string): string | null {
+  return HOUSE_TITLE.exec(title.trim())?.[1].trim() || null;
+}
+
+/** The full title, escaped, with the dated end ("Illuminate (December 13, 2026)") kept on one line. */
+function titleLine(title: string): string {
+  const safe = escapeHtml(title.trim());
+  const dated = /\S+ \([^()]*\)$/.exec(safe);
+  return dated ? safe.slice(0, dated.index) + dated[0].replace(/ /g, "&nbsp;") : keepEnd(title);
+}
+
+function draftContent(ask: string, d: WordDraftNotice, siteUrl: string, subject: string): PortalEmail {
   const url = siteUrl.replace(/\/+$/, "") + wordDraftPath(d.id);
-  const flagsHtml = d.flags.length
-    ? `<p><strong>Worth a look:</strong></p><ul>${d.flags.map((f) => `<li>${keepEnd(f)}</li>`).join("")}</ul>`
+  const heading = `${messageTitle(d.title) ?? "This week’s Word"} ${ask}`;
+  const flags = normalizeFlags(d.flags).map((f) => f.text);
+  const flagsHtml = flags.length
+    ? `<p><strong>Worth a look:</strong></p><ul>${flags.map((f) => `<li>${keepEnd(f)}</li>`).join("")}</ul>`
     : "";
   const preacherHtml = d.preacher ? `<p><strong>Preacher:</strong> ${keepEnd(d.preacher)}</p>` : "";
   const html = layout(
-    keepEnd(d.title),
-    `<p>${keepEnd(lead)}</p>
+    keepEnd(heading),
+    `<p>${titleLine(d.title)}</p>
 <p>${keepEnd(d.summary)}</p>
 ${preacherHtml}
 ${flagsHtml}
 ${button(url, "Review and post")}`,
   );
   const text = [
-    d.title,
+    heading,
     "",
-    lead,
+    d.title,
     "",
     d.summary,
     ...(d.preacher ? ["", `Preacher: ${d.preacher}`] : []),
-    ...(d.flags.length ? ["", "Worth a look:", ...d.flags.map((f) => `- ${f}`)] : []),
+    ...(flags.length ? ["", "Worth a look:", ...flags.map((f) => `- ${f}`)] : []),
     "",
     `Review and post: ${url}`,
   ].join("\n");
@@ -72,21 +90,25 @@ ${button(url, "Review and post")}`,
 }
 
 export function wordDraftEmail(d: WordDraftNotice, siteUrl: string): PortalEmail {
-  return draftContent("This week’s Word is drafted and ready for you.", d, siteUrl, subjectWith("Ready for your OK: ", d.title));
+  return draftContent("is ready for your OK", d, siteUrl, subjectWith("Ready for your OK: ", d.title));
 }
 
 export function wordDraftReminderEmail(d: WordDraftNotice, siteUrl: string): PortalEmail {
-  return draftContent("This draft is still waiting for your OK.", d, siteUrl, subjectWith("Still waiting: ", d.title));
+  return draftContent("is still waiting for your OK", d, siteUrl, subjectWith("Still waiting: ", d.title));
 }
 
-export function wordDraftFailedEmail(n: { serviceDate: string; reason: string }, _siteUrl: string): PortalEmail {
+export function wordDraftFailedEmail(n: { serviceDate: string; reason: string }, siteUrl: string): PortalEmail {
   const when = formatServiceDate(n.serviceDate);
+  const forum = siteUrl.replace(/\/+$/, "") + "/portal/forum";
+  const nothing = "Nothing goes to the forum this week unless you post it yourself.";
   const html = layout(
     keepEnd("This week’s Word didn’t get drafted"),
     `<p>${keepEnd(`The draft for ${when} didn’t come through.`)}</p>
 <p><strong>Reason:</strong> ${keepEnd(n.reason)}</p>
-<p>${keepEnd("Please check the Mac job.")}</p>`,
+<p>${keepEnd(nothing)}</p>
+<p>${keepEnd("Please check the Mac job.")}</p>
+${button(forum, "Open the forum")}`,
   );
-  const text = `The draft for ${when} didn’t come through.\n\nReason: ${n.reason}\n\nPlease check the Mac job.`;
+  const text = `The draft for ${when} didn’t come through.\n\nReason: ${n.reason}\n\n${nothing}\n\nPlease check the Mac job.\n\nOpen the forum: ${forum}`;
   return { subject: subjectSafe(`This week’s Word didn’t get drafted (${when})`), html, text };
 }

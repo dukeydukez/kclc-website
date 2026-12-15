@@ -60,9 +60,10 @@ describe("loadWordDraft", () => {
       videoUrl: "https://www.youtube.com/watch?v=abc",
       title: "Walking in the light",
       body: "Pastor opened with **John 8:12**.",
-      flags: ["Check the spelling of Brenae."],
+      flags: [{ text: "Check the spelling of Brenae.", quote: null }],
       status: "draft",
       threadId: null,
+      decided: null,
     });
     expect(from).toHaveBeenCalledWith("word_drafts");
     expect(calls).toContainEqual({ op: "eq", args: ["id", ID] });
@@ -84,6 +85,33 @@ describe("loadWordDraft", () => {
     expect(await loadWordDraft(ID)).toBeNull();
     result = { data: null, error: { code: "XX000" } };
     expect(await loadWordDraft(ID)).toBeNull();
+  });
+
+  it("reads quoted flags as { text, quote }", async () => {
+    result = { data: { ...row, flags: ["Plain", { text: "Check the name", quote: "Pastor Dennis" }] }, error: null };
+    expect((await loadWordDraft(ID))?.flags).toEqual([
+      { text: "Plain", quote: null },
+      { text: "Check the name", quote: "Pastor Dennis" },
+    ]);
+  });
+
+  it("joins the decider's name through the session client", async () => {
+    await loadWordDraft(ID);
+    const select = calls.find((c) => c.op === "select")?.args[0] as string;
+    expect(select).toContain("decided_at");
+    expect(select).toContain("decider:profiles!word_drafts_decided_by_fkey(full_name)");
+  });
+
+  it("says when and by whom a draft was decided, in Toronto time, and 'you' for the viewer", async () => {
+    const decided = { ...row, status: "posted", thread_id: THREAD, decided_at: "2026-12-14T15:12:00Z", decided_by: "x", decider: { full_name: "Elena Rossiter" } };
+    result = { data: decided, error: null };
+    expect((await loadWordDraft(ID))?.decided).toEqual({ at: "December 14 at 10:12 AM", by: "Elena Rossiter" });
+    result = { data: { ...decided, decided_by: "u" }, error: null };
+    expect((await loadWordDraft(ID))?.decided).toEqual({ at: "December 14 at 10:12 AM", by: "you" });
+    result = { data: { ...decided, decided_at: "2026-07-05T00:05:00Z", decider: null }, error: null };
+    expect((await loadWordDraft(ID))?.decided).toEqual({ at: "July 4 at 8:05 PM", by: null });
+    result = { data: { ...decided, decided_at: null }, error: null };
+    expect((await loadWordDraft(ID))?.decided).toBeNull();
   });
 
   it("keeps a posted draft's thread and drops bad flags and non-https video links", async () => {

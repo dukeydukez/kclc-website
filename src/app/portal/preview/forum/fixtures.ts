@@ -2,6 +2,7 @@
 // as the live loaders. Every name here is invented.
 import { PREVIEW_AVATARS } from "@/app/portal/preview/fixtures";
 import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
+import { WORD_BODY, WORD_TITLE } from "./drafts/fixtures";
 import type { ForumCategory } from "@/lib/portal/database.aliases";
 import type { ForumListPage, ThreadDetail } from "@/lib/portal/forum/load";
 import {
@@ -195,7 +196,16 @@ const ATTACHMENTS: AttachmentRow[] = [
   { id: id(903), thread_id: PREVIEW_THREAD, reply_id: id(805), name: "gym-door-photo.jpg", size_bytes: 2_310_000, mime: "image/jpeg" },
 ];
 
-export type ThreadState = "default" | "locked" | "removed" | "limit" | "attachments";
+export type ThreadState = "default" | "locked" | "removed" | "limit" | "attachments" | "word";
+
+/** The Word This Week once posted: the December 13 draft, live in General under the admin who pressed Post. */
+const WORD_THREAD = row(701, {
+  title: WORD_TITLE,
+  body: WORD_BODY,
+  author_id: ADMIN,
+  created_at: "2026-12-14T15:12:00Z",
+  last_activity_at: "2026-12-14T15:12:00Z",
+});
 
 /**
  * The thread preview. `removed` is admin only (staff can't open a removed
@@ -203,7 +213,7 @@ export type ThreadState = "default" | "locked" | "removed" | "limit" | "attachme
  */
 export function previewThread(state: ThreadState, admin: boolean): ThreadDetail {
   const viewer = admin || state === "removed" ? ADMIN_VIEWER : STAFF_VIEWER;
-  const base = THREADS[0];
+  const base = state === "word" ? WORD_THREAD : THREADS[0];
   const thread: ThreadRow = {
     ...base,
     locked: state === "locked",
@@ -212,6 +222,6 @@ export function previewThread(state: ThreadState, admin: boolean): ThreadDetail 
   const files = state === "attachments" ? ATTACHMENTS : [];
   const attachments = files.reduce((map, a) => new Map(map).set(a.reply_id ?? a.thread_id, [...(map.get(a.reply_id ?? a.thread_id) ?? []), a]), new Map<string, AttachmentRow[]>());
   const ctx = { viewer, people: PEOPLE, avatars: AVATARS, attachments };
-  const replies = REPLIES.filter((r) => viewer.admin || r.removed_at === null);
+  const replies = state === "word" ? [] : REPLIES.filter((r) => viewer.admin || r.removed_at === null);
   return { thread: threadEntry(thread, ctx), replies: replies.map((r) => replyEntry(r, ctx)) };
 }
