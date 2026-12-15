@@ -214,7 +214,7 @@ describe("planCard", () => {
       dateLine: "Initial plans due January 11, 2027",
       plans: [
         { ministryId: "m2", name: "Worship", label: "Final", href: "/portal/plans/m2" },
-        { ministryId: "m1", name: "Youth", label: "Not started · Draft", href: "/portal/plans/m1" },
+        { ministryId: "m1", name: "Youth", label: "Not started", href: "/portal/plans/m1" },
       ],
     });
   });

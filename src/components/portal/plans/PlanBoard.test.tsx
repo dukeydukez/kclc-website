@@ -18,7 +18,7 @@ const row = (over: Partial<PlanBoardRow> = {}): PlanBoardRow => ({
   name: "Youth",
   round: "initial",
   reviewState: "with_reviewers",
-  label: "Initial · With reviewers",
+  label: "Initial plan with reviewers",
   lastSubmittedAt: "2026-12-20T15:00:00Z",
   openComments: 3,
   budgetCents: 125050,
@@ -68,18 +68,36 @@ describe("PlanBoard", () => {
     const name = within(youth).getByRole("link", { name: "Youth" });
     expect(name.getAttribute("href")).toBe(`/portal/plans/${YOUTH}`);
     expect(name.className).toMatch(/\bmin-h-11\b/);
-    expect(within(youth).getByText("Initial · With reviewers")).toBeTruthy();
+    expect(within(youth).getByText("Initial plan with reviewers")).toBeTruthy();
     expect(within(youth).getByText("Last submitted December 20, 2026")).toBeTruthy();
     expect(within(youth).getByText("3 open comments")).toBeTruthy();
     expect(within(youth).getByText("Budget $1,250.50")).toBeTruthy();
     expect(within(items[1]).getByText("1 open comment")).toBeTruthy();
     expect(within(items[1]).queryByText(/^Budget/)).toBeNull();
+    expect(within(items[1]).getByText("No budget yet")).toBeTruthy();
+  });
+
+  it("says No open comments and No budget yet instead of zeros", () => {
+    render(<PlanBoard board={board({ rows: [row({ openComments: 0, budgetCents: 0 })] })} />);
+    expect(screen.getByText("No open comments")).toBeTruthy();
+    expect(screen.getByText("No budget yet")).toBeTruthy();
+    expect(screen.queryByText(/\$0\.00/)).toBeNull();
+  });
+
+  it("puts the status pill above the ministry name, and marks a Final plan with the navy and gold pill", () => {
+    render(<PlanBoard board={board({ rows: [row({ round: "final", reviewState: "with_reviewers", label: "Final" })] })} />);
+    const item = within(screen.getByRole("list", { name: "Ministry plans" })).getByRole("listitem");
+    const pill = within(item).getByText("Final");
+    const name = within(item).getByRole("heading", { name: "Youth" });
+    expect(pill.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pill.className).toMatch(/bg-navy/);
+    expect(pill.className).toMatch(/ring-gold/);
   });
 
   it("says Not submitted yet and marks a late plan Late in words", () => {
     render(
       <PlanBoard
-        board={board({ rows: [row({ round: "not_started", reviewState: "draft", label: "Not started · Draft", lastSubmittedAt: null, late: true })] })}
+        board={board({ rows: [row({ round: "not_started", reviewState: "draft", label: "Not started", lastSubmittedAt: null, late: true })] })}
       />,
     );
     expect(screen.getByText("Not submitted yet")).toBeTruthy();

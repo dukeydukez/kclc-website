@@ -5,7 +5,7 @@ import { torontoDateString, torontoMidnight } from "../calendar/zone";
 import type { PlanCommentKind, PlanReviewState, PlanStatus } from "../database.aliases";
 import { formatDay } from "../files/view";
 import { type PlanContent, budgetTotalCents } from "./content";
-import { planReviewStateLabel, planStatusLabel } from "./statuses";
+import { planStatusLabel } from "./statuses";
 
 export const planPath = (ministryId: string) => `/portal/plans/${ministryId}`;
 
@@ -19,7 +19,7 @@ export type PlanBoardRow = {
   name: string;
   round: PlanStatus;
   reviewState: PlanReviewState;
-  /** "Initial · With reviewers", or "Final" once locked. */
+  /** One plain phrase, from planLabel: "Initial plan with reviewers", or "Final" once locked. */
   label: string;
   lastSubmittedAt: string | null;
   openComments: number;
@@ -86,9 +86,15 @@ export function nextPlanDateLine(row: PlanDatesRow | null, now: Date): string {
   return (dated.find((d) => d.date >= today) ?? dated[dated.length - 1]).line;
 }
 
-/** Round and review state in words. A Final plan reads just "Final". */
+/**
+ * Round and review state as one plain phrase: "Not started", "Initial plan with
+ * reviewers", "Revising initial plan", "Revised plan with reviewers", "Revising
+ * revised plan", "Final". A plan that isn't with reviewers is back with the lead.
+ */
 export function planLabel(round: PlanStatus, state: PlanReviewState): string {
-  return round === "final" ? planStatusLabel(round) : `${planStatusLabel(round)} · ${planReviewStateLabel(state)}`;
+  if (round === "not_started" || round === "final") return planStatusLabel(round);
+  const name = planStatusLabel(round).toLowerCase();
+  return state === "with_reviewers" ? `${planStatusLabel(round)} plan with reviewers` : `Revising ${name} plan`;
 }
 
 /** Late once Toronto's date is past the Initial due date while the plan is Not started. */
@@ -101,8 +107,9 @@ export function openCommentCount(comments: readonly CommentCountRow[]): number {
   return comments.filter((c) => c.parent_id === null && c.kind === "comment" && c.resolved_at === null).length;
 }
 
-/** "1 open comment", "3 open comments". */
+/** "No open comments", "1 open comment", "3 open comments". */
 export function openCommentsLabel(n: number): string {
+  if (n === 0) return "No open comments";
   return `${n} open comment${n === 1 ? "" : "s"}`;
 }
 

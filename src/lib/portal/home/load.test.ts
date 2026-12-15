@@ -133,7 +133,7 @@ describe("loadHome", () => {
       const out = await loadHome(NOW, true);
       expect(out.kind === "ok" && out.data.plan).toEqual({
         dateLine: "Initial plans due January 11, 2027",
-        plans: [{ ministryId: "m1", name: "Youth", label: "Initial · With reviewers", href: "/portal/plans/m1" }],
+        plans: [{ ministryId: "m1", name: "Youth", label: "Initial plan with reviewers", href: "/portal/plans/m1" }],
       });
     });
 

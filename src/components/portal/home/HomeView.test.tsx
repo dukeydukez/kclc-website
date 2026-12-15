@@ -178,13 +178,13 @@ describe("HomeView", () => {
   it("shows the 2027 plan card with the next date and each plan's label", () => {
     const plan = {
       dateLine: "Initial plans due January 11, 2027",
-      plans: [{ ministryId: "m1", name: "Youth", label: "Not started · Draft", href: "/portal/plans/m1" }],
+      plans: [{ ministryId: "m1", name: "Youth", label: "Not started", href: "/portal/plans/m1" }],
     };
     render(<HomeView data={{ ...base, plan }} />);
     const card = screen.getByRole("region", { name: "2027 plan" });
     expect(within(card).getByText("Initial plans due January 11, 2027")).toBeTruthy();
     expect(within(card).getByRole("link", { name: "Youth" }).getAttribute("href")).toBe("/portal/plans/m1");
-    expect(within(card).getByText("Not started · Draft")).toBeTruthy();
+    expect(within(card).getByText("Not started")).toBeTruthy();
   });
 
   it("has no 2027 plan card when there's no plan", () => {

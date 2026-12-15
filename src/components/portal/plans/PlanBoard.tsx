@@ -1,5 +1,5 @@
 // The 2027 plan board: the plan dates, then one row per planning ministry with
-// its round and review state, last submitted date, open comments, budget total
+// its status in plain words, last submitted date, open comments, budget total
 // and a Late marker, each in words. Admins at aal2 also get "Enter from Word
 // form" on the plans they can enter. Who sees which rows is the loader's call.
 import Link from "next/link";
@@ -7,32 +7,32 @@ import { formatDay } from "@/lib/portal/files/view";
 import { formatDollars } from "@/lib/portal/plans/money";
 import { type PlanBoard as Board, type PlanBoardRow, openCommentsLabel, planPath } from "@/lib/portal/plans/view";
 import { ThemeLine } from "../ThemeLine";
-import { Alert, Badge, EmptyState, pageClass } from "../ui";
+import { Alert, Badge, EmptyState, RING, pageClass } from "../ui";
 
-const LINK =
-  "inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 hover:text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+const LINK = `inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 hover:text-burgundy ${RING} focus-visible:outline-navy`;
 
 function PlanItem({ row }: { row: PlanBoardRow }) {
   const headingId = `plan-${row.ministryId}`;
   return (
     <li aria-labelledby={headingId} className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      {/* The pill comes first so it sits on its own row above the name on phones; from sm it moves to the right. */}
+      <div className="flex flex-col items-start gap-y-1 sm:flex-row-reverse sm:justify-between sm:gap-x-4">
+        <span className="flex flex-wrap gap-2 sm:pt-2.5">
+          <Badge tone={row.round === "final" ? "final" : "neutral"}>{row.label}</Badge>
+          {row.late ? <Badge tone="burgundy">Late</Badge> : null}
+        </span>
         <h3 id={headingId} className="font-[family-name:var(--font-display)] text-xl text-balance text-navy">
-          <Link href={planPath(row.ministryId)} className="inline-flex min-h-11 items-center underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+          <Link href={planPath(row.ministryId)} className={`inline-flex min-h-11 items-center underline-offset-4 hover:text-burgundy hover:underline ${RING} focus-visible:outline-navy`}>
             {row.name}
           </Link>
         </h3>
-        <span className="flex flex-wrap gap-2">
-          <Badge tone={row.round === "final" ? "navy" : "neutral"}>{row.label}</Badge>
-          {row.late ? <Badge tone="burgundy">Late</Badge> : null}
-        </span>
       </div>
       <p className="mt-1 text-sm text-pretty text-subtext">
         {row.lastSubmittedAt ? `Last submitted ${formatDay(row.lastSubmittedAt)}` : "Not submitted yet"}
       </p>
       <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-darktext">
         <span>{openCommentsLabel(row.openComments)}</span>
-        {row.budgetCents !== null ? <span>{`Budget ${formatDollars(row.budgetCents)}`}</span> : null}
+        <span>{row.budgetCents ? `Budget ${formatDollars(row.budgetCents)}` : "No budget yet"}</span>
       </p>
       {row.canEnter ? (
         <Link href={`${planPath(row.ministryId)}?mode=enter`} className={LINK}>

@@ -14,10 +14,12 @@ import {
 const NO_DATES = { initial_due: null, revised_due: null, board_signoff: null };
 
 describe("planLabel", () => {
-  it("combines the round and the review state", () => {
-    expect(planLabel("initial", "with_reviewers")).toBe("Initial · With reviewers");
-    expect(planLabel("revised", "revising")).toBe("Revised · Revising");
-    expect(planLabel("not_started", "draft")).toBe("Not started · Draft");
+  it("says in plain words where the plan is and who has it", () => {
+    expect(planLabel("not_started", "draft")).toBe("Not started");
+    expect(planLabel("initial", "with_reviewers")).toBe("Initial plan with reviewers");
+    expect(planLabel("initial", "revising")).toBe("Revising initial plan");
+    expect(planLabel("revised", "with_reviewers")).toBe("Revised plan with reviewers");
+    expect(planLabel("revised", "revising")).toBe("Revising revised plan");
   });
 
   it("reads just Final once a plan is locked", () => {
@@ -81,7 +83,7 @@ describe("openCommentCount", () => {
 
 describe("openCommentsLabel", () => {
   it("reads one comment, or several", () => {
-    expect(openCommentsLabel(0)).toBe("0 open comments");
+    expect(openCommentsLabel(0)).toBe("No open comments");
     expect(openCommentsLabel(1)).toBe("1 open comment");
     expect(openCommentsLabel(3)).toBe("3 open comments");
   });
@@ -120,7 +122,7 @@ describe("buildPlanBoard", () => {
       name: "Youth",
       round: "initial",
       reviewState: "with_reviewers",
-      label: "Initial · With reviewers",
+      label: "Initial plan with reviewers",
       lastSubmittedAt: "2026-12-20T15:00:00Z",
       openComments: 1,
       budgetCents: 125050,
