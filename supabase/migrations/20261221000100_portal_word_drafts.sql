@@ -68,6 +68,28 @@ create trigger guard_word_draft
   before update or delete on public.word_drafts
   for each row execute function portal.guard_word_draft();
 
+-- One clock for updated_at: the database stamps every change to a waiting
+-- draft, whatever the writer sends. A decided row keeps its stamp, so the
+-- thread_id set-null that guard_word_draft lets through changes nothing else.
+-- Before triggers fire in name order: guard_word_draft runs first and compares
+-- the row as the writer sent it; stamp_word_draft (s after g) runs second.
+create function portal.stamp_word_draft()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.status = 'draft' then
+    new.updated_at := now();
+  end if;
+  return new;
+end
+$$;
+
+create trigger stamp_word_draft
+  before update on public.word_drafts
+  for each row execute function portal.stamp_word_draft();
+
 -- 2. RPCs ------------------------------------------------------------------------
 
 -- Posts the draft to General as the calling admin and returns the thread id.
@@ -173,6 +195,7 @@ $$;
 
 -- 3. Function privileges -----------------------------------------------------------
 revoke all on function portal.guard_word_draft() from public, anon, authenticated;
+revoke all on function portal.stamp_word_draft() from public, anon, authenticated;
 
 revoke all on function
   public.publish_word_draft(uuid, text, text),

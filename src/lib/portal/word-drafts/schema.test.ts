@@ -44,7 +44,15 @@ describe("wordDraftInput", () => {
     for (const d of ["2026-02-30", "2026-13-01", "12/13/2026", "2026-12-13T00:00:00Z", "nope"]) {
       expect(wordDraftInput.safeParse({ ...draft, serviceDate: d }).success).toBe(false);
     }
-    expect(wordDraftInput.safeParse({ ...draft, serviceDate: "2028-02-29" }).success).toBe(true);
+    // A leap day that falls on a Sunday.
+    expect(wordDraftInput.safeParse({ ...draft, serviceDate: "2032-02-29" }).success).toBe(true);
+  });
+  it("a draft must be for a Sunday; a failure report can carry any date", () => {
+    for (const d of ["2026-12-14", "2026-12-12", "2028-02-29"]) {
+      expect(wordDraftInput.safeParse({ ...draft, serviceDate: d }).success, d).toBe(false);
+      expect(wordDraftInput.safeParse({ kind: "failed", serviceDate: d, reason: "x" }).success, d).toBe(true);
+    }
+    expect(wordDraftInput.safeParse({ ...draft, serviceDate: "2026-12-20" }).success).toBe(true);
   });
   it("limits flags", () => {
     expect(wordDraftInput.safeParse({ ...draft, flags: Array(21).fill("a") }).success).toBe(false);

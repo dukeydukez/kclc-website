@@ -261,6 +261,35 @@ describe("round 1 hardening", () => {
     expect((await draft(id)).body).toBe("New body");
   });
 
+  it("the database stamps updated_at on every change to a waiting draft, whatever the writer sends", async () => {
+    const id = await seedDraft();
+    const svc = await asService(db);
+    await svc("update public.word_drafts set body = 'New body', updated_at = '2000-01-01' where id = $1", [id]);
+    const { rows } = await db.query<{ stale: boolean; fresh: boolean }>(
+      "select updated_at < '2001-01-01' as stale, updated_at >= now() - interval '1 minute' as fresh from public.word_drafts where id = $1",
+      [id],
+    );
+    expect(rows[0]).toEqual({ stale: false, fresh: true });
+  });
+
+  it("the thread set-null on a posted draft still works and leaves updated_at alone", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+    const [{ thread }] = await publish(q, id);
+    // Back-date the decided row's stamp, as if it was published long ago.
+    await db.query("alter table public.word_drafts disable trigger user");
+    await db.query("update public.word_drafts set updated_at = '2026-12-21T12:00:00Z' where id = $1", [id]);
+    await db.query("alter table public.word_drafts enable trigger user");
+
+    await db.query("delete from public.forum_threads where id = $1", [thread]);
+    const { rows } = await db.query<{ thread_id: string | null; status: string; same: boolean }>(
+      "select thread_id, status, updated_at = '2026-12-21T12:00:00Z'::timestamptz as same from public.word_drafts where id = $1",
+      [id],
+    );
+    expect(rows[0]).toEqual({ thread_id: null, status: "posted", same: true });
+  });
+
   it("anon can't read drafts or run either function", async () => {
     const id = await seedDraft();
     const anon = await asAnon(db);

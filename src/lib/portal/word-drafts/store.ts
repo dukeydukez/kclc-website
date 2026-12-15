@@ -1,9 +1,11 @@
 import "server-only";
+import { isDeepStrictEqual } from "node:util";
 import { createPortalAdminClient } from "../supabase/admin";
 import type { WordDraftInput } from "./schema";
 
 export type DraftInput = Extract<WordDraftInput, { kind: "draft" }>;
-export type StoreResult = { id: string; updatedAt: string; replaced: boolean } | { decided: true };
+/** `unchanged`: a waiting draft already held exactly this content, so nothing was written. */
+export type StoreResult = { id: string; updatedAt: string; replaced: boolean; unchanged?: true } | { decided: true };
 
 type Client = ReturnType<typeof createPortalAdminClient>;
 type DbError = { code?: string } | null;
@@ -35,18 +37,24 @@ export async function storeWordDraft(input: DraftInput): Promise<StoreResult> {
 async function store(db: Client, input: DraftInput, mayRetry: boolean): Promise<StoreResult> {
   const found = await db
     .from("word_drafts")
-    .select("id, status, updated_at")
+    .select("id, status, updated_at, title, body, summary, flags, video_url, preacher")
     .eq("service_date", input.serviceDate)
     .maybeSingle();
   if (found.error) throw found.error;
 
   if (found.data) {
     if (found.data.status !== "draft") return DECIDED;
+    const { id, updated_at, title, body, summary, flags, video_url, preacher } = found.data;
+    // A retry of the same payload: no write, so no new updated_at and no second email.
+    if (isDeepStrictEqual({ title, body, summary, flags, video_url, preacher }, content(input))) {
+      return { id, updatedAt: updated_at, replaced: true, unchanged: true };
+    }
     // Guarded on status so a draft decided since the read stays untouched.
+    // The database stamps updated_at (stamp_word_draft); read it back from the row.
     const updated = await db
       .from("word_drafts")
-      .update({ ...content(input), updated_at: new Date().toISOString() })
-      .eq("id", found.data.id)
+      .update(content(input))
+      .eq("id", id)
       .eq("status", "draft")
       .select("id, updated_at");
     if ((updated.error as DbError)?.code === ALREADY_DECIDED) return DECIDED;

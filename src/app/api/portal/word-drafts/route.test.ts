@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -40,6 +41,8 @@ const db = {
   beforeInsert: null as null | (() => void),
   /** Runs once, just before the next update. */
   beforeUpdate: null as null | (() => void),
+  /** Every update payload the app sent, as sent. */
+  updates: [] as Record<string, unknown>[],
 };
 const stamp = () => new Date(Date.UTC(2026, 11, 15, 12, 0, db.clock++)).toISOString();
 
@@ -49,16 +52,18 @@ function from(table: string) {
   let payload: Record<string, unknown> = {};
   const filters: [string, unknown][] = [];
   const matches = () => db.rows.filter((r) => filters.every(([k, v]) => (r as Record<string, unknown>)[k] === v));
-  const pick = (r: Row) => ({ id: r.id, status: r.status, updated_at: r.updated_at });
+  const pick = (r: Row) => ({ ...r, flags: structuredClone(r.flags) });
 
   const runUpdate = () => {
     db.ops.push("update");
     const hook = db.beforeUpdate;
     db.beforeUpdate = null;
     hook?.();
+    db.updates.push({ ...payload });
     if (db.updateError) return { data: null, error: db.updateError };
     const hit = matches();
-    for (const r of hit) Object.assign(r, payload);
+    // Like the before update trigger: the database stamps updated_at, whatever the app sends.
+    for (const r of hit) Object.assign(r, payload, { updated_at: stamp() });
     return { data: hit.map(pick), error: null };
   };
 
@@ -173,6 +178,7 @@ beforeEach(() => {
   db.selectError = null;
   db.beforeInsert = null;
   db.beforeUpdate = null;
+  db.updates = [];
   vi.stubEnv("WORD_DRAFT_SECRET", SECRET);
   vi.stubEnv("CRON_SECRET", "c".repeat(40));
   vi.stubEnv("WORD_DRAFT_REVIEWER_EMAIL", "reviewer@kclcministries.org");
@@ -293,6 +299,9 @@ describe("POST /api/portal/word-drafts", () => {
     expect(row).toMatchObject({ title: draft.title, body: draft.body, preacher: draft.preacher, status: "draft" });
     expect(row.updated_at).not.toBe("2026-12-14T10:00:00.000Z");
     expect(db.ops).not.toContain("insert");
+    // One clock: the database sets updated_at, the app never sends it.
+    expect(db.updates).toHaveLength(1);
+    expect("updated_at" in db.updates[0]).toBe(false);
 
     expect(sent()).toHaveLength(1);
     expect(sent()[0].idempotencyKey).toBe(`word-draft-existing-1-${row.updated_at}`);
@@ -377,7 +386,11 @@ describe("POST /api/portal/word-drafts", () => {
     expect(createPortalAdminClient).not.toHaveBeenCalled();
     expect(db.ops).toEqual([]);
     expect(sent()).toHaveLength(1);
-    expect(sent()[0]).toMatchObject({ to: "reviewer@kclcministries.org", idempotencyKey: "word-draft-failed-2026-12-13" });
+    const hash = (reason: string) => createHash("sha256").update(reason).digest("hex").slice(0, 12);
+    expect(sent()[0]).toMatchObject({
+      to: "reviewer@kclcministries.org",
+      idempotencyKey: `word-draft-failed-2026-12-13-${hash(failed.reason)}`,
+    });
     expect(sent()[0].text).toContain("No video found for Sunday.");
 
     sendPortalEmail.mockImplementation(async () => false);
@@ -398,6 +411,99 @@ describe("POST /api/portal/word-drafts", () => {
     expect(report.status).toBe(202);
     expect(sendPortalEmail).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[portal\] .*WORD_DRAFT_REVIEWER_EMAIL/));
+  });
+
+  it("a failure report with a new reason gets its own key; the same reason repeats the key", async () => {
+    await post(failed);
+    await post(failed);
+    await post({ ...failed, reason: "Transcript was empty." });
+    const keys = sent().map((m) => m.idempotencyKey);
+    expect(keys[0]).toMatch(/^word-draft-failed-2026-12-13-[0-9a-f]{12}$/);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toMatch(/^word-draft-failed-2026-12-13-[0-9a-f]{12}$/);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it("a retry with identical content changes nothing and sends no email (200, same id)", async () => {
+    const row = seed("draft", {
+      title: draft.title,
+      body: draft.body,
+      summary: draft.summary,
+      flags: [...draft.flags],
+      video_url: draft.videoUrl,
+      preacher: draft.preacher,
+    });
+    const res = await post(draft);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ id: "existing-1" });
+    expect(db.ops).toEqual(["select"]);
+    expect(row.updated_at).toBe("2026-12-14T10:00:00.000Z");
+    expect(sendPortalEmail).not.toHaveBeenCalled();
+
+    // Any one field different is a real change: updated and emailed.
+    for (const change of [
+      { title: "Faith that waits, again" },
+      { body: draft.body + " More." },
+      { summary: "Different." },
+      { flags: [] },
+      { videoUrl: "https://www.youtube.com/watch?v=other" },
+      { preacher: "Guest speaker" },
+    ]) {
+      sendPortalEmail.mockClear();
+      const changed = await post({ ...draft, ...change });
+      expect(changed.status, JSON.stringify(change)).toBe(200);
+      expect(sendPortalEmail, JSON.stringify(change)).toHaveBeenCalledTimes(1);
+      await post(draft); // back to the original content for the next case
+    }
+  });
+
+  it("500 when the insert hits a unique violation twice", async () => {
+    db.insertError = { code: "23505", message: "duplicate key" };
+    const res = await post(draft);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "failed" });
+    expect(db.ops).toEqual(["select", "insert", "select", "insert"]);
+    expect(sendPortalEmail).not.toHaveBeenCalled();
+  });
+
+  it("400 on an unreadable body or invalid UTF-8, with no DB call", async () => {
+    const broken = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.error(new Error("connection reset"));
+      },
+    });
+    const res = await POST(
+      new Request(URL_, {
+        method: "POST",
+        headers: { authorization: `Bearer ${SECRET}` },
+        body: broken,
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(res.status).toBe(400);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+
+    // Bad bytes inside the body's value: decoded leniently they'd become U+FFFD and pass Zod.
+    const text = JSON.stringify(draft);
+    const at = new TextEncoder().encode(text.slice(0, text.indexOf("Pastor opened"))).length;
+    const json = new TextEncoder().encode(text);
+    const bad = new Uint8Array([...json.slice(0, at), 0xff, 0xfe, ...json.slice(at)]);
+    const invalid = await POST(
+      new Request(URL_, { method: "POST", headers: { authorization: `Bearer ${SECRET}` }, body: bad }),
+    );
+    expect(invalid.status).toBe(400);
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
+  });
+
+  it("still answers 201 when the email sender throws", async () => {
+    sendPortalEmail.mockImplementation(async () => {
+      throw new Error("boom");
+    });
+    const res = await post(draft);
+    expect(res.status).toBe(201);
+    expect(db.rows).toHaveLength(1);
+    expect(error).toHaveBeenCalled();
   });
 
   it("500 on an unexpected database error, logged, with no email", async () => {

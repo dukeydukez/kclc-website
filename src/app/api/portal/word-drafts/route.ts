@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { sendPortalEmail } from "@/lib/portal/email/send";
 import type { PortalEmail } from "@/lib/portal/email/templates";
@@ -35,7 +36,8 @@ async function readCapped(request: Request): Promise<string | null> {
     }
     chunks.push(value);
   }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+  // fatal: invalid UTF-8 throws (a 400) instead of turning into U+FFFD.
+  return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
 }
 
 /** Emails the reviewer. Never throws: a missing reviewer is a notice, a failed send is logged. */
@@ -75,7 +77,12 @@ export async function POST(request: Request): Promise<Response> {
   const input: WordDraftInput = parsed.data;
 
   if (input.kind === "failed") {
-    await notifyReviewer((siteUrl) => wordDraftFailedEmail(input, siteUrl), `word-draft-failed-${input.serviceDate}`);
+    // A new reason for the same Sunday is news: it gets its own key, so its own email.
+    const reasonHash = createHash("sha256").update(input.reason).digest("hex").slice(0, 12);
+    await notifyReviewer(
+      (siteUrl) => wordDraftFailedEmail(input, siteUrl),
+      `word-draft-failed-${input.serviceDate}-${reasonHash}`,
+    );
     return reply({ status: "reported" }, 202);
   }
 
@@ -88,8 +95,11 @@ export async function POST(request: Request): Promise<Response> {
   }
   if ("decided" in result) return reply({ error: "already decided" }, 409);
 
-  // The draft is safe either way; a missed email is caught by the Tuesday reminder.
   const { id, updatedAt, replaced } = result;
+  // A retry of identical content: the reviewer already has this email.
+  if ("unchanged" in result) return reply({ id }, 200);
+
+  // The draft is safe either way; a missed email is caught by the Tuesday reminder.
   await notifyReviewer(
     (siteUrl) =>
       wordDraftEmail(

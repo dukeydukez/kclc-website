@@ -28,10 +28,13 @@ const youtubeUrl = z
   }, "Use an https YouTube link.")
   .transform((value) => new URL(value).href);
 
+// A draft is for one Sunday service. UTC day 0 for that calendar date, so no time zone can shift it.
+const sunday = serviceDate.refine((value) => new Date(value + "T00:00:00Z").getUTCDay() === 0, "Use a Sunday.");
+
 export const wordDraftInput = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("draft"),
-    serviceDate,
+    serviceDate: sunday,
     title: z.string().trim().min(TITLE_MIN).max(TITLE_MAX),
     body: z.string().trim().min(1).max(BODY_MAX),
     summary: z.string().trim().max(600),
