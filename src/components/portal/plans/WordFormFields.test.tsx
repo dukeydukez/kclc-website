@@ -70,6 +70,20 @@ describe("Word form fields", () => {
     expect(latest().budgetLines).toEqual([{ item: "Banners", lowerCost: "Reuse last year’s" }]);
   });
 
+  it("asks for the date signed, as written, after the leader’s name", () => {
+    render(<Harness section="accountability" />);
+    type("Date signed", "January 8, 2027");
+    expect(latest().dateSigned).toBe("January 8, 2027");
+  });
+
+  it("gives Other (describe) a target, review frequency and owner", () => {
+    render(<Harness section="accountability" />);
+    type("Other (describe): target", "Five baptisms");
+    const frequency = screen.getByRole("group", { name: "Other (describe): target" }).querySelector("fieldset") as HTMLElement;
+    fireEvent.click(Array.from(frequency.querySelectorAll("input")).find((i) => i.parentElement?.textContent === "Every two months") as HTMLElement);
+    expect(latest().otherMeasure).toEqual({ target: "Five baptisms", frequency: "Every two months" });
+  });
+
   it("takes the event’s date, time and location as free text, and a responsible person and due date per delivery row", () => {
     render(<Harness section="events" initial={{ eventCards: [{ name: "Picnic" }] }} />);
     const date = screen.getByLabelText("Proposed date, time and location") as HTMLInputElement;

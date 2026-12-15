@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import type { EventCard } from "@/lib/portal/plans/content";
 import { EVENT_CARD_FIELDS } from "@/lib/portal/plans/questions";
 import { SECONDARY } from "../../admin/format";
-import { DateControl, LongControl, TextControl, fieldDomId } from "./controls";
+import { LongControl, TextControl, fieldDomId } from "./controls";
 
 export function EventCardsField({
   id,
@@ -57,7 +57,6 @@ export function EventCardsField({
               onChange: (v: string) => setCard(i, { [f.key]: v }),
             };
             if (f.kind === "long") return <LongControl key={f.key} {...props} />;
-            if (f.kind === "date") return <DateControl key={f.key} {...props} />;
             return <TextControl key={f.key} {...props} />;
           })}
           <div>

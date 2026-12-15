@@ -21,6 +21,8 @@ const WORD_FORM_QUESTIONS: Record<string, string> = {
   volunteersOwner: "Volunteers: owner (name)",
   safeguardsOwner: "Children and family safeguards: owner (name)",
   coordinationOwner: "Cross-ministry coordination: owner (name)",
+  dateSigned: "Date signed",
+  otherMeasure: "Other (describe): target",
 };
 const DELIVERY_ROWS = ["approvals", "venue", "volunteers", "media", "budget", "followUp"] as const;
 
@@ -66,7 +68,7 @@ describe("PLAN_SECTIONS", () => {
 
   it("takes every part label of goals, quarters and measures from the template", () => {
     for (const [id, parts] of Object.entries(QUESTION_PARTS)) {
-      for (const part of parts.filter((p) => p.key !== "status")) expect(templateLines, `${id}.${part.key}`).toContain(straight(part.label));
+      for (const part of parts.filter((p) => p.key !== "status" && !(id === "otherMeasure" && p.key === "target"))) expect(templateLines, `${id}.${part.key}`).toContain(straight(part.label));
     }
   });
 
@@ -79,6 +81,22 @@ describe("PLAN_SECTIONS", () => {
 
   it("takes goal target dates as free text, as the ministry wrote them", () => {
     expect(QUESTION_PARTS.goal1.find((p) => p.key === "targetDate")?.kind).toBe("text");
+  });
+
+  it("gives Other (describe) an optional target, review frequency and owner, after its describe text", () => {
+    expect(QUESTION_PARTS.otherMeasure.map((p) => [p.key, p.required])).toEqual([
+      ["target", false],
+      ["frequency", false],
+      ["owner", false],
+    ]);
+    const ids = PLAN_SECTIONS[9].questions.map((q) => q.id);
+    expect(ids.indexOf("otherMeasure")).toBe(ids.indexOf("otherIndicator") + 1);
+  });
+
+  it("asks for the date signed as text, right after the leader’s typed name", () => {
+    const ids = PLAN_SECTIONS[9].questions.map((q) => q.id);
+    expect(ids.indexOf("dateSigned")).toBe(ids.indexOf("leaderName") + 1);
+    expect(allQuestions.find((q) => q.id === "dateSigned")?.kind).toBe("text");
   });
 
   it("adds an optional lower-cost alternative to each budget line", () => {
@@ -177,7 +195,7 @@ describe("PLAN_SECTIONS", () => {
 
   it("offers the Word form’s review frequencies on the measures", () => {
     const measures = allQuestions.filter((q) => q.kind === "measures");
-    expect(measures).toHaveLength(3);
+    expect(measures.map((q) => q.id)).toEqual(["participation", "milestone", "resources", "otherMeasure"]);
     for (const q of measures) expect(q.choices).toEqual(["Monthly", "Quarterly", "Every two months"]);
   });
 });

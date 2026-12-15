@@ -3,7 +3,8 @@
 // when their branch applies. Hidden questions are never needed. A budget line or
 // event card that has been started needs its required fields even when the list
 // itself is optional (its branch question unanswered): half a line is unfinished.
-import type { PlanContent } from "./content";
+// A completely blank line or card is ignored, and dropped from the snapshot.
+import type { BudgetLine, EventCard, PlanContent } from "./content";
 import { BUDGET_LINE_FIELDS, EVENT_CARD_FIELDS, PLAN_SECTIONS, QUESTION_PARTS, visibleQuestions, type ItemField, type Question } from "./questions";
 
 export type MissingAnswer = {
@@ -24,6 +25,16 @@ function answered(value: unknown): boolean {
   return value !== undefined && value !== null;
 }
 
+/** A budget line or event card with nothing typed in it. */
+function isBlank(item: Record<string, unknown>): boolean {
+  return !Object.values(item).some(answered);
+}
+
+/** The items of a list question with something typed in them. */
+function filled<T extends object>(items: readonly T[] | undefined): T[] {
+  return (items ?? []).filter((item) => !isBlank(item as Record<string, unknown>));
+}
+
 function isRequired(q: Question, c: PlanContent): boolean {
   if (q.required === "yes") return true;
   if (q.required === "no") return false;
@@ -34,18 +45,23 @@ function answerOf(c: PlanContent, id: string): unknown {
   return (c as Record<string, unknown>)[id];
 }
 
-/** Each listed item (budget line or event card) needs its required fields; an empty list is missing. */
+/**
+ * Each listed item (budget line or event card) needs its required fields; a list
+ * with nothing but blank items is missing. Ids keep each item's place in the list.
+ */
 function missingInItems<K extends string>(
   q: Question,
   items: readonly Partial<Record<K, unknown>>[] | undefined,
   fields: readonly ItemField<K>[],
   itemName: string,
 ): { questionId: string; label: string }[] {
-  if (!items || items.length === 0) return [{ questionId: q.id, label: q.label }];
-  return items.flatMap((item, i) =>
-    fields
-      .filter((f) => f.required && !answered(item[f.key]))
-      .map((f) => ({ questionId: `${q.id}.${i}.${f.key}`, label: `${itemName} ${i + 1}: ${f.label}` })),
+  if (filled(items).length === 0) return [{ questionId: q.id, label: q.label }];
+  return (items ?? []).flatMap((item, i) =>
+    isBlank(item)
+      ? []
+      : fields
+          .filter((f) => f.required && !answered(item[f.key]))
+          .map((f) => ({ questionId: `${q.id}.${i}.${f.key}`, label: `${itemName} ${i + 1}: ${f.label}` })),
   );
 }
 
@@ -63,9 +79,11 @@ function missingFor(q: Question, c: PlanContent): { questionId: string; label: s
   return answered(value) ? [] : [{ questionId: q.id, label: q.label }];
 }
 
-/** A budget-line or event-card list with at least one item in it. */
+/** A budget-line or event-card list with at least one item that isn't blank. */
 function hasItems(q: Question, c: PlanContent): boolean {
-  return (q.kind === "budgetLines" || q.kind === "eventCards") && answered(answerOf(c, q.id));
+  if (q.kind === "budgetLines") return filled(c.budgetLines).length > 0;
+  if (q.kind === "eventCards") return filled(c.eventCards).length > 0;
+  return false;
 }
 
 /** Whether the plan can be submitted, and what's still to answer, in Patrick's order. */
@@ -80,7 +98,8 @@ export function readiness(c: PlanContent): Readiness {
 
 /**
  * A copy of the plan without the answers an explicit No hides (spending No drops
- * the budget lines, and so on; an unanswered branch question hides nothing). Used for the snapshot at submit; the draft itself
+ * the budget lines, and so on; an unanswered branch question hides nothing), and
+ * without completely blank budget lines and event cards. Used for the snapshot at submit; the draft itself
  * keeps every answer in case the lead switches the branch back.
  */
 export function pruneHidden(c: PlanContent): PlanContent {
@@ -89,5 +108,10 @@ export function pruneHidden(c: PlanContent): PlanContent {
       .filter((q) => q.showWhen && !q.showWhen(c))
       .map((q) => q.id),
   );
-  return Object.fromEntries(Object.entries(c).filter(([key]) => !hidden.has(key))) as PlanContent;
+  const shown = Object.fromEntries(Object.entries(c).filter(([key]) => !hidden.has(key))) as PlanContent;
+  return {
+    ...shown,
+    ...(shown.budgetLines ? { budgetLines: filled<BudgetLine>(shown.budgetLines) } : {}),
+    ...(shown.eventCards ? { eventCards: filled<EventCard>(shown.eventCards) } : {}),
+  };
 }

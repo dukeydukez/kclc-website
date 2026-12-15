@@ -69,6 +69,8 @@ describe("planContentSchema", () => {
         },
       ],
       participation: { target: "40", frequency: "Every two months", owner: "Grace" },
+      otherMeasure: { target: "Five baptisms", frequency: "Quarterly", owner: "Ada" },
+      dateSigned: "Jan 8 2027",
     };
     expect(planContentSchema.parse(content)).toEqual(content);
   });

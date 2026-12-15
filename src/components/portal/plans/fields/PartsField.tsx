@@ -3,7 +3,7 @@
 // A question made of parts (a goal, a quarter, a measure). The parts and their
 // labels come from QUESTION_PARTS; each part's id matches the missing list.
 import { QUESTION_PARTS } from "@/lib/portal/plans/questions";
-import { ChoiceControl, DateControl, LongControl, MultiControl, TextControl, fieldDomId } from "./controls";
+import { ChoiceControl, LongControl, MultiControl, TextControl, fieldDomId } from "./controls";
 
 type Group = Record<string, unknown>;
 
@@ -30,7 +30,6 @@ export function PartsField({
         const id = fieldDomId(`${questionId}.${part.key}`);
         const text = typeof group[part.key] === "string" ? (group[part.key] as string) : undefined;
         if (part.kind === "long") return <LongControl key={part.key} id={id} label={part.label} value={text} onChange={(v) => set(part.key, v)} />;
-        if (part.kind === "date") return <DateControl key={part.key} id={id} label={part.label} value={text} onChange={(v) => set(part.key, v)} />;
         if (part.kind === "choice")
           return <ChoiceControl key={part.key} id={id} label={part.label} value={text} choices={part.choices ?? choices} onChange={(v) => set(part.key, v)} />;
         if (part.kind === "multi")

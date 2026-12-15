@@ -76,7 +76,7 @@ export type PlanSection = {
 export type QuestionPart = {
   key: string;
   label: string;
-  kind: "text" | "long" | "date" | "choice" | "multi";
+  kind: "text" | "long" | "choice" | "multi";
   required: boolean;
   /** How the missing list names this part when its label alone is ambiguous. */
   missingLabel?: string;
@@ -88,7 +88,7 @@ export type QuestionPart = {
 export type ItemField<K extends string> = {
   key: K;
   label: string;
-  kind: "text" | "long" | "date" | "month" | "money" | "choice";
+  kind: "text" | "long" | "month" | "money" | "choice";
   required: boolean;
   help?: string;
 };
@@ -134,7 +134,16 @@ const MEASURES = [
   ["participation", "Participation/attendance target", "text", true],
   ["milestone", "Key program milestone", "long", true],
   ["resources", "Budget/resource target", "text", false],
+  ["otherMeasure", "Other (describe): target", "text", false], // the Word form’s Other row
 ] as const;
+
+const measureQuestion = ([id, label, , required]: (typeof MEASURES)[number]): Question => ({
+  id,
+  label,
+  kind: "measures",
+  choices: REVIEW_FREQUENCIES,
+  required: required ? yes : no,
+});
 
 /** The fields inside each goals, quarters and measures question, keyed by question id. */
 export const QUESTION_PARTS: Readonly<Record<string, readonly QuestionPart[]>> = {
@@ -347,19 +356,15 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
     key: "accountability",
     title: "Reporting, Accountability & Submission",
     questions: [
-      ...MEASURES.map(([id, label, , required]): Question => ({
-        id,
-        label,
-        kind: "measures",
-        choices: REVIEW_FREQUENCIES,
-        required: required ? yes : no,
-      })),
+      ...MEASURES.slice(0, 3).map(measureQuestion),
       text("otherIndicator", "Other indicator or milestone", no),
+      measureQuestion(MEASURES[3]),
       long("risks", "What could prevent the ministry from successfully delivering this plan?", no),
       long("decisionsNeeded", "What decisions or approvals are needed from leadership?", no),
       long("supportNeeded", "What support is required from Operations or other ministries?", no),
       long("anythingElse", "Anything else leadership should know when reviewing this plan?", no),
       text("leaderName", "Ministry leader full name", yes),
+      text("dateSigned", "Date signed", no),
       { id: "confirmed", label: "I confirm this plan is complete to the best of my knowledge", kind: "confirm", required: no },
     ],
   },

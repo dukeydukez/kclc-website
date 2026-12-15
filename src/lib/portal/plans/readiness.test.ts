@@ -113,6 +113,25 @@ describe("readiness", () => {
     expect(missingIds({ ...rest, eventCards: [{ purpose: "Fun" }] })).toEqual(["eventCards.0.name", "eventCards.0.date"]);
   });
 
+  it("ignores a completely blank budget line or event card while its branch is unanswered", () => {
+    const { spending: _sp, events: _e, ...rest } = fullPlan;
+    expect(readiness({ ...rest, budgetLines: [{}, { item: "", month: null, note: "  " }], eventCards: [{}, { name: "" }] })).toEqual({
+      ready: true,
+      missing: [],
+    });
+  });
+
+  it("counts only filled lines toward a required list, and still blocks a partly filled one", () => {
+    expect(missingIds({ ...fullPlan, budgetLines: [{}] })).toEqual(["budgetLines"]);
+    expect(missingIds({ ...fullPlan, budgetLines: [{}, { item: "Banners" }] })).toEqual(["budgetLines.1.costCents", "budgetLines.1.source"]);
+    expect(missingIds({ ...fullPlan, eventCards: [{}, { name: "Picnic" }] })).toEqual(["eventCards.1.date"]);
+  });
+
+  it("needs neither the date signed nor the other measure", () => {
+    expect(missingIds({})).not.toContain("dateSigned");
+    expect(missingIds({}).filter((id) => id.startsWith("otherMeasure"))).toEqual([]);
+  });
+
   it("accepts any text as an event’s date, time and location", () => {
     expect(readiness({ ...fullPlan, eventCards: [{ name: "Picnic", date: "TBD in May" }] }).ready).toBe(true);
   });
@@ -213,6 +232,19 @@ describe("pruneHidden", () => {
     const pruned = pruneHidden({ ...fullPlan, safeguarding: "No" });
     expect(pruned).not.toHaveProperty("safeguardingProcess");
     expect(pruned).not.toHaveProperty("safeguardsOwner");
+  });
+
+  it("drops completely blank budget lines and event cards, and keeps partly filled ones", () => {
+    const draft: PlanContent = {
+      ...fullPlan,
+      budgetLines: [{}, ...(fullPlan.budgetLines ?? []), { month: null, note: "" }],
+      eventCards: [{ name: "  " }, { name: "Picnic" }],
+    };
+    const copy = structuredClone(draft);
+    const pruned = pruneHidden(draft);
+    expect(pruned.budgetLines).toEqual(fullPlan.budgetLines);
+    expect(pruned.eventCards).toEqual([{ name: "Picnic" }]);
+    expect(draft).toEqual(copy);
   });
 
   it("keeps everything when every branch is open", () => {

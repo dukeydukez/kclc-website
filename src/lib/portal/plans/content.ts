@@ -166,11 +166,13 @@ export const planContentSchema = z
     milestone: measureSchema,
     resources: measureSchema,
     otherIndicator: text,
+    otherMeasure: measureSchema, // the Word form’s target, frequency and owner for Other (describe)
     risks: text,
     decisionsNeeded: text,
     supportNeeded: text,
     anythingElse: text,
     leaderName: text,
+    dateSigned: text, // the Word form’s Date signed, as written; the submit stamp is separate
     confirmed: z.boolean(),
   })
   .partial();
