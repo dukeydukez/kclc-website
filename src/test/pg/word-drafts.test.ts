@@ -284,3 +284,37 @@ describe("round 1 hardening", () => {
     expect((await failure(skip(q, missing)))?.code).toBe("P0002");
   });
 });
+
+describe("round 2: decided drafts can't be deleted", () => {
+  async function decided(): Promise<{ posted: string; skipped: string }> {
+    const admin = await person("a@kclc.test", "admin");
+    const posted = await seedDraft("2026-12-20");
+    const skipped = await seedDraft("2026-12-27");
+    const q = await asUser(db, admin, { aal: "aal2" });
+    await publish(q, posted);
+    await skip(q, skipped);
+    return { posted, skipped };
+  }
+
+  it("the service role can't delete a posted row", async () => {
+    const { posted } = await decided();
+    const svc = await asService(db);
+    expect((await failure(svc("delete from public.word_drafts where id = $1", [posted])))?.code).toBe("42501");
+    expect((await draft(posted)).status).toBe("posted");
+  });
+
+  it("a superuser can't delete a posted or skipped row", async () => {
+    const { posted, skipped } = await decided();
+    for (const id of [posted, skipped]) {
+      const err = await failure(db.query("delete from public.word_drafts where id = $1", [id]));
+      expect(err?.code).toBe("55000");
+    }
+    expect(await count("select count(*)::int as n from public.word_drafts")).toBe(2);
+  });
+
+  it("a superuser can delete a draft row", async () => {
+    const id = await seedDraft();
+    await db.query("delete from public.word_drafts where id = $1", [id]);
+    expect(await count("select count(*)::int as n from public.word_drafts")).toBe(0);
+  });
+});

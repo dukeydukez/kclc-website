@@ -11,9 +11,11 @@
 --     that admin and marks it posted; public.skip_word_draft marks it skipped.
 --     A posted or skipped draft is final. Publishing again returns the same
 --     thread, so a second press does nothing.
---   * A decided (posted or skipped) row is frozen by a before update trigger,
---     for every role, so the service role's draft door can never reopen or
---     overwrite it. The only change let through is thread_id going to null
+--   * A decided (posted or skipped) row is frozen by a before update or
+--     delete trigger, for every role, so the service role's draft door can
+--     never reopen, overwrite or delete it (a delete would free the
+--     service_date for a fresh draft). The service role has no delete grant
+--     either; a waiting draft can still be deleted by a trusted writer. The only change let through is thread_id going to null
 --     when the forum thread is hard-deleted (the foreign key's set null).
 --   * RPC errors the app maps on: 'not allowed' (42501), 'already decided'
 --     (55000), 'draft not found' (P0002), and the title/body limits (23514).
@@ -44,6 +46,13 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  if tg_op = 'DELETE' then
+    if old.status in ('posted', 'skipped') then
+      raise exception 'already decided' using errcode = '55000';
+    end if;
+    return old;
+  end if;
+
   if old.status in ('posted', 'skipped') then
     if old.thread_id is not null and new.thread_id is null
        and (to_jsonb(new) - 'thread_id') = (to_jsonb(old) - 'thread_id') then
@@ -56,7 +65,7 @@ end
 $$;
 
 create trigger guard_word_draft
-  before update on public.word_drafts
+  before update or delete on public.word_drafts
   for each row execute function portal.guard_word_draft();
 
 -- 2. RPCs ------------------------------------------------------------------------
@@ -176,9 +185,9 @@ grant execute on function
 to authenticated;
 
 -- 4. Table privileges and row level security ----------------------------------------
-revoke all on public.word_drafts from public, anon, authenticated;
+revoke all on public.word_drafts from public, anon, authenticated, service_role;
 grant select on public.word_drafts to authenticated;
-grant all on public.word_drafts to service_role;
+grant select, insert, update on public.word_drafts to service_role;
 
 alter table public.word_drafts enable row level security;
 
