@@ -1,73 +1,106 @@
 import "server-only";
 
-// The 2027 plan board, read as the signed-in person so RLS decides: leadership
-// reads every plan, a lead reads the ministries they lead, everyone else reads
-// nothing and gets not_found. Fails closed: any read error is "error".
+// The 2027 plan board, read as the signed-in person so RLS decides.
+// - Reviewers (leadership or approvers) get a row for every planning ministry.
+// - A writer who reviews nothing goes straight to their plan when they're in one
+//   planning ministry, or gets a board of their own rows when they're in several.
+// - Anyone else gets not_found.
+// Fails closed: any read error, or snapshot content that doesn't parse, is "error".
 import { unstable_rethrow } from "next/navigation";
 import { type CalendarCaller, calendarCaller } from "../calendar/session";
-import type { PlanStatus } from "../database.aliases";
-import { planningFormUrl } from "../env";
-import { logPortalFailure, logPortalNotice } from "../log";
+import type { Json } from "../database.aliases";
+import { logPortalFailure } from "../log";
 import { ReadFailed, must } from "../updates/entries";
-import { type PlanBoard, type PlanRaw, buildPlanBoard } from "./view";
+import { type PlanContent, planContentSchema } from "./content";
+import { type PlanBoard, type PlanBoardRaw, type PlanDatesRow, buildPlanBoard } from "./view";
 
-export type PlanLoad = { kind: "ok"; data: PlanBoard } | { kind: "signed_out" } | { kind: "not_found" } | { kind: "error" };
+export type PlanLoad =
+  | { kind: "ok"; data: PlanBoard }
+  | { kind: "redirect"; to: string }
+  | { kind: "signed_out" }
+  | { kind: "not_found" }
+  | { kind: "error" };
 
-/** Far more files than a set of ministry folders holds; a notice is logged if it's reached. */
-const FILE_LIMIT = 2000;
+export const planPath = (ministryId: string) => `/portal/plans/${ministryId}`;
 
-type PlanRowRead = { ministry_id: string; status: PlanStatus; file_id: string | null; updated_at: string | null; updated_by: string | null };
-
-async function ledMinistries(caller: CalendarCaller): Promise<string[]> {
-  const rows = must<{ ministry_id: string }[]>(
-    await caller.supabase.from("ministry_members").select("ministry_id").eq("profile_id", caller.uid).eq("role", "lead"),
-  );
-  return (rows ?? []).map((r) => r.ministry_id);
+/** portal.can_approve_plans(): the SQL re-checks role and status, so a stale flag on a demoted role is false. */
+export async function canApprovePlans(caller: CalendarCaller): Promise<boolean> {
+  return must<boolean>(await caller.supabase.schema("portal").rpc("can_approve_plans")) === true;
 }
 
-async function folderFiles(caller: CalendarCaller, folderIds: string[]): Promise<PlanRaw["files"]> {
-  if (folderIds.length === 0) return [];
-  const files = must<PlanRaw["files"]>(
-    await caller.supabase.from("files").select("id, name, folder_id").in("folder_id", folderIds).order("name").limit(FILE_LIMIT),
-  );
-  if ((files ?? []).length >= FILE_LIMIT) logPortalNotice(`plan board hit the ${FILE_LIMIT}-file cap; some files may be missing from the pickers`);
-  return files ?? [];
+export async function readPlanDates(caller: CalendarCaller): Promise<PlanDatesRow | null> {
+  const rows = must<PlanDatesRow[]>(await caller.supabase.from("plan_dates").select("initial_due, revised_due, board_signoff"));
+  return (rows ?? [])[0] ?? null;
 }
 
-async function names(caller: CalendarCaller, ids: readonly (string | null)[]): Promise<PlanRaw["people"]> {
-  const unique = [...new Set(ids.filter((v): v is string => Boolean(v)))];
-  if (unique.length === 0) return [];
-  return must<PlanRaw["people"]>(await caller.supabase.from("profiles").select("id, full_name").in("id", unique)) ?? [];
+/** Draft and snapshot content come back as jsonb; anything the schema refuses fails the load. */
+export function parsePlanContent(content: Json): PlanContent {
+  const parsed = planContentSchema.safeParse(content);
+  if (!parsed.success) throw new ReadFailed({ code: "plan_content_invalid" });
+  return parsed.data;
 }
 
-/** Active ministries in sort_order, each with its plan, its folder's files and who changed it last. */
+type Ministry = { id: string; name: string; sort_order: number; writes_plan: boolean };
+type SnapshotRead = { ministry_id: string; number: number; content: Json };
+
+/** The highest-numbered snapshot of each ministry, parsed. */
+function latestSnapshots(rows: readonly SnapshotRead[]): PlanBoardRaw["latest"] {
+  const latest = new Map<string, SnapshotRead>();
+  for (const row of rows) {
+    const seen = latest.get(row.ministry_id);
+    if (!seen || row.number > seen.number) latest.set(row.ministry_id, row);
+  }
+  return [...latest.values()].map((s) => ({ ministry_id: s.ministry_id, content: parsePlanContent(s.content) }));
+}
+
+async function boardRows(caller: CalendarCaller, ids: string[]) {
+  if (ids.length === 0) return { plans: [], latest: [], comments: [] };
+  const [plans, snapshots, comments] = await Promise.all([
+    caller.supabase
+      .from("ministry_plans")
+      .select("ministry_id, status, review_state, submitted_at")
+      .in("ministry_id", ids)
+      .then(must<PlanBoardRaw["plans"]>),
+    caller.supabase.from("plan_snapshots").select("ministry_id, number, content").in("ministry_id", ids).then(must<SnapshotRead[]>),
+    caller.supabase
+      .from("plan_comments")
+      .select("ministry_id, parent_id, kind, resolved_at")
+      .in("ministry_id", ids)
+      .is("parent_id", null)
+      .is("resolved_at", null)
+      .then(must<PlanBoardRaw["comments"]>),
+  ]);
+  return { plans: plans ?? [], latest: latestSnapshots(snapshots ?? []), comments: comments ?? [] };
+}
+
 export async function loadPlanBoard(): Promise<PlanLoad> {
   try {
     const caller = await calendarCaller();
     if (!caller) return { kind: "signed_out" };
-    const leadOf = await ledMinistries(caller);
-    if (!caller.leadership && leadOf.length === 0) return { kind: "not_found" };
-
-    const [ministries, plans, folders] = await Promise.all([
-      caller.supabase.from("ministries").select("id, name, sort_order").eq("archived", false).order("sort_order").then(must<PlanRaw["ministries"]>),
-      caller.supabase.from("ministry_plans").select("ministry_id, status, file_id, updated_at, updated_by").then(must<PlanRowRead[]>),
-      caller.supabase.from("folders").select("id, ministry_id").not("ministry_id", "is", null).then(must<PlanRaw["folders"]>),
+    const [approver, memberships, ministries] = await Promise.all([
+      canApprovePlans(caller),
+      caller.supabase.from("ministry_members").select("ministry_id").eq("profile_id", caller.uid).then(must<{ ministry_id: string }[]>),
+      caller.supabase
+        .from("ministries")
+        .select("id, name, sort_order, writes_plan")
+        .eq("archived", false)
+        .eq("writes_plan", true)
+        .order("sort_order")
+        .then(must<Ministry[]>),
     ]);
-    const [files, people] = await Promise.all([
-      folderFiles(caller, (folders ?? []).map((f) => f.id)),
-      names(caller, (plans ?? []).map((p) => p.updated_by)),
-    ]);
+    const planning = (ministries ?? []).filter((m) => m.writes_plan);
+    const reviewer = caller.leadership || approver;
 
-    const board = buildPlanBoard({
-      ministries: ministries ?? [],
-      plans: plans ?? [],
-      folders: folders ?? [],
-      files,
-      people,
-      leadOf,
-      leadership: caller.leadership,
-      formUrl: planningFormUrl(),
-    });
+    const mine = new Set((memberships ?? []).map((m) => m.ministry_id));
+    const shown = reviewer ? planning : planning.filter((m) => mine.has(m.id));
+    if (!reviewer && shown.length === 0) return { kind: "not_found" };
+    if (!reviewer && shown.length === 1) return { kind: "redirect", to: planPath(shown[0].id) };
+
+    const [rows, dates] = await Promise.all([
+      boardRows(caller, shown.map((m) => m.id)),
+      readPlanDates(caller),
+    ]);
+    const board = buildPlanBoard({ ministries: shown, ...rows, dates, canSetDates: caller.leadership }, new Date());
     return { kind: "ok", data: board };
   } catch (err) {
     unstable_rethrow(err);

@@ -1,6 +1,6 @@
-// The four plan statuses, in board order. Labels are always shown in words:
+// The four plan rounds and three review states, in board order. Labels are always shown in words:
 // a status is never told by colour alone.
-import type { PlanStatus } from "../database.aliases";
+import type { PlanReviewState, PlanStatus } from "../database.aliases";
 
 export type PlanStatusLabel = "Not started" | "Initial" | "Revised" | "Final";
 
@@ -16,4 +16,16 @@ export const PLAN_STATUS_KEYS = ["not_started", "initial", "revised", "final"] a
 
 export function planStatusLabel(status: PlanStatus): PlanStatusLabel {
   return PLAN_STATUSES.find((s) => s.key === status)?.label ?? "Not started";
+}
+
+export type PlanReviewStateLabel = "Draft" | "With reviewers" | "Revising";
+
+export const PLAN_REVIEW_STATES: readonly { key: PlanReviewState; label: PlanReviewStateLabel }[] = [
+  { key: "draft", label: "Draft" },
+  { key: "with_reviewers", label: "With reviewers" },
+  { key: "revising", label: "Revising" },
+];
+
+export function planReviewStateLabel(state: PlanReviewState): PlanReviewStateLabel {
+  return PLAN_REVIEW_STATES.find((s) => s.key === state)?.label ?? "Draft";
 }

@@ -10,7 +10,7 @@ import { downloadUrl } from "@/lib/portal/files/actions";
 import type { PlanStatus } from "@/lib/portal/database.aliases";
 import { updatePlan } from "@/lib/portal/plans/actions";
 import { PLAN_STATUSES } from "@/lib/portal/plans/statuses";
-import type { PlanFile, PlanRow } from "@/lib/portal/plans/view";
+import type { PlanFile, PlanRow } from "@/lib/portal/plans/legacy-view";
 import { SELECT_CLASS } from "../calendar/CalendarFilters";
 import { Button, Field } from "../ui";
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PlanBoard as Board, PlanRow } from "@/lib/portal/plans/view";
+import type { PlanBoard as Board, PlanRow } from "@/lib/portal/plans/legacy-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 const updatePlan = vi.fn();

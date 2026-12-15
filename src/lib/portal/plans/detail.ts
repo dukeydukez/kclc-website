@@ -1,0 +1,191 @@
+import "server-only";
+
+// One ministry's plan, read as the signed-in person so RLS decides: leadership,
+// approvers and the ministry's own approved members see it; anyone else gets
+// not_found. The viewer flags mirror the RPC checks (20261220000100 and
+// 20261220000200), and the database checks again on every write. Fails closed:
+// any read error, or content that doesn't parse, is "error".
+import { unstable_rethrow } from "next/navigation";
+import { calendarCaller } from "../calendar/session";
+import type { Json, MinistryRole, PlanCommentKind, PlanReviewState, PlanStatus } from "../database.aliases";
+import { logPortalFailure } from "../log";
+import { ReadFailed, must } from "../updates/entries";
+import type { PlanContent } from "./content";
+import { canApprovePlans, parsePlanContent, readPlanDates } from "./load";
+import { type PlanDatesView, planDatesView } from "./view";
+
+export const FORMER_STAFF = "Former staff";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type PlanCommentView = {
+  id: string;
+  section: number;
+  parentId: string | null;
+  kind: PlanCommentKind;
+  discussedOn: string | null;
+  body: string;
+  authorId: string | null;
+  authorName: string;
+  createdAt: string;
+  resolvedAt: string | null;
+};
+
+export type PlanSnapshotView = { id: string; number: number; round: PlanStatus; submittedAt: string; content: PlanContent };
+
+export type PlanViewer = {
+  id: string;
+  /** An approved member of the ministry, the ministry writes a plan, and the plan isn't Final. */
+  canEdit: boolean;
+  /** canEdit, and the ministry's lead. */
+  canSubmit: boolean;
+  /** Leadership or an approver, and not a member of this ministry. Final locking is read from `round`. */
+  canReview: boolean;
+  /** An approver outside the ministry, a snapshot exists, and the plan isn't Final. */
+  canFinalize: boolean;
+  /** An approver outside the ministry, and the plan is Final. */
+  canReopen: boolean;
+  leadIds: string[];
+};
+
+export type PlanDetail = {
+  ministryId: string;
+  name: string;
+  writesPlan: boolean;
+  round: PlanStatus;
+  reviewState: PlanReviewState;
+  revision: number;
+  content: PlanContent;
+  latestSnapshot: PlanSnapshotView | null;
+  comments: PlanCommentView[];
+  viewer: PlanViewer;
+  dates: PlanDatesView;
+};
+
+export type PlanDetailLoad = { kind: "ok"; data: PlanDetail } | { kind: "signed_out" } | { kind: "not_found" } | { kind: "error" };
+
+type PlanRead = { status: PlanStatus; review_state: PlanReviewState; revision: number; content: Json };
+type SnapshotRead = { id: string; number: number; round: PlanStatus; submitted_at: string; content: Json };
+type CommentRead = {
+  id: string;
+  section: number;
+  parent_id: string | null;
+  kind: PlanCommentKind;
+  discussed_on: string | null;
+  body: string;
+  author_id: string | null;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+type ViewerFacts = {
+  uid: string;
+  reviewerRole: boolean;
+  approver: boolean;
+  members: { profile_id: string; role: MinistryRole }[];
+  writesPlan: boolean;
+  round: PlanStatus;
+  hasSnapshot: boolean;
+};
+
+export function planViewer(f: ViewerFacts): PlanViewer {
+  const me = f.members.find((m) => m.profile_id === f.uid);
+  const member = Boolean(me);
+  const final = f.round === "final";
+  const canEdit = member && f.writesPlan && !final;
+  const outsideApprover = f.approver && !member;
+  return {
+    id: f.uid,
+    canEdit,
+    canSubmit: canEdit && me?.role === "lead",
+    canReview: f.reviewerRole && !member,
+    canFinalize: outsideApprover && f.hasSnapshot && !final,
+    canReopen: outsideApprover && final,
+    leadIds: f.members.filter((m) => m.role === "lead").map((m) => m.profile_id),
+  };
+}
+
+function commentViews(rows: readonly CommentRead[], names: ReadonlyMap<string, string>): PlanCommentView[] {
+  return rows.map((c) => ({
+    id: c.id,
+    section: c.section,
+    parentId: c.parent_id,
+    kind: c.kind,
+    discussedOn: c.discussed_on,
+    body: c.body,
+    authorId: c.author_id,
+    authorName: (c.author_id && names.get(c.author_id)) || FORMER_STAFF,
+    createdAt: c.created_at,
+    resolvedAt: c.resolved_at,
+  }));
+}
+
+export async function loadPlanDetail(ministryId: string): Promise<PlanDetailLoad> {
+  if (!UUID.test(ministryId)) return { kind: "not_found" };
+  try {
+    const caller = await calendarCaller();
+    if (!caller) return { kind: "signed_out" };
+    const sb = caller.supabase;
+    const [ministries, plans, snapshots, comments, members, approver, dates] = await Promise.all([
+      sb.from("ministries").select("id, name, writes_plan").eq("id", ministryId).eq("archived", false).then(must<{ id: string; name: string; writes_plan: boolean }[]>),
+      sb.from("ministry_plans").select("status, review_state, revision, content").eq("ministry_id", ministryId).then(must<PlanRead[]>),
+      sb
+        .from("plan_snapshots")
+        .select("id, number, round, submitted_at, content")
+        .eq("ministry_id", ministryId)
+        .order("number", { ascending: false })
+        .limit(1)
+        .then(must<SnapshotRead[]>),
+      sb
+        .from("plan_comments")
+        .select("id, section, parent_id, kind, discussed_on, body, author_id, created_at, resolved_at")
+        .eq("ministry_id", ministryId)
+        .order("created_at")
+        .then(must<CommentRead[]>),
+      sb.from("ministry_members").select("profile_id, role").eq("ministry_id", ministryId).then(must<ViewerFacts["members"]>),
+      canApprovePlans(caller),
+      readPlanDates(caller),
+    ]);
+    const ministry = (ministries ?? [])[0];
+    const plan = (plans ?? [])[0];
+    if (!ministry || !plan) return { kind: "not_found" };
+    const snapshot = (snapshots ?? [])[0];
+
+    const authorIds = [...new Set((comments ?? []).map((c) => c.author_id).filter((v): v is string => Boolean(v)))];
+    const people =
+      authorIds.length === 0 ? [] : (must<{ id: string; full_name: string }[]>(await sb.from("profiles").select("id, full_name").in("id", authorIds)) ?? []);
+
+    const viewer = planViewer({
+      uid: caller.uid,
+      reviewerRole: caller.leadership || approver,
+      approver,
+      members: members ?? [],
+      writesPlan: ministry.writes_plan,
+      round: plan.status,
+      hasSnapshot: Boolean(snapshot),
+    });
+
+    return {
+      kind: "ok",
+      data: {
+        ministryId: ministry.id,
+        name: ministry.name,
+        writesPlan: ministry.writes_plan,
+        round: plan.status,
+        reviewState: plan.review_state,
+        revision: plan.revision,
+        content: parsePlanContent(plan.content),
+        latestSnapshot: snapshot
+          ? { id: snapshot.id, number: snapshot.number, round: snapshot.round, submittedAt: snapshot.submitted_at, content: parsePlanContent(snapshot.content) }
+          : null,
+        comments: commentViews(comments ?? [], new Map(people.map((p) => [p.id, p.full_name]))),
+        viewer,
+        dates: planDatesView(dates),
+      },
+    };
+  } catch (err) {
+    unstable_rethrow(err);
+    logPortalFailure("plan detail load", err instanceof ReadFailed ? err.cause : err);
+    return { kind: "error" };
+  }
+}

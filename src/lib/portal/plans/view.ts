@@ -1,86 +1,100 @@
-// Pure shaping for the 2027 plan board, shared by the loader, the screen and
-// the preview. The editable flag mirrors the ministry_plans RLS and guard
-// (20261215000200_portal_plans.sql): leadership edits every row, a lead edits
-// the ministries they lead. The database checks again on every save.
-import type { PlanStatus } from "../database.aliases";
+// Pure shaping for the 2027 plan board and the plan dates, shared by the
+// loaders (load.ts, detail.ts), the screens and the preview. Who may see a row
+// is decided by RLS and the loader; this only shapes what came back.
+import { torontoDateString, torontoMidnight } from "../calendar/zone";
+import type { PlanCommentKind, PlanReviewState, PlanStatus } from "../database.aliases";
 import { formatDay } from "../files/view";
-import { PLAN_STATUS_KEYS } from "./statuses";
+import { type PlanContent, budgetTotalCents } from "./content";
+import { planReviewStateLabel, planStatusLabel } from "./statuses";
 
-export const NO_CHANGES = "No changes yet";
-const FORMER = "A former member";
-const HIDDEN_FILE = "A file you can’t open";
+export const DATES_TO_COME = "Dates to come from Operations";
 
-export type PlanFile = { id: string; name: string };
+export type PlanDatesRow = { initial_due: string | null; revised_due: string | null; board_signoff: string | null };
+export type PlanDatesView = { set: boolean; lines: string[] };
 
-export type PlanRow = {
+export type PlanBoardRow = {
   ministryId: string;
-  ministryName: string;
-  status: PlanStatus;
-  updatedAt: string | null;
-  updatedByName: string | null;
-  file: PlanFile | null;
-  editable: boolean;
-  /** False when the ministry has no folder the caller can see, so no file can be chosen. */
-  hasFolder: boolean;
-  fileChoices: PlanFile[];
+  name: string;
+  round: PlanStatus;
+  reviewState: PlanReviewState;
+  /** "Initial · With reviewers", or "Final" once locked. */
+  label: string;
+  lastSubmittedAt: string | null;
+  openComments: number;
+  /** The latest snapshot's budget total; null before the first submit. */
+  budgetCents: number | null;
+  /** Initial is due and passed, and the plan is still Not started. */
+  late: boolean;
 };
 
-export type PlanBoard = { rows: PlanRow[]; canSeeAll: boolean; formUrl: string | null };
+export type PlanBoard = { dates: PlanDatesView; rows: PlanBoardRow[]; canSetDates: boolean };
 
-export type PlanRaw = {
-  /** Active ministries only. */
+export type CommentCountRow = { parent_id: string | null; kind: PlanCommentKind; resolved_at: string | null };
+
+export type PlanBoardRaw = {
+  /** The planning ministries this board shows. */
   ministries: { id: string; name: string; sort_order: number }[];
-  plans: { ministry_id: string; status: PlanStatus; file_id: string | null; updated_at: string | null; updated_by: string | null }[];
-  folders: { id: string; ministry_id: string | null }[];
-  files: { id: string; name: string; folder_id: string }[];
-  people: { id: string; full_name: string }[];
-  /** Ministry ids the caller leads. */
-  leadOf: string[];
-  leadership: boolean;
-  formUrl: string | null;
+  plans: { ministry_id: string; status: PlanStatus; review_state: PlanReviewState; submitted_at: string | null }[];
+  /** The latest snapshot of each ministry that has one, already parsed. */
+  latest: { ministry_id: string; content: PlanContent }[];
+  comments: (CommentCountRow & { ministry_id: string })[];
+  dates: PlanDatesRow | null;
+  canSetDates: boolean;
 };
 
-/** How many plans sit at each status, zeros included. */
-export function planSummary(rows: readonly PlanRow[]): Record<PlanStatus, number> {
-  const zero = Object.fromEntries(PLAN_STATUS_KEYS.map((k) => [k, 0])) as Record<PlanStatus, number>;
-  return rows.reduce((acc, r) => ({ ...acc, [r.status]: acc[r.status] + 1 }), zero);
+/** "Month D, YYYY" for a YYYY-MM-DD date, read in Toronto. */
+const formatDate = (date: string) => formatDay(torontoMidnight(date).toISOString());
+
+/** The date lines in order, or the single "Dates to come" line while none is set. */
+export function planDatesView(row: PlanDatesRow | null): PlanDatesView {
+  const lines = [
+    row?.initial_due ? `Initial plans due ${formatDate(row.initial_due)}` : null,
+    row?.revised_due ? `Revised plans due ${formatDate(row.revised_due)}` : null,
+    row?.board_signoff ? `Board sign-off ${formatDate(row.board_signoff)}` : null,
+  ].filter((l): l is string => l !== null);
+  return lines.length > 0 ? { set: true, lines } : { set: false, lines: [DATES_TO_COME] };
 }
 
-/** "December 14, 2026" in Toronto, or "No changes yet" for a plan nobody has touched. */
-export function lastChangeLabel(updatedAt: string | null): string {
-  return updatedAt ? formatDay(updatedAt) : NO_CHANGES;
+/** Round and review state in words. A Final plan reads just "Final". */
+export function planLabel(round: PlanStatus, state: PlanReviewState): string {
+  return round === "final" ? planStatusLabel(round) : `${planStatusLabel(round)} · ${planReviewStateLabel(state)}`;
 }
 
-export function buildPlanBoard(raw: PlanRaw): PlanBoard {
+/** Late once Toronto's date is past the Initial due date while the plan is Not started. */
+export function isLate(round: PlanStatus, initialDue: string | null, now: Date): boolean {
+  return round === "not_started" && initialDue !== null && torontoDateString(now) > initialDue;
+}
+
+/** Unresolved top-level comments. Replies and offline notes aren't counted. */
+export function openCommentCount(comments: readonly CommentCountRow[]): number {
+  return comments.filter((c) => c.parent_id === null && c.kind === "comment" && c.resolved_at === null).length;
+}
+
+export function buildPlanBoard(raw: PlanBoardRaw, now: Date): PlanBoard {
   const plans = new Map(raw.plans.map((p) => [p.ministry_id, p]));
-  const names = new Map(raw.people.map((p) => [p.id, p.full_name]));
-  const leads = new Set(raw.leadOf);
-  const folderMinistry = new Map(raw.folders.map((f) => [f.id, f.ministry_id]));
-  const ministriesWithFolder = new Set(raw.folders.map((f) => f.ministry_id));
+  const latest = new Map(raw.latest.map((s) => [s.ministry_id, s.content]));
+  const initialDue = raw.dates?.initial_due ?? null;
 
   const rows = [...raw.ministries]
     .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
-    .flatMap((m): PlanRow[] => {
+    .flatMap((m): PlanBoardRow[] => {
       const plan = plans.get(m.id);
       if (!plan) return [];
-      const choices = raw.files.filter((f) => folderMinistry.get(f.folder_id) === m.id).map((f) => ({ id: f.id, name: f.name }));
-      const current = plan.file_id ? (choices.find((f) => f.id === plan.file_id) ?? { id: plan.file_id, name: HIDDEN_FILE }) : null;
-      // Keep a set file the caller can't list in the picker, so saving a status doesn't clear it.
-      const fileChoices = current && !choices.some((f) => f.id === current.id) ? [current, ...choices] : choices;
+      const snapshot = latest.get(m.id);
       return [
         {
           ministryId: m.id,
-          ministryName: m.name,
-          status: plan.status,
-          updatedAt: plan.updated_at,
-          updatedByName: plan.updated_by ? (names.get(plan.updated_by) ?? FORMER) : null,
-          file: current,
-          editable: raw.leadership || leads.has(m.id),
-          hasFolder: ministriesWithFolder.has(m.id),
-          fileChoices,
+          name: m.name,
+          round: plan.status,
+          reviewState: plan.review_state,
+          label: planLabel(plan.status, plan.review_state),
+          lastSubmittedAt: plan.submitted_at,
+          openComments: openCommentCount(raw.comments.filter((c) => c.ministry_id === m.id)),
+          budgetCents: snapshot ? budgetTotalCents(snapshot) : null,
+          late: isLate(plan.status, initialDue, now),
         },
       ];
     });
 
-  return { rows, canSeeAll: raw.leadership, formUrl: raw.formUrl };
+  return { dates: planDatesView(raw.dates), rows, canSetDates: raw.canSetDates };
 }

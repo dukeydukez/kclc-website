@@ -1,102 +1,126 @@
 import { describe, expect, it } from "vitest";
-import { type PlanRow, buildPlanBoard, lastChangeLabel, planSummary } from "./view";
+import { type PlanBoardRaw, buildPlanBoard, isLate, openCommentCount, planDatesView, planLabel } from "./view";
 
-const row = (over: Partial<PlanRow> = {}): PlanRow => ({
-  ministryId: "m1",
-  ministryName: "Youth",
-  status: "not_started",
-  updatedAt: null,
-  updatedByName: null,
-  file: null,
-  editable: true,
-  hasFolder: true,
-  fileChoices: [],
-  ...over,
-});
+const NO_DATES = { initial_due: null, revised_due: null, board_signoff: null };
 
-describe("planSummary", () => {
-  it("planSummary counts each status and includes zeros", () => {
-    const rows = [row(), row({ status: "initial" }), row({ status: "initial" }), row({ status: "final" })];
-    expect(planSummary(rows)).toEqual({ not_started: 1, initial: 2, revised: 0, final: 1 });
-    expect(planSummary([])).toEqual({ not_started: 0, initial: 0, revised: 0, final: 0 });
+describe("planLabel", () => {
+  it("combines the round and the review state", () => {
+    expect(planLabel("initial", "with_reviewers")).toBe("Initial · With reviewers");
+    expect(planLabel("revised", "revising")).toBe("Revised · Revising");
+    expect(planLabel("not_started", "draft")).toBe("Not started · Draft");
+  });
+
+  it("reads just Final once a plan is locked", () => {
+    expect(planLabel("final", "with_reviewers")).toBe("Final");
   });
 });
 
-describe("lastChangeLabel", () => {
-  it("reads Month Day, Year in Toronto, or No changes yet", () => {
-    expect(lastChangeLabel(null)).toBe("No changes yet");
-    // 11:30 PM in Toronto on December 14 is already December 15 in UTC.
-    expect(lastChangeLabel("2026-12-15T04:30:00Z")).toBe("December 14, 2026");
+describe("planDatesView", () => {
+  it("shows Dates to come from Operations when no date is set", () => {
+    expect(planDatesView(NO_DATES)).toEqual({ set: false, lines: ["Dates to come from Operations"] });
+    expect(planDatesView(null)).toEqual({ set: false, lines: ["Dates to come from Operations"] });
+  });
+
+  it("formats each set date as Month D, YYYY in Toronto", () => {
+    expect(planDatesView({ ...NO_DATES, initial_due: "2027-01-11" })).toEqual({
+      set: true,
+      lines: ["Initial plans due January 11, 2027"],
+    });
+    expect(planDatesView({ initial_due: "2027-01-11", revised_due: "2027-02-01", board_signoff: "2027-03-07" }).lines).toEqual([
+      "Initial plans due January 11, 2027",
+      "Revised plans due February 1, 2027",
+      "Board sign-off March 7, 2027",
+    ]);
+  });
+});
+
+describe("isLate", () => {
+  // 11 PM in Toronto on January 11 is already January 12 in UTC.
+  const lastHourOfDueDay = new Date("2027-01-12T04:00:00Z");
+  const dayAfter = new Date("2027-01-12T05:30:00Z");
+
+  it("is false on or before the Initial due date", () => {
+    expect(isLate("not_started", "2027-01-11", new Date("2027-01-10T15:00:00Z"))).toBe(false);
+    expect(isLate("not_started", "2027-01-11", lastHourOfDueDay)).toBe(false);
+  });
+
+  it("is true after the due date only while the plan is Not started", () => {
+    expect(isLate("not_started", "2027-01-11", dayAfter)).toBe(true);
+    expect(isLate("initial", "2027-01-11", dayAfter)).toBe(false);
+    expect(isLate("final", "2027-01-11", dayAfter)).toBe(false);
+  });
+
+  it("is false while no Initial due date is set", () => {
+    expect(isLate("not_started", null, dayAfter)).toBe(false);
+  });
+});
+
+describe("openCommentCount", () => {
+  it("counts unresolved top-level comments only", () => {
+    const comments = [
+      { parent_id: null, kind: "comment" as const, resolved_at: null },
+      { parent_id: null, kind: "comment" as const, resolved_at: null },
+      { parent_id: null, kind: "comment" as const, resolved_at: "2026-12-20T15:00:00Z" },
+      { parent_id: "c1", kind: "comment" as const, resolved_at: null },
+      { parent_id: null, kind: "offline_note" as const, resolved_at: null },
+    ];
+    expect(openCommentCount(comments)).toBe(2);
+    expect(openCommentCount([])).toBe(0);
   });
 });
 
 describe("buildPlanBoard", () => {
-  const raw = {
+  const raw: PlanBoardRaw = {
     ministries: [
       { id: "m2", name: "Worship", sort_order: 2 },
       { id: "m1", name: "Youth", sort_order: 1 },
       { id: "m3", name: "Outreach", sort_order: 3 },
     ],
     plans: [
-      { ministry_id: "m1", status: "revised" as const, file_id: "f1", updated_at: "2026-12-10T15:00:00Z", updated_by: "p1" },
-      { ministry_id: "m2", status: "not_started" as const, file_id: null, updated_at: null, updated_by: null },
-      // An archived ministry's plan: left off the board.
-      { ministry_id: "gone", status: "final" as const, file_id: null, updated_at: null, updated_by: null },
+      { ministry_id: "m1", status: "initial", review_state: "with_reviewers", submitted_at: "2026-12-20T15:00:00Z" },
+      { ministry_id: "m2", status: "not_started", review_state: "draft", submitted_at: null },
+      { ministry_id: "m3", status: "revised", review_state: "revising", submitted_at: "2027-01-20T15:00:00Z" },
     ],
-    folders: [
-      { id: "fo1", ministry_id: "m1" },
-      { id: "fo3", ministry_id: "m3" },
+    latest: [
+      { ministry_id: "m1", content: { spending: "Yes", budgetLines: [{ costCents: 120050 }, { costCents: 5000 }] } },
+      { ministry_id: "m3", content: { spending: "No", budgetLines: [{ costCents: 999 }] } },
     ],
-    files: [
-      { id: "f2", name: "Youth budget.xlsx", folder_id: "fo1" },
-      { id: "f1", name: "Youth plan.pdf", folder_id: "fo1" },
+    comments: [
+      { ministry_id: "m1", parent_id: null, kind: "comment", resolved_at: null },
+      { ministry_id: "m1", parent_id: "x", kind: "comment", resolved_at: null },
+      { ministry_id: "m3", parent_id: null, kind: "comment", resolved_at: "2027-01-21T15:00:00Z" },
     ],
-    people: [{ id: "p1", full_name: "Ada Mensah" }],
-    leadOf: ["m1"],
-    leadership: false,
-    formUrl: null,
+    dates: { ...NO_DATES, initial_due: "2027-01-11" },
+    canSetDates: true,
   };
 
-  it("keeps active ministries with a plan row, in sort order, and shapes each row", () => {
-    const board = buildPlanBoard(raw);
-    expect(board.rows.map((r) => r.ministryId)).toEqual(["m1", "m2"]);
-    expect(board.canSeeAll).toBe(false);
-    expect(board.formUrl).toBeNull();
+  it("shapes one row per ministry in sort order", () => {
+    const board = buildPlanBoard(raw, new Date("2027-01-15T15:00:00Z"));
+    expect(board.canSetDates).toBe(true);
+    expect(board.dates).toEqual({ set: true, lines: ["Initial plans due January 11, 2027"] });
+    expect(board.rows.map((r) => r.ministryId)).toEqual(["m1", "m2", "m3"]);
     expect(board.rows[0]).toEqual({
       ministryId: "m1",
-      ministryName: "Youth",
-      status: "revised",
-      updatedAt: "2026-12-10T15:00:00Z",
-      updatedByName: "Ada Mensah",
-      file: { id: "f1", name: "Youth plan.pdf" },
-      editable: true,
-      hasFolder: true,
-      fileChoices: [
-        { id: "f2", name: "Youth budget.xlsx" },
-        { id: "f1", name: "Youth plan.pdf" },
-      ],
+      name: "Youth",
+      round: "initial",
+      reviewState: "with_reviewers",
+      label: "Initial · With reviewers",
+      lastSubmittedAt: "2026-12-20T15:00:00Z",
+      openComments: 1,
+      budgetCents: 125050,
+      late: false,
     });
   });
 
-  it("marks a ministry with no folder and leaves rows the caller doesn't lead read-only", () => {
-    const board = buildPlanBoard(raw);
-    expect(board.rows[1]).toMatchObject({ ministryId: "m2", hasFolder: false, editable: false, fileChoices: [], file: null });
+  it("takes the budget from the latest snapshot and marks an unstarted plan late", () => {
+    const board = buildPlanBoard(raw, new Date("2027-01-15T15:00:00Z"));
+    expect(board.rows[1]).toMatchObject({ ministryId: "m2", budgetCents: null, openComments: 0, late: true, lastSubmittedAt: null });
+    // Spending No: the snapshot's budget lines are hidden, so the total is 0.
+    expect(board.rows[2]).toMatchObject({ ministryId: "m3", budgetCents: 0, openComments: 0, late: false });
   });
 
-  it("lets leadership edit every row and see the whole board", () => {
-    const board = buildPlanBoard({ ...raw, leadOf: [], leadership: true, formUrl: "https://forms.example/plan" });
-    expect(board.canSeeAll).toBe(true);
-    expect(board.rows.every((r) => r.editable)).toBe(true);
-    expect(board.formUrl).toBe("https://forms.example/plan");
-  });
-
-  it("names a file the caller can't list and a former member without dropping them", () => {
-    const board = buildPlanBoard({
-      ...raw,
-      plans: [{ ministry_id: "m1", status: "initial" as const, file_id: "hidden", updated_at: "2026-12-10T15:00:00Z", updated_by: "gone" }],
-    });
-    expect(board.rows[0].file).toEqual({ id: "hidden", name: "A file you can’t open" });
-    expect(board.rows[0].fileChoices[0]).toEqual({ id: "hidden", name: "A file you can’t open" });
-    expect(board.rows[0].updatedByName).toBe("A former member");
+  it("leaves off a ministry whose plan row the caller can't read", () => {
+    const board = buildPlanBoard({ ...raw, plans: raw.plans.filter((p) => p.ministry_id !== "m2") }, new Date("2027-01-15T15:00:00Z"));
+    expect(board.rows.map((r) => r.ministryId)).toEqual(["m1", "m3"]);
   });
 });

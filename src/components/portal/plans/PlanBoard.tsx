@@ -3,7 +3,7 @@
 // words, never shown by colour alone.
 import type { PlanStatus } from "@/lib/portal/database.aliases";
 import { PLAN_STATUSES, planStatusLabel } from "@/lib/portal/plans/statuses";
-import { type PlanBoard as Board, type PlanRow, lastChangeLabel, planSummary } from "@/lib/portal/plans/view";
+import { type PlanBoard as Board, type PlanRow, lastChangeLabel, planSummary } from "@/lib/portal/plans/legacy-view";
 import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, EmptyState, buttonClass, pageClass } from "../ui";
 import { PlanFileButton, PlanRowEditor } from "./PlanRowEditor";

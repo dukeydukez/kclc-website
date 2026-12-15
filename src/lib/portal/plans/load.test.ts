@@ -6,8 +6,9 @@ vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
 type Result = { data?: unknown; error: { code?: string } | null };
 let results: Record<string, Result> = {};
 let role = "staff";
+let approver = false;
 let signedIn = true;
-const OPS = ["select", "eq", "in", "not", "order", "limit"];
+const OPS = ["select", "eq", "in", "is", "not", "order", "limit"];
 
 function builder(table: string) {
   const chain: Record<string, unknown> = {};
@@ -21,15 +22,29 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({
     auth: { getUser: async () => ({ data: { user: signedIn ? { id: "u1" } : null }, error: null }) },
     from: (table: string) => builder(table),
-    schema: () => ({ rpc: async () => ({ data: [{ status: "approved", church_role: role }], error: null }) }),
+    schema: () => ({
+      rpc: async (name: string) =>
+        name === "can_approve_plans"
+          ? { data: approver, error: null }
+          : { data: [{ status: "approved", church_role: role }], error: null },
+    }),
   }),
 }));
 
 const { loadPlanBoard } = await import("./load");
 
+const MINISTRIES = [
+  { id: "m2", name: "Worship", sort_order: 2, writes_plan: true },
+  { id: "m1", name: "Youth", sort_order: 1, writes_plan: true },
+  { id: "m9", name: "Pastor", sort_order: 9, writes_plan: false },
+  { id: "m3", name: "Outreach", sort_order: 3, writes_plan: true },
+];
+const plan = (id: string) => ({ ministry_id: id, status: "not_started", review_state: "draft", submitted_at: null });
+
 beforeEach(() => {
   results = {};
   role = "staff";
+  approver = false;
   signedIn = true;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -40,29 +55,73 @@ describe("loadPlanBoard", () => {
     expect(await loadPlanBoard()).toEqual({ kind: "signed_out" });
   });
 
-  it("is not_found for staff who lead no ministry", async () => {
+  it("is not_found for staff in no planning ministry", async () => {
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_members = { data: [{ ministry_id: "m9", role: "lead" }], error: null };
     expect(await loadPlanBoard()).toEqual({ kind: "not_found" });
   });
 
-  it("fails closed when a read errors", async () => {
-    role = "leadership";
-    results.ministry_plans = { data: null, error: { code: "57014" } };
-    expect(await loadPlanBoard()).toEqual({ kind: "error" });
+  it("redirects the lead of one planning ministry to their plan", async () => {
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_members = { data: [{ ministry_id: "m1", role: "lead" }], error: null };
+    expect(await loadPlanBoard()).toEqual({ kind: "redirect", to: "/portal/plans/m1" });
   });
 
-  it("builds a lead's board from the rows RLS returns", async () => {
-    results = {
-      ministry_members: { data: [{ ministry_id: "m1" }], error: null },
-      ministries: { data: [{ id: "m1", name: "Youth", sort_order: 1 }], error: null },
-      ministry_plans: { data: [{ ministry_id: "m1", status: "initial", file_id: "f1", updated_at: "2026-12-14T15:00:00Z", updated_by: "u1" }], error: null },
-      folders: { data: [{ id: "fo1", ministry_id: "m1" }], error: null },
-      files: { data: [{ id: "f1", name: "Youth plan.pdf", folder_id: "fo1" }], error: null },
-      profiles: { data: [{ id: "u1", full_name: "Ada Mensah" }], error: null },
+  it("gives a writer in several planning ministries a board of their own rows", async () => {
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_members = { data: [{ ministry_id: "m3", role: "team" }, { ministry_id: "m1", role: "lead" }], error: null };
+    results.ministry_plans = { data: [plan("m1"), plan("m3")], error: null };
+    const out = await loadPlanBoard();
+    expect(out.kind).toBe("ok");
+    if (out.kind !== "ok") return;
+    expect(out.data.rows.map((r) => r.ministryId)).toEqual(["m1", "m3"]);
+    expect(out.data.canSetDates).toBe(false);
+  });
+
+  it("gives leadership every writes_plan ministry in sort_order", async () => {
+    role = "leadership";
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_plans = { data: ["m3", "m9", "m1", "m2"].map(plan), error: null };
+    results.plan_dates = { data: [{ initial_due: "2027-01-11", revised_due: null, board_signoff: null }], error: null };
+    const out = await loadPlanBoard();
+    expect(out.kind).toBe("ok");
+    if (out.kind !== "ok") return;
+    expect(out.data.rows.map((r) => r.name)).toEqual(["Youth", "Worship", "Outreach"]);
+    expect(out.data.canSetDates).toBe(true);
+    expect(out.data.dates.lines).toEqual(["Initial plans due January 11, 2027"]);
+  });
+
+  it("gives an approver the whole board, without date setting", async () => {
+    role = "admin";
+    approver = true;
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_plans = { data: ["m1", "m2", "m3"].map(plan), error: null };
+    results.plan_snapshots = {
+      data: [
+        { ministry_id: "m1", number: 2, content: { spending: "Yes", budgetLines: [{ costCents: 500 }] } },
+        { ministry_id: "m1", number: 1, content: { spending: "Yes", budgetLines: [{ costCents: 100 }] } },
+      ],
+      error: null,
     };
     const out = await loadPlanBoard();
     expect(out.kind).toBe("ok");
     if (out.kind !== "ok") return;
-    expect(out.data.canSeeAll).toBe(false);
-    expect(out.data.rows[0]).toMatchObject({ ministryName: "Youth", editable: true, file: { id: "f1", name: "Youth plan.pdf" }, updatedByName: "Ada Mensah" });
+    expect(out.data.rows).toHaveLength(3);
+    expect(out.data.rows[0].budgetCents).toBe(500);
+  });
+
+  it("fails closed when a read errors", async () => {
+    role = "leadership";
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_plans = { data: null, error: { code: "57014" } };
+    expect(await loadPlanBoard()).toEqual({ kind: "error" });
+  });
+
+  it("fails closed when a snapshot doesn't parse", async () => {
+    role = "leadership";
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_plans = { data: [plan("m1")], error: null };
+    results.plan_snapshots = { data: [{ ministry_id: "m1", number: 1, content: { spending: "Maybe" } }], error: null };
+    expect(await loadPlanBoard()).toEqual({ kind: "error" });
   });
 });
