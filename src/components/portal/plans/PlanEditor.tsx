@@ -16,6 +16,7 @@ import { planReviewStateLabel, planStatusLabel } from "@/lib/portal/plans/status
 import { INPUT, PRIMARY, SECONDARY } from "../admin/format";
 import { Alert, Badge, pageClass } from "../ui";
 import { fieldDomId } from "./fields/controls";
+import { PlanViewTabs } from "./PlanReader";
 import { SectionForm } from "./SectionForm";
 import { SubmitPanel } from "./SubmitPanel";
 import { type AutosaveState, type DeviceCopy, clearDeviceCopy, readDeviceCopy, useAutosave } from "./useAutosave";
@@ -201,6 +202,12 @@ export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; enter
         {plan.dates.lines.length > 0 ? <p className="text-sm text-subtext">{plan.dates.lines.join(" · ")}</p> : null}
         <SaveLine state={autosave.state} />
       </header>
+
+      {plan.latestSnapshot && !entering ? (
+        <div className="mb-6">
+          <PlanViewTabs ministryId={plan.ministryId} current="edit" />
+        </div>
+      ) : null}
 
       {entering ? (
         <p role="note" className="mb-6 rounded-lg border border-gold/60 bg-gold/10 px-4 py-3 text-sm font-semibold text-pretty text-navy">

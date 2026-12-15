@@ -70,6 +70,11 @@ export function openCommentCount(comments: readonly CommentCountRow[]): number {
   return comments.filter((c) => c.parent_id === null && c.kind === "comment" && c.resolved_at === null).length;
 }
 
+/** "1 open comment", "3 open comments". */
+export function openCommentsLabel(n: number): string {
+  return `${n} open comment${n === 1 ? "" : "s"}`;
+}
+
 export function buildPlanBoard(raw: PlanBoardRaw, now: Date): PlanBoard {
   const plans = new Map(raw.plans.map((p) => [p.ministry_id, p]));
   const latest = new Map(raw.latest.map((s) => [s.ministry_id, s.content]));

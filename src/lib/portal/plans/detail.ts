@@ -153,13 +153,18 @@ export function planViewer(f: ViewerFacts): PlanViewer {
 export type PlanPageView = "edit" | "enter" | "read";
 
 /**
- * Which screen the plan page shows. Members who write the plan edit it. An
- * admin who can enter it reads it like any reviewer, and gets the editor in
- * entry mode only when they ask for it with ?mode=enter; the param means
- * nothing to anyone else.
+ * Which screen the plan page shows. Members who write the plan edit it, and
+ * read the submitted plan with ?mode=submitted once there is one. An admin who
+ * can enter it reads it like any reviewer, and gets the editor in entry mode
+ * only when they ask for it with ?mode=enter; the param means nothing to
+ * anyone else.
  */
-export function planPageView(viewer: Pick<PlanViewer, "canEdit" | "canEnter">, mode: string | string[] | undefined): PlanPageView {
-  if (viewer.canEdit) return "edit";
+export function planPageView(
+  viewer: Pick<PlanViewer, "canEdit" | "canEnter">,
+  mode: string | string[] | undefined,
+  hasSnapshot: boolean,
+): PlanPageView {
+  if (viewer.canEdit) return mode === "submitted" && hasSnapshot ? "read" : "edit";
   if (viewer.canEnter && mode === "enter") return "enter";
   return "read";
 }

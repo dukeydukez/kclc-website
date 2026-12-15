@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type PlanBoardRaw, buildPlanBoard, isLate, openCommentCount, planDatesView, planLabel } from "./view";
+import { type PlanBoardRaw, buildPlanBoard, isLate, openCommentCount, openCommentsLabel, planDatesView, planLabel } from "./view";
 
 const NO_DATES = { initial_due: null, revised_due: null, board_signoff: null };
 
@@ -66,6 +66,14 @@ describe("openCommentCount", () => {
     ];
     expect(openCommentCount(comments)).toBe(2);
     expect(openCommentCount([])).toBe(0);
+  });
+});
+
+describe("openCommentsLabel", () => {
+  it("reads one comment, or several", () => {
+    expect(openCommentsLabel(0)).toBe("0 open comments");
+    expect(openCommentsLabel(1)).toBe("1 open comment");
+    expect(openCommentsLabel(3)).toBe("3 open comments");
   });
 });
 

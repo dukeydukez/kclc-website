@@ -188,6 +188,17 @@ describe("PlanEditor", () => {
     expect(screen.getByText("Your ministry lead submits the plan.")).toBeTruthy();
   });
 
+  it("offers the View submitted plan tab once a snapshot exists, and not before", () => {
+    const snapshot = { id: "s1", number: 1, round: "initial" as const, submittedAt: "2026-12-20T15:00:00Z", content: {}, enteredForMinistry: false, submittedByName: "Grace Ellis" };
+    render(<PlanEditor plan={plan({ round: "initial", reviewState: "revising", latestSnapshot: snapshot })} />);
+    const tabs = screen.getByRole("navigation", { name: "Plan views" });
+    expect(within(tabs).getByRole("link", { name: "Edit draft" }).getAttribute("aria-current")).toBe("page");
+    expect(within(tabs).getByRole("link", { name: "View submitted plan" }).getAttribute("href")).toBe(`/portal/plans/${M}?mode=submitted`);
+    cleanup();
+    render(<PlanEditor plan={plan()} />);
+    expect(screen.queryByRole("navigation", { name: "Plan views" })).toBeNull();
+  });
+
   describe("an admin entering the plan from its Word form", () => {
     const entering = {
       id: "a1",

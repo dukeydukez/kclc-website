@@ -317,16 +317,21 @@ describe("loadPlanDetail", () => {
 describe("planPageView", () => {
   const v = { canEdit: false, canEnter: false };
   it("members get the editor, whatever the mode", () => {
-    expect(planPageView({ ...v, canEdit: true }, undefined)).toBe("edit");
-    expect(planPageView({ ...v, canEdit: true }, "enter")).toBe("edit");
+    expect(planPageView({ ...v, canEdit: true }, undefined, false)).toBe("edit");
+    expect(planPageView({ ...v, canEdit: true }, "enter", true)).toBe("edit");
+  });
+  it("members read the submitted plan with mode=submitted once a snapshot exists", () => {
+    expect(planPageView({ ...v, canEdit: true }, "submitted", true)).toBe("read");
+    expect(planPageView({ ...v, canEdit: true }, "submitted", false)).toBe("edit");
+    expect(planPageView({ ...v, canEdit: true }, ["submitted"], true)).toBe("edit");
   });
   it("an admin who can enter reads by default and enters only with mode=enter", () => {
-    expect(planPageView({ ...v, canEnter: true }, undefined)).toBe("read");
-    expect(planPageView({ ...v, canEnter: true }, "other")).toBe("read");
-    expect(planPageView({ ...v, canEnter: true }, ["enter"])).toBe("read");
-    expect(planPageView({ ...v, canEnter: true }, "enter")).toBe("enter");
+    expect(planPageView({ ...v, canEnter: true }, undefined, false)).toBe("read");
+    expect(planPageView({ ...v, canEnter: true }, "other", false)).toBe("read");
+    expect(planPageView({ ...v, canEnter: true }, ["enter"], false)).toBe("read");
+    expect(planPageView({ ...v, canEnter: true }, "enter", false)).toBe("enter");
   });
   it("mode=enter without canEnter is ignored", () => {
-    expect(planPageView(v, "enter")).toBe("read");
+    expect(planPageView(v, "enter", true)).toBe("read");
   });
 });

@@ -14,9 +14,9 @@ vi.mock("@/lib/portal/plans/detail", async (importOriginal) => ({
 }));
 vi.mock("server-only", () => ({}));
 const PlanEditor = () => null;
-const PlanReaderPlaceholder = () => null;
+const PlanReader = () => null;
 vi.mock("@/components/portal/plans/PlanEditor", () => ({ PlanEditor }));
-vi.mock("@/components/portal/plans/PlanReaderPlaceholder", () => ({ PlanReaderPlaceholder }));
+vi.mock("@/components/portal/plans/PlanReader", () => ({ PlanReader }));
 
 const { default: PlanPage } = await import("./page");
 
@@ -40,13 +40,13 @@ const base = {
   leadIds: [],
 };
 
-function as(viewer: Partial<typeof base>) {
-  loadPlanDetail.mockResolvedValue({ kind: "ok", data: { ministryId: M, viewer: { ...base, ...viewer } } });
+function as(viewer: Partial<typeof base>, latestSnapshot: { id: string } | null = null) {
+  loadPlanDetail.mockResolvedValue({ kind: "ok", data: { ministryId: M, latestSnapshot, viewer: { ...base, ...viewer } } });
 }
 
 async function view(mode?: string) {
   const el = (await PlanPage(props(mode))) as { type: unknown; props: { entering?: boolean } };
-  return { type: el.type === PlanEditor ? "editor" : el.type === PlanReaderPlaceholder ? "reader" : "other", entering: el.props.entering };
+  return { type: el.type === PlanEditor ? "editor" : el.type === PlanReader ? "reader" : "other", entering: el.props.entering };
 }
 
 describe("/portal/plans/[ministryId]", () => {
@@ -75,5 +75,12 @@ describe("/portal/plans/[ministryId]", () => {
   it("gives a member the editor, as before", async () => {
     as({ canEdit: true });
     expect(await view()).toEqual({ type: "editor", entering: false });
+  });
+
+  it("gives a member the submitted plan with ?mode=submitted once a snapshot exists", async () => {
+    as({ canEdit: true }, { id: "s1" });
+    expect(await view("submitted")).toEqual({ type: "reader", entering: undefined });
+    as({ canEdit: true });
+    expect(await view("submitted")).toEqual({ type: "editor", entering: false });
   });
 });
