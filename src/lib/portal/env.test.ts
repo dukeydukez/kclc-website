@@ -99,4 +99,25 @@ describe("digest switches", () => {
       expect(read()).toBe("someone@example.org");
     }
   });
+
+  it("wordDraftSecret is null when unset or shorter than 32 characters, and separate from CRON_SECRET", async () => {
+    const { wordDraftSecret } = await import("./env");
+    vi.stubEnv("CRON_SECRET", "c".repeat(40));
+    vi.stubEnv("WORD_DRAFT_SECRET", "");
+    expect(wordDraftSecret()).toBeNull();
+    vi.stubEnv("WORD_DRAFT_SECRET", "a".repeat(31));
+    expect(wordDraftSecret()).toBeNull();
+    vi.stubEnv("WORD_DRAFT_SECRET", ` ${"b".repeat(32)} `);
+    expect(wordDraftSecret()).toBe("b".repeat(32));
+  });
+
+  it("wordDraftReviewerEmail is a valid email or null, with no default", async () => {
+    const { wordDraftReviewerEmail } = await import("./env");
+    vi.stubEnv("WORD_DRAFT_REVIEWER_EMAIL", "");
+    expect(wordDraftReviewerEmail()).toBeNull();
+    vi.stubEnv("WORD_DRAFT_REVIEWER_EMAIL", "not-an-email");
+    expect(wordDraftReviewerEmail()).toBeNull();
+    vi.stubEnv("WORD_DRAFT_REVIEWER_EMAIL", " pastor@example.org ");
+    expect(wordDraftReviewerEmail()).toBe("pastor@example.org");
+  });
 });

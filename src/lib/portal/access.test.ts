@@ -10,6 +10,7 @@ import {
   isCalendarFeedPath,
   isDigestRoutePath,
   isStorageSweepRoutePath,
+  isWordDraftRoutePath,
   parseLastActivity,
   parseSessionMode,
   safePortalNext,
@@ -415,6 +416,17 @@ describe("API paths", () => {
     expect(isStorageSweepRoutePath("/api/portal/storage-sweepx")).toBe(false);
     expect(isStorageSweepRoutePath("/api/portal/storage-sweep/extra")).toBe(false);
     expect(decidePortalAccess(signedOut("/api/portal/storage-sweep")).kind).toBe("allow");
+  });
+
+  it("recognizes only the two word draft routes", () => {
+    expect(isWordDraftRoutePath("/api/portal/word-drafts")).toBe(true);
+    expect(isWordDraftRoutePath("/api/portal/word-drafts/remind")).toBe(true);
+    expect(isWordDraftRoutePath("/api/portal/word-drafts/")).toBe(false);
+    expect(isWordDraftRoutePath("/api/portal/word-drafts/x")).toBe(false);
+    expect(isWordDraftRoutePath("/api/portal/word-drafts/remind/x")).toBe(false);
+    expect(decidePortalAccess(signedOut("/api/portal/word-drafts")).kind).toBe("allow");
+    expect(decidePortalAccess(signedOut("/api/portal/word-drafts/remind")).kind).toBe("allow");
+    expect(decidePortalAccess(signedOut("/api/portal/word-drafts/x")).kind).toBe("redirect");
   });
 
   it("decidePortalAccess lets /api/portal/digest through with no session; /api/portal/other still needs one", () => {

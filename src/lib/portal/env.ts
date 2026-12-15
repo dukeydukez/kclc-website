@@ -82,6 +82,17 @@ export function digestAlertEmail(): string | null {
   return envEmail("PORTAL_DIGEST_ALERT_EMAIL");
 }
 
+/** WORD_DRAFT_SECRET (the Word This Week draft door), trimmed, or null when unset or too short. Never the CRON_SECRET. */
+export function wordDraftSecret(): string | null {
+  const value = clean(process.env.WORD_DRAFT_SECRET);
+  return value && value.length >= CRON_SECRET_MIN_LENGTH ? value : null;
+}
+
+/** Who reviews each week's Word This Week draft (WORD_DRAFT_REVIEWER_EMAIL), or null when unset. */
+export function wordDraftReviewerEmail(): string | null {
+  return envEmail("WORD_DRAFT_REVIEWER_EMAIL");
+}
+
 /** Test mode (PORTAL_DIGEST_ONLY_TO): the digest goes to this one address only, or null for everyone. */
 export function digestOnlyTo(): string | null {
   return envEmail("PORTAL_DIGEST_ONLY_TO");

@@ -9,6 +9,7 @@ import {
   isCalendarFeedPath,
   isDigestRoutePath,
   isStorageSweepRoutePath,
+  isWordDraftRoutePath,
   isPortalApiPath,
   parseLastActivity,
   parseSessionMode,
@@ -64,7 +65,12 @@ function finish(
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
-  if (isCalendarFeedPath(pathname) || isDigestRoutePath(pathname) || isStorageSweepRoutePath(pathname)) {
+  if (
+    isCalendarFeedPath(pathname) ||
+    isDigestRoutePath(pathname) ||
+    isStorageSweepRoutePath(pathname) ||
+    isWordDraftRoutePath(pathname)
+  ) {
     return NextResponse.next();
   }
 
