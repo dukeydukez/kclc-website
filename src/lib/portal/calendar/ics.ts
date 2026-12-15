@@ -78,16 +78,20 @@ const torontoStamp = (d: Date) => compact(new Date(toLocalMs(d)).toISOString()).
 /** 20270314, the Toronto date. */
 const torontoDay = (d: Date) => torontoStamp(d).slice(0, 8);
 
-function eventLines(o: FeedOccurrence, stamp: string): string[] {
+/** Overrides for a one-event file: a stable UID and the series repeat. */
+type EventOptions = { uid?: string; rrule?: string | null };
+
+function eventLines(o: FeedOccurrence, stamp: string, opts: EventOptions = {}): string[] {
   const proposed = o.status === "proposed";
   const when = o.allDay
     ? [`DTSTART;VALUE=DATE:${torontoDay(o.startsAt)}`, `DTEND;VALUE=DATE:${torontoDay(o.endsAt)}`]
     : [`DTSTART;TZID=${TORONTO}:${torontoStamp(o.startsAt)}`, `DTEND;TZID=${TORONTO}:${torontoStamp(o.endsAt)}`];
   return [
     "BEGIN:VEVENT",
-    `UID:${o.eventId}-${utcStamp(o.startsAt)}@${UID_DOMAIN}`,
+    `UID:${opts.uid ?? `${o.eventId}-${utcStamp(o.startsAt)}`}@${UID_DOMAIN}`,
     `DTSTAMP:${stamp}`,
     ...when,
+    ...(opts.rrule ? [`RRULE:${opts.rrule}`] : []),
     `SUMMARY:${escapeIcsText(`${proposed ? PROPOSED_PREFIX : ""}${o.title}`)}`,
     `STATUS:${proposed ? "TENTATIVE" : "CONFIRMED"}`,
     "TRANSP:OPAQUE",
@@ -117,3 +121,28 @@ export function buildIcs(events: readonly FeedOccurrence[], calName: string, now
   ];
   return lines.map(foldIcsLine).join(CRLF) + CRLF;
 }
+
+/**
+ * One event as a file to import once (not a subscription): no calendar name or
+ * refresh interval, a stable UID, and the series repeat as an RRULE.
+ */
+export function buildSingleEventIcs(o: FeedOccurrence, rrule: string | null, now: Date = new Date()): string {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Kingsway Community Life Centre//Staff Portal//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    ...VTIMEZONE,
+    ...eventLines(o, utcStamp(now), { uid: o.eventId, rrule }),
+    "END:VCALENDAR",
+  ];
+  return lines.map(foldIcsLine).join(CRLF) + CRLF;
+}
+
+/** 20270314T190000, the Toronto wall clock (no zone suffix). */
+export const torontoWallStamp = torontoStamp;
+/** 20270314, the Toronto date. */
+export const torontoDateStamp = torontoDay;
+/** 20270314T230000Z */
+export const utcIcsStamp = utcStamp;

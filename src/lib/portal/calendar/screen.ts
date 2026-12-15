@@ -1,5 +1,6 @@
 // Pure builders for the calendar screens. load.ts reads rows as the signed-in
 // person; the dev preview passes fixtures through the same functions.
+import { calendarCopyFromRow, googleCalendarUrl } from "./add-to-calendar";
 import { findClashes, groupClashes } from "./clashes";
 import { formatTorontoRange } from "./format";
 import { needsLeadTimeFlag } from "./lead-time";
@@ -163,6 +164,8 @@ export type EventDetail = {
   canDecline: boolean;
   canEdit: boolean;
   canDelete: boolean;
+  /** Links to copy this event into a personal calendar; null once declined. */
+  addToCalendar: { googleUrl: string; icsHref: string } | null;
 };
 
 /** A stored event with the website summary, read where the form and detail need it. */
@@ -180,6 +183,8 @@ export type DetailRaw = {
   ownerName: string | null;
   ministries: Option[];
   locations: LocationOption[];
+  /** The portal's public address, for the link back from a calendar copy. */
+  siteUrl?: string;
 };
 
 /** One event, with what this viewer may do. RLS and the trigger still decide on submit. */
@@ -213,6 +218,15 @@ export function buildDetail(raw: DetailRaw, viewer: Viewer, now: Date): EventDet
     canDecline: viewer.leadership && row.status !== "declined",
     canEdit: viewer.leadership || leadsIt || row.created_by === viewer.uid,
     canDelete: viewer.admin || leadsIt,
+    addToCalendar:
+      row.status === "declined"
+        ? null
+        : {
+            googleUrl: googleCalendarUrl(
+              calendarCopyFromRow(row, (row.location_id && lookups.locations.get(row.location_id)?.name) || null, raw.siteUrl ?? ""),
+            ),
+            icsHref: `/portal/calendar/${row.id}/ics`,
+          },
   };
 }
 

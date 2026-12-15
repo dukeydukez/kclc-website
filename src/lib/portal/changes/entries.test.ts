@@ -27,15 +27,13 @@ describe("RELEASED", () => {
     for (let i = 1; i < times.length; i++) expect(times[i]).toBeLessThanOrEqual(times[i - 1]);
   });
 
-  it("is the whole list while plans aren't open, and follows the plans entry once they are", () => {
+  it("is the whole list while plans aren't open, and takes the plans entry in by date once they are", () => {
     expect(changesFor(false)).toEqual(RELEASED);
-    expect(changesFor(true)).toEqual([PLANS_CHANGE, ...RELEASED]);
-  });
-
-  // Fires only once release.ts flips PLANS_OPEN_TO_STAFF, which is when the
-  // plans entry's `at` gets reset to the go-live time.
-  it.runIf(PLANS_OPEN_TO_STAFF)("dates the plans entry no earlier than the newest live entry at switch-over", () => {
-    expect(new Date(PLANS_CHANGE.at).getTime()).toBeGreaterThanOrEqual(new Date(RELEASED[0].at).getTime());
+    const open = changesFor(true);
+    expect(open).toHaveLength(RELEASED.length + 1);
+    expect(open).toContainEqual(PLANS_CHANGE);
+    const times = open.map((c) => new Date(c.at).getTime());
+    for (let i = 1; i < times.length; i++) expect(times[i]).toBeLessThanOrEqual(times[i - 1]);
   });
 });
 
@@ -124,10 +122,15 @@ describe("CHANGES", () => {
     expect(entry?.href).toBeUndefined();
   });
 
-  it("puts the plans entry first, then the online status entry linking to Account", () => {
-    expect(CHANGES[0]).toEqual(PLANS_CHANGE);
-    expect(CHANGES[1].title).toBe("Choose whether you show as online");
-    expect(CHANGES[1].href).toBe("/portal/account#online");
-    expect(CHANGES[1].asked).toBeUndefined();
+  it("leads with Add to calendar and the clock, then the plans entry, then online status", () => {
+    expect(CHANGES.map((c) => c.title).slice(0, 4)).toEqual([
+      "Add an event to your own calendar",
+      "See the time at a glance",
+      "Write your 2027 plan in the portal",
+      "Choose whether you show as online",
+    ]);
+    expect(CHANGES[0].href).toBe("/portal/calendar");
+    expect(CHANGES[1].href).toBeUndefined();
+    expect(CHANGES[3].href).toBe("/portal/account#online");
   });
 });

@@ -4,6 +4,7 @@ import { Badge, ButtonLink, Card, pageClass } from "../ui";
 import { ApprovalActions } from "./ApprovalActions";
 import { ClashWarning } from "./ClashWarning";
 import { LEAD_TIME_NOTE, LeadTimeFlag, LeadershipOnlyBadge, OnWebsiteBadge, StatusBadge } from "./EventBadges";
+import { AddToCalendar } from "./AddToCalendar";
 import { DeleteEventButton } from "./DeleteEventButton";
 import { keepTimes } from "./EventList";
 
@@ -64,6 +65,10 @@ export function EventDetailView({ detail, editHref }: { detail: EventDetail; edi
             ) : null}
           </dl>
         </Card>
+
+        {detail.addToCalendar ? (
+          <AddToCalendar googleUrl={detail.addToCalendar.googleUrl} icsHref={detail.addToCalendar.icsHref} repeats={detail.repeat !== null} />
+        ) : null}
 
         {detail.canApprove || detail.canDecline || detail.canEdit || detail.canDelete ? (
           <Card id="actions-heading" title="Actions">

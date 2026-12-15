@@ -99,6 +99,19 @@ describe("buildDetail", () => {
     expect(buildDetail({ ...raw, row: publicRow }, viewer, NOW)).toMatchObject({ onWebsite: false, visibilityLabel: "Public" });
     expect(buildDetail(raw, viewer, NOW)).toMatchObject({ onWebsite: false, visibilityLabel: "All staff", publicSummary: null });
   });
+
+  it("offers add-to-calendar links with the location and a link back to the portal", () => {
+    const d = buildDetail({ ...raw, siteUrl: "https://kclcministries.org" }, viewer, NOW);
+    expect(d.addToCalendar?.icsHref).toBe("/portal/calendar/e1/ics");
+    const p = new URL(d.addToCalendar?.googleUrl ?? "").searchParams;
+    expect(p.get("text")).toBe("(Proposed) Youth games night");
+    expect(p.get("location")).toBe("Main church area");
+    expect(p.get("details")).toBe("In the KCLC staff portal: https://kclcministries.org/portal/calendar/e1");
+  });
+
+  it("offers no add-to-calendar links for a declined event", () => {
+    expect(buildDetail({ ...raw, row: { ...raw.row, status: "declined" as const } }, viewer, NOW).addToCalendar).toBeNull();
+  });
 });
 
 describe("initialFields", () => {

@@ -102,6 +102,7 @@ export function previewDetail(): EventDetail {
     ownerName: "Jordan Clarke",
     ministries: MINISTRIES,
     locations: LOCATIONS,
+    siteUrl: "https://kclcministries.org",
   };
   return buildDetail(raw, { uid: id(950), leadership: true, admin: true, leads: [] }, PREVIEW_NOW);
 }

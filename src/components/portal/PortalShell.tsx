@@ -10,6 +10,7 @@ import { hasMoreBelow } from "@/lib/portal/shell/scroll";
 import { BetaBadge } from "./BetaBadge";
 import { FollowKingsway } from "./FollowKingsway";
 import { NavIcon } from "./NavIcon";
+import { PortalClock } from "./PortalClock";
 import { SignOutButton } from "./SignOutButton";
 
 const FOCUS_ON_NAVY = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
@@ -278,6 +279,7 @@ export function PortalShell({ isAdmin, plans = false, unread = NO_UNREAD, childr
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-navy px-5 py-6 lg:flex">
         <div className="flex-none">
           <Wordmark />
+          <PortalClock look="sidebar" />
           <div className="mt-6 h-px bg-linear-to-r from-gold via-gold/40 to-transparent" aria-hidden="true" />
         </div>
         <div ref={middleRef} className="-mx-5 mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto scroll-pb-10 px-5 py-4">
@@ -340,9 +342,12 @@ export function PortalShell({ isAdmin, plans = false, unread = NO_UNREAD, childr
       {/* Mobile top bar. Sign out lives on the Account page (and the desktop sidebar). */}
       <header ref={headerRef} className="sticky top-0 z-30 flex items-center justify-between bg-navy px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
         <Wordmark />
-        <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-2 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>
-          Account
-        </Link>
+        <div className="flex items-center gap-3">
+          <PortalClock look="bar" />
+          <Link href="/portal/account" className={`inline-flex min-h-11 items-center rounded px-2 text-sm font-semibold text-white/80 hover:text-gold ${FOCUS_ON_NAVY}`}>
+            Account
+          </Link>
+        </div>
       </header>
 
       {/* The page's one main landmark: portal screens render without their own. */}

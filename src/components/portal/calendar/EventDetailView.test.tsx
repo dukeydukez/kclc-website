@@ -23,4 +23,27 @@ describe("EventDetailView", () => {
     render(<EventDetailView detail={{ ...previewDetail(), onWebsite: false }} editHref="/portal/calendar/x/edit" />);
     expect(screen.queryByText("On the website")).toBeNull();
   });
+
+  it("offers Google and Apple or Outlook copies of the event", () => {
+    const detail = previewDetail();
+    render(<EventDetailView detail={detail} editHref="/portal/calendar/x/edit" />);
+    const google = screen.getByRole("link", { name: "Google Calendar (opens in a new tab)" });
+    expect(google.getAttribute("href")).toBe(detail.addToCalendar?.googleUrl);
+    expect(google.getAttribute("target")).toBe("_blank");
+    expect(google.getAttribute("rel")).toBe("noopener noreferrer");
+    const file = screen.getByRole("link", { name: "Apple or Outlook" });
+    expect(file.getAttribute("href")).toBe(`/portal/calendar/${detail.id}/ics`);
+    expect(file.hasAttribute("download")).toBe(true);
+    expect(screen.getByRole("link", { name: "calendar link on your account page" }).getAttribute("href")).toBe("/portal/account#calendar-link");
+  });
+
+  it("says a repeating event is added as the whole series", () => {
+    render(<EventDetailView detail={{ ...previewDetail(), repeat: "Every week until June 30, 2027" }} editHref="/portal/calendar/x/edit" />);
+    expect(screen.getByText(/This adds every date in the series\./)).toBeTruthy();
+  });
+
+  it("has no add-to-calendar section when there are no links", () => {
+    render(<EventDetailView detail={{ ...previewDetail(), addToCalendar: null }} editHref="/portal/calendar/x/edit" />);
+    expect(screen.queryByRole("heading", { name: "Add to your calendar" })).toBeNull();
+  });
 });

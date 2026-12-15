@@ -16,6 +16,8 @@ import {
   lookupsOf,
 } from "./screen";
 import { type CalendarCaller, calendarCaller, logCalendarFailure } from "./session";
+import { buildEventIcs, calendarCopyFromRow, icsFilename } from "./add-to-calendar";
+import { portalEnv } from "../env";
 import { CALENDAR_EVENT_COLUMNS, type CalendarEventRow, gridWindow, seriesWindow } from "./view";
 import { seriesReachingFilter } from "./series-filter";
 
@@ -161,6 +163,7 @@ export function loadDetail(id: string, now: Date): Promise<CalendarLoad<EventDet
             ownerName: owner.data?.full_name ?? null,
             ministries: ministries.data ?? [],
             locations: (locations.data ?? []) as LocationOption[],
+            siteUrl: siteUrlOrBlank(),
           },
           {
             uid: c.uid,
@@ -170,6 +173,40 @@ export function loadDetail(id: string, now: Date): Promise<CalendarLoad<EventDet
           },
           now,
         ),
+      }),
+    };
+  });
+}
+
+/** The portal's address for links back from calendar copies; blank (no link) if unset. */
+function siteUrlOrBlank(): string {
+  try {
+    return portalEnv().siteUrl;
+  } catch {
+    return "";
+  }
+}
+
+export type CalendarFile = { filename: string; body: string };
+
+/** One event as a .ics file, read as the signed-in person (RLS decides who sees it). Declined events have none. */
+export function loadCalendarFile(id: string, now: Date): Promise<CalendarLoad<CalendarFile>> {
+  return calendarLoad("calendar file", async (c) => {
+    const found = await c.supabase.from("events").select(CALENDAR_EVENT_COLUMNS).eq("id", id).maybeSingle();
+    if (found.error) return { results: [found], build: () => ({ kind: "error" }) };
+    const row = found.data as CalendarEventRow | null;
+    if (!row || row.status === "declined") return { kind: "not_found" };
+    const place = row.location_id
+      ? await c.supabase.from("locations").select("name").eq("id", row.location_id).maybeSingle()
+      : { data: null, error: null };
+    return {
+      results: [place],
+      build: () => ({
+        kind: "ok",
+        data: {
+          filename: icsFilename(row.title),
+          body: buildEventIcs(calendarCopyFromRow(row, place.data?.name ?? null, siteUrlOrBlank()), now),
+        },
       }),
     };
   });
