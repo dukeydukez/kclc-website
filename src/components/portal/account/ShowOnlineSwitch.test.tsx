@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PREF_CHANNEL } from "@/lib/portal/online/prefSync";
 import { ONLINE_PREF_EVENT, type OnlinePrefDetail } from "@/lib/portal/online/presence";
+import { FakeBroadcastChannel } from "@/test/fakeBroadcastChannel";
 
 const setShowOnline = vi.fn();
 vi.mock("@/lib/portal/account/actions", () => ({ setShowOnline: (on: boolean) => setShowOnline(on) }));
@@ -11,6 +13,8 @@ const { ShowOnlineSwitch } = await import("./ShowOnlineSwitch");
 afterEach(() => {
   cleanup();
   setShowOnline.mockReset();
+  vi.unstubAllGlobals();
+  FakeBroadcastChannel.open.clear();
 });
 
 describe("ShowOnlineSwitch", () => {
@@ -58,5 +62,16 @@ describe("ShowOnlineSwitch", () => {
     expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
     expect(heard).not.toHaveBeenCalled();
     window.removeEventListener(ONLINE_PREF_EVENT, heard);
+  });
+
+  it("tells the person's other open tabs too", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    setShowOnline.mockResolvedValue({ ok: true });
+    const otherTab = new FakeBroadcastChannel(PREF_CHANNEL);
+    const heard = vi.fn();
+    otherTab.addEventListener("message", (e) => heard(e.data));
+    render(<ShowOnlineSwitch initial />);
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => expect(heard).toHaveBeenCalledWith({ showOnline: false }));
   });
 });

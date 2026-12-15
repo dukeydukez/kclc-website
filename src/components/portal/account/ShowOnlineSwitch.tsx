@@ -3,14 +3,14 @@
 import { useState, useTransition } from "react";
 import { setShowOnline } from "@/lib/portal/account/actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
-import { ONLINE_PREF_EVENT, type OnlinePrefDetail } from "@/lib/portal/online/presence";
+import { announcePref } from "@/lib/portal/online/prefSync";
 import { FormMessage } from "../auth/fields";
 
 const LABEL_ID = "show-online-label";
 const HELP_ID = "show-online-help";
 const GENERIC = "Something went wrong. Please try again.";
 
-/** "Show me as online": saves the choice, then tells the open presence hook so it tracks or untracks at once. */
+/** "Show me as online": saves the choice, then tells every open tab's presence hook so each tracks or untracks at once. */
 export function ShowOnlineSwitch({ initial, preview = false }: { initial: boolean; preview?: boolean }) {
   const [on, setOn] = useState(initial);
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -29,7 +29,7 @@ export function ShowOnlineSwitch({ initial, preview = false }: { initial: boolea
         outcome = { ok: false, error: GENERIC };
       }
       if (outcome.ok) {
-        window.dispatchEvent(new CustomEvent<OnlinePrefDetail>(ONLINE_PREF_EVENT, { detail: { showOnline: next } }));
+        announcePref(next);
       } else {
         setOn(!next);
         setResult(outcome);

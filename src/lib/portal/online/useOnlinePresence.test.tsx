@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "../database.types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeBroadcastChannel } from "@/test/fakeBroadcastChannel";
+import { PREF_CHANNEL } from "./prefSync";
 import { HIDDEN_UNTRACK_MS, ONLINE_PREF_EVENT } from "./presence";
 import { useOnlinePresence } from "./useOnlinePresence";
 
@@ -36,13 +39,28 @@ function fakeChannel() {
   };
 }
 
+type Read = { data: unknown; error: unknown };
+
+/** `rpc` answers portal.my_show_online(), the re-read on each return to the tab (default: still on). */
 function fakeClient(channel: ReturnType<typeof fakeChannel>["channel"]) {
+  const rpc = vi.fn(async (_fn: string): Promise<Read> => ({ data: true, error: null }));
   const client = {
     channel: vi.fn(() => channel),
     removeChannel: vi.fn(async () => "ok"),
     realtime: { setAuth: vi.fn(async () => {}) },
+    schema: vi.fn(() => ({ rpc })),
+    rpc,
   };
-  return { client, typed: client as unknown as SupabaseClient };
+  return { client, typed: client as unknown as SupabaseClient<Database> };
+}
+
+/** A promise the test resolves by hand, to hold a re-read in flight. */
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
 }
 
 let visibility: DocumentVisibilityState = "visible";
@@ -55,7 +73,14 @@ const setPref = (showOnline: boolean) =>
   act(() => {
     window.dispatchEvent(new CustomEvent(ONLINE_PREF_EVENT, { detail: { showOnline } }));
   });
-/** Lets the async setAuth() settle so the channel is created and subscribed. */
+/** Another tab of the same browser saving the switch. */
+const otherTabPref = (showOnline: boolean) =>
+  act(() => {
+    const tab = new FakeBroadcastChannel(PREF_CHANNEL);
+    tab.postMessage({ showOnline });
+    tab.close();
+  });
+/** Lets pending promises (setAuth, the show_online re-read) settle. */
 const settle = () => act(async () => {});
 
 const ME = { id: "me", showOnline: true };
@@ -63,11 +88,16 @@ const ME = { id: "me", showOnline: true };
 beforeEach(() => {
   visibility = "visible";
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+  vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
 });
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  FakeBroadcastChannel.open.clear();
+  // Drop the own-property override so jsdom's Document.prototype getter applies again.
+  delete (document as { visibilityState?: DocumentVisibilityState }).visibilityState;
 });
 
 async function mount(opts: { me?: typeof ME | null; canSee?: boolean } = {}) {
@@ -130,6 +160,7 @@ describe("useOnlinePresence", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(channel.untrack).toHaveBeenCalledTimes(1);
     setVisibility("visible");
+    await settle();
     expect(channel.track).toHaveBeenCalledTimes(2);
   });
 
@@ -178,14 +209,26 @@ describe("useOnlinePresence", () => {
     expect(staff.hook.result.current).toBeNull();
   });
 
-  it("stays quiet when Realtime auth or track fails", async () => {
+  it("stays quiet when Realtime auth fails", async () => {
     const fake = fakeChannel();
-    fake.channel.track.mockRejectedValue(new Error("socket"));
     const { client, typed } = fakeClient(fake.channel);
     client.realtime.setAuth.mockRejectedValueOnce(new Error("no session"));
     const hook = renderHook(() => useOnlinePresence({ me: ME, canSee: true, client: typed }));
     await settle();
     expect(client.channel).not.toHaveBeenCalled();
+    expect(hook.result.current).toEqual(new Set());
+  });
+
+  it("stays quiet when track rejects", async () => {
+    const fake = fakeChannel();
+    fake.channel.track.mockRejectedValue(new Error("socket"));
+    const { client, typed } = fakeClient(fake.channel);
+    const hook = renderHook(() => useOnlinePresence({ me: ME, canSee: true, client: typed }));
+    await settle();
+    expect(client.channel).toHaveBeenCalledTimes(1);
+    expect(() => fake.status("SUBSCRIBED")).not.toThrow();
+    await settle();
+    expect(fake.channel.track).toHaveBeenCalledTimes(1);
     expect(hook.result.current).toEqual(new Set());
   });
 
@@ -200,5 +243,102 @@ describe("useOnlinePresence", () => {
     const { client, channel, hook } = await mount();
     hook.unmount();
     expect(client.removeChannel).toHaveBeenCalledWith(channel);
+  });
+
+  describe("keeping every tab and device in step with the switch", () => {
+    it("another tab of the same browser turning it off untracks every open tab at once", async () => {
+      const tabA = await mount();
+      const tabB = await mount();
+      tabA.status("SUBSCRIBED");
+      tabB.status("SUBSCRIBED");
+      otherTabPref(false);
+      expect(tabA.channel.untrack).toHaveBeenCalledTimes(1);
+      expect(tabB.channel.untrack).toHaveBeenCalledTimes(1);
+      otherTabPref(true);
+      expect(tabA.channel.track).toHaveBeenCalledTimes(2);
+      expect(tabB.channel.track).toHaveBeenCalledTimes(2);
+    });
+
+    it("stops listening to other tabs on unmount", async () => {
+      const tab = await mount();
+      tab.status("SUBSCRIBED");
+      tab.hook.unmount();
+      otherTabPref(false);
+      expect(tab.channel.untrack).not.toHaveBeenCalled();
+      expect([...FakeBroadcastChannel.open]).toHaveLength(0);
+    });
+
+    it("re-reads its own show_online on return to the tab and untracks if another device turned it off", async () => {
+      const { channel, client, status } = await mount();
+      status("SUBSCRIBED");
+      client.rpc.mockResolvedValue({ data: false, error: null });
+      setVisibility("hidden");
+      setVisibility("visible");
+      await settle();
+      expect(client.schema).toHaveBeenCalledWith("portal");
+      expect(client.rpc).toHaveBeenCalledWith("my_show_online");
+      expect(channel.untrack).toHaveBeenCalledTimes(1);
+    });
+
+    it("after an idle untrack, waits for the re-read before tracking again", async () => {
+      vi.useFakeTimers();
+      const { channel, client, status } = await mount();
+      status("SUBSCRIBED");
+      setVisibility("hidden");
+      act(() => vi.advanceTimersByTime(HIDDEN_UNTRACK_MS));
+      expect(channel.untrack).toHaveBeenCalledTimes(1);
+      const read = deferred<Read>();
+      client.rpc.mockReturnValueOnce(read.promise);
+      setVisibility("visible");
+      await settle();
+      expect(channel.track).toHaveBeenCalledTimes(1);
+      await act(async () => read.resolve({ data: true, error: null }));
+      expect(channel.track).toHaveBeenCalledTimes(2);
+    });
+
+    it("after an idle untrack, stays untracked when the re-read says off", async () => {
+      vi.useFakeTimers();
+      const { channel, client, status } = await mount();
+      status("SUBSCRIBED");
+      setVisibility("hidden");
+      act(() => vi.advanceTimersByTime(HIDDEN_UNTRACK_MS));
+      client.rpc.mockResolvedValue({ data: false, error: null });
+      setVisibility("visible");
+      await settle();
+      expect(channel.track).toHaveBeenCalledTimes(1);
+      status("CHANNEL_ERROR");
+      status("SUBSCRIBED");
+      expect(channel.track).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the last known choice when the re-read fails", async () => {
+      vi.useFakeTimers();
+      const { channel, client, status } = await mount();
+      status("SUBSCRIBED");
+      setVisibility("hidden");
+      act(() => vi.advanceTimersByTime(HIDDEN_UNTRACK_MS));
+      client.rpc.mockResolvedValue({ data: null, error: { code: "PGRST" } });
+      setVisibility("visible");
+      await settle();
+      expect(channel.track).toHaveBeenCalledTimes(2);
+    });
+
+    it("a switch saved while the re-read is in flight wins over the read's older answer", async () => {
+      const { channel, client, status } = await mount();
+      status("SUBSCRIBED");
+      const read = deferred<Read>();
+      client.rpc.mockReturnValueOnce(read.promise);
+      setVisibility("hidden");
+      setVisibility("visible");
+      setPref(false);
+      expect(channel.untrack).toHaveBeenCalledTimes(1);
+      await act(async () => read.resolve({ data: true, error: null }));
+      expect(channel.track).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not re-read on mount: the shell's value is fresh", async () => {
+      const { client } = await mount();
+      expect(client.rpc).not.toHaveBeenCalled();
+    });
   });
 });

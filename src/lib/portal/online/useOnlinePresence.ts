@@ -2,15 +2,11 @@
 
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
+import type { Database } from "../database.types";
 import { createPortalBrowserClient } from "../supabase/browser";
-import {
-  HIDDEN_UNTRACK_MS,
-  ONLINE_PREF_EVENT,
-  ONLINE_TOPIC,
-  type OnlineMe,
-  type OnlinePrefDetail,
-  onlineIds,
-} from "./presence";
+import { onPrefChange } from "./prefSync";
+import { HIDDEN_UNTRACK_MS, ONLINE_TOPIC, type OnlineMe, onlineIds } from "./presence";
+import { readOwnShowOnline } from "./readOwn";
 
 const NOBODY: ReadonlySet<string> = new Set();
 
@@ -29,13 +25,24 @@ type Presence = {
   stop: () => void;
 };
 
+/** The saved switch, or null when it can't be read (keep the last known choice then). */
+async function rereadShowOnline(client: SupabaseClient<Database>): Promise<boolean | null> {
+  try {
+    return await readOwnShowOnline(client);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Joins the channel and keeps `track()` in step with three things: the channel is joined,
  * the viewer wants to be seen, and the tab hasn't been hidden for HIDDEN_UNTRACK_MS.
  * Realtime rejoins on its own after a drop; we only track again on each SUBSCRIBED.
+ * Each return to the tab re-reads the saved switch first, so a change made on another
+ * device applies before this tab announces itself again.
  */
 function startPresence(
-  client: SupabaseClient,
+  client: SupabaseClient<Database>,
   me: OnlineMe,
   onIds: (ids: ReadonlySet<string>) => void,
 ): Presence {
@@ -46,6 +53,10 @@ function startPresence(
   let want = me.showOnline;
   let idle = false;
   let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
+  // Bumped on every visibility change and every explicit switch value, so a re-read that
+  // resolves late never overrides something newer.
+  let visits = 0;
+  let prefs = 0;
 
   const reconcile = () => {
     if (!live || !channel || !joined) return;
@@ -60,17 +71,30 @@ function startPresence(
     }
   };
 
-  const onVisibility = () => {
-    clearTimeout(hiddenTimer);
-    if (document.visibilityState === "hidden") {
-      hiddenTimer = setTimeout(() => {
-        idle = true;
-        reconcile();
-      }, HIDDEN_UNTRACK_MS);
-    } else {
+  const startHiddenTimer = () => {
+    hiddenTimer = setTimeout(() => {
+      idle = true;
+      reconcile();
+    }, HIDDEN_UNTRACK_MS);
+  };
+
+  // Back on the tab: re-read the saved switch, then apply it. An idle tab stays untracked
+  // until the answer arrives; a failed read keeps the last known choice.
+  const onReturn = (visit: number) => {
+    const prefsAtStart = prefs;
+    void rereadShowOnline(client).then((saved) => {
+      if (!live || visit !== visits) return;
+      if (saved !== null && prefs === prefsAtStart) want = saved;
       idle = false;
       reconcile();
-    }
+    });
+  };
+
+  const onVisibility = () => {
+    clearTimeout(hiddenTimer);
+    visits += 1;
+    if (document.visibilityState === "hidden") startHiddenTimer();
+    else onReturn(visits);
   };
 
   const join = () => {
@@ -89,7 +113,8 @@ function startPresence(
   };
 
   document.addEventListener("visibilitychange", onVisibility);
-  onVisibility();
+  // The value handed in is fresh from the shell, so only a tab that starts hidden needs work now.
+  if (document.visibilityState === "hidden") startHiddenTimer();
   // Hand Realtime the session JWT first: the private channel's RLS reads it on join.
   client.realtime
     .setAuth()
@@ -100,6 +125,7 @@ function startPresence(
 
   return {
     setWant: (next) => {
+      prefs += 1;
       want = next;
       reconcile();
     },
@@ -125,7 +151,7 @@ export function useOnlinePresence({
 }: {
   me: OnlineMe | null;
   canSee: boolean;
-  client?: SupabaseClient;
+  client?: SupabaseClient<Database>;
 }): ReadonlySet<string> | null {
   const [ids, setIds] = useState<ReadonlySet<string>>(NOBODY);
   const presence = useRef<Presence | null>(null);
@@ -142,15 +168,13 @@ export function useOnlinePresence({
       return;
     }
     presence.current = p;
-    const onPref = (e: Event) => {
-      const want = (e as CustomEvent<OnlinePrefDetail>).detail?.showOnline;
-      if (typeof want !== "boolean") return;
+    // This tab's switch (window event) and any other tab of this browser (BroadcastChannel or storage).
+    const stopPrefs = onPrefChange((want) => {
       wantRef.current = want;
       p.setWant(want);
-    };
-    window.addEventListener(ONLINE_PREF_EVENT, onPref);
+    });
     return () => {
-      window.removeEventListener(ONLINE_PREF_EVENT, onPref);
+      stopPrefs();
       p.stop();
       presence.current = null;
       setIds(NOBODY);
