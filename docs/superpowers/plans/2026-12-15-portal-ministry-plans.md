@@ -107,7 +107,7 @@
   - `portal.can_review_plan(ministry uuid) returns boolean`: `(is_leadership() or can_approve_plans()) and not is_member(ministry)`
   - RPCs (definer), each returning what it says:
     - `portal.save_plan_draft(p_ministry uuid, p_content jsonb, p_revision int) returns int`: the new revision
-    - `portal.submit_plan(p_ministry uuid, p_revision int) returns uuid`: the snapshot id
+    - `portal.submit_plan(p_ministry uuid, p_revision int, p_content jsonb) returns uuid`: the snapshot id; the snapshot stores `p_content` (the draft minus branch-hidden answers), the draft is unchanged; refused while `review_state = 'with_reviewers'` (`55000 plan is not changed`)
     - `portal.finalize_plan(p_ministry uuid, p_snapshot uuid) returns void`
     - `portal.reopen_plan(p_ministry uuid, p_reason text) returns void`
     - `portal.set_plan_dates(p_initial date, p_revised date, p_board date) returns void`
@@ -324,7 +324,7 @@
 - Consumes: the RPCs from Tasks 1 and 2, plus `planContentSchema`, `readiness` and `pruneHidden` from Task 3.
 - Produces:
   - `savePlanDraft(input: { ministryId: string; revision: number; content: unknown }): Promise<{ ok: true; revision: number; savedAt: string } | { ok: false; error: string; conflict?: true }>`
-  - `submitPlan(input: { ministryId: string; revision: number }): Promise<ActionResult & { missing?: { section: number; label: string }[] }>`. It loads the draft, runs `readiness`, and refuses with `missing` unless the plan is ready. On success, the RPC copies the stored content. Call `save_plan_draft` with `pruneHidden(content)` first, then `submit_plan` with the new revision.
+  - `submitPlan(input: { ministryId: string; revision: number }): Promise<ActionResult & { missing?: { section: number; label: string }[] }>`. It loads the draft, runs `readiness`, and refuses with `missing` unless the plan is ready. Flush any pending save first, then call `submit_plan(ministry, revision, pruneHidden(content))`. Never save the pruned content as the draft: the draft keeps hidden answers.
   - `finalizePlan(input: { ministryId: string; snapshotId: string })`, `reopenPlan(input: { ministryId: string; reason: string })`
   - `addPlanComment(input: { ministryId: string; section: number; parentId: string | null; snapshotId: string | null; body: string; offline?: { discussedOn: string } })`
   - `resolvePlanComment(input: { commentId: string; resolved: boolean })`
@@ -334,6 +334,8 @@
     - `40001`: the Conflict line from Global Constraints
     - `42501`: `You can’t change this plan.`
     - `55000` with `plan is final`: the Locked banner text
+    - `55000` with `plan is not changed`: `You’ve already submitted this version. Make a change, then submit again.`
+    - `55000` with `plan is not final`: `This plan isn’t Final.`
     - `22001`: `This plan is too long to save. Shorten the longest answers and try again.`
     - anything else: `GENERIC`
 - Every action validates with zod first and returns `SIGNED_OUT` when there's no caller. Each calls `revalidatePath('/portal/plans')` and `revalidatePath('/portal/plans/{id}')`.
@@ -341,7 +343,7 @@
 - [ ] **Step 1: Write the failing tests**, mocking the caller as the existing `actions.test.ts` does:
   - each SQLSTATE maps to its copy;
   - an incomplete plan's submit returns `missing` without calling `submit_plan`;
-  - submit calls `save_plan_draft` with pruned content, then `submit_plan` with the returned revision;
+  - submit calls `submit_plan` with `pruneHidden(content)` and the current revision, and never calls `save_plan_draft` with pruned content;
   - a comment body over 4000 characters is refused before any database call;
   - an offline note needs a valid date;
   - `setPlanApprover` uses the user client, never the admin client.
