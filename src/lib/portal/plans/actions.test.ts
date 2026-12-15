@@ -54,6 +54,7 @@ const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const CONFLICT = "Someone else changed this plan since you opened it. Your text is kept on this device. Reload to see their changes.";
 const NOT_YOURS = "You can’t change this plan.";
 const LOCKED = "This plan is Final. Ask the pastor if it needs to change.";
+const RELOAD = "Reload the page and try again.";
 
 const rpcCalls = (fn: string) => rpc.mock.calls.filter((c) => c[0] === fn);
 const tableOps = (table: string, op: string) => calls.filter((c) => c.table === table && c.op === op);
@@ -83,7 +84,19 @@ describe("savePlanDraft", () => {
     expect(out).toMatchObject({ ok: true, revision: 5 });
     expect(out.ok && !Number.isNaN(Date.parse(out.savedAt))).toBe(true);
     expect(rpcCalls("save_plan_draft")[0][1]).toEqual({ p_ministry: MINISTRY, p_content: input.content, p_revision: 4 });
-    revalidatedBoth();
+  });
+
+  it("never revalidates, so an autosave doesn't re-render the page", async () => {
+    rpcResults.save_plan_draft = [{ data: 5, error: null }];
+    expect((await savePlanDraft(input)).ok).toBe(true);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("answers bad input with plain copy, never zod's own text", async () => {
+    expect(await savePlanDraft({ ...input, revision: 4.5 })).toEqual({ ok: false, error: RELOAD });
+    expect(await savePlanDraft({ ...input, content: { spending: "Maybe" } })).toEqual({ ok: false, error: GENERIC });
+    expect(await savePlanDraft({ ...input, content: "plan" })).toEqual({ ok: false, error: GENERIC });
+    expect(createClient).not.toHaveBeenCalled();
   });
 
   it("flags a revision conflict", async () => {
@@ -151,9 +164,9 @@ describe("submitPlan", () => {
     revalidatedBoth();
   });
 
-  it("returns the conflict line when the stored draft has moved past the caller's revision", async () => {
+  it("flags a conflict, as savePlanDraft does, when the stored draft has moved past the caller's revision", async () => {
     results["ministry_plans.select"] = stored(fullPlan, 5);
-    expect(await submitPlan(input)).toEqual({ ok: false, error: CONFLICT });
+    expect(await submitPlan(input)).toEqual({ ok: false, error: CONFLICT, conflict: true });
     expect(rpcCalls("submit_plan")).toEqual([]);
   });
 
@@ -172,7 +185,7 @@ describe("submitPlan", () => {
     ];
     expect(await submitPlan(input)).toEqual({ ok: false, error: "You’ve already submitted this version. Make a change, then submit again." });
     expect(await submitPlan(input)).toEqual({ ok: false, error: NOT_YOURS });
-    expect(await submitPlan(input)).toEqual({ ok: false, error: CONFLICT });
+    expect(await submitPlan(input)).toEqual({ ok: false, error: CONFLICT, conflict: true });
   });
 
   it("fails generic when the read fails or the stored draft doesn't parse", async () => {
@@ -182,7 +195,8 @@ describe("submitPlan", () => {
   });
 
   it("validates before calling Supabase, and asks a signed-out caller to sign in", async () => {
-    expect((await submitPlan({ ministryId: MINISTRY, revision: -1 })).ok).toBe(false);
+    expect(await submitPlan({ ministryId: MINISTRY, revision: -1 })).toEqual({ ok: false, error: RELOAD });
+    expect(await submitPlan({ ministryId: MINISTRY, revision: 2.5 })).toEqual({ ok: false, error: RELOAD });
     expect(createClient).not.toHaveBeenCalled();
     signedIn = false;
     expect(await submitPlan(input)).toEqual({ ok: false, error: SIGNED_OUT });
@@ -255,7 +269,16 @@ describe("addPlanComment", () => {
     expect(calls).toEqual([]);
   });
 
+  it("answers a bad section, parent or snapshot with plain copy before any database call", async () => {
+    expect(await addPlanComment({ ...input, section: 11 })).toEqual({ ok: false, error: RELOAD });
+    expect(await addPlanComment({ ...input, section: 1.5 })).toEqual({ ok: false, error: RELOAD });
+    expect(await addPlanComment({ ...input, parentId: "c1" })).toEqual({ ok: false, error: RELOAD });
+    expect(await addPlanComment({ ...input, snapshotId: "latest" })).toEqual({ ok: false, error: RELOAD });
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
   it("refuses an offline note without a valid date before any database call", async () => {
+    expect(await addPlanComment({ ...input, offline: { discussedOn: "2027-02-30" } })).toEqual({ ok: false, error: "Use a real date." });
     expect((await addPlanComment({ ...input, offline: { discussedOn: "2027-02-30" } })).ok).toBe(false);
     expect((await addPlanComment({ ...input, offline: { discussedOn: "" } })).ok).toBe(false);
     expect(createClient).not.toHaveBeenCalled();
@@ -286,8 +309,9 @@ describe("resolvePlanComment", () => {
     expect(rpcCalls("resolve_plan_comment")).toEqual([]);
   });
 
-  it("validates first", async () => {
-    expect((await resolvePlanComment({ commentId: "c1", resolved: true })).ok).toBe(false);
+  it("validates first, with plain copy", async () => {
+    expect(await resolvePlanComment({ commentId: "c1", resolved: true })).toEqual({ ok: false, error: RELOAD });
+    expect(await resolvePlanComment({ commentId: COMMENT, resolved: "yes" as unknown as boolean })).toEqual({ ok: false, error: RELOAD });
     expect(createClient).not.toHaveBeenCalled();
   });
 });

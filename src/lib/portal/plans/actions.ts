@@ -16,6 +16,7 @@ import {
   commentSchema,
   finalizeSchema,
   planDatesSchema,
+  planInputError,
   reopenSchema,
   resolveCommentSchema,
   saveDraftSchema,
@@ -28,10 +29,13 @@ const BOARD = "/portal/plans";
 
 type DbError = { code?: string; message?: string } | null;
 type Missing = { section: number; label: string }[];
-type SaveResult = { ok: true; revision: number; savedAt: string } | { ok: false; error: string; conflict?: true };
+type Refusal = { ok: false; error: string; conflict?: true };
+type SaveResult = { ok: true; revision: number; savedAt: string } | Refusal;
 
 const fail = (error: string) => ({ ok: false as const, error });
-const invalid = (error: z.ZodError) => fail(error.issues[0]?.message ?? GENERIC);
+const invalid = (error: z.ZodError) => fail(planInputError(error));
+/** The Conflict line, flagged so the editor can keep the typed text and offer a reload. */
+const conflict = (): Refusal => ({ ok: false, error: CONFLICT, conflict: true });
 
 function refresh(ministryId: string) {
   revalidatePath(BOARD);
@@ -66,7 +70,11 @@ async function asCaller(
   return { ok: true, message };
 }
 
-/** Saves the draft at the revision the editor loaded. The draft keeps every answer, hidden ones included. */
+/**
+ * Saves the draft at the revision the editor loaded. The draft keeps every
+ * answer, hidden ones included. No revalidation: an autosave must not
+ * re-render the page, and the editor takes the new revision from the result.
+ */
 export async function savePlanDraft(input: { ministryId: string; revision: number; content: unknown }): Promise<SaveResult> {
   const parsed = saveDraftSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -79,9 +87,8 @@ export async function savePlanDraft(input: { ministryId: string; revision: numbe
       .rpc("save_plan_draft", { p_ministry: ministryId, p_content: content, p_revision: revision });
     if (error) {
       logPortalFailure("plan draft save", error);
-      return error.code === "40001" ? { ok: false, error: CONFLICT, conflict: true } : fail(mapPlanError(error));
+      return error.code === "40001" ? conflict() : fail(mapPlanError(error));
     }
-    refresh(ministryId);
     return { ok: true, revision: data, savedAt: new Date().toISOString() };
   } catch (err) {
     logPortalFailure("plan draft save", err);
@@ -94,7 +101,7 @@ export async function savePlanDraft(input: { ministryId: string; revision: numbe
  * The snapshot gets the draft without the answers a branch hides; the draft
  * itself is never rewritten, so a lead who switches a branch back keeps them.
  */
-export async function submitPlan(input: { ministryId: string; revision: number }): Promise<ActionResult & { missing?: Missing }> {
+export async function submitPlan(input: { ministryId: string; revision: number }): Promise<(ActionResult | Refusal) & { missing?: Missing }> {
   const parsed = submitSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { ministryId, revision } = parsed.data;
@@ -109,7 +116,7 @@ export async function submitPlan(input: { ministryId: string; revision: number }
       }
       const plan = (read.data ?? [])[0];
       if (!plan) return fail(NOT_YOURS);
-      if (plan.revision !== revision) return fail(CONFLICT);
+      if (plan.revision !== revision) return conflict();
       const content = planContentSchema.safeParse(plan.content);
       if (!content.success) {
         logPortalFailure("plan submit parse", { code: "plan_content_invalid" });
@@ -127,7 +134,8 @@ export async function submitPlan(input: { ministryId: string; revision: number }
     },
     "Plan submitted.",
   );
-  return missing.length > 0 ? { ...out, missing } : out;
+  if (missing.length > 0) return { ...out, missing };
+  return !out.ok && out.error === CONFLICT ? conflict() : out;
 }
 
 /** Marks the latest snapshot Final. Approvers outside the ministry only; the RPC checks. */
