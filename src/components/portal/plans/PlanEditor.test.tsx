@@ -58,7 +58,7 @@ describe("PlanEditor", () => {
   });
 
   it("doesn’t offer a copy older than the server’s save, and Discard drops a newer one", () => {
-    localStorage.setItem(draftKey(M), JSON.stringify({ revision: 1, content: { leader: "Old" }, at: "2026-12-19T15:00:00Z" }));
+    localStorage.setItem(draftKey(M), JSON.stringify({ revision: 2, content: { leader: "Old" }, at: "2026-12-19T15:00:00Z" }));
     const { unmount } = render(<PlanEditor plan={plan()} />);
     expect(screen.queryByText("Restore what you typed on this device?")).toBeNull();
     unmount();
@@ -67,6 +67,50 @@ describe("PlanEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.queryByText("Restore what you typed on this device?")).toBeNull();
     expect(localStorage.getItem(draftKey(M))).toBeNull();
+  });
+
+  describe("a device copy typed against an older revision", () => {
+    const staleCopy = { revision: 1, content: { leader: "Ada from this device" }, at: "2026-12-21T15:00:00Z" };
+    const STALE = "Someone saved this plan after you.";
+
+    it("warns that restoring replaces a newer save, with Keep the saved plan focused first", () => {
+      localStorage.setItem(draftKey(M), JSON.stringify(staleCopy));
+      render(<PlanEditor plan={plan({ revision: 2, content: { leader: "Ada" } })} />);
+      expect(screen.getByText(STALE)).toBeTruthy();
+      expect(screen.getByText("Your device has a copy of what you typed. Restoring it replaces their changes.")).toBeTruthy();
+      expect(screen.queryByText("Restore what you typed on this device?")).toBeNull();
+      const keep = screen.getByRole("button", { name: "Keep the saved plan" });
+      expect(document.activeElement).toBe(keep);
+      expect((screen.getByLabelText("Ministry leader") as HTMLInputElement).value).toBe("Ada");
+    });
+
+    it("Keep the saved plan clears the copy and saves nothing", async () => {
+      vi.useFakeTimers();
+      localStorage.setItem(draftKey(M), JSON.stringify(staleCopy));
+      render(<PlanEditor plan={plan({ revision: 2, content: { leader: "Ada" } })} />);
+      fireEvent.click(screen.getByRole("button", { name: "Keep the saved plan" }));
+      await act(async () => {
+        vi.advanceTimersByTime(5_000);
+      });
+      expect(localStorage.getItem(draftKey(M))).toBeNull();
+      expect(savePlanDraft).not.toHaveBeenCalled();
+      expect(screen.queryByText(STALE)).toBeNull();
+      expect((screen.getByLabelText("Ministry leader") as HTMLInputElement).value).toBe("Ada");
+    });
+
+    it("Replace with my copy fills the form and saves it once at the current revision", async () => {
+      vi.useFakeTimers();
+      savePlanDraft.mockResolvedValue({ ok: true, revision: 3, savedAt: "2026-12-22T15:00:00Z" });
+      localStorage.setItem(draftKey(M), JSON.stringify(staleCopy));
+      render(<PlanEditor plan={plan({ revision: 2, content: { leader: "Ada" } })} />);
+      fireEvent.click(screen.getByRole("button", { name: "Replace with my copy" }));
+      expect((screen.getByLabelText("Ministry leader") as HTMLInputElement).value).toBe("Ada from this device");
+      await act(async () => {
+        vi.advanceTimersByTime(5_000);
+      });
+      expect(savePlanDraft).toHaveBeenCalledTimes(1);
+      expect(savePlanDraft).toHaveBeenCalledWith({ ministryId: M, revision: 2, content: { leader: "Ada from this device" } });
+    });
   });
 
   it("hides the budget lines when spending switches to No, without deleting them", () => {

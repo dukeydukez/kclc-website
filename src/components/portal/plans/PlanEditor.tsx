@@ -20,6 +20,8 @@ import { SubmitPanel } from "./SubmitPanel";
 import { type AutosaveState, type DeviceCopy, clearDeviceCopy, readDeviceCopy, useAutosave } from "./useAutosave";
 
 export const RESTORE_OFFER = "Restore what you typed on this device?";
+export const STALE_HEADING = "Someone saved this plan after you.";
+export const STALE_BODY = "Your device has a copy of what you typed. Restoring it replaces their changes.";
 export const NOT_SAVED = "Not saved. Check your connection; your text is kept on this device.";
 
 const headingId = (key: SectionKey) => `section-${PLAN_SECTIONS.find((s) => s.key === key)?.number}-title`;
@@ -101,6 +103,9 @@ export function PlanEditor({ plan }: { plan: PlanDetail }) {
   const [formKey, setFormKey] = useState(0);
   const [active, setActive] = useState<SectionKey>(PLAN_SECTIONS[0].key);
   const [offer, setOffer] = useState<DeviceCopy | null>(null);
+  // The copy was typed against an older revision: restoring it would replace someone else's save.
+  const staleOffer = offer !== null && offer.revision !== plan.revision;
+  const keepSavedRef = useRef<HTMLButtonElement>(null);
   // Where focus goes once the picked section has rendered.
   const pendingFocus = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -113,9 +118,14 @@ export function PlanEditor({ plan }: { plan: PlanDetail }) {
     const copy = readDeviceCopy(plan.ministryId);
     // A one-off read of an external store on mount; later server props never re-seed the editor.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (copy && (!plan.draftSavedAt || Date.parse(copy.at) > Date.parse(plan.draftSavedAt))) setOffer(copy);
+    if (copy && (copy.revision !== plan.revision || !plan.draftSavedAt || Date.parse(copy.at) > Date.parse(plan.draftSavedAt))) setOffer(copy);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The safe choice gets focus first when the copy would replace a newer save.
+  useEffect(() => {
+    if (staleOffer) keepSavedRef.current?.focus();
+  }, [staleOffer]);
 
   useEffect(() => {
     if (!pendingFocus.current) return;
@@ -190,7 +200,24 @@ export function PlanEditor({ plan }: { plan: PlanDetail }) {
         <SaveLine state={autosave.state} />
       </header>
 
-      {offer ? (
+      {offer && staleOffer ? (
+        <div role="region" aria-labelledby="restore-stale" className="mb-6 flex flex-col gap-3 rounded-lg border border-burgundy/30 bg-burgundy/5 px-4 py-3">
+          <div>
+            <p id="restore-stale" className="text-sm font-semibold text-navy">
+              {STALE_HEADING}
+            </p>
+            <p className="mt-1 max-w-[56ch] text-sm text-darktext">{STALE_BODY}</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button ref={keepSavedRef} type="button" className={PRIMARY} onClick={discard}>
+              Keep the saved plan
+            </button>
+            <button type="button" className={SECONDARY} onClick={restore}>
+              Replace with my copy
+            </button>
+          </div>
+        </div>
+      ) : offer ? (
         <div role="region" aria-label="Restore" className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-gold/60 bg-gold/10 px-4 py-3">
           <p className="text-sm font-semibold text-navy">{RESTORE_OFFER}</p>
           <button type="button" className={PRIMARY} onClick={restore}>
