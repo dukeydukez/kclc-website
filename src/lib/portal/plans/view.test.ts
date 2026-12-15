@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { type PlanBoardRaw, buildPlanBoard, isLate, openCommentCount, openCommentsLabel, planDatesView, planLabel } from "./view";
+import {
+  type PlanBoardRaw,
+  buildPlanBoard,
+  canEnterPlan,
+  isLate,
+  nextPlanDateLine,
+  openCommentCount,
+  openCommentsLabel,
+  planDatesView,
+  planLabel,
+} from "./view";
 
 const NO_DATES = { initial_due: null, revised_due: null, board_signoff: null };
 
@@ -117,6 +127,7 @@ describe("buildPlanBoard", () => {
       openComments: 1,
       budgetCents: 125050,
       late: false,
+      canEnter: false,
     });
   });
 
@@ -130,5 +141,74 @@ describe("buildPlanBoard", () => {
   it("leaves off a ministry whose plan row the caller can't read", () => {
     const board = buildPlanBoard({ ...raw, plans: raw.plans.filter((p) => p.ministry_id !== "m2") }, new Date("2027-01-15T15:00:00Z"));
     expect(board.rows.map((r) => r.ministryId)).toEqual(["m1", "m3"]);
+  });
+});
+
+describe("nextPlanDateLine", () => {
+  const all = { initial_due: "2027-01-11", revised_due: "2027-02-01", board_signoff: "2027-03-07" };
+
+  it("is the next date on or after today in Toronto", () => {
+    expect(nextPlanDateLine(all, new Date("2026-12-20T15:00:00Z"))).toBe("Initial plans due January 11, 2027");
+    // 11 PM in Toronto on January 11 is still the due day.
+    expect(nextPlanDateLine(all, new Date("2027-01-12T04:00:00Z"))).toBe("Initial plans due January 11, 2027");
+    expect(nextPlanDateLine(all, new Date("2027-01-12T05:30:00Z"))).toBe("Revised plans due February 1, 2027");
+  });
+
+  it("skips dates that aren't set, and keeps the last once all have passed", () => {
+    expect(nextPlanDateLine({ ...NO_DATES, board_signoff: "2027-03-07" }, new Date("2026-12-20T15:00:00Z"))).toBe("Board sign-off March 7, 2027");
+    expect(nextPlanDateLine(all, new Date("2027-04-01T15:00:00Z"))).toBe("Board sign-off March 7, 2027");
+  });
+
+  it("is Dates to come from Operations while none is set", () => {
+    expect(nextPlanDateLine(NO_DATES, new Date("2026-12-20T15:00:00Z"))).toBe("Dates to come from Operations");
+    expect(nextPlanDateLine(null, new Date("2026-12-20T15:00:00Z"))).toBe("Dates to come from Operations");
+  });
+});
+
+describe("canEnterPlan", () => {
+  const base = { adminAal2: true, member: false, writesPlan: true, round: "initial" as const };
+
+  it("lets an admin at aal2 enter a planning ministry's open plan they're not in", () => {
+    expect(canEnterPlan(base)).toBe(true);
+  });
+
+  it("refuses without aal2, for their own group, a ministry that doesn't plan, or a Final plan", () => {
+    expect(canEnterPlan({ ...base, adminAal2: false })).toBe(false);
+    expect(canEnterPlan({ ...base, member: true })).toBe(false);
+    expect(canEnterPlan({ ...base, writesPlan: false })).toBe(false);
+    expect(canEnterPlan({ ...base, round: "final" })).toBe(false);
+  });
+});
+
+describe("buildPlanBoard entry links", () => {
+  const raw: PlanBoardRaw = {
+    ministries: [
+      { id: "m1", name: "Youth", sort_order: 1 },
+      { id: "m2", name: "Worship", sort_order: 2 },
+      { id: "m3", name: "Outreach", sort_order: 3 },
+    ],
+    plans: [
+      { ministry_id: "m1", status: "initial", review_state: "with_reviewers", submitted_at: null },
+      { ministry_id: "m2", status: "final", review_state: "with_reviewers", submitted_at: null },
+      { ministry_id: "m3", status: "not_started", review_state: "draft", submitted_at: null },
+    ],
+    latest: [],
+    comments: [],
+    dates: null,
+    canSetDates: true,
+  };
+
+  it("marks open plans the admin isn't in as enterable when they're at aal2", () => {
+    const board = buildPlanBoard({ ...raw, entryRoute: true, memberOf: ["m3"] }, new Date("2026-12-20T15:00:00Z"));
+    expect(board.rows.map((r) => [r.ministryId, r.canEnter])).toEqual([
+      ["m1", true],
+      ["m2", false],
+      ["m3", false],
+    ]);
+  });
+
+  it("marks nothing enterable without the entry route", () => {
+    const board = buildPlanBoard(raw, new Date("2026-12-20T15:00:00Z"));
+    expect(board.rows.every((r) => !r.canEnter)).toBe(true);
   });
 });

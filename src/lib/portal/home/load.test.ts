@@ -15,7 +15,7 @@ let user: { id: string } | null = { id: "u1" };
 function builder(table: string) {
   let tag = "";
   const chain: Record<string, unknown> = {};
-  for (const op of ["select", "eq", "neq", "lt", "gte", "or", "is", "not", "order", "limit", "maybeSingle"]) {
+  for (const op of ["select", "eq", "in", "neq", "lt", "gte", "or", "is", "not", "order", "limit", "maybeSingle"]) {
     chain[op] = (...args: unknown[]) => {
       calls.push({ table, op, args });
       if (table === "posts" && op === "is") tag = "church";
@@ -113,14 +113,54 @@ describe("loadHome", () => {
     warn.mockRestore();
   });
 
-  it("adds the planning form quick link from PORTAL_PLANNING_FORM_URL only when it is a valid https URL", async () => {
+  it("never adds a planning form quick link", async () => {
     vi.stubEnv("PORTAL_PLANNING_FORM_URL", "https://forms.example/plan");
-    const set = await loadHome(NOW);
-    expect(set.kind === "ok" && set.data.quickLinks.find((l) => l.label === "2027 planning form")?.href).toBe("https://forms.example/plan");
-    vi.stubEnv("PORTAL_PLANNING_FORM_URL", "");
-    const unset = await loadHome(NOW);
-    expect(unset.kind === "ok" && unset.data.quickLinks.map((l) => l.label)).not.toContain("2027 planning form");
+    const out = await loadHome(NOW, true);
+    expect(out.kind === "ok" && out.data.quickLinks.map((l) => l.label)).not.toContain("2027 planning form");
     vi.unstubAllEnvs();
+  });
+
+  describe("the 2027 plan card", () => {
+    const writer = () => {
+      results = {
+        ministry_members: { data: [{ ministry_id: "m1" }], error: null },
+        ministries: { data: [{ id: "m1", name: "Youth" }], error: null },
+        ministry_plans: { data: [{ ministry_id: "m1", status: "initial", review_state: "with_reviewers" }], error: null },
+        plan_dates: { data: [{ initial_due: "2027-01-11", revised_due: null, board_signoff: null }], error: null },
+      };
+    };
+
+    it("shows a writer the next plan date and their plan's label once plans are open to staff", async () => {
+      writer();
+      const out = await loadHome(NOW, true);
+      expect(out.kind === "ok" && out.data.plan).toEqual({
+        dateLine: "Initial plans due January 11, 2027",
+        plans: [{ ministryId: "m1", name: "Youth", label: "Initial · With reviewers", href: "/portal/plans/m1" }],
+      });
+    });
+
+    it("is hidden, with no plan reads, while plans aren't open to staff (the default)", async () => {
+      writer();
+      for (const out of [await loadHome(NOW, false), await loadHome(NOW)]) {
+        expect(out.kind === "ok" && out.data.plan).toBeNull();
+      }
+      expect(calls.some((c) => c.table === "ministry_members" || c.table === "plan_dates")).toBe(false);
+    });
+
+    it("is hidden for staff in no planning ministry", async () => {
+      results = { ministry_members: { data: [], error: null } };
+      const out = await loadHome(NOW, true);
+      expect(out.kind === "ok" && out.data.plan).toBeNull();
+    });
+
+    it("is cosmetic: a failed plan read hides the card and logs, and Home still loads", async () => {
+      writer();
+      results.ministry_plans = { data: null, error: { code: "42501" } };
+      const out = await loadHome(NOW, true);
+      expect(out.kind).toBe("ok");
+      expect(out.kind === "ok" && out.data.plan).toBeNull();
+      expect(errorSpy).toHaveBeenCalledWith("[portal] home plans read failed", "42501");
+    });
   });
 
   it("fails closed when the client can't be built", async () => {

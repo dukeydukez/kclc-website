@@ -88,12 +88,21 @@ export type WhatsNewState = "overflow" | "items" | "caught-up" | "portal";
 const whatsNewFor = (state: WhatsNewState): NonNullable<HomeRaw["whatsNew"]> =>
   state === "caught-up" ? { items: [], more: 0 } : state === "portal" ? { items: [], more: 0, latestChange: FULL.whatsNew!.latestChange } : state === "items" ? { ...FULL.whatsNew!, more: 0, moreBySection: undefined } : FULL.whatsNew!;
 
+/** A writer in Youth and Prayer, for the "2027 plan" card (shown only once plans open to staff). */
+const PLAN_CARD: Pick<HomeRaw, "myPlans" | "planDates"> = {
+  myPlans: [
+    { ministryId: "10000000-0000-4000-8000-000000000001", name: "Youth", round: "initial", reviewState: "revising" },
+    { ministryId: "10000000-0000-4000-8000-000000000005", name: "Prayer", round: "not_started", reviewState: "draft" },
+  ],
+  planDates: { initial_due: "2027-01-11", revised_due: "2027-02-01", board_signoff: "2027-03-07" },
+};
+
 /**
  * "full" (January 4, 2027, 10 AM, every section filled) or "empty" (December 14, 2026, 7 PM, what RLS-empty looks like).
- * `whatsNew` only varies the "New since your last visit" card on the full home.
+ * `whatsNew` only varies the "New since your last visit" card on the full home. `plan` adds the "2027 plan" card.
  */
-export function previewHome(state: "full" | "empty", whatsNew: WhatsNewState = "overflow"): HomeData {
+export function previewHome(state: "full" | "empty", whatsNew: WhatsNewState = "overflow", plan = false): HomeData {
   return state === "empty"
-    ? buildHome(EMPTY, new Date("2026-12-15T00:00:00Z"), "")
-    : buildHome({ ...FULL, whatsNew: whatsNewFor(whatsNew) }, PREVIEW_NOW, "https://example.com/2027-planning-form");
+    ? buildHome({ ...EMPTY, ...(plan ? PLAN_CARD : {}) }, new Date("2026-12-15T00:00:00Z"))
+    : buildHome({ ...FULL, whatsNew: whatsNewFor(whatsNew), ...(plan ? PLAN_CARD : {}) }, PREVIEW_NOW);
 }

@@ -32,8 +32,8 @@ const SCREENS = {
   directory: () => <DirectoryScreen data={previewDirectory()} />,
   forum: () => <ForumScreen basePath="/portal/forum" data={previewList(null, { admin: false, empty: false })} />,
   "forum category": () => <ForumScreen basePath="/portal/forum" data={previewList("prayer", { admin: false, empty: false })} />,
-  plans: () => <PlansScreen board={previewBoard({ as: "leadership", form: true })} />,
-  "plans as lead": () => <PlansScreen board={previewBoard({ as: "lead", form: false })} />,
+  plans: () => <PlansScreen board={previewBoard({ as: "leadership" })} />,
+  "plans as writer": () => <PlansScreen board={previewBoard({ as: "writer" })} />,
   "plans error": () => <PlansScreen error="We couldn’t load the plans." />,
   "sign-in and pending (AuthCard)": () => (
     <AuthCard title="Sign in">
@@ -75,7 +75,7 @@ describe("theme cue before 2027", () => {
     render(<ForumScreen basePath="/portal/preview/forum" data={previewList(null, { admin: false, empty: false })} themeDate={march} />);
     expect(screen.getByText("March theme: Life Management")).toBeTruthy();
     cleanup();
-    render(<PlansScreen board={previewBoard({ as: "lead", form: false })} themeDate={march} />);
+    render(<PlansScreen board={previewBoard({ as: "writer" })} themeDate={march} />);
     expect(screen.getByText("March theme: Life Management")).toBeTruthy();
   });
 });

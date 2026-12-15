@@ -1,91 +1,111 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PlanBoard as Board, PlanRow } from "@/lib/portal/plans/legacy-view";
+import type { PlanBoard as Board, PlanBoardRow } from "@/lib/portal/plans/view";
 
-vi.mock("@/lib/portal/files/actions", () => ({ downloadUrl: vi.fn() }));
+vi.mock("next/link", async () => {
+  const { createElement } = await import("react");
+  return { default: ({ href, ...rest }: { href: string }) => createElement("a", { href, ...rest }) };
+});
 
-const { PlanBoard } = await import("./PlanBoard");
+const { PlanBoard, PlansScreen } = await import("./PlanBoard");
 
-const MINISTRY = "22222222-2222-4222-8222-222222222222";
-const FILE = "55555555-5555-4555-8555-555555555555";
+const YOUTH = "22222222-2222-4222-8222-222222222222";
+const WORSHIP = "33333333-3333-4333-8333-333333333333";
 
-const row = (over: Partial<PlanRow> = {}): PlanRow => ({
-  ministryId: MINISTRY,
-  ministryName: "Youth",
-  status: "initial",
-  updatedAt: "2026-12-14T15:00:00Z",
-  updatedByName: "Ada Mensah",
-  file: { id: FILE, name: "Youth plan.pdf" },
-  editable: true,
-  hasFolder: true,
-  fileChoices: [{ id: FILE, name: "Youth plan.pdf" }],
+const row = (over: Partial<PlanBoardRow> = {}): PlanBoardRow => ({
+  ministryId: YOUTH,
+  name: "Youth",
+  round: "initial",
+  reviewState: "with_reviewers",
+  label: "Initial · With reviewers",
+  lastSubmittedAt: "2026-12-20T15:00:00Z",
+  openComments: 3,
+  budgetCents: 125050,
+  late: false,
+  canEnter: false,
   ...over,
 });
 
-const board = (over: Partial<Board> = {}): Board => ({ rows: [row()], canSeeAll: false, formUrl: null, ...over });
+const board = (over: Partial<Board> = {}): Board => ({
+  dates: { set: true, lines: ["Initial plans due January 11, 2027", "Board sign-off March 7, 2027"] },
+  rows: [row()],
+  canSetDates: false,
+  ...over,
+});
 
 afterEach(cleanup);
 
+describe("PlansScreen", () => {
+  it("is headed 2027 ministry plans", () => {
+    render(<PlansScreen board={board()} />);
+    expect(screen.getByRole("heading", { level: 1, name: "2027 ministry plans" })).toBeTruthy();
+  });
+
+  it("shows the load error without a board", () => {
+    render(<PlansScreen error="We couldn’t load the plans." />);
+    expect(screen.getByRole("alert").textContent).toBe("We couldn’t load the plans.");
+    expect(screen.queryByRole("list", { name: "Ministry plans" })).toBeNull();
+  });
+});
+
 describe("PlanBoard", () => {
-  it("sets the intro and the no-folder note at the 56ch intro measure", () => {
-    render(<PlanBoard board={board({ rows: [row({ hasFolder: false })] })} />);
-    expect(screen.getByText(/Set the status as your ministry/).className).toMatch(/max-w-\[56ch\]/);
-    const notes = document.querySelectorAll("p.text-burgundy");
-    expect(notes.length).toBeGreaterThan(0);
-    for (const n of notes) expect(n.className).toMatch(/max-w-\[56ch\]/);
-  });
-
-  it("PlanBoard hides the form button when formUrl is null and shows \"No changes yet\" for a null updatedAt", () => {
-    render(<PlanBoard board={board({ rows: [row({ updatedAt: null, updatedByName: null, status: "not_started" })] })} />);
-    expect(screen.queryByRole("link", { name: /planning form/i })).toBeNull();
-    expect(screen.getByText("No changes yet")).toBeTruthy();
-  });
-
-  it("opens the planning form in a new tab when the URL is set", () => {
-    render(<PlanBoard board={board({ formUrl: "https://forms.example/plan" })} />);
-    const link = screen.getByRole("link", { name: /Open the 2027 planning form/ });
-    expect(link.getAttribute("href")).toBe("https://forms.example/plan");
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.getAttribute("rel")).toContain("noopener");
-  });
-
-  it("reads the last change as Month Day, Year with who made it", () => {
+  it("shows the dates block, or Dates to come from Operations", () => {
     render(<PlanBoard board={board()} />);
-    expect(screen.getByText(/December 14, 2026/)).toBeTruthy();
-    expect(screen.getByText(/Ada Mensah/)).toBeTruthy();
+    const dates = screen.getByRole("list", { name: "Plan dates" });
+    expect(within(dates).getByText("Initial plans due January 11, 2027")).toBeTruthy();
+    expect(within(dates).getByText("Board sign-off March 7, 2027")).toBeTruthy();
+    cleanup();
+    render(<PlanBoard board={board({ dates: { set: false, lines: ["Dates to come from Operations"] } })} />);
+    expect(screen.getByText("Dates to come from Operations")).toBeTruthy();
   });
 
-  it("spells every status out in words", () => {
-    render(<PlanBoard board={board({ canSeeAll: true, rows: [row({ status: "final" })] })} />);
-    const summary = screen.getByRole("list", { name: "Plans by status" });
-    for (const label of ["Not started", "Initial", "Revised", "Final"]) expect(within(summary).getByText(label)).toBeTruthy();
-    expect(within(summary).getAllByText("0")).toHaveLength(3);
+  it("shows one row per ministry with its label, last submitted date, open comments and budget", () => {
+    render(<PlanBoard board={board({ rows: [row(), row({ ministryId: WORSHIP, name: "Worship", openComments: 1, budgetCents: null })] })} />);
+    const list = screen.getByRole("list", { name: "Ministry plans" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    const youth = items[0];
+    expect(within(youth).getByRole("link", { name: "Youth" }).getAttribute("href")).toBe(`/portal/plans/${YOUTH}`);
+    expect(within(youth).getByText("Initial · With reviewers")).toBeTruthy();
+    expect(within(youth).getByText("Last submitted December 20, 2026")).toBeTruthy();
+    expect(within(youth).getByText("3 open comments")).toBeTruthy();
+    expect(within(youth).getByText("Budget $1,250.50")).toBeTruthy();
+    expect(within(items[1]).getByText("1 open comment")).toBeTruthy();
+    expect(within(items[1]).queryByText(/^Budget/)).toBeNull();
   });
 
-  it("shows the counts to leadership only", () => {
+  it("says Not submitted yet and marks a late plan Late in words", () => {
+    render(
+      <PlanBoard
+        board={board({ rows: [row({ round: "not_started", reviewState: "draft", label: "Not started · Draft", lastSubmittedAt: null, late: true })] })}
+      />,
+    );
+    expect(screen.getByText("Not submitted yet")).toBeTruthy();
+    expect(screen.getByText("Late")).toBeTruthy();
+  });
+
+  it("has no Late marker on a plan that isn't late", () => {
     render(<PlanBoard board={board()} />);
-    expect(screen.queryByRole("list", { name: "Plans by status" })).toBeNull();
+    expect(screen.queryByText("Late")).toBeNull();
   });
 
-  it("tells a lead to ask an admin when the ministry has no folder", () => {
-    render(<PlanBoard board={board({ rows: [row({ hasFolder: false, fileChoices: [], file: null })] })} />);
-    expect(screen.getByText("Ask an admin to add a folder for this ministry.")).toBeTruthy();
-    expect(screen.queryByLabelText("Plan file")).toBeNull();
+  it("links Enter from Word form only on rows the viewer can enter", () => {
+    render(<PlanBoard board={board({ rows: [row({ canEnter: true }), row({ ministryId: WORSHIP, name: "Worship" })] })} />);
+    const links = screen.getAllByRole("link", { name: /Enter from Word form/ });
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe(`/portal/plans/${YOUTH}?mode=enter`);
+    expect(links[0].textContent).toContain("Youth");
   });
 
-  it("is read-only: an editable row shows its file line and no editor", () => {
-    render(<PlanBoard board={board()} />);
-    expect(screen.queryByLabelText("Status")).toBeNull();
-    expect(screen.queryByLabelText("Plan file")).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
-    expect(screen.getByText("Plan file:")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Download Youth plan.pdf" })).toBeTruthy();
+  it("has no Admin switches: Writes a 2027 plan stays in Admin", () => {
+    render(<PlanBoard board={board({ rows: [row({ canEnter: true })] })} />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText("Writes a 2027 plan")).toBeNull();
   });
 
-  it("a read-only card keeps the static Plan file line", () => {
-    render(<PlanBoard board={board({ rows: [row({ editable: false })] })} />);
-    expect(screen.getByText("Plan file:")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Download Youth plan.pdf" })).toBeTruthy();
+  it("shows an empty state when no ministry writes a plan", () => {
+    render(<PlanBoard board={board({ rows: [] })} />);
+    expect(screen.getByText("No ministries write a 2027 plan yet.")).toBeTruthy();
   });
 });

@@ -6,8 +6,9 @@ import { PlansScreen } from "@/components/portal/plans/PlanBoard";
 import { previewBoard } from "./fixtures";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
-// ?as=lead | leadership (default leadership), &form=none hides the planning form button,
-// ?state=error shows the load failure, ?date=YYYY-MM-DD pins the theme line's month.
+// ?as=admin | leadership | writer (default admin: the Enter from Word form links),
+// &dates=none clears the plan dates, ?state=error shows the load failure,
+// ?date=YYYY-MM-DD pins the theme line's month.
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -15,14 +16,13 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default async function PlansPreviewPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
-  const as = params.as === "lead" ? "lead" : "leadership";
+  const as = params.as === "leadership" || params.as === "writer" ? params.as : "admin";
   const error = params.state === "error";
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/plans">
       <PlansScreen
-        board={error ? undefined : previewBoard({ as, form: params.form !== "none" })}
+        board={error ? undefined : previewBoard({ as, dates: params.dates !== "none" })}
         error={error ? "We couldn’t load the plans. Please refresh or try again later." : undefined}
-        preview
         themeDate={previewDate(params.date)}
       />
     </PortalShell>

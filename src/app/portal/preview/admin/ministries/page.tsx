@@ -17,6 +17,7 @@ const ministry = (id: string, name: string, sortOrder: number, members: Ministri
   description: null,
   sortOrder,
   archived,
+  writesPlan: !archived,
   members,
 });
 

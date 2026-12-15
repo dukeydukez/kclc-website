@@ -29,7 +29,7 @@ vi.mock("@/lib/portal/admin/content-actions", () => ({
 
 afterEach(cleanup);
 
-const MINISTRY = { id: "hospitality", slug: "hospitality", name: "Hospitality", description: null, sortOrder: 1, archived: false, members: [] };
+const MINISTRY = { id: "hospitality", slug: "hospitality", name: "Hospitality", description: null, sortOrder: 1, archived: false, writesPlan: true, members: [] };
 
 describe("admin controls", () => {
   it("inputs, selects and every button style are at least 44px tall", () => {

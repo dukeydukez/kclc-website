@@ -12,7 +12,7 @@ import type { Json } from "../database.aliases";
 import { logPortalFailure } from "../log";
 import { ReadFailed, must } from "../updates/entries";
 import { type PlanContent, planContentSchema } from "./content";
-import { type PlanBoard, type PlanBoardRaw, type PlanDatesRow, buildPlanBoard } from "./view";
+import { type PlanBoard, type PlanBoardRaw, type PlanDatesRow, buildPlanBoard, planPath } from "./view";
 
 export type PlanLoad =
   | { kind: "ok"; data: PlanBoard }
@@ -21,11 +21,17 @@ export type PlanLoad =
   | { kind: "not_found" }
   | { kind: "error" };
 
-export const planPath = (ministryId: string) => `/portal/plans/${ministryId}`;
-
 /** portal.can_approve_plans(): the SQL re-checks role and status, so a stale flag on a demoted role is false. */
 export async function canApprovePlans(caller: CalendarCaller): Promise<boolean> {
   return must<boolean>(await caller.supabase.schema("portal").rpc("can_approve_plans")) === true;
+}
+
+/** portal.session_aal2(), asked only for admins. A failed check means aal1, so plans are read-only to them. */
+export async function adminAal2(caller: CalendarCaller): Promise<boolean> {
+  if (!caller.admin) return false;
+  const { data, error } = await caller.supabase.schema("portal").rpc("session_aal2");
+  if (error) logPortalFailure("plan aal check", error);
+  return !error && data === true;
 }
 
 export async function readPlanDates(caller: CalendarCaller): Promise<PlanDatesRow | null> {
@@ -77,8 +83,9 @@ export async function loadPlanBoard(): Promise<PlanLoad> {
   try {
     const caller = await calendarCaller();
     if (!caller) return { kind: "signed_out" };
-    const [approver, memberships, ministries] = await Promise.all([
+    const [approver, aal2, memberships, ministries] = await Promise.all([
       canApprovePlans(caller),
+      adminAal2(caller),
       caller.supabase.from("ministry_members").select("ministry_id").eq("profile_id", caller.uid).then(must<{ ministry_id: string }[]>),
       caller.supabase
         .from("ministries")
@@ -100,7 +107,10 @@ export async function loadPlanBoard(): Promise<PlanLoad> {
       boardRows(caller, shown.map((m) => m.id)),
       readPlanDates(caller),
     ]);
-    const board = buildPlanBoard({ ministries: shown, ...rows, dates, canSetDates: caller.leadership }, new Date());
+    const board = buildPlanBoard(
+      { ministries: shown, ...rows, dates, canSetDates: caller.leadership, entryRoute: aal2, memberOf: [...mine] },
+      new Date(),
+    );
     return { kind: "ok", data: board };
   } catch (err) {
     unstable_rethrow(err);

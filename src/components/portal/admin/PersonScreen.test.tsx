@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersonEntry } from "@/lib/portal/admin/load";
-import type { AccountStatus } from "@/lib/portal/database.aliases";
+import type { AccountStatus, ChurchRole } from "@/lib/portal/database.aliases";
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
@@ -12,19 +12,29 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/portal/avatars/actions", () => ({}));
 const resetTwoFactor = vi.fn(async (_id: string) => ({ ok: true as const, message: "Reset." }));
-vi.mock("@/lib/portal/admin/actions", () => ({ resetTwoFactor: (id: string) => resetTwoFactor(id) }));
+const setPlanApprover = vi.fn(async (_id: string, on: boolean) => ({ ok: true as const, message: on ? "They can now approve plans." : "They can no longer approve plans." }));
+vi.mock("@/lib/portal/admin/actions", () => ({
+  resetTwoFactor: (id: string) => resetTwoFactor(id),
+  setPlanApprover: (id: string, on: boolean) => setPlanApprover(id, on),
+  setMinistryWritesPlan: vi.fn(),
+}));
 
 const { PersonScreen } = await import("./PersonScreen");
 const { PersonRow } = await import("./PersonRow");
 const { AdminFrame } = await import("./AdminFrame");
 
 const JORDAN = "33333333-3333-4333-8333-333333333333";
-const person = (status: AccountStatus, extra: Partial<{ avatarUrl: string | null; hasPicture: boolean }> = {}) => ({
+const person = (
+  status: AccountStatus,
+  extra: Partial<{ avatarUrl: string | null; hasPicture: boolean; churchRole: ChurchRole; approvesPlans: boolean }> = {},
+) => ({
   id: JORDAN,
   fullName: "Jordan Clarke",
   status,
   avatarUrl: null,
   hasPicture: false,
+  churchRole: "staff" as ChurchRole,
+  approvesPlans: false,
   ...extra,
 });
 
@@ -64,6 +74,45 @@ describe("PersonScreen", () => {
     cleanup();
     render(<PersonScreen data={{ person: person("approved"), isSelf: false }} />);
     expect(screen.queryByText(/A profile picture is a clear photo of you/)).toBeNull();
+  });
+
+  it("shows the Can approve plans switch for leadership, admins and super admins", () => {
+    for (const churchRole of ["leadership", "admin", "super_admin"] as ChurchRole[]) {
+      render(<PersonScreen data={{ person: person("approved", { churchRole, approvesPlans: true }), isSelf: false }} />);
+      const toggle = screen.getByRole("switch", { name: "Can approve plans" });
+      expect(toggle.getAttribute("aria-checked")).toBe("true");
+      expect(screen.getByText("Can mark a ministry plan Final after the Board decides. Leadership and admins only.")).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("hides the approver switch for staff and members", () => {
+    for (const churchRole of ["staff", "member"] as ChurchRole[]) {
+      render(<PersonScreen data={{ person: person("approved", { churchRole }), isSelf: false }} />);
+      expect(screen.queryByRole("switch", { name: "Can approve plans" })).toBeNull();
+      expect(screen.queryByText("Can approve plans")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("saves the approver switch through setPlanApprover", async () => {
+    render(<PersonScreen data={{ person: person("approved", { churchRole: "leadership" }), isSelf: false }} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("switch", { name: "Can approve plans" }));
+    });
+    expect(setPlanApprover).toHaveBeenCalledWith(JORDAN, true);
+    expect(screen.getByRole("switch", { name: "Can approve plans" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("They can now approve plans.")).toBeTruthy();
+  });
+
+  it("flips the approver switch back when the server refuses", async () => {
+    setPlanApprover.mockResolvedValueOnce({ ok: false, error: "Only approved leadership and admins can approve plans." } as never);
+    render(<PersonScreen data={{ person: person("approved", { churchRole: "admin" }), isSelf: false }} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("switch", { name: "Can approve plans" }));
+    });
+    expect(screen.getByRole("switch", { name: "Can approve plans" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("alert").textContent).toContain("Only approved leadership and admins can approve plans.");
   });
 
   it("says when the person can't be found", () => {

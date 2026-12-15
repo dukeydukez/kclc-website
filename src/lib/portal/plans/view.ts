@@ -7,6 +7,8 @@ import { formatDay } from "../files/view";
 import { type PlanContent, budgetTotalCents } from "./content";
 import { planReviewStateLabel, planStatusLabel } from "./statuses";
 
+export const planPath = (ministryId: string) => `/portal/plans/${ministryId}`;
+
 export const DATES_TO_COME = "Dates to come from Operations";
 
 export type PlanDatesRow = { initial_due: string | null; revised_due: string | null; board_signoff: string | null };
@@ -25,6 +27,8 @@ export type PlanBoardRow = {
   budgetCents: number | null;
   /** Initial is due and passed, and the plan is still Not started. */
   late: boolean;
+  /** The viewer may enter this plan from its Word form (canEnterPlan). */
+  canEnter: boolean;
 };
 
 export type PlanBoard = { dates: PlanDatesView; rows: PlanBoardRow[]; canSetDates: boolean };
@@ -40,19 +44,47 @@ export type PlanBoardRaw = {
   comments: (CommentCountRow & { ministry_id: string })[];
   dates: PlanDatesRow | null;
   canSetDates: boolean;
+  /** An approved admin whose session is at aal2. Missing means no. */
+  entryRoute?: boolean;
+  /** The ministries the viewer belongs to; an admin never enters their own group's plan. */
+  memberOf?: readonly string[];
 };
+
+/**
+ * An admin at aal2 may enter a plan from its Word form for a planning ministry
+ * they don't belong to, until it's Final. Shared by the board and the plan page.
+ */
+export function canEnterPlan(f: { adminAal2: boolean; member: boolean; writesPlan: boolean; round: PlanStatus }): boolean {
+  return f.adminAal2 && !f.member && f.writesPlan && f.round !== "final";
+}
 
 /** "Month D, YYYY" for a YYYY-MM-DD date, read in Toronto. */
 const formatDate = (date: string) => formatDay(torontoMidnight(date).toISOString());
 
 /** The date lines in order, or the single "Dates to come" line while none is set. */
 export function planDatesView(row: PlanDatesRow | null): PlanDatesView {
-  const lines = [
-    row?.initial_due ? `Initial plans due ${formatDate(row.initial_due)}` : null,
-    row?.revised_due ? `Revised plans due ${formatDate(row.revised_due)}` : null,
-    row?.board_signoff ? `Board sign-off ${formatDate(row.board_signoff)}` : null,
-  ].filter((l): l is string => l !== null);
+  const lines = datedLines(row).map((d) => d.line);
   return lines.length > 0 ? { set: true, lines } : { set: false, lines: [DATES_TO_COME] };
+}
+
+/** The set dates with their lines, in order. */
+function datedLines(row: PlanDatesRow | null): { date: string; line: string }[] {
+  return [
+    row?.initial_due ? { date: row.initial_due, line: `Initial plans due ${formatDate(row.initial_due)}` } : null,
+    row?.revised_due ? { date: row.revised_due, line: `Revised plans due ${formatDate(row.revised_due)}` } : null,
+    row?.board_signoff ? { date: row.board_signoff, line: `Board sign-off ${formatDate(row.board_signoff)}` } : null,
+  ].filter((d): d is { date: string; line: string } => d !== null);
+}
+
+/**
+ * The next plan date on or after `now`'s Toronto date, as its line. Once every
+ * set date has passed, the last one; with none set, "Dates to come from Operations".
+ */
+export function nextPlanDateLine(row: PlanDatesRow | null, now: Date): string {
+  const dated = datedLines(row);
+  if (dated.length === 0) return DATES_TO_COME;
+  const today = torontoDateString(now);
+  return (dated.find((d) => d.date >= today) ?? dated[dated.length - 1]).line;
 }
 
 /** Round and review state in words. A Final plan reads just "Final". */
@@ -79,6 +111,7 @@ export function buildPlanBoard(raw: PlanBoardRaw, now: Date): PlanBoard {
   const plans = new Map(raw.plans.map((p) => [p.ministry_id, p]));
   const latest = new Map(raw.latest.map((s) => [s.ministry_id, s.content]));
   const initialDue = raw.dates?.initial_due ?? null;
+  const memberOf = new Set(raw.memberOf ?? []);
 
   const rows = [...raw.ministries]
     .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
@@ -97,6 +130,7 @@ export function buildPlanBoard(raw: PlanBoardRaw, now: Date): PlanBoard {
           openComments: openCommentCount(raw.comments.filter((c) => c.ministry_id === m.id)),
           budgetCents: snapshot ? budgetTotalCents(snapshot) : null,
           late: isLate(plan.status, initialDue, now),
+          canEnter: canEnterPlan({ adminAal2: raw.entryRoute === true, member: memberOf.has(m.id), writesPlan: true, round: plan.status }),
         },
       ];
     });

@@ -6,6 +6,7 @@ import type { MinistryEntry } from "@/lib/portal/admin/load";
 import { FormMessage } from "../auth/fields";
 import { Field } from "./Field";
 import { INPUT, PRIMARY } from "./format";
+import { PlanSwitch } from "./PlanSwitch";
 import { useAdminRun } from "./useAdminRun";
 
 /** Adds a ministry, or edits one when `ministry` is given. A preview never calls the server. */
@@ -48,6 +49,11 @@ export function MinistryForm({ ministry, preview = false }: { ministry?: Ministr
       <button type="button" className={PRIMARY} disabled={pending} onClick={save}>
         {pending ? "Please wait…" : ministry ? "Save ministry" : "Add ministry"}
       </button>
+      {ministry ? (
+        <div className="border-t border-silver pt-3">
+          <PlanSwitch kind="writesPlan" targetId={ministry.id} initial={ministry.writesPlan} preview={preview} />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -38,7 +38,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   }),
 }));
 
-const { loadAudit, loadFolders, loadKeyDates, loadMinistries, loadPeople, loadQueue } = await import("./load");
+const { loadAudit, loadFolders, loadKeyDates, loadMinistries, loadPeople, loadPlanDatesForAdmin, loadQueue } = await import("./load");
 
 // can_administer: any admin; can_manage_people: super admin only.
 let gates: Record<string, boolean> = {};
@@ -118,5 +118,41 @@ describe("super admin gate on people pages", () => {
     gates = { can_administer: false, can_manage_people: false };
     expect(await loadPeople()).toEqual({ kind: "forbidden" });
     expect(await loadFolders()).toEqual({ kind: "forbidden" });
+  });
+});
+
+describe("loadPlanDatesForAdmin", () => {
+  it("reads the three plan dates, or nulls when no row is readable", async () => {
+    tables = { ...tables, plan_dates: [{ initial_due: "2027-01-11", revised_due: null, board_signoff: "2027-03-07" }] };
+    expect(await loadPlanDatesForAdmin()).toEqual({
+      kind: "ok",
+      superAdmin: true,
+      data: { initialDue: "2027-01-11", revisedDue: null, boardSignoff: "2027-03-07" },
+    });
+    tables = { ...tables, plan_dates: [] };
+    expect(await loadPlanDatesForAdmin()).toMatchObject({ kind: "ok", data: { initialDue: null, revisedDue: null, boardSignoff: null } });
+  });
+
+  it("is for admins only", async () => {
+    gates = { can_administer: false, can_manage_people: false };
+    expect(await loadPlanDatesForAdmin()).toEqual({ kind: "forbidden" });
+  });
+});
+
+describe("loadMinistries writes_plan", () => {
+  it("carries each ministry's Writes a 2027 plan setting", async () => {
+    tables = {
+      ...tables,
+      ministries: [
+        { id: "m1", slug: "youth", name: "Youth", description: null, sort_order: 1, archived: false, writes_plan: true },
+        { id: "m2", slug: "pastor", name: "Pastor", description: null, sort_order: 2, archived: false, writes_plan: false },
+      ],
+      ministry_members: [],
+    };
+    const load = await loadMinistries();
+    expect(load.kind === "ok" && load.data.ministries.map((m) => [m.name, m.writesPlan])).toEqual([
+      ["Youth", true],
+      ["Pastor", false],
+    ]);
   });
 });

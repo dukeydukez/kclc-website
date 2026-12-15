@@ -1,13 +1,15 @@
 import "server-only";
 import { torontoDate } from "../access";
-import { planningFormUrl } from "../env";
 import { logPortalFailure, logPortalNotice } from "../log";
 import { requireAdmin } from "../admin/guard";
 import { shownAvatarPath, signAvatarUrls } from "../avatars/sign";
+import type { PlanDatesRow } from "../plans/view";
+import { PLANS_OPEN_TO_STAFF } from "../plans/release";
 import { createPortalServerClient } from "../supabase/server";
 import {
   CHURCH_POST_LIMIT,
   type HomeData,
+  type HomeRaw,
   type OnlinePerson,
   KEY_DATE_LIMIT,
   MINISTRY_POST_LIMIT,
@@ -68,6 +70,45 @@ async function readPeople(supabase: PortalClient): Promise<OnlinePerson[]> {
   }
 }
 
+type MyPlans = { myPlans: NonNullable<HomeRaw["myPlans"]>; planDates: PlanDatesRow | null };
+const NO_PLANS: MyPlans = { myPlans: [], planDates: null };
+
+/**
+ * The planning ministries the viewer belongs to, their plan rows and the plan
+ * dates, for the "2027 plan" card. Read only once plans are open to staff.
+ * Cosmetic: any failure means no card.
+ */
+async function readMyPlans(supabase: PortalClient, openToStaff: boolean): Promise<MyPlans> {
+  if (!openToStaff) return NO_PLANS;
+  try {
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth?.user?.id;
+    if (!uid) return NO_PLANS;
+    const memberships = await supabase.from("ministry_members").select("ministry_id").eq("profile_id", uid);
+    if (memberships.error) throw memberships.error;
+    const ids = (memberships.data ?? []).map((m) => m.ministry_id);
+    if (ids.length === 0) return NO_PLANS;
+    const [ministries, plans, dates] = await Promise.all([
+      supabase.from("ministries").select("id, name").in("id", ids).eq("writes_plan", true).eq("archived", false),
+      supabase.from("ministry_plans").select("ministry_id, status, review_state").in("ministry_id", ids),
+      supabase.from("plan_dates").select("initial_due, revised_due, board_signoff"),
+    ]);
+    const failed = [ministries, plans, dates].find((r) => r.error);
+    if (failed) throw failed.error;
+    const byMinistry = new Map((plans.data ?? []).map((p) => [p.ministry_id, p]));
+    return {
+      myPlans: (ministries.data ?? []).flatMap((m) => {
+        const plan = byMinistry.get(m.id);
+        return plan ? [{ ministryId: m.id, name: m.name, round: plan.status, reviewState: plan.review_state }] : [];
+      }),
+      planDates: (dates.data ?? [])[0] ?? null,
+    };
+  } catch (err) {
+    logPortalFailure("home plans read", err);
+    return NO_PLANS;
+  }
+}
+
 export type HomeLoad = { kind: "ok"; data: HomeData } | { kind: "error" };
 
 /** Seeded in 20261214000200_portal_content.sql; looked up by name, never by id. */
@@ -85,11 +126,11 @@ const POST_COLUMNS = "id, title, body, ministry_id, created_at";
  * Everything on the home page, read as the signed-in person so RLS decides what
  * they see. An empty read is a normal empty state; any error fails closed.
  */
-export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
+export async function loadHome(now: Date = new Date(), openToStaff: boolean = PLANS_OPEN_TO_STAFF): Promise<HomeLoad> {
   try {
     const supabase = await createPortalServerClient();
     const { from, to } = weekWindow(now);
-    const [events, churchPosts, ministryPosts, keyDates, ministries, folders, fullName, whatsNew, people] = await Promise.all([
+    const [events, churchPosts, ministryPosts, keyDates, ministries, folders, fullName, whatsNew, people, plans] = await Promise.all([
       supabase
         .from("events")
         .select(EVENT_COLUMNS)
@@ -122,6 +163,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
       // Never throws: a failed read is an empty card, not a broken Home.
       loadWhatsNew(now),
       readPeople(supabase),
+      readMyPlans(supabase, openToStaff),
     ]);
 
     const failed = [events, churchPosts, ministryPosts, keyDates, ministries, folders].find((r) => r.error);
@@ -144,8 +186,9 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
       fullName,
       whatsNew,
       people,
+      ...plans,
     };
-    return { kind: "ok", data: buildHome(raw, now, planningFormUrl()) };
+    return { kind: "ok", data: buildHome(raw, now) };
   } catch (err) {
     logPortalFailure("home load", err);
     return { kind: "error" };

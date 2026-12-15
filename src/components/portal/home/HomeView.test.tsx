@@ -35,8 +35,9 @@ const base: HomeData = {
     { id: "k", date: "January 31, 2027", label: "All-staff meeting", proposed: true, blackout: true },
     { id: "k2", date: "February 14, 2027", label: "Valentine’s banquet", proposed: false, blackout: false },
   ],
-  quickLinks: quickLinks({ planningFormUrl: "", brandFolderId: "f1" }),
+  quickLinks: quickLinks({ brandFolderId: "f1" }),
   people: [],
+  plan: null,
   whatsNew: {
     items: [{ section: "forum", id: "t1", title: "Parking after service", createdAt: new Date("2027-01-03T15:00:00Z"), href: "/portal/forum/t1" }],
     more: 0,
@@ -159,29 +160,36 @@ describe("HomeView", () => {
     expect(screen.getByText("No key dates coming up")).toBeTruthy();
   });
 
-  it("hides the planning form link while its URL is empty", () => {
+  it("has no planning form link", () => {
     render(<HomeView data={base} />);
-    expect(screen.queryByRole("link", { name: /2027 planning form/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /planning form/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Brand & Media folder/ }).getAttribute("href")).toBe("/portal/files/f1");
   });
 
-  it("routes internal quick links through next/link and keeps external ones plain", () => {
+  it("routes internal quick links through next/link and loads static pages in full", () => {
     linked.length = 0;
-    const data = { ...base, quickLinks: quickLinks({ planningFormUrl: "https://forms.example/plan", brandFolderId: "f1" }) };
-    render(<HomeView data={data} />);
+    render(<HomeView data={base} />);
     expect(linked).toEqual(expect.arrayContaining(["/announcements", "/portal/files/f1"]));
-    expect(linked).not.toContain("https://forms.example/plan");
     // The signature builder is a static file behind a rewrite: a plain link, full page load.
     expect(linked).not.toContain("/signature");
     expect(screen.getByRole("link", { name: /Email signature/ }).getAttribute("href")).toBe("/signature");
   });
 
-  it("opens the planning form in a new tab once it's set", () => {
-    const data = { ...base, quickLinks: quickLinks({ planningFormUrl: "https://forms.example/plan", brandFolderId: null }) };
-    render(<HomeView data={data} />);
-    const link = screen.getByRole("link", { name: /2027 planning form/ });
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.getAttribute("rel")).toContain("noopener");
+  it("shows the 2027 plan card with the next date and each plan's label", () => {
+    const plan = {
+      dateLine: "Initial plans due January 11, 2027",
+      plans: [{ ministryId: "m1", name: "Youth", label: "Not started · Draft", href: "/portal/plans/m1" }],
+    };
+    render(<HomeView data={{ ...base, plan }} />);
+    const card = screen.getByRole("region", { name: "2027 plan" });
+    expect(within(card).getByText("Initial plans due January 11, 2027")).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Youth" }).getAttribute("href")).toBe("/portal/plans/m1");
+    expect(within(card).getByText("Not started · Draft")).toBeTruthy();
+  });
+
+  it("has no 2027 plan card when there's no plan", () => {
+    render(<HomeView data={base} />);
+    expect(screen.queryByRole("region", { name: "2027 plan" })).toBeNull();
   });
 
   it("uses no em dashes in its copy", () => {

@@ -10,13 +10,13 @@ import "server-only";
 // is the reader. The database checks again on every write. Fails closed:
 // any read error, or content that doesn't parse, is "error".
 import { unstable_rethrow } from "next/navigation";
-import { type CalendarCaller, calendarCaller } from "../calendar/session";
+import { calendarCaller } from "../calendar/session";
 import type { Json, MinistryRole, PlanCommentKind, PlanReviewState, PlanStatus } from "../database.aliases";
 import { logPortalFailure } from "../log";
 import { ReadFailed, must } from "../updates/entries";
 import type { PlanContent } from "./content";
-import { canApprovePlans, parsePlanContent, readPlanDates } from "./load";
-import { type PlanDatesView, planDatesView } from "./view";
+import { adminAal2, canApprovePlans, parsePlanContent, readPlanDates } from "./load";
+import { type PlanDatesView, canEnterPlan, planDatesView } from "./view";
 
 export const FORMER_STAFF = "Former staff";
 
@@ -130,7 +130,7 @@ export function planViewer(f: ViewerFacts): PlanViewer {
   const final = f.round === "final";
   const open = f.writesPlan && !final;
   const adminRoute = f.admin && f.aal2;
-  const canEnter = adminRoute && !member && open;
+  const canEnter = canEnterPlan({ adminAal2: adminRoute, member, writesPlan: f.writesPlan, round: f.round });
   const canEdit = member && open;
   const memberSubmits = canEdit && (me?.role === "lead" || adminRoute);
   const withReviewers = f.reviewState === "with_reviewers";
@@ -182,14 +182,6 @@ function commentViews(rows: readonly CommentRead[], names: ReadonlyMap<string, s
     createdAt: c.created_at,
     resolvedAt: c.resolved_at,
   }));
-}
-
-/** portal.session_aal2(), asked only for admins. A failed check means aal1, so the plan is read-only. */
-async function adminAal2(caller: CalendarCaller): Promise<boolean> {
-  if (!caller.admin) return false;
-  const { data, error } = await caller.supabase.schema("portal").rpc("session_aal2");
-  if (error) logPortalFailure("plan aal check", error);
-  return !error && data === true;
 }
 
 export async function loadPlanDetail(ministryId: string): Promise<PlanDetailLoad> {

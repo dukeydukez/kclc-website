@@ -1,3 +1,5 @@
+import { PLANS_OPEN_TO_STAFF } from "../plans/release";
+
 /**
  * What staff see on the "What’s new in the portal" page.
  *
@@ -9,7 +11,20 @@
 /** `asked: true` marks a change that began as a staff idea. Never add names or credit text. */
 export type PortalChange = { at: string; title: string; body: string; href?: string; asked?: true };
 
-export const CHANGES: readonly PortalChange[] = [
+/**
+ * Written now so switch-over needs no copy work, and listed only while
+ * PLANS_OPEN_TO_STAFF is true (Ruling 39: staff keep the Word form until then).
+ * `at` is a placeholder: set it to the go-live time in the same commit that
+ * flips the flag, so no stale visit can predate it.
+ */
+export const PLANS_CHANGE: PortalChange = {
+  at: "2026-12-14T21:00:00-05:00",
+  title: "Write your 2027 plan in the portal",
+  body: "Ministry teams can now write their 2027 plan right in the portal, section by section, and see comments from Operations and the pastor. Initial plans are due January 11, 2027.",
+  href: "/portal/plans",
+};
+
+const RELEASED: readonly PortalChange[] = [
   {
     // Set to the time this went live, before the deploy, so no stale visit can predate it.
     at: "2026-12-14T20:52:00-05:00",
@@ -88,3 +103,10 @@ export const CHANGES: readonly PortalChange[] = [
     href: "/portal/account",
   },
 ];
+
+/** Every listed change, newest first. The 2027 plan entry leads once plans are open to staff. */
+export function changesFor(plansOpen: boolean): readonly PortalChange[] {
+  return plansOpen ? [PLANS_CHANGE, ...RELEASED] : RELEASED;
+}
+
+export const CHANGES: readonly PortalChange[] = changesFor(PLANS_OPEN_TO_STAFF);

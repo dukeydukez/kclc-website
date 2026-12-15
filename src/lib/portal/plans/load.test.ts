@@ -7,6 +7,7 @@ type Result = { data?: unknown; error: { code?: string } | null };
 let results: Record<string, Result> = {};
 let role = "staff";
 let approver = false;
+let aal2 = false;
 let signedIn = true;
 const OPS = ["select", "eq", "in", "is", "not", "order", "limit"];
 
@@ -26,7 +27,9 @@ vi.mock("@/lib/portal/supabase/server", () => ({
       rpc: async (name: string) =>
         name === "can_approve_plans"
           ? { data: approver, error: null }
-          : { data: [{ status: "approved", church_role: role }], error: null },
+          : name === "session_aal2"
+            ? { data: aal2, error: null }
+            : { data: [{ status: "approved", church_role: role }], error: null },
     }),
   }),
 }));
@@ -45,6 +48,7 @@ beforeEach(() => {
   results = {};
   role = "staff";
   approver = false;
+  aal2 = false;
   signedIn = true;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -108,6 +112,30 @@ describe("loadPlanBoard", () => {
     if (out.kind !== "ok") return;
     expect(out.data.rows).toHaveLength(3);
     expect(out.data.rows[0].budgetCents).toBe(500);
+  });
+
+  it("gives an admin at aal2 the Word form entry on open plans outside their own groups", async () => {
+    role = "admin";
+    aal2 = true;
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_members = { data: [{ ministry_id: "m2", role: "team" }], error: null };
+    results.ministry_plans = { data: [plan("m1"), plan("m2"), { ...plan("m3"), status: "final" }], error: null };
+    const out = await loadPlanBoard();
+    expect(out.kind).toBe("ok");
+    if (out.kind !== "ok") return;
+    expect(out.data.rows.map((r) => [r.ministryId, r.canEnter])).toEqual([
+      ["m1", true],
+      ["m2", false],
+      ["m3", false],
+    ]);
+  });
+
+  it("gives an admin no Word form entry before the second sign-in step", async () => {
+    role = "admin";
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_plans = { data: ["m1", "m2", "m3"].map(plan), error: null };
+    const out = await loadPlanBoard();
+    expect(out.kind === "ok" && out.data.rows.some((r) => r.canEnter)).toBe(false);
   });
 
   it("fails closed when a read errors", async () => {

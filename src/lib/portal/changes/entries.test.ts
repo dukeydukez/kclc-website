@@ -1,5 +1,50 @@
 import { describe, expect, it } from "vitest";
-import { CHANGES } from "./entries";
+import { PLANS_OPEN_TO_STAFF } from "@/lib/portal/plans/release";
+import { CHANGES, PLANS_CHANGE, changesFor } from "./entries";
+
+describe.each([false, true])("changesFor(plansOpen: %s)", (plansOpen) => {
+  const list = changesFor(plansOpen);
+
+  it("gives every entry a parseable time with an explicit offset, none in the future", () => {
+    const now = Date.now();
+    for (const c of list) {
+      expect(c.at).toMatch(/[+-]\d\d:\d\d$|Z$/);
+      expect(new Date(c.at).getTime()).toBeLessThanOrEqual(now);
+    }
+  });
+
+  it("is sorted newest first with unique titles and no em dashes", () => {
+    const times = list.map((c) => new Date(c.at).getTime());
+    for (let i = 1; i < times.length; i++) expect(times[i]).toBeLessThanOrEqual(times[i - 1]);
+    expect(new Set(list.map((c) => c.title)).size).toBe(list.length);
+    for (const c of list) expect(`${c.title} ${c.body}`).not.toContain("—");
+  });
+});
+
+describe("the 2027 plan entry (Ruling 39)", () => {
+  it("is written verbatim", () => {
+    expect(PLANS_CHANGE).toEqual({
+      at: expect.any(String),
+      title: "Write your 2027 plan in the portal",
+      body: "Ministry teams can now write their 2027 plan right in the portal, section by section, and see comments from Operations and the pastor. Initial plans are due January 11, 2027.",
+      href: "/portal/plans",
+    });
+  });
+
+  it("isn't listed while plans aren't open to staff", () => {
+    expect(changesFor(false).map((c) => c.title)).not.toContain(PLANS_CHANGE.title);
+  });
+
+  it("leads the list once plans are open to staff", () => {
+    expect(changesFor(true)[0]).toBe(PLANS_CHANGE);
+    expect(changesFor(true).slice(1)).toEqual(changesFor(false));
+  });
+
+  it("CHANGES follows PLANS_OPEN_TO_STAFF, which stays false until Dwayne approves switch-over", () => {
+    expect(PLANS_OPEN_TO_STAFF).toBe(false);
+    expect(CHANGES).toEqual(changesFor(PLANS_OPEN_TO_STAFF));
+  });
+});
 
 describe("CHANGES", () => {
   it("gives every entry a parseable time with an explicit offset", () => {

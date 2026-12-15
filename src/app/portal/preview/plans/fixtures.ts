@@ -1,6 +1,6 @@
 // Fixture rows for the dev-only plans preview, run through the same
-// buildPlanBoard as the real page. Invented ministries, files and names.
-import { type PlanBoard, type PlanRaw, buildPlanBoard } from "@/lib/portal/plans/legacy-view";
+// buildPlanBoard as the real page. Invented ministries.
+import { type PlanBoard, type PlanBoardRaw, buildPlanBoard } from "@/lib/portal/plans/view";
 
 const M = {
   youth: "10000000-0000-4000-8000-000000000001",
@@ -11,7 +11,7 @@ const M = {
   hospitality: "10000000-0000-4000-8000-000000000006",
 };
 
-const RAW: Omit<PlanRaw, "leadOf" | "leadership" | "formUrl"> = {
+const RAW: Omit<PlanBoardRaw, "dates" | "canSetDates" | "entryRoute" | "memberOf"> = {
   ministries: [
     { id: M.youth, name: "Youth", sort_order: 1 },
     { id: M.worship, name: "Worship", sort_order: 2 },
@@ -21,44 +21,49 @@ const RAW: Omit<PlanRaw, "leadOf" | "leadership" | "formUrl"> = {
     { id: M.hospitality, name: "Hospitality and Welcome", sort_order: 6 },
   ],
   plans: [
-    { ministry_id: M.youth, status: "revised", file_id: "f-youth-2", updated_at: "2026-12-11T21:15:00Z", updated_by: "p-ada" },
-    { ministry_id: M.worship, status: "final", file_id: "f-worship", updated_at: "2026-12-09T15:40:00Z", updated_by: "p-lead" },
-    { ministry_id: M.outreach, status: "initial", file_id: null, updated_at: "2026-12-02T18:05:00Z", updated_by: "p-tomas" },
-    { ministry_id: M.children, status: "not_started", file_id: null, updated_at: null, updated_by: null },
-    { ministry_id: M.prayer, status: "not_started", file_id: null, updated_at: null, updated_by: null },
-    { ministry_id: M.hospitality, status: "initial", file_id: "f-hosp", updated_at: "2026-12-13T14:00:00Z", updated_by: "p-ada" },
+    { ministry_id: M.youth, status: "revised", review_state: "with_reviewers", submitted_at: "2027-02-01T21:15:00Z" },
+    { ministry_id: M.worship, status: "final", review_state: "with_reviewers", submitted_at: "2027-01-29T15:40:00Z" },
+    { ministry_id: M.outreach, status: "initial", review_state: "revising", submitted_at: "2027-01-10T18:05:00Z" },
+    { ministry_id: M.children, status: "not_started", review_state: "draft", submitted_at: null },
+    { ministry_id: M.prayer, status: "not_started", review_state: "draft", submitted_at: null },
+    { ministry_id: M.hospitality, status: "initial", review_state: "with_reviewers", submitted_at: "2027-01-11T14:00:00Z" },
   ],
-  // Prayer has no folder yet.
-  folders: [
-    { id: "fo-youth", ministry_id: M.youth },
-    { id: "fo-worship", ministry_id: M.worship },
-    { id: "fo-outreach", ministry_id: M.outreach },
-    { id: "fo-children", ministry_id: M.children },
-    { id: "fo-hosp", ministry_id: M.hospitality },
+  latest: [
+    { ministry_id: M.youth, content: { spending: "Yes", budgetLines: [{ costCents: 240000 }, { costCents: 35050 }] } },
+    { ministry_id: M.worship, content: { spending: "Yes", budgetLines: [{ costCents: 180000 }] } },
+    { ministry_id: M.outreach, content: { spending: "No" } },
+    { ministry_id: M.hospitality, content: { spending: "Yes", budgetLines: [{ costCents: 42000 }] } },
   ],
-  files: [
-    { id: "f-youth-1", name: "Youth 2027 plan, first draft.docx", folder_id: "fo-youth" },
-    { id: "f-youth-2", name: "Youth 2027 plan, revised.pdf", folder_id: "fo-youth" },
-    { id: "f-youth-3", name: "Retreat budget.xlsx", folder_id: "fo-youth" },
-    { id: "f-worship", name: "Worship 2027 plan (final).pdf", folder_id: "fo-worship" },
-    { id: "f-outreach", name: "Food bank partners.pdf", folder_id: "fo-outreach" },
-    { id: "f-hosp", name: "Welcome team rota and 2027 goals.docx", folder_id: "fo-hosp" },
-  ],
-  people: [
-    { id: "p-ada", full_name: "Ada Mensah" },
-    { id: "p-lead", full_name: "Corinne Baptiste" },
-    { id: "p-tomas", full_name: "Tomas Arevalo" },
+  comments: [
+    { ministry_id: M.youth, parent_id: null, kind: "comment", resolved_at: null },
+    { ministry_id: M.youth, parent_id: null, kind: "comment", resolved_at: null },
+    { ministry_id: M.outreach, parent_id: null, kind: "comment", resolved_at: null },
+    { ministry_id: M.outreach, parent_id: null, kind: "offline_note", resolved_at: null },
   ],
 };
 
-/** A sample form URL for the preview only; the real one comes from PORTAL_PLANNING_FORM_URL. */
-const PREVIEW_FORM_URL = "https://forms.example.org/kclc-2027-plan";
+const DATES = { initial_due: "2027-01-11", revised_due: "2027-02-01", board_signoff: "2027-03-07" };
 
-/** `lead`: the lead of Youth and Prayer. `leadership`: the whole board. */
-export function previewBoard({ as, form }: { as: "lead" | "leadership"; form: boolean }): PlanBoard {
-  const leadership = as === "leadership";
-  const leadOf = [M.youth, M.prayer];
-  // RLS shows a lead only the plans of the ministries they lead.
-  const plans = leadership ? RAW.plans : RAW.plans.filter((p) => leadOf.includes(p.ministry_id));
-  return buildPlanBoard({ ...RAW, plans, leadOf: leadership ? [] : leadOf, leadership, formUrl: form ? PREVIEW_FORM_URL : null });
+/** Mid-January, so the two unstarted plans read Late. */
+const PREVIEW_NOW = new Date("2027-01-15T15:00:00Z");
+
+/**
+ * `admin`: the whole board, signed in at aal2, so rows they can enter get the
+ * Word form link. `leadership`: the whole board. `writer`: someone in Youth and
+ * Prayer, who sees only those two. `dates: false` clears the dates.
+ */
+export function previewBoard({ as, dates = true }: { as: "admin" | "leadership" | "writer"; dates?: boolean }): PlanBoard {
+  const writerOf = [M.youth, M.prayer];
+  const ministries = as === "writer" ? RAW.ministries.filter((m) => writerOf.includes(m.id)) : RAW.ministries;
+  return buildPlanBoard(
+    {
+      ...RAW,
+      ministries,
+      dates: dates ? DATES : null,
+      canSetDates: as !== "writer",
+      entryRoute: as === "admin",
+      memberOf: as === "writer" ? writerOf : [],
+    },
+    PREVIEW_NOW,
+  );
 }

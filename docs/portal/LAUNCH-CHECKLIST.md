@@ -32,7 +32,7 @@ Phase 1 merges to the live site around December 26, 2026, for an unannounced pil
 - [ ] The ministries list with leads.
 - [ ] Leadership names and emails.
 - [ ] Other admins.
-- [ ] The planning form URL.
+- [ ] ~~The planning form URL.~~ Retired: 2027 plans live in the portal (see "One-time: 2027 ministry plans release" below).
 
 ## 3. Verification
 
@@ -99,6 +99,18 @@ Do these once, in this order. Not part of every release.
 - [ ] Check the Supabase plan's concurrent Realtime connection limit against the number of staff who could have the portal open at once.
 - [ ] `show_online` and `my_show_online` were hand-added to `database.types.ts`. If `npm run gen:types` runs at release, keep the known hand-restores (`admin_set_avatar` and `set_own_avatar` `p_path` and `Returns`, `avatar_path_owner` `Returns`, `log_admin_event` `p_target_id`), or discard the regenerated file.
 
+## One-time: 2027 ministry plans release (`feat/portal-ministry-plans`)
+
+Do these once, in this order. Nothing ships before Dwayne approves `supabase db push` and the push to main, and every new screen has a Design Office SHIP.
+
+1. [ ] `supabase db push` the plan migrations first (three in all; the brief's "two" predates the third): `20261220000100_portal_plan_documents.sql`, `20261220000200_portal_plan_comments.sql` and `20261220000300_portal_plan_entry.sql`. The board, plan pages and Admin switches read through them, so main must not go out before them.
+2. [ ] Hand-edited types: the plan columns, tables, enums and RPCs were hand-added to `src/lib/portal/database.types.ts` and `database.aliases.ts` (see the header notes in `database.types.ts`). `npm run gen:types` drops hand-edits: if it runs at release, diff the regenerated file against the hand-written one, keep anything it lost, or discard it.
+3. [ ] Admin > People > the senior pastor: turn on `Can approve plans` (needs an admin signed in with the second step).
+4. [ ] Admin > Ministries: check `Writes a 2027 plan` is off for Pastor and Presbytery (and the other governance groups: Pastors, Board, Elders, Strategic Planning Committee).
+5. [ ] Remove `PORTAL_PLANNING_FORM_URL` from Vercel (Production and Preview), `.env.local` and the central env register.
+6. [ ] The third migration, `20261220000300_portal_plan_entry.sql` (admins enter Word forms), goes with the push in step 1: three migrations in all.
+7. [ ] `PLANS_OPEN_TO_STAFF` in `src/lib/portal/plans/release.ts` stays `false` until Dwayne approves switch-over (Ruling 39, December 14, 2026: Patrick's Word-and-email process stays for now and admins enter the forms). While false, the Plans tab shows only to leadership, approvers and admins, the Home "2027 plan" card is hidden and the "Write your 2027 plan in the portal" entry isn't listed on What's new. Flipping it and setting that entry's `at` (`PLANS_CHANGE` in `src/lib/portal/changes/entries.ts`) to the go-live time happen together, in one commit.
+
 ## Every release
 
 - [ ] Staff-visible change? Add an entry to `src/lib/portal/changes/entries.ts` in the same commit, `at` set to the push time, no credit line.
@@ -135,7 +147,7 @@ Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is buil
 
 ### Environment variables
 
-- [ ] `PORTAL_PLANNING_FORM_URL`: the 2027 planning form, once KCLC sends it. Must be https. Set in Vercel (Production and Preview), `.env.local` and the central env register.
+- [ ] ~~`PORTAL_PLANNING_FORM_URL`~~: retired with the 2027 plan pages; the code no longer reads it. Remove it from Vercel (see the 2027 ministry plans release below).
 - [ ] `CRON_SECRET`: 32 or more random bytes, in Vercel (Production and Preview) and the central env register.
 - [ ] `PORTAL_DIGEST_ENABLED`: left unset until the digest switch above.
 - [ ] `PORTAL_PREVIEW_FIXTURES` stays out of Vercel. It's a development-only flag for the fixture previews.

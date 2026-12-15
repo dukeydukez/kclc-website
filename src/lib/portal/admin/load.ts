@@ -157,13 +157,15 @@ export type MinistryEntry = {
   description: string | null;
   sortOrder: number;
   archived: boolean;
+  /** "Writes a 2027 plan". */
+  writesPlan: boolean;
   members: { profileId: string; fullName: string; role: MinistryRole }[];
 };
 
 export function loadMinistries(): Promise<AdminLoad<{ ministries: MinistryEntry[]; people: MinistryOption[] }>> {
   return adminLoad("ministries", async (s) => {
     const [ministries, members, people] = await Promise.all([
-      s.supabase.from("ministries").select("id, slug, name, description, sort_order, archived").order("sort_order").order("name"),
+      s.supabase.from("ministries").select("id, slug, name, description, sort_order, archived, writes_plan").order("sort_order").order("name"),
       s.supabase.from("ministry_members").select("ministry_id, profile_id, role"),
       s.supabase.from("profiles").select("id, full_name").eq("status", "approved").order("full_name"),
     ]);
@@ -180,6 +182,7 @@ export function loadMinistries(): Promise<AdminLoad<{ ministries: MinistryEntry[
             description: m.description,
             sortOrder: m.sort_order,
             archived: m.archived,
+            writesPlan: m.writes_plan,
             members: (members.data ?? [])
               .filter((x) => x.ministry_id === m.id && names.has(x.profile_id))
               .map((x) => ({ profileId: x.profile_id, fullName: names.get(x.profile_id) ?? "", role: x.role }))
@@ -217,6 +220,22 @@ export function loadFolders(): Promise<AdminLoad<{ folders: FolderEntry[]; minis
         })),
         ministries: ministries.data ?? [],
       }),
+    };
+  });
+}
+
+/** The three 2027 plan dates (YYYY-MM-DD or null), for the Admin key dates page. */
+export type PlanDatesEntry = { initialDue: string | null; revisedDue: string | null; boardSignoff: string | null };
+
+export function loadPlanDatesForAdmin(): Promise<AdminLoad<PlanDatesEntry>> {
+  return adminLoad("plan dates", async (s) => {
+    const dates = await s.supabase.from("plan_dates").select("initial_due, revised_due, board_signoff");
+    return {
+      results: [dates],
+      build: () => {
+        const row = (dates.data ?? [])[0];
+        return { initialDue: row?.initial_due ?? null, revisedDue: row?.revised_due ?? null, boardSignoff: row?.board_signoff ?? null };
+      },
     };
   });
 }

@@ -1,0 +1,92 @@
+"use client";
+
+// The two 2027 plan switches in Admin: "Can approve plans" on a person and
+// "Writes a 2027 plan" on a ministry. Each saves as soon as it's flipped and
+// flips back if the server refuses. Both actions need an admin at aal2.
+import { useState, useTransition } from "react";
+import { setMinistryWritesPlan, setPlanApprover } from "@/lib/portal/admin/actions";
+import type { ActionResult } from "@/lib/portal/auth/schema";
+import { FormMessage } from "../auth/fields";
+
+const GENERIC = "Something went wrong. Please try again.";
+
+const SWITCHES = {
+  approver: {
+    label: "Can approve plans",
+    help: "Can mark a ministry plan Final after the Board decides. Leadership and admins only.",
+    save: setPlanApprover,
+  },
+  writesPlan: { label: "Writes a 2027 plan", help: null, save: setMinistryWritesPlan },
+} as const;
+
+export function PlanSwitch({
+  kind,
+  targetId,
+  initial,
+  preview = false,
+}: {
+  kind: keyof typeof SWITCHES;
+  /** The profile (approver) or ministry (writesPlan) the switch belongs to. */
+  targetId: string;
+  initial: boolean;
+  /** Dev preview only: flips locally and never calls the server. */
+  preview?: boolean;
+}) {
+  const { label, help, save } = SWITCHES[kind];
+  const [on, setOn] = useState(initial);
+  const [result, setResult] = useState<ActionResult | null>(null);
+  const [pending, startTransition] = useTransition();
+  const labelId = `${kind}-${targetId}-label`;
+  const helpId = `${kind}-${targetId}-help`;
+
+  function toggle() {
+    const next = !on;
+    setOn(next);
+    setResult(null);
+    if (preview) return;
+    startTransition(async () => {
+      let outcome: ActionResult;
+      try {
+        outcome = await save(targetId, next);
+      } catch {
+        outcome = { ok: false, error: GENERIC };
+      }
+      if (!outcome.ok) setOn(!next);
+      setResult(outcome);
+    });
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p id={labelId} className="font-semibold text-navy">
+            {label}
+          </p>
+          {help ? (
+            <p id={helpId} className="mt-1 max-w-[56ch] text-sm text-subtext">
+              {help}
+            </p>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-labelledby={labelId}
+          aria-describedby={help ? helpId : undefined}
+          disabled={pending}
+          onClick={toggle}
+          className="relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-60"
+        >
+          <span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-0.5 ${on ? "bg-navy" : "bg-line"}`}>
+            <span className={`block h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200 ease-standard motion-reduce:transition-none ${on ? "translate-x-5" : "translate-x-0"}`} />
+          </span>
+        </button>
+      </div>
+      <div className="mt-2">
+        <FormMessage result={result} />
+      </div>
+    </div>
+  );
+}

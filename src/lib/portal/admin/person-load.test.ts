@@ -44,8 +44,8 @@ beforeEach(() => {
   isAdmin = true;
   readError = null;
   profiles = [
-    { id: JORDAN, full_name: "Jordan Clarke", status: "suspended", avatar_path: PIC },
-    { id: ME, full_name: "Admin Person", status: "approved", avatar_path: null },
+    { id: JORDAN, full_name: "Jordan Clarke", status: "suspended", avatar_path: PIC, church_role: "leadership", approves_plans: true },
+    { id: ME, full_name: "Admin Person", status: "approved", avatar_path: null, church_role: "admin", approves_plans: false },
   ];
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -58,7 +58,7 @@ describe("loadPerson", () => {
       kind: "ok",
       superAdmin: true,
       data: {
-        person: { id: JORDAN, fullName: "Jordan Clarke", status: "approved", avatarUrl: `https://x.test/${PIC}`, hasPicture: true },
+        person: { id: JORDAN, fullName: "Jordan Clarke", status: "approved", avatarUrl: `https://x.test/${PIC}`, hasPicture: true, churchRole: "leadership", approvesPlans: true },
         isSelf: false,
       },
     });
@@ -72,7 +72,7 @@ describe("loadPerson", () => {
       kind: "ok",
       superAdmin: true,
       data: {
-        person: { id: JORDAN, fullName: "Jordan Clarke", status: "suspended", avatarUrl: `https://x.test/${PIC}`, hasPicture: true },
+        person: { id: JORDAN, fullName: "Jordan Clarke", status: "suspended", avatarUrl: `https://x.test/${PIC}`, hasPicture: true, churchRole: "leadership", approvesPlans: true },
         isSelf: false,
       },
     });
@@ -87,7 +87,7 @@ describe("loadPerson", () => {
   it("marks your own page and signs nothing without a picture", async () => {
     const load = await loadPerson(ME);
     expect(load.kind === "ok" && load.data).toEqual({
-      person: { id: ME, fullName: "Admin Person", status: "approved", avatarUrl: null, hasPicture: false },
+      person: { id: ME, fullName: "Admin Person", status: "approved", avatarUrl: null, hasPicture: false, churchRole: "admin", approvesPlans: false },
       isSelf: true,
     });
     expect(createSignedUrls).not.toHaveBeenCalled();

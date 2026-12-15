@@ -5,6 +5,7 @@ import {
   type RawPost,
   buildHome,
   greetingFor,
+  planCard,
   plainExcerpt,
   selectWeekEvents,
   upcomingKeyDates,
@@ -144,29 +145,14 @@ describe("quickLinks", () => {
     expect(PROPOSE_EVENT_ENABLED).toBe(true);
   });
 
-  it("quickLinks shows the planning form only when the URL is set", () => {
-    expect(quickLinks({ planningFormUrl: null, brandFolderId: null }).map((l) => l.label)).not.toContain("2027 planning form");
-    expect(quickLinks({ planningFormUrl: "https://forms.example/plan", brandFolderId: null }).map((l) => l.label)).toContain(
-      "2027 planning form",
-    );
-  });
-
-  it("hides the planning form while its URL is empty", () => {
-    const labels = quickLinks({ planningFormUrl: "", brandFolderId: "f1" }).map((l) => l.label);
-    expect(labels).not.toContain("2027 planning form");
+  it("has no planning form link: plans live in the portal", () => {
+    const labels = quickLinks({ brandFolderId: "f1" }).map((l) => l.label);
     expect(labels).toEqual(["Announcement request", "Email signature", "Brand & Media folder"]);
   });
 
-  it("shows the planning form as an external link once set", () => {
-    const link = quickLinks({ planningFormUrl: "https://forms.example/plan", brandFolderId: null }).find(
-      (l) => l.label === "2027 planning form",
-    );
-    expect(link).toMatchObject({ href: "https://forms.example/plan", external: true });
-  });
-
   it("links the Brand & Media folder by id, and hides it when the folder isn't visible", () => {
-    expect(quickLinks({ planningFormUrl: "", brandFolderId: "abc" }).at(-1)?.href).toBe("/portal/files/abc");
-    expect(quickLinks({ planningFormUrl: "", brandFolderId: null }).map((l) => l.label)).not.toContain("Brand & Media folder");
+    expect(quickLinks({ brandFolderId: "abc" }).at(-1)?.href).toBe("/portal/files/abc");
+    expect(quickLinks({ brandFolderId: null }).map((l) => l.label)).not.toContain("Brand & Media folder");
   });
 });
 
@@ -181,35 +167,60 @@ describe("buildHome", () => {
   };
 
   it("takes the latest 3 church-wide and 5 ministry posts, newest first", () => {
-    const home = buildHome(raw, NOW, "");
+    const home = buildHome(raw, NOW);
     expect(home.churchPosts.map((p) => p.id)).toEqual(["c4", "c3", "c2"]);
     expect(home.ministryPosts.map((p) => p.id)).toEqual(["m6", "m5", "m4", "m3", "m2"]);
     expect(home.ministryPosts[0]).toMatchObject({ ministry: "Youth", date: "January 6, 2027" });
   });
 
   it("carries the month theme, today's date and the quick links", () => {
-    const home = buildHome(raw, NOW, "");
+    const home = buildHome(raw, NOW);
     expect(home.theme).toEqual({ month: "January", theme: "Consecration" });
     expect(home.todayLabel).toBe("Monday, January 4, 2027");
     expect(home.quickLinks.map((l) => l.href)).toContain("/portal/files/brand");
   });
 
   it("has no theme outside 2027", () => {
-    expect(buildHome(raw, new Date("2026-12-13T15:00:00Z"), "").theme).toBeNull();
+    expect(buildHome(raw, new Date("2026-12-13T15:00:00Z")).theme).toBeNull();
   });
 
   it("greets by first name", () => {
-    expect(buildHome({ ...raw, fullName: "Keisha Campbell-Richards" }, NOW, "").greeting).toBe("Good morning, Keisha");
+    expect(buildHome({ ...raw, fullName: "Keisha Campbell-Richards" }, NOW).greeting).toBe("Good morning, Keisha");
   });
 
   it("copes with empty reads (RLS returning nothing)", () => {
     const home = buildHome(
       { events: [], churchPosts: [], ministryPosts: [], keyDates: [], ministries: [], brandFolderId: null },
       NOW,
-      "",
     );
     expect(home).toMatchObject({ events: [], churchPosts: [], ministryPosts: [], keyDates: [] });
     expect(home.quickLinks.map((l) => l.label)).toEqual(["Announcement request", "Email signature"]);
+    expect(home.plan).toBeNull();
+  });
+});
+
+describe("planCard", () => {
+  const youth = { ministryId: "m1", name: "Youth", round: "not_started" as const, reviewState: "draft" as const };
+  const worship = { ministryId: "m2", name: "Worship", round: "final" as const, reviewState: "with_reviewers" as const };
+
+  it("is null for someone who writes no plan", () => {
+    expect(planCard({}, NOW)).toBeNull();
+    expect(planCard({ myPlans: [], planDates: null }, NOW)).toBeNull();
+  });
+
+  it("shows Initial plans due January 11, 2027 and each plan's label, by name", () => {
+    const card = planCard({ myPlans: [youth, worship], planDates: { initial_due: "2027-01-11", revised_due: null, board_signoff: null } }, NOW);
+    expect(card).toEqual({
+      dateLine: "Initial plans due January 11, 2027",
+      plans: [
+        { ministryId: "m2", name: "Worship", label: "Final", href: "/portal/plans/m2" },
+        { ministryId: "m1", name: "Youth", label: "Not started · Draft", href: "/portal/plans/m1" },
+      ],
+    });
+  });
+
+  it("says Dates to come from Operations while no date is set", () => {
+    expect(planCard({ myPlans: [youth], planDates: null }, NOW)?.dateLine).toBe("Dates to come from Operations");
   });
 });
 

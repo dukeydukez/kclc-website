@@ -9,11 +9,11 @@ import { previewOffboard } from "@/app/portal/preview/admin/offboard/fixtures";
 import * as accountActions from "@/lib/portal/account/actions";
 import * as adminActions from "@/lib/portal/admin/actions";
 import * as contentActions from "@/lib/portal/admin/content-actions";
+import * as planActions from "@/lib/portal/plans/actions";
 import * as digestActions from "@/lib/portal/admin/digest-actions";
 import * as offboardActions from "@/lib/portal/admin/offboard";
 import * as authActions from "@/lib/portal/auth/actions";
 import * as avatarActions from "@/lib/portal/avatars/actions";
-import * as fileActions from "@/lib/portal/files/actions";
 import * as forumActions from "@/lib/portal/forum/actions";
 import * as forumAttachments from "@/lib/portal/forum/attachments";
 import { AvatarEditor } from "./account/AvatarEditor";
@@ -22,6 +22,7 @@ import { ProfileForm } from "./account/ProfileForm";
 import { DigestSendButton } from "./admin/DigestSendButton";
 import { MinistriesScreen } from "./admin/MinistriesScreen";
 import { MinistryForm } from "./admin/MinistryForm";
+import { PlanDatesForm } from "./admin/PlanDatesForm";
 import { MinistryMembers } from "./admin/MinistryMembers";
 import { OffboardForm } from "./admin/OffboardForm";
 import { OffboardScreen } from "./admin/OffboardScreen";
@@ -31,7 +32,6 @@ import { ForumAttachments } from "./forum/ForumAttachments";
 import { ModerationBar } from "./forum/ModerationBar";
 import { ReplyForm } from "./forum/ReplyForm";
 import { ThreadForm } from "./forum/ThreadForm";
-import { PlanFileButton } from "./plans/PlanFileButton";
 import { SignOutButton } from "./SignOutButton";
 
 vi.mock("next/link", async () => {
@@ -58,7 +58,10 @@ vi.mock("@/lib/portal/admin/actions", () => ({
   suspendPerson: vi.fn(async () => ({ ok: true, message: "Suspended." })),
   reinstatePerson: vi.fn(async () => ({ ok: true, message: "Reinstated." })),
   resetTwoFactor: vi.fn(async () => ({ ok: true, message: "Reset." })),
+  setPlanApprover: vi.fn(async () => ({ ok: true, message: "Saved." })),
+  setMinistryWritesPlan: vi.fn(async () => ({ ok: true, message: "Saved." })),
 }));
+vi.mock("@/lib/portal/plans/actions", () => ({ setPlanDates: vi.fn(async () => ({ ok: true, message: "Plan dates saved." })) }));
 vi.mock("@/lib/portal/admin/digest-actions", () => ({ sendDigestNow: vi.fn(async () => ({ ok: true, message: "Sent." })) }));
 vi.mock("@/lib/portal/admin/offboard", () => ({
   offboardPerson: vi.fn(async () => ({ ok: true, banned: true, feedRevoked: true })),
@@ -106,11 +109,10 @@ const PROFILE = {
   emailAnnouncements: true,
   emailDigest: true,
 };
-const MINISTRY = { id: "youth", slug: "youth", name: "Youth", description: null, sortOrder: 1, archived: false, members: [{ profileId: "p-k", fullName: "Keisha Campbell-Richards", role: "lead" as const }] };
+const MINISTRY = { id: "youth", slug: "youth", name: "Youth", description: null, sortOrder: 1, archived: false, writesPlan: true, members: [{ profileId: "p-k", fullName: "Keisha Campbell-Richards", role: "lead" as const }] };
 const PEOPLE = [{ id: "p-bo", name: "Bo Chen" }];
 const PERSON = { id: "p-j", fullName: "Jordan Clarke" };
 const FILE = { id: "a1", name: "rota.pdf", kind: "PDF", size: "120 KB" };
-const PLAN_FILE = { id: "f1", name: "youth-plan.pdf" };
 
 const pickPhoto = async () => {
   const input = screen.getByLabelText("Choose a photo") as HTMLInputElement;
@@ -183,6 +185,35 @@ const CASES: Case[] = [
     },
   },
   {
+    name: "MinistryForm: Writes a 2027 plan switch",
+    actions: () => [adminActions.setMinistryWritesPlan as Mock],
+    run: async (preview) => {
+      render(<MinistryForm ministry={MINISTRY} preview={preview} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("switch", { name: "Writes a 2027 plan" }));
+      });
+    },
+  },
+  {
+    name: "PersonScreen: Can approve plans switch",
+    actions: () => [adminActions.setPlanApprover as Mock],
+    run: async (preview) => {
+      const person = { id: "p-k", fullName: "Keisha Campbell-Richards", status: "approved" as const, avatarUrl: null, hasPicture: false, churchRole: "leadership" as const, approvesPlans: false };
+      render(<PersonScreen data={{ person, isSelf: false }} preview={preview} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("switch", { name: "Can approve plans" }));
+      });
+    },
+  },
+  {
+    name: "PlanDatesForm: save",
+    actions: () => [planActions.setPlanDates as Mock],
+    run: async (preview) => {
+      render(<PlanDatesForm initial={{ initialDue: "2027-01-11", revisedDue: null, boardSignoff: null }} preview={preview} />);
+      await click("Save plan dates");
+    },
+  },
+  {
     name: "MinistryMembers: add and remove",
     actions: () => [contentActions.addMinistryMember as Mock, contentActions.removeMinistryMember as Mock],
     run: async (preview) => {
@@ -236,7 +267,7 @@ const CASES: Case[] = [
     name: "PersonScreen passes preview to the two-step reset",
     actions: () => [adminActions.resetTwoFactor as Mock],
     run: async (preview) => {
-      const person = { id: "p-bo", fullName: "Bo Chen", status: "approved" as const, avatarUrl: null, hasPicture: false };
+      const person = { id: "p-bo", fullName: "Bo Chen", status: "approved" as const, avatarUrl: null, hasPicture: false, churchRole: "staff" as const, approvesPlans: false };
       render(<PersonScreen data={{ person, isSelf: false }} preview={preview} />);
       await click("Reset two-step sign-in");
       await click("Confirm");
@@ -300,7 +331,7 @@ const CASES: Case[] = [
     name: "PersonScreen passes preview to the picture editor",
     actions: () => [avatarActions.removeAdminAvatar as Mock],
     run: async (preview) => {
-      const person = { id: "p-j", fullName: "Jordan Clarke", status: "approved" as const, avatarUrl: null, hasPicture: true };
+      const person = { id: "p-j", fullName: "Jordan Clarke", status: "approved" as const, avatarUrl: null, hasPicture: true, churchRole: "staff" as const, approvesPlans: false };
       render(<PersonScreen data={{ person, isSelf: false }} preview={preview} />);
       await click(/^Remove picture/);
       await click("Yes, remove");
@@ -372,14 +403,6 @@ const CASES: Case[] = [
       Object.defineProperty(input, "files", { value: [new File(["%PDF"], "rota.pdf", { type: "application/pdf" })] });
       fireEvent.change(input);
       await click("Upload file");
-    },
-  },
-  {
-    name: "PlanFileButton: open the plan file",
-    actions: () => [fileActions.downloadUrl as Mock],
-    run: async (preview) => {
-      render(<PlanFileButton file={PLAN_FILE} preview={preview} open />);
-      await click("Open youth-plan.pdf");
     },
   },
 ];

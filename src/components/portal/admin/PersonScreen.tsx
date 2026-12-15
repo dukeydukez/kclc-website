@@ -3,7 +3,11 @@ import type { PersonPageData } from "@/lib/portal/admin/person-load";
 import { AvatarEditor } from "../account/AvatarEditor";
 import { Empty } from "./AdminFrame";
 import { PersonAccountActions } from "./PersonAccountActions";
+import { PlanSwitch } from "./PlanSwitch";
 import { STATUS_LABELS } from "./format";
+
+/** Who "Can approve plans" can be turned on for: they carry two-factor. portal.set_plan_approver checks again. */
+const APPROVER_ROLES: ReadonlySet<string> = new Set(["leadership", "admin", "super_admin"]);
 
 const BACK =
   "inline-flex min-h-11 items-center text-sm text-navy underline underline-offset-4 hover:text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
@@ -46,6 +50,14 @@ export function PersonScreen({ data, preview = false }: { data: PersonPageData; 
           <PersonAccountActions person={person} preview={preview} />
         </section>
       )}
+      {APPROVER_ROLES.has(person.churchRole) ? (
+        <section aria-labelledby="person-plans" className="mb-6 rounded-lg bg-white p-6 shadow-sm">
+          <h2 id="person-plans" className="mb-4 font-[family-name:var(--font-display)] text-xl text-navy">
+            2027 plans
+          </h2>
+          <PlanSwitch kind="approver" targetId={person.id} initial={person.approvesPlans} preview={preview} />
+        </section>
+      ) : null}
       {back}
     </>
   );

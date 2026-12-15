@@ -91,6 +91,25 @@ function KeyDatesCard({ dates }: { dates: HomeData["keyDates"] }) {
   );
 }
 
+/** The writer's "2027 plan" card: the next plan date, then each of their plans with where it stands. */
+function PlanCard({ card }: { card: NonNullable<HomeData["plan"]> }) {
+  return (
+    <Card id="plan-heading" title="2027 plan">
+      <p className="text-sm font-semibold text-burgundy">{card.dateLine}</p>
+      <ul className="mt-3 space-y-2">
+        {card.plans.map((p) => (
+          <li key={p.ministryId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <Link href={p.href} className={`inline-flex min-h-11 items-center font-semibold ${LINK}`}>
+              {p.name}
+            </Link>
+            <Badge tone={p.label === "Final" ? "navy" : "neutral"}>{p.label}</Badge>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 const QUICK_LINK =
   "group flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-2 hover:bg-offwhite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
@@ -187,6 +206,7 @@ export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { dat
         </div>
         <WeekCard events={data.events} proposeEnabled={proposeEnabled} />
         <KeyDatesCard dates={data.keyDates} />
+        {data.plan ? <PlanCard card={data.plan} /> : null}
         <PostsCard id="church-heading" title="Announcements" posts={data.churchPosts} empty="No announcements yet" more="All announcements" />
         <PostsCard id="ministry-heading" title="Ministry updates" posts={data.ministryPosts} empty="No ministry updates yet" more="All ministry updates" />
         <QuickLinksCard links={data.quickLinks} />

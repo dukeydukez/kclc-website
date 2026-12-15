@@ -3,7 +3,8 @@ import { expandOccurrences } from "../calendar/occurrences";
 import { formatTorontoDate, formatTorontoRange } from "../calendar/format";
 import { type MonthTheme, themeFor } from "../calendar/themes";
 import type { EventSeries } from "../calendar/types";
-import type { ManifestPriority, Tables } from "../database.aliases";
+import type { ManifestPriority, PlanReviewState, PlanStatus, Tables } from "../database.aliases";
+import { type PlanDatesRow, nextPlanDateLine, planLabel, planPath } from "../plans/view";
 import type { MoreBySection, WhatsNewItem } from "../seen/sections";
 import { type QuickLink, quickLinks } from "./links";
 
@@ -46,7 +47,16 @@ export type HomeRaw = {
   whatsNew?: { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; latestChange?: { title: string } | null };
   /** Admin viewers only. Missing means none. */
   people?: OnlinePerson[];
+  /**
+   * The planning ministries the viewer writes for, with their plan rows, and
+   * the plan dates. Read only once plans are open to staff; missing means no card.
+   */
+  myPlans?: { ministryId: string; name: string; round: PlanStatus; reviewState: PlanReviewState }[];
+  planDates?: PlanDatesRow | null;
 };
+
+/** The Home "2027 plan" card: the next plan date and each of the viewer's plans with its label. */
+export type HomePlanCard = { dateLine: string; plans: { ministryId: string; name: string; label: string; href: string }[] };
 
 export const PRIORITY_LABELS: Readonly<Record<ManifestPriority, string>> = {
   growth: "Manifest Growth",
@@ -77,6 +87,8 @@ export type HomeData = {
   whatsNew: { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; latestChange?: { title: string } | null };
   /** Approved people for the Online now row. Empty unless the viewer can administer. */
   people: OnlinePerson[];
+  /** Null unless the viewer writes a 2027 plan and plans are open to staff. */
+  plan: HomePlanCard | null;
 };
 
 /** Now to now + 7 days. */
@@ -198,8 +210,20 @@ const TODAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+/** The "2027 plan" card, or null when the viewer writes no plan. */
+export function planCard(raw: Pick<HomeRaw, "myPlans" | "planDates">, now: Date): HomePlanCard | null {
+  const plans = raw.myPlans ?? [];
+  if (plans.length === 0) return null;
+  return {
+    dateLine: nextPlanDateLine(raw.planDates ?? null, now),
+    plans: [...plans]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((p) => ({ ministryId: p.ministryId, name: p.name, label: planLabel(p.round, p.reviewState), href: planPath(p.ministryId) })),
+  };
+}
+
 /** Everything the home view shows, from the raw rows. */
-export function buildHome(raw: HomeRaw, now: Date, planningFormUrl: string | null): HomeData {
+export function buildHome(raw: HomeRaw, now: Date): HomeData {
   const names = new Map(raw.ministries.map((m) => [m.id, m.name]));
   return {
     todayLabel: formatTorontoDate(now),
@@ -209,8 +233,9 @@ export function buildHome(raw: HomeRaw, now: Date, planningFormUrl: string | nul
     churchPosts: toPosts(raw.churchPosts, CHURCH_POST_LIMIT, names),
     ministryPosts: toPosts(raw.ministryPosts, MINISTRY_POST_LIMIT, names),
     keyDates: upcomingKeyDates(raw.keyDates, TODAY_FORMAT.format(now)),
-    quickLinks: quickLinks({ planningFormUrl, brandFolderId: raw.brandFolderId }),
+    quickLinks: quickLinks({ brandFolderId: raw.brandFolderId }),
     whatsNew: raw.whatsNew ?? { items: [], more: 0 },
     people: raw.people ?? [],
+    plan: planCard(raw, now),
   };
 }

@@ -12,6 +12,8 @@ import { unbreakableName } from "@/lib/portal/names";
 // broken shows a stored picture whose link didn't sign, missing shows an
 // unknown person, self shows the viewer's own page (policy line, no consent
 // line, no Account card) and pending a pending applicant (no Account card).
+// Jordan is leadership, so the Can approve plans switch shows; approver turns it
+// on, staff shows a staff profile without it.
 // The editor runs in preview mode and calls no server action.
 export const dynamic = "force-dynamic";
 
@@ -22,16 +24,36 @@ function previewPerson(state: string | undefined): PersonPageData {
   if (state === "missing") return { person: null, isSelf: false };
   if (state === "self") {
     return {
-      person: { id: PREVIEW_VIEWER.id, fullName: PREVIEW_VIEWER.fullName, status: "approved", avatarUrl: null, hasPicture: false },
+      person: {
+        id: PREVIEW_VIEWER.id,
+        fullName: PREVIEW_VIEWER.fullName,
+        status: "approved",
+        avatarUrl: null,
+        hasPicture: false,
+        churchRole: "admin",
+        approvesPlans: false,
+      },
       isSelf: true,
     };
   }
   if (state === "pending") {
-    return { person: { id: JORDAN, fullName: "Jordan Clarke", status: "pending", avatarUrl: null, hasPicture: false }, isSelf: false };
+    return {
+      person: { id: JORDAN, fullName: "Jordan Clarke", status: "pending", avatarUrl: null, hasPicture: false, churchRole: "staff", approvesPlans: false },
+      isSelf: false,
+    };
   }
   const avatarUrl = state === "none" || state === "broken" ? null : PREVIEW_AVATARS.weave;
   return {
-    person: { id: JORDAN, fullName: "Jordan Clarke", status: "approved", avatarUrl, hasPicture: state !== "none" },
+    person: {
+      id: JORDAN,
+      fullName: "Jordan Clarke",
+      status: "approved",
+      avatarUrl,
+      hasPicture: state !== "none",
+      // ?state=staff shows a staff profile, without the approver switch.
+      churchRole: state === "staff" ? "staff" : "leadership",
+      approvesPlans: state === "approver",
+    },
     isSelf: false,
   };
 }
