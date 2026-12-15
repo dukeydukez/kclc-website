@@ -2,9 +2,10 @@
 
 // One form for a section comment, a reply under one, or a reviewer's offline
 // note (with the day it was discussed). An empty field is caught here, before
-// the action; the comment guard decides who may post.
+// the action; the comment guard decides who may post. The first field takes
+// focus when the form opens; the caller returns focus when it closes.
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useState, useTransition } from "react";
 import { torontoDateString } from "@/lib/portal/calendar/zone";
 import { addPlanComment } from "@/lib/portal/plans/actions";
 import { Control } from "../calendar/FormControls";
@@ -45,6 +46,12 @@ export function CommentForm({
   const [error, setError] = useState<string>();
   const id = `comment-${section}-${parentId ?? "new"}-${kind}`;
   const copy = COPY[kind];
+
+  useEffect(() => {
+    document.getElementById(kind === "offline" ? `${id}-day` : id)?.focus();
+    // On open only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

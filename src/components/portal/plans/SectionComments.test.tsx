@@ -117,6 +117,32 @@ describe("SectionComments", () => {
     });
   });
 
+  it("moves focus into the comment form, and back to Add a comment on Cancel", () => {
+    render(<SectionComments {...base} comments={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add a comment" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Your comment"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a comment" }));
+  });
+
+  it("moves focus to the date of an offline note, and back to its button after posting", async () => {
+    addPlanComment.mockResolvedValue({ ok: true, message: "Offline note added." });
+    render(<SectionComments {...base} comments={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add an offline note" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Date discussed"));
+    fireEvent.change(screen.getByLabelText("What was discussed"), { target: { value: "Agreed." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save offline note" }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add an offline note" })));
+  });
+
+  it("moves focus into a reply, and back to its Reply button on Cancel", () => {
+    render(<SectionComments {...base} comments={[comment({})]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reply" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Your reply"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Reply" }));
+  });
+
   it("offers the offline note only to reviewers", () => {
     render(<SectionComments {...base} canNote={false} comments={[]} />);
     expect(screen.queryByRole("button", { name: "Add an offline note" })).toBeNull();

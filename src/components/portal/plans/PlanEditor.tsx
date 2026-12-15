@@ -16,7 +16,7 @@ import { planReviewStateLabel, planStatusLabel } from "@/lib/portal/plans/status
 import { INPUT, PRIMARY, SECONDARY } from "../admin/format";
 import { Alert, Badge, pageClass } from "../ui";
 import { fieldDomId } from "./fields/controls";
-import { PlanViewTabs } from "./PlanReader";
+import { PlanViewTabs } from "./PlanViewTabs";
 import { SectionForm } from "./SectionForm";
 import { SubmitPanel } from "./SubmitPanel";
 import { type AutosaveState, type DeviceCopy, clearDeviceCopy, readDeviceCopy, useAutosave } from "./useAutosave";

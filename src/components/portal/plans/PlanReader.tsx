@@ -29,6 +29,7 @@ import { formatDay, formatStamp } from "../admin/format";
 import { Badge, Button, EmptyState, pageClass } from "../ui";
 import { BUDGET_NOTE } from "./fields/BudgetLinesField";
 import { FinalPanel } from "./FinalPanel";
+import { PlanViewTabs } from "./PlanViewTabs";
 import { SectionComments } from "./SectionComments";
 
 export const enteredLine = (name: string) => `Entered by ${name} from the Word form`;
@@ -43,27 +44,6 @@ const verifyHref = (ministryId: string) => `/portal/security/verify?next=${encod
 const monthName = (m: number) => new Intl.DateTimeFormat("en-CA", { month: "long", timeZone: "UTC" }).format(Date.UTC(2027, m - 1, 1));
 
 type Answers = Readonly<Record<string, unknown>>;
-
-/** Edit draft and View submitted plan, for a writer once the plan has a snapshot. */
-export function PlanViewTabs({ ministryId, current }: { ministryId: string; current: "edit" | "read" }) {
-  const tab = (href: string, label: string, on: boolean) => (
-    <Link
-      href={href}
-      aria-current={on ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
-        on ? "border-navy text-navy" : "border-transparent text-subtext hover:text-navy"
-      }`}
-    >
-      {label}
-    </Link>
-  );
-  return (
-    <nav aria-label="Plan views" className="flex gap-2 border-b border-silver/70">
-      {tab(planHref(ministryId), "Edit draft", current === "edit")}
-      {tab(`${planHref(ministryId)}?mode=submitted`, "View submitted plan", current === "read")}
-    </nav>
-  );
-}
 
 const NONE = <span className="text-subtext">No answer</span>;
 

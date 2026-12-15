@@ -6,7 +6,7 @@
 // comments, matching the board. A locked (Final) plan shows the comments and
 // nothing to act on.
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { resolvePlanComment } from "@/lib/portal/plans/actions";
 import type { PlanCommentView } from "@/lib/portal/plans/detail";
 import { openCommentCount, openCommentsLabel } from "@/lib/portal/plans/view";
@@ -55,6 +55,14 @@ export function SectionComments(props: Props) {
   const [open, setOpen] = useState<{ kind: CommentFormKind; parentId: string | null } | null>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
+  // The button to focus once the open form has closed.
+  const returnFocus = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (open || !returnFocus.current) return;
+    document.getElementById(returnFocus.current)?.focus();
+    returnFocus.current = null;
+  }, [open]);
 
   const topLevel = comments.filter((c) => c.parentId === null);
   const replies = (id: string) => comments.filter((c) => c.parentId === id);
@@ -63,9 +71,14 @@ export function SectionComments(props: Props) {
   const writes = canComment && !locked;
   const canResolve = (c: PlanCommentView) => !locked && (isLead || c.authorId === viewerId);
   const headingId = `comments-${section}`;
+  const triggerId = (kind: CommentFormKind, parentId: string | null) => `${kind}-${section}-${parentId ?? "new"}-open`;
+  const close = () => {
+    if (open) returnFocus.current = triggerId(open.kind, open.parentId);
+    setOpen(null);
+  };
 
   const form = (kind: CommentFormKind, parentId: string | null) => (
-    <CommentForm ministryId={ministryId} section={section} parentId={parentId} snapshotId={snapshotId} kind={kind} onDone={() => setOpen(null)} />
+    <CommentForm ministryId={ministryId} section={section} parentId={parentId} snapshotId={snapshotId} kind={kind} onDone={close} />
   );
 
   const resolve = (c: PlanCommentView) =>
@@ -91,7 +104,7 @@ export function SectionComments(props: Props) {
       {writes || canResolve(c) ? (
         <div className="flex flex-wrap gap-x-4">
           {writes ? (
-            <Button variant="quiet" onClick={() => setOpen({ kind: "reply", parentId: c.id })}>
+            <Button id={triggerId("reply", c.id)} variant="quiet" onClick={() => setOpen({ kind: "reply", parentId: c.id })}>
               Reply
             </Button>
           ) : null}
@@ -125,11 +138,11 @@ export function SectionComments(props: Props) {
       {writes && open && open.parentId === null ? form(open.kind, null) : null}
       {writes && !(open && open.parentId === null) ? (
         <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => setOpen({ kind: "comment", parentId: null })}>
+          <Button id={triggerId("comment", null)} variant="secondary" onClick={() => setOpen({ kind: "comment", parentId: null })}>
             Add a comment
           </Button>
           {canNote ? (
-            <Button variant="secondary" onClick={() => setOpen({ kind: "offline", parentId: null })}>
+            <Button id={triggerId("offline", null)} variant="secondary" onClick={() => setOpen({ kind: "offline", parentId: null })}>
               {OFFLINE_NOTE}
             </Button>
           ) : null}
