@@ -114,12 +114,12 @@ describe("loadShellViewer", () => {
       expect(c.supabase.from).not.toHaveBeenCalledWith("ministry_members");
     });
 
-    it("is the default", async () => {
+    it("is no longer the default: Plans opened to staff December 15, 2026", async () => {
       const { PLANS_OPEN_TO_STAFF } = await import("@/lib/portal/plans/release");
-      expect(PLANS_OPEN_TO_STAFF).toBe(false);
+      expect(PLANS_OPEN_TO_STAFF).toBe(true);
       requireAdmin.mockResolvedValue(null);
       calendarCaller.mockResolvedValue(caller(IN_PLANNING));
-      expect((await loadShellViewer()).plans).toBe(false);
+      expect((await loadShellViewer()).plans).toBe(true);
     });
   });
 

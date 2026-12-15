@@ -18,7 +18,7 @@ export type PortalChange = { at: string; title: string; body: string; href?: str
  * flips the flag, so no stale visit can predate it.
  */
 export const PLANS_CHANGE: PortalChange = {
-  at: "2026-12-14T21:00:00-05:00",
+  at: "2026-12-15T05:12:00-05:00",
   title: "Write your 2027 plan in the portal",
   body: "Ministry teams can now write their 2027 plan right in the portal, section by section, and see comments from Operations and the pastor. Initial plans are due January 11, 2027.",
   href: "/portal/plans",

@@ -53,8 +53,8 @@ describe("the 2027 plan entry (Ruling 39)", () => {
     expect(changesFor(false).map((c) => c.title)).not.toContain(PLANS_CHANGE.title);
   });
 
-  it("CHANGES follows PLANS_OPEN_TO_STAFF, which stays false until Dwayne approves switch-over", () => {
-    expect(PLANS_OPEN_TO_STAFF).toBe(false);
+  it("CHANGES follows PLANS_OPEN_TO_STAFF, which Dwayne turned on December 15, 2026", () => {
+    expect(PLANS_OPEN_TO_STAFF).toBe(true);
     expect(CHANGES).toEqual(changesFor(PLANS_OPEN_TO_STAFF));
   });
 });
@@ -124,9 +124,10 @@ describe("CHANGES", () => {
     expect(entry?.href).toBeUndefined();
   });
 
-  it("puts the online status entry first, linking to Account", () => {
-    expect(CHANGES[0].title).toBe("Choose whether you show as online");
-    expect(CHANGES[0].href).toBe("/portal/account#online");
-    expect(CHANGES[0].asked).toBeUndefined();
+  it("puts the plans entry first, then the online status entry linking to Account", () => {
+    expect(CHANGES[0]).toEqual(PLANS_CHANGE);
+    expect(CHANGES[1].title).toBe("Choose whether you show as online");
+    expect(CHANGES[1].href).toBe("/portal/account#online");
+    expect(CHANGES[1].asked).toBeUndefined();
   });
 });

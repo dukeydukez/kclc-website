@@ -137,11 +137,10 @@ describe("loadHome", () => {
       });
     });
 
-    it("is hidden, with no plan reads, while plans aren't open to staff (the default)", async () => {
+    it("is hidden, with no plan reads, while plans aren't open to staff", async () => {
       writer();
-      for (const out of [await loadHome(NOW, false), await loadHome(NOW)]) {
-        expect(out.kind === "ok" && out.data.plan).toBeNull();
-      }
+      const out = await loadHome(NOW, false);
+      expect(out.kind === "ok" && out.data.plan).toBeNull();
       expect(calls.some((c) => c.table === "ministry_members" || c.table === "plan_dates")).toBe(false);
     });
 
