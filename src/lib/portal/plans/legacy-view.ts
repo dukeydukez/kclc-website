@@ -1,4 +1,4 @@
-// LEGACY: the old file-picker tracker, kept only so PlanBoard.tsx, PlanRowEditor.tsx
+// LEGACY: the old file-picker tracker, kept only so PlanBoard.tsx, PlanFileButton.tsx
 // and the preview compile until Task 8 retires them. New code uses load.ts and view.ts.
 // Pure shaping for the 2027 plan board, shared by the loader, the screen and
 // the preview. The editable flag mirrors the ministry_plans RLS and guard

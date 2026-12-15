@@ -3,7 +3,9 @@ import "server-only";
 // One ministry's plan, read as the signed-in person so RLS decides: leadership,
 // approvers and the ministry's own approved members see it; anyone else gets
 // not_found. The viewer flags mirror the RPC checks (20261220000100 and
-// 20261220000200), and the database checks again on every write. Fails closed:
+// 20261220000200): submit_plan refuses while the plan is with reviewers or
+// Final, and a Final plan takes no comments. The database checks again on
+// every write. Fails closed:
 // any read error, or content that doesn't parse, is "error".
 import { unstable_rethrow } from "next/navigation";
 import { calendarCaller } from "../calendar/session";
@@ -37,9 +39,9 @@ export type PlanViewer = {
   id: string;
   /** An approved member of the ministry, the ministry writes a plan, and the plan isn't Final. */
   canEdit: boolean;
-  /** canEdit, and the ministry's lead. */
+  /** canEdit, the ministry's lead, and the plan isn't already with reviewers. */
   canSubmit: boolean;
-  /** Leadership or an approver, and not a member of this ministry. Final locking is read from `round`. */
+  /** Leadership or an approver, not a member of this ministry, and the plan isn't Final. */
   canReview: boolean;
   /** An approver outside the ministry, a snapshot exists, and the plan isn't Final. */
   canFinalize: boolean;
@@ -85,6 +87,7 @@ type ViewerFacts = {
   members: { profile_id: string; role: MinistryRole }[];
   writesPlan: boolean;
   round: PlanStatus;
+  reviewState: PlanReviewState;
   hasSnapshot: boolean;
 };
 
@@ -97,8 +100,8 @@ export function planViewer(f: ViewerFacts): PlanViewer {
   return {
     id: f.uid,
     canEdit,
-    canSubmit: canEdit && me?.role === "lead",
-    canReview: f.reviewerRole && !member,
+    canSubmit: canEdit && me?.role === "lead" && f.reviewState !== "with_reviewers",
+    canReview: f.reviewerRole && !member && !final,
     canFinalize: outsideApprover && f.hasSnapshot && !final,
     canReopen: outsideApprover && final,
     leadIds: f.members.filter((m) => m.role === "lead").map((m) => m.profile_id),
@@ -162,6 +165,7 @@ export async function loadPlanDetail(ministryId: string): Promise<PlanDetailLoad
       members: members ?? [],
       writesPlan: ministry.writes_plan,
       round: plan.status,
+      reviewState: plan.review_state,
       hasSnapshot: Boolean(snapshot),
     });
 

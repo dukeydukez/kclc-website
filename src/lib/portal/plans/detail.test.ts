@@ -38,10 +38,15 @@ const SNAP = "33333333-3333-4333-8333-333333333333";
 
 const snapshot = { id: SNAP, number: 1, round: "initial", submitted_at: "2026-12-20T15:00:00Z", content: { leader: "Ada" } };
 
-function seed({ status = "initial", members = [] as { profile_id: string; role: string }[], withSnapshot = true } = {}) {
+function seed({
+  status = "initial",
+  reviewState = "with_reviewers",
+  members = [] as { profile_id: string; role: string }[],
+  withSnapshot = true,
+} = {}) {
   results = {
     ministries: { data: [{ id: M, name: "Youth", writes_plan: true }], error: null },
-    ministry_plans: { data: [{ status, review_state: "with_reviewers", revision: 4, content: { leader: "Ada", serves: "Teens" } }], error: null },
+    ministry_plans: { data: [{ status, review_state: reviewState, revision: 4, content: { leader: "Ada", serves: "Teens" } }], error: null },
     plan_snapshots: { data: withSnapshot ? [snapshot] : [], error: null },
     ministry_members: { data: members, error: null },
     plan_comments: { data: [], error: null },
@@ -133,8 +138,24 @@ describe("loadPlanDetail", () => {
   });
 
   it("a lead can edit and submit", async () => {
-    seed({ members: [lead] });
+    seed({ members: [lead], reviewState: "draft" });
     expect(await viewer()).toMatchObject({ canEdit: true, canSubmit: true, canReview: false, leadIds: ["u1"] });
+    seed({ members: [lead], reviewState: "revising" });
+    expect(await viewer()).toMatchObject({ canSubmit: true });
+  });
+
+  it("a lead can keep editing but not submit while the plan is with reviewers", async () => {
+    seed({ members: [lead], reviewState: "with_reviewers" });
+    expect(await viewer()).toMatchObject({ canEdit: true, canSubmit: false });
+  });
+
+  it("nobody reviews a Final plan", async () => {
+    role = "leadership";
+    approver = true;
+    seed({ members: [otherLead], status: "final", reviewState: "draft" });
+    expect(await viewer()).toMatchObject({ canReview: false, canReopen: true });
+    approver = false;
+    expect(await viewer()).toMatchObject({ canReview: false });
   });
 
   it("an approver in another group finalizes only a submitted plan that isn't Final", async () => {
@@ -162,7 +183,7 @@ describe("loadPlanDetail", () => {
   });
 
   it("on a Final plan nobody can edit", async () => {
-    seed({ members: [lead], status: "final" });
+    seed({ members: [lead], status: "final", reviewState: "draft" });
     expect(await viewer()).toMatchObject({ canEdit: false, canSubmit: false });
     seed({ members: [team], status: "final" });
     expect(await viewer()).toMatchObject({ canEdit: false, canSubmit: false });

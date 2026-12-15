@@ -23,7 +23,6 @@ vi.mock("next/image", async () => {
 });
 vi.mock("@/lib/portal/directory/actions", () => ({ contactPerson: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/portal/plans/actions", () => ({ updatePlan: vi.fn() }));
 vi.mock("@/lib/portal/files/actions", () => ({ downloadUrl: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 

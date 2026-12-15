@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
 import type { ChurchRole, TablesUpdate } from "../database.aliases";
 import { portalEnv } from "../env";
@@ -11,6 +12,7 @@ import {
   type AdminSession,
   GENERIC,
   NEEDS_AAL2,
+  NOT_ADMIN,
   NOT_SUPER_ADMIN,
   NOT_FOUND,
   type TargetProfile,
@@ -20,6 +22,7 @@ import {
   logFailure,
   readTarget,
   requireAal2,
+  requireAdmin,
   requireSuperAdmin,
 } from "./guard";
 import {
@@ -265,4 +268,60 @@ export async function resetTwoFactor(profileId: string): Promise<ActionResult> {
   await logAdminAction(ctx.session, "auth.mfa_reset", ctx.target.id, { deleted, failed });
   if (failed > 0) return fail(`We removed ${deleted} of ${deleted + failed} sign-in apps. Try the reset again.`);
   return done(`${ctx.target.full_name}’s two-step sign-in is reset. They’ll set it up again at their next sign-in.`);
+}
+
+const NOT_APPROVER_ROLE = "Only approved leadership and admins can approve plans.";
+
+/**
+ * A plan switch, as the admin's own session at aal2: the RPC checks
+ * can_administer() and session_aal2() again and writes the audit row.
+ * 22023 means the target can't take the switch (unknown, or not leadership).
+ */
+async function planSwitch(
+  where: string,
+  call: (session: AdminSession) => PromiseLike<{ error: { code?: string } | null }>,
+  invalidCopy: string,
+  message: string,
+): Promise<ActionResult> {
+  const session = await requireAdmin();
+  if (!session) return fail(NOT_ADMIN);
+  if (!(await requireAal2(session))) return fail(NEEDS_AAL2);
+  try {
+    const { error } = await call(session);
+    if (error) {
+      logFailure(where, error);
+      return fail(error.code === "22023" ? invalidCopy : GENERIC);
+    }
+  } catch (err) {
+    logFailure(where, err);
+    return fail(GENERIC);
+  }
+  revalidatePath("/portal/plans", "layout");
+  return done(message);
+}
+
+/** "Can approve plans": on only for approved leadership, admins and super admins. */
+export async function setPlanApprover(profileId: string, on: boolean): Promise<ActionResult> {
+  const id = profileIdSchema.safeParse(profileId);
+  if (!id.success || typeof on !== "boolean") return fail(NOT_FOUND);
+  return planSwitch(
+    "plan approver",
+    (s) => s.supabase.schema("portal").rpc("set_plan_approver", { p_profile: id.data, p_on: on }),
+    NOT_APPROVER_ROLE,
+    on ? "They can now approve plans." : "They can no longer approve plans.",
+  );
+}
+
+const NO_MINISTRY = "We couldn’t find that ministry.";
+
+/** "Writes a 2027 plan" on a ministry. */
+export async function setMinistryWritesPlan(ministryId: string, on: boolean): Promise<ActionResult> {
+  const id = z.uuid().safeParse(ministryId);
+  if (!id.success || typeof on !== "boolean") return fail(NO_MINISTRY);
+  return planSwitch(
+    "ministry writes plan",
+    (s) => s.supabase.schema("portal").rpc("set_ministry_writes_plan", { p_ministry: id.data, p_on: on }),
+    NO_MINISTRY,
+    on ? "This ministry now writes a 2027 plan." : "This ministry no longer writes a 2027 plan.",
+  );
 }

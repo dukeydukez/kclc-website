@@ -16,7 +16,6 @@ import * as avatarActions from "@/lib/portal/avatars/actions";
 import * as fileActions from "@/lib/portal/files/actions";
 import * as forumActions from "@/lib/portal/forum/actions";
 import * as forumAttachments from "@/lib/portal/forum/attachments";
-import * as planActions from "@/lib/portal/plans/actions";
 import { AvatarEditor } from "./account/AvatarEditor";
 import { CalendarFeedSection } from "./account/CalendarFeedSection";
 import { ProfileForm } from "./account/ProfileForm";
@@ -32,7 +31,7 @@ import { ForumAttachments } from "./forum/ForumAttachments";
 import { ModerationBar } from "./forum/ModerationBar";
 import { ReplyForm } from "./forum/ReplyForm";
 import { ThreadForm } from "./forum/ThreadForm";
-import { PlanRowEditor } from "./plans/PlanRowEditor";
+import { PlanFileButton } from "./plans/PlanFileButton";
 import { SignOutButton } from "./SignOutButton";
 
 vi.mock("next/link", async () => {
@@ -96,7 +95,6 @@ vi.mock("@/lib/portal/forum/attachments", () => ({
   forumAttachmentUrl: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
 }));
 vi.mock("@/lib/portal/supabase/browser", () => ({ createPortalBrowserClient: vi.fn() }));
-vi.mock("@/lib/portal/plans/actions", () => ({ updatePlan: vi.fn(async () => ({ ok: false, error: "Stopped in test." })) }));
 vi.mock("@/lib/portal/files/actions", () => ({ downloadUrl: vi.fn(async () => ({ ok: false, error: "Stopped in test." })) }));
 
 const PROFILE = {
@@ -112,17 +110,7 @@ const MINISTRY = { id: "youth", slug: "youth", name: "Youth", description: null,
 const PEOPLE = [{ id: "p-bo", name: "Bo Chen" }];
 const PERSON = { id: "p-j", fullName: "Jordan Clarke" };
 const FILE = { id: "a1", name: "rota.pdf", kind: "PDF", size: "120 KB" };
-const PLAN_ROW = {
-  ministryId: "youth",
-  ministryName: "Youth",
-  status: "initial" as const,
-  updatedAt: null,
-  updatedByName: null,
-  file: { id: "f1", name: "youth-plan.pdf" },
-  editable: true,
-  hasFolder: true,
-  fileChoices: [{ id: "f1", name: "youth-plan.pdf" }],
-};
+const PLAN_FILE = { id: "f1", name: "youth-plan.pdf" };
 
 const pickPhoto = async () => {
   const input = screen.getByLabelText("Choose a photo") as HTMLInputElement;
@@ -387,18 +375,10 @@ const CASES: Case[] = [
     },
   },
   {
-    name: "PlanRowEditor: save",
-    actions: () => [planActions.updatePlan as Mock],
-    run: async (preview) => {
-      render(<PlanRowEditor row={PLAN_ROW} preview={preview} />);
-      await click("Save Youth plan");
-    },
-  },
-  {
-    name: "PlanRowEditor: open the plan file",
+    name: "PlanFileButton: open the plan file",
     actions: () => [fileActions.downloadUrl as Mock],
     run: async (preview) => {
-      render(<PlanRowEditor row={PLAN_ROW} preview={preview} />);
+      render(<PlanFileButton file={PLAN_FILE} preview={preview} open />);
       await click("Open youth-plan.pdf");
     },
   },

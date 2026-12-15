@@ -49,8 +49,17 @@ vi.mock("@/lib/portal/email/send", () => ({ sendPortalEmail }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const actions = await import("./actions");
-const { approvePerson, declinePerson, suspendPerson, reinstatePerson, setChurchRole, setMfaRequiredFrom, resetTwoFactor } =
-  actions;
+const {
+  approvePerson,
+  declinePerson,
+  suspendPerson,
+  reinstatePerson,
+  setChurchRole,
+  setMfaRequiredFrom,
+  resetTwoFactor,
+  setPlanApprover,
+  setMinistryWritesPlan,
+} = actions;
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const OTHER = "33333333-3333-4333-8333-333333333333";
@@ -542,5 +551,64 @@ describe("database two-step date refusal", () => {
     queueProfiles(target());
     results["profiles.update"] = [{ data: null, error: { code: "42501", message: "You can't change your own two-step sign-in date." } }];
     expect(await setChurchRole(OTHER, "member")).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+  });
+});
+
+describe("plan switches", () => {
+  /** A content admin: passes can_administer, not can_manage_people. */
+  function asAdmin(opts: { aal2?: boolean; refusal?: { code: string; message: string } } = {}) {
+    rpc.mockImplementation(async (_schema: string, fn: string) => {
+      if (fn === "can_administer") return { data: true, error: null };
+      if (fn === "session_aal2") return { data: opts.aal2 ?? true, error: null };
+      if ((fn === "set_plan_approver" || fn === "set_ministry_writes_plan") && opts.refusal) return { data: null, error: opts.refusal };
+      return { data: null, error: null };
+    });
+  }
+
+  it("setPlanApprover goes through set_plan_approver as the admin's own session, never the admin client", async () => {
+    asAdmin();
+    expect(await setPlanApprover(OTHER, true)).toMatchObject({ ok: true });
+    expect(rpcCalls("set_plan_approver")).toEqual([["portal", "set_plan_approver", { p_profile: OTHER, p_on: true }]]);
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
+    expect(tableCalls()).toEqual([]);
+  });
+
+  it("setMinistryWritesPlan goes through set_ministry_writes_plan as the admin's own session", async () => {
+    asAdmin();
+    expect(await setMinistryWritesPlan(MIN, false)).toMatchObject({ ok: true });
+    expect(rpcCalls("set_ministry_writes_plan")).toEqual([["portal", "set_ministry_writes_plan", { p_ministry: MIN, p_on: false }]]);
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
+  });
+
+  it("both refuse a non-admin and an admin without two-step sign-in before the RPC", async () => {
+    rpc.mockImplementation(async () => ({ data: false, error: null }));
+    expect(await setPlanApprover(OTHER, true)).toEqual({ ok: false, error: "Only an approved admin can do that." });
+    expect(await setMinistryWritesPlan(MIN, true)).toEqual({ ok: false, error: "Only an approved admin can do that." });
+    asAdmin({ aal2: false });
+    const aal2 = "Turn on two-step sign-in for your account before using this action.";
+    expect(await setPlanApprover(OTHER, true)).toEqual({ ok: false, error: aal2 });
+    expect(await setMinistryWritesPlan(MIN, true)).toEqual({ ok: false, error: aal2 });
+    expect(rpcCalls("set_plan_approver")).toEqual([]);
+    expect(rpcCalls("set_ministry_writes_plan")).toEqual([]);
+  });
+
+  it("both validate their arguments before any call", async () => {
+    asAdmin();
+    expect((await setPlanApprover("someone", true)).ok).toBe(false);
+    expect((await setMinistryWritesPlan(MIN, "yes" as unknown as boolean)).ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("explains that only leadership and admins can approve plans", async () => {
+    asAdmin({ refusal: { code: "22023", message: "invalid argument" } });
+    expect(await setPlanApprover(OTHER, true)).toEqual({
+      ok: false,
+      error: "Only approved leadership and admins can approve plans.",
+    });
+  });
+
+  it("maps any other refusal to the generic line", async () => {
+    asAdmin({ refusal: { code: "42501", message: "you cannot change this plan" } });
+    expect(await setMinistryWritesPlan(MIN, true)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
   });
 });

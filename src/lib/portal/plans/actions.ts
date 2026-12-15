@@ -1,62 +1,226 @@
 "use server";
 
-// Plan tracker writes, made as the signed-in person so the ministry_plans RLS
-// and guard decide (20261215000200_portal_plans.sql). The admin client is never
-// used here. The guard stamps updated_by and updated_at and audits the change.
+// Plan writes, made as the signed-in person so the plan RPCs and the comment
+// guard decide (20261220000100 and 20261220000200). The admin client is never
+// used here. Each action validates first, then refuses a signed-out caller.
 import { revalidatePath } from "next/cache";
+import type { z } from "zod";
 import type { ActionResult } from "../auth/schema";
 import { GENERIC } from "../calendar/errors";
-import { calendarCaller } from "../calendar/session";
+import { type CalendarCaller, calendarCaller } from "../calendar/session";
 import { logPortalFailure } from "../log";
-import { CHANGED_ELSEWHERE, LEAD_ONLY, mapPlanError } from "./errors";
-import { type PlanUpdateFields, planUpdateSchema } from "./schema";
+import { planContentSchema } from "./content";
+import { CONFLICT, NOT_YOURS, mapPlanError } from "./errors";
+import { pruneHidden, readiness } from "./readiness";
+import {
+  commentSchema,
+  finalizeSchema,
+  planDatesSchema,
+  reopenSchema,
+  resolveCommentSchema,
+  saveDraftSchema,
+  submitSchema,
+} from "./schema";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
+const STILL_TO_ANSWER = "Still to answer before you submit";
 const BOARD = "/portal/plans";
 
-/** Two timestamps (or two nulls) naming the same moment, whatever their text. */
-function sameInstant(a: string | null, b: string | null): boolean {
-  if (a === null || b === null) return a === b;
-  return Date.parse(a) === Date.parse(b);
+type DbError = { code?: string; message?: string } | null;
+type Missing = { section: number; label: string }[];
+type SaveResult = { ok: true; revision: number; savedAt: string } | { ok: false; error: string; conflict?: true };
+
+const fail = (error: string) => ({ ok: false as const, error });
+const invalid = (error: z.ZodError) => fail(error.issues[0]?.message ?? GENERIC);
+
+function refresh(ministryId: string) {
+  revalidatePath(BOARD);
+  revalidatePath(`${BOARD}/${ministryId}`);
 }
 
 /**
- * Sets a ministry's plan status and file. Leads on their own ministries;
- * leadership on any. Optimistic: the update only matches the row as the editor
- * loaded it, so two people saving at once can't quietly undo each other.
+ * Runs `work` as the signed-in caller. A database error becomes plan copy;
+ * anything thrown is logged and generic. `work` returns the ministry to
+ * refresh, or a finished result when it refuses on its own.
  */
-export async function updatePlan(input: PlanUpdateFields): Promise<ActionResult> {
-  const parsed = planUpdateSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? GENERIC };
-  const { ministryId, status, fileId, updatedAt } = parsed.data;
+async function asCaller(
+  where: string,
+  work: (caller: CalendarCaller) => Promise<{ error: DbError; ministryId?: string } | ActionResult>,
+  message: string,
+): Promise<ActionResult> {
   try {
     const caller = await calendarCaller();
-    if (!caller) return { ok: false, error: SIGNED_OUT };
-    const update = caller.supabase.from("ministry_plans").update({ status, file_id: fileId }).eq("ministry_id", ministryId);
-    const { data, error } = await (updatedAt === null ? update.is("updated_at", null) : update.eq("updated_at", updatedAt)).select(
-      "ministry_id",
-    );
-    if (error) {
-      logPortalFailure("plan update", error);
-      return { ok: false, error: mapPlanError(error) };
+    if (!caller) return fail(SIGNED_OUT);
+    const out = await work(caller);
+    if ("ok" in out) return out;
+    if (out.error) {
+      logPortalFailure(where, out.error);
+      return fail(mapPlanError(out.error));
     }
-    if ((data ?? []).length === 0) {
-      // No row back: either the plan changed since the editor loaded it, or
-      // RLS hid the row from this caller. The board shows every plan, so a
-      // readable row with a different updated_at means someone else saved.
-      const now = await caller.supabase.from("ministry_plans").select("updated_at").eq("ministry_id", ministryId);
-      if (now.error) {
-        logPortalFailure("plan reread", now.error);
-        return { ok: false, error: GENERIC };
-      }
-      const current = (now.data ?? [])[0] as { updated_at: string | null } | undefined;
-      if (current && !sameInstant(current.updated_at, updatedAt)) return { ok: false, error: CHANGED_ELSEWHERE };
-      return { ok: false, error: LEAD_ONLY };
-    }
+    if (out.ministryId) refresh(out.ministryId);
+    else revalidatePath(BOARD, "layout");
   } catch (err) {
-    logPortalFailure("plan update", err);
-    return { ok: false, error: GENERIC };
+    logPortalFailure(where, err);
+    return fail(GENERIC);
   }
-  revalidatePath(BOARD);
-  return { ok: true, message: "Plan saved." };
+  return { ok: true, message };
+}
+
+/** Saves the draft at the revision the editor loaded. The draft keeps every answer, hidden ones included. */
+export async function savePlanDraft(input: { ministryId: string; revision: number; content: unknown }): Promise<SaveResult> {
+  const parsed = saveDraftSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { ministryId, revision, content } = parsed.data;
+  try {
+    const caller = await calendarCaller();
+    if (!caller) return fail(SIGNED_OUT);
+    const { data, error } = await caller.supabase
+      .schema("portal")
+      .rpc("save_plan_draft", { p_ministry: ministryId, p_content: content, p_revision: revision });
+    if (error) {
+      logPortalFailure("plan draft save", error);
+      return error.code === "40001" ? { ok: false, error: CONFLICT, conflict: true } : fail(mapPlanError(error));
+    }
+    refresh(ministryId);
+    return { ok: true, revision: data, savedAt: new Date().toISOString() };
+  } catch (err) {
+    logPortalFailure("plan draft save", err);
+    return fail(GENERIC);
+  }
+}
+
+/**
+ * Submits the stored draft at `revision`, once it has every required answer.
+ * The snapshot gets the draft without the answers a branch hides; the draft
+ * itself is never rewritten, so a lead who switches a branch back keeps them.
+ */
+export async function submitPlan(input: { ministryId: string; revision: number }): Promise<ActionResult & { missing?: Missing }> {
+  const parsed = submitSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { ministryId, revision } = parsed.data;
+  let missing: Missing = [];
+  const out = await asCaller(
+    "plan submit",
+    async (caller) => {
+      const read = await caller.supabase.from("ministry_plans").select("content, revision").eq("ministry_id", ministryId);
+      if (read.error) {
+        logPortalFailure("plan submit read", read.error);
+        return fail(GENERIC);
+      }
+      const plan = (read.data ?? [])[0];
+      if (!plan) return fail(NOT_YOURS);
+      if (plan.revision !== revision) return fail(CONFLICT);
+      const content = planContentSchema.safeParse(plan.content);
+      if (!content.success) {
+        logPortalFailure("plan submit parse", { code: "plan_content_invalid" });
+        return fail(GENERIC);
+      }
+      const ready = readiness(content.data);
+      if (!ready.ready) {
+        missing = ready.missing.map(({ section, label }) => ({ section, label }));
+        return fail(STILL_TO_ANSWER);
+      }
+      const { error } = await caller.supabase
+        .schema("portal")
+        .rpc("submit_plan", { p_ministry: ministryId, p_revision: revision, p_content: pruneHidden(content.data) });
+      return { error, ministryId };
+    },
+    "Plan submitted.",
+  );
+  return missing.length > 0 ? { ...out, missing } : out;
+}
+
+/** Marks the latest snapshot Final. Approvers outside the ministry only; the RPC checks. */
+export async function finalizePlan(input: { ministryId: string; snapshotId: string }): Promise<ActionResult> {
+  const parsed = finalizeSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { ministryId, snapshotId } = parsed.data;
+  return asCaller(
+    "plan finalize",
+    async (caller) => {
+      const { error } = await caller.supabase.schema("portal").rpc("finalize_plan", { p_ministry: ministryId, p_snapshot: snapshotId });
+      return { error, ministryId };
+    },
+    "Plan marked Final.",
+  );
+}
+
+export async function reopenPlan(input: { ministryId: string; reason: string }): Promise<ActionResult> {
+  const parsed = reopenSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { ministryId, reason } = parsed.data;
+  return asCaller(
+    "plan reopen",
+    async (caller) => {
+      const { error } = await caller.supabase.schema("portal").rpc("reopen_plan", { p_ministry: ministryId, p_reason: reason });
+      return { error, ministryId };
+    },
+    "Plan reopened.",
+  );
+}
+
+/** A comment, a reply, or (reviewers only, the guard checks) an offline note with the day it was discussed. */
+export async function addPlanComment(input: {
+  ministryId: string;
+  section: number;
+  parentId: string | null;
+  snapshotId: string | null;
+  body: string;
+  offline?: { discussedOn: string };
+}): Promise<ActionResult> {
+  const parsed = commentSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { ministryId, section, parentId, snapshotId, body, offline } = parsed.data;
+  return asCaller(
+    "plan comment",
+    async (caller) => {
+      const { error } = await caller.supabase.from("plan_comments").insert({
+        ministry_id: ministryId,
+        section,
+        parent_id: parentId,
+        snapshot_id: snapshotId,
+        kind: offline ? "offline_note" : "comment",
+        discussed_on: offline?.discussedOn ?? null,
+        body,
+      });
+      return { error, ministryId };
+    },
+    offline ? "Offline note added." : "Comment added.",
+  );
+}
+
+export async function resolvePlanComment(input: { commentId: string; resolved: boolean }): Promise<ActionResult> {
+  const parsed = resolveCommentSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { commentId, resolved } = parsed.data;
+  return asCaller(
+    "plan comment resolve",
+    async (caller) => {
+      // The comment's plan, for the page to refresh. RLS hides comments the caller can't see.
+      const read = await caller.supabase.from("plan_comments").select("ministry_id").eq("id", commentId);
+      if (read.error) return { error: read.error };
+      const comment = (read.data ?? [])[0];
+      if (!comment) return fail(NOT_YOURS);
+      const { error } = await caller.supabase.schema("portal").rpc("resolve_plan_comment", { p_comment: commentId, p_resolved: resolved });
+      return { error, ministryId: comment.ministry_id };
+    },
+    resolved ? "Comment resolved." : "Comment reopened.",
+  );
+}
+
+/** The three plan dates, shown on every plan page, so the whole plans layout refreshes. */
+export async function setPlanDates(input: { initialDue: string | null; revisedDue: string | null; boardSignoff: string | null }): Promise<ActionResult> {
+  const parsed = planDatesSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { initialDue, revisedDue, boardSignoff } = parsed.data;
+  return asCaller(
+    "plan dates",
+    async (caller) => {
+      const { error } = await caller.supabase
+        .schema("portal")
+        .rpc("set_plan_dates", { p_initial: initialDue, p_revised: revisedDue, p_board: boardSignoff });
+      return { error };
+    },
+    "Plan dates saved.",
+  );
 }

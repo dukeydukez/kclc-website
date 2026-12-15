@@ -1,12 +1,13 @@
 // The 2027 plan tracker. Leadership sees every active ministry with the status
 // counts; a lead sees the ministries they lead. Each status is spelled out in
-// words, never shown by colour alone.
+// words, never shown by colour alone. LEGACY and read-only: updatePlan is gone,
+// and the 2027 plan pages replace this board.
 import type { PlanStatus } from "@/lib/portal/database.aliases";
 import { PLAN_STATUSES, planStatusLabel } from "@/lib/portal/plans/statuses";
 import { type PlanBoard as Board, type PlanRow, lastChangeLabel, planSummary } from "@/lib/portal/plans/legacy-view";
 import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, EmptyState, buttonClass, pageClass } from "../ui";
-import { PlanFileButton, PlanRowEditor } from "./PlanRowEditor";
+import { PlanFileButton } from "./PlanFileButton";
 
 const TONE: Record<PlanStatus, "neutral" | "burgundy" | "gold" | "navy"> = {
   not_started: "neutral",
@@ -54,15 +55,11 @@ function PlanItem({ row, preview }: { row: PlanRow; preview?: boolean }) {
       <p className="mt-1 text-sm text-pretty text-subtext">
         <LastChange row={row} />
       </p>
-      {/* An editable card shows its file once, as "Open" beside the picker. */}
-      {row.editable && row.hasFolder ? null : (
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-darktext">
-          <span className="font-semibold text-navy">Plan file:</span>
-          {row.file ? <PlanFileButton file={row.file} preview={preview} /> : <span className="text-subtext">None yet</span>}
-        </div>
-      )}
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-darktext">
+        <span className="font-semibold text-navy">Plan file:</span>
+        {row.file ? <PlanFileButton file={row.file} preview={preview} /> : <span className="text-subtext">None yet</span>}
+      </div>
       {!row.hasFolder ? <p className="mt-2 max-w-[56ch] text-sm text-pretty text-burgundy">{NO_FOLDER}</p> : null}
-      {row.editable ? <PlanRowEditor row={row} preview={preview} /> : null}
     </li>
   );
 }

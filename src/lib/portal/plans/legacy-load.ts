@@ -1,6 +1,6 @@
 import "server-only";
 
-// LEGACY: the old file-picker tracker, kept only so PlanBoard.tsx, PlanRowEditor.tsx
+// LEGACY: the old file-picker tracker, kept only so PlanBoard.tsx, PlanFileButton.tsx
 // and the preview compile until Task 8 retires them. New code uses load.ts and view.ts.
 
 // The 2027 plan board, read as the signed-in person so RLS decides: leadership
