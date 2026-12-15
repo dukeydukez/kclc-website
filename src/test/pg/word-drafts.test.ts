@@ -272,6 +272,29 @@ describe("round 1 hardening", () => {
     expect(rows[0]).toEqual({ stale: false, fresh: true });
   });
 
+  it("writing only reminded_at on a waiting draft leaves updated_at alone", async () => {
+    const id = await seedDraft();
+    await db.query("alter table public.word_drafts disable trigger user");
+    await db.query("update public.word_drafts set updated_at = '2026-12-21T12:00:00Z' where id = $1", [id]);
+    await db.query("alter table public.word_drafts enable trigger user");
+
+    const svc = await asService(db);
+    await svc("update public.word_drafts set reminded_at = now() where id = $1", [id]);
+    const { rows } = await db.query<{ reminded: boolean; same: boolean }>(
+      "select reminded_at is not null as reminded, updated_at = '2026-12-21T12:00:00Z'::timestamptz as same from public.word_drafts where id = $1",
+      [id],
+    );
+    expect(rows[0]).toEqual({ reminded: true, same: true });
+
+    // Content plus reminded_at together is still a content change.
+    await svc("update public.word_drafts set body = 'Changed', reminded_at = now() where id = $1", [id]);
+    const after = await db.query<{ same: boolean }>(
+      "select updated_at = '2026-12-21T12:00:00Z'::timestamptz as same from public.word_drafts where id = $1",
+      [id],
+    );
+    expect(after.rows[0].same).toBe(false);
+  });
+
   it("the thread set-null on a posted draft still works and leaves updated_at alone", async () => {
     const admin = await person("a@kclc.test", "admin");
     const id = await seedDraft();

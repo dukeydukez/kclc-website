@@ -68,9 +68,12 @@ create trigger guard_word_draft
   before update or delete on public.word_drafts
   for each row execute function portal.guard_word_draft();
 
--- One clock for updated_at: the database stamps every change to a waiting
--- draft, whatever the writer sends. A decided row keeps its stamp, so the
--- thread_id set-null that guard_word_draft lets through changes nothing else.
+-- One clock for updated_at, meaning "content last changed": the database
+-- stamps a waiting draft when anything besides reminded_at and updated_at
+-- changes, whatever the writer sends. Recording a reminder alone leaves it, so
+-- the reminder can compare updated_at > reminded_at. A decided row keeps its
+-- stamp, so the thread_id set-null that guard_word_draft lets through changes
+-- nothing else.
 -- Before triggers fire in name order: guard_word_draft runs first and compares
 -- the row as the writer sent it; stamp_word_draft (s after g) runs second.
 create function portal.stamp_word_draft()
@@ -79,7 +82,8 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if old.status = 'draft' then
+  if old.status = 'draft'
+     and (to_jsonb(new) - 'reminded_at' - 'updated_at') is distinct from (to_jsonb(old) - 'reminded_at' - 'updated_at') then
     new.updated_at := now();
   end if;
   return new;
