@@ -8,6 +8,9 @@
 // the saved and error lines on the switch, a thumb frame-step (motion on) and a no-travel check
 // (reduced motion), focus shots at 375 and 1440, the dot on three generated non-person test avatars,
 // and the light initials avatar outline against the page background.
+// Round 3 adds: names that grow from 768 up, an underlined +N, the Directory filter in the URL, a filtered-with-search
+// screen, full-page shots with fixed bars hidden at every width (viewport-with-tabbar shots at 375 and 768),
+// and motion frames named with ms and thumb x.
 // In the dev preview the ?online= param fakes who is online, so the Directory filter is ?onlineonly=1 here
 // (the real route reads ?online=1).
 //   BASE=http://localhost:3127 node scripts/design-review-online.cjs
@@ -41,6 +44,8 @@ const SCREENS = [
   { name: "directory-online", url: `${P}/directory?online=${THREE},p-bo` },
   { name: "directory-online-filter", url: `${P}/directory?online=${THREE},p-bo&onlineonly=1` },
   { name: "directory-online-empty", url: `${P}/directory?online=p-nobody&onlineonly=1` },
+  // Filter on, a search that matches somebody who isn't online: the Directory's own no-results state, not "Nobody else is online".
+  { name: "directory-online-filter-search", url: `${P}/directory?online=${THREE},p-bo&onlineonly=1`, after: async (page) => { await waitHydrated(page); await page.fill("#directory-name", "Samuel"); await page.waitForTimeout(250); } },
   { name: "account-switch-on", url: `${P}/account` },
   { name: "account-switch-saved-on", url: `${P}/account?onlinestate=saved` },
   { name: "account-switch-saved-off", url: `${P}/account?online=off&onlinestate=saved` },
@@ -114,6 +119,15 @@ function measureRow() {
   return { heading: txt("h2 Online now", sec.querySelector("h2")), more: txt("+N", moreLink && moreLink.querySelector("span")), moreBox, ul: (({ width }) => Math.round(width))(sec.querySelector("ul").getBoundingClientRect()), liRight: Math.round(Math.max(...[...sec.querySelectorAll("li")].map((l) => l.getBoundingClientRect().right))), viewport: document.documentElement.clientWidth, faceCount: faces.length, faces, rows: rowTops.length, moreText: moreLink ? moreLink.textContent.trim() : null };
 }
 
+// React has attached to the Name input: before this, a typed value never reaches state.
+// A dev page now and then loads without hydrating (the chunks stall); reload it once or twice before giving up.
+const waitHydrated = async (page) => {
+  const ready = () => page.waitForFunction(() => { const el = document.querySelector("#directory-name"); return !el || Object.keys(el).some((k) => k.startsWith("__reactProps")); }, null, { timeout: 6000, polling: 100 });
+  for (let i = 0; i < 3; i++) {
+    try { await ready(); return; } catch (e) { if (i === 2) throw e; await page.reload({ waitUntil: "load" }); await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" }); }
+  }
+};
+
 async function setup(page, url) {
   // next dev now and then answers 500 ("Manifest file is empty") while it is still writing a route's manifest; retry.
   for (let i = 0; i < 6; i++) {
@@ -128,16 +142,16 @@ async function setup(page, url) {
 
 async function shootScreen(page, s, width, shots) {
   const file = `${s.name}-${width}.png`;
-  if (width === 375) {
-    await page.addStyleTag({ content: "[data-shoot-hide]{display:none !important}" });
-    await page.evaluate(() => document.querySelectorAll("*").forEach((e) => { if (getComputedStyle(e).position === "fixed") e.setAttribute("data-shoot-hide", "1"); }));
-    await page.screenshot({ path: path.join(OUT, file), fullPage: true }); shots.push(file);
-    await page.evaluate(() => document.querySelectorAll("[data-shoot-hide]").forEach((e) => e.removeAttribute("data-shoot-hide")));
+  // Full pages hide every fixed element (the tab bar, the header if fixed) so nothing floats mid-page. At 375 and 768
+  // a separate first-viewport shot keeps the tab bar where it sits.
+  await page.addStyleTag({ content: "[data-shoot-hide]{display:none !important}" });
+  await page.evaluate(() => document.querySelectorAll("*").forEach((e) => { if (getComputedStyle(e).position === "fixed") e.setAttribute("data-shoot-hide", "1"); }));
+  await page.screenshot({ path: path.join(OUT, file), fullPage: true }); shots.push(file);
+  await page.evaluate(() => document.querySelectorAll("[data-shoot-hide]").forEach((e) => e.removeAttribute("data-shoot-hide")));
+  if (width === 375 || width === 768) {
     await page.evaluate(() => window.scrollTo(0, 0));
-    const vf = `${s.name}-375-viewport-with-tabbar.png`;
+    const vf = `${s.name}-${width}-viewport-with-tabbar.png`;
     await page.screenshot({ path: path.join(OUT, vf), fullPage: false }); shots.push(vf);
-  } else {
-    await page.screenshot({ path: path.join(OUT, file), fullPage: true }); shots.push(file);
   }
 }
 
@@ -253,6 +267,25 @@ async function keyboardPass(browser, shots) {
 }
 
 
+// Directory filter in the URL: tick, untick, and that other params survive. (Preview param is onlineonly; the real route uses online.)
+async function urlPass(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 700 }, reducedMotion: "reduce", bypassCSP: true });
+  const page = await ctx.newPage();
+  await setup(page, `${P}/directory?online=${THREE},p-bo`);
+  await waitHydrated(page);
+  const click = () => page.evaluate(() => document.querySelector('input[type="checkbox"]').click());
+  const out = { start: new URL(page.url()).search };
+  await page.evaluate(() => window.scrollTo(0, 500));
+  out.scrollYBeforeTick = await page.evaluate(() => Math.round(scrollY));
+  await click(); await page.waitForTimeout(800);
+  out.afterTick = new URL(page.url()).search;
+  out.scrollYAfterTick = await page.evaluate(() => Math.round(scrollY));
+  await click(); await page.waitForTimeout(800);
+  out.afterUntick = new URL(page.url()).search;
+  await ctx.close();
+  return out;
+}
+
 // Thumb motion. Motion ON: click, pause the transition's animations, step them to 0, 100 and 200 ms and
 // shoot each frame, logging the easing and the thumb's transform. Motion OFF (reduced): the thumb must
 // land at once with no transform animation.
@@ -281,7 +314,7 @@ async function motionPass(browser, shots) {
     for (const t of frames) {
       const r = await page.evaluate((t) => { window.__thumbAnims.forEach((a) => { a.currentTime = t; }); const th = document.querySelector('button[role="switch"] span > span'); return { t, translate: getComputedStyle(th).translate, x: Math.round(th.getBoundingClientRect().x * 10) / 10 }; }, t);
       out[mode].frames.push(r);
-      const f = reduce === "reduce" ? `motion-reduced-after-click.png` : `motion-frame-${frames.indexOf(t) + 1}-${t}ms.png`;
+      const f = reduce === "reduce" ? `motion-reduced-after-click-0ms-x${Math.round(r.x)}.png` : `motion-frame-${frames.indexOf(t) + 1}-${t}ms-x${Math.round(r.x)}.png`;
       const b = await page.locator('button[role="switch"]').boundingBox();
       await page.screenshot({ path: path.join(OUT, f), clip: { x: b.x - 24, y: b.y - 10, width: b.width + 48, height: b.height + 20 } }); shots.push(f);
     }
@@ -410,6 +443,7 @@ async function outlinePass(browser) {
       const page = await ctx.newPage();
       for (const s of SCREENS) {
         await setup(page, s.url);
+        if (s.after) await s.after(page);
         await shootScreen(page, s, width, shots);
         for (const h of await page.evaluate(checkInPage)) flags.push({ screen: s.name, width, ...h });
         if (s.name.startsWith("home-online")) {
@@ -421,6 +455,14 @@ async function outlinePass(browser) {
           contrast.row[`${s.name}-${width}`] = structure[`${s.name}-${width}`];
         }
         if (s.name === "directory-online") contrast.dot[`directory-${width}`] = await page.evaluate(measureDot);
+        if (s.name.startsWith("directory-online")) {
+          structure[`${s.name}-${width}`] = await page.evaluate(() => {
+            const type = (el) => { if (!el) return null; const cs = getComputedStyle(el); return { weight: cs.fontWeight, px: cs.fontSize, color: cs.color }; };
+            const live = document.querySelector('[role="search"] ~ p[aria-live="polite"]');
+            const empty = document.querySelector("div.border-dashed");
+            return { ministryLabel: type(document.querySelector('label[for="directory-ministry"]')), onlineLabel: type(document.querySelector('input[type="checkbox"]')?.closest("label")), countLineVisible: !!live && getComputedStyle(live).display !== "none" && live.textContent.trim() !== "", countText: live && live.textContent.trim(), emptyTitle: empty && empty.querySelector("p")?.textContent, emptyBody: empty && empty.querySelector("div")?.textContent || null, pageOverflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          });
+        }
         if (s.name === "account-switch-on") {
           structure[`account-${width}`] = await page.evaluate(() => {
             const h = document.getElementById("online");
@@ -436,6 +478,7 @@ async function outlinePass(browser) {
     contrast.dot["directory-lg-4x-context"] = lg;
     contrast.switch = await switchPass(browser, shots);
     notes.keyboard = await keyboardPass(browser, shots);
+    notes.url = await urlPass(browser);
     notes.motion = await motionPass(browser, shots);
     notes.focus = await focusPass(browser, shots);
     contrast.testAvatars = await testAvatarPass(browser, shots);
@@ -445,4 +488,4 @@ async function outlinePass(browser) {
   fs.writeFileSync(path.join(OUT, "contrast.json"), JSON.stringify(contrast, null, 2));
   for (const f of flags) process.stdout.write(`${f.screen} | ${f.width} | ${f.where} | ${f.el} | "${f.word}" | ${f.text}\n`);
   process.stdout.write(`SHOTS ${shots.length} FLAGS ${flags.length}\n`);
-})().catch((e) => { process.stderr.write(String(e) + "\n"); process.exit(1); });
+})().catch((e) => { process.stderr.write((e && e.stack ? e.stack : String(e)) + "\n"); process.exit(1); });

@@ -218,6 +218,74 @@
       "moreText": null,
       "pageOverflowX": 0
     },
+    "directory-online-375": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": true,
+      "countText": "Showing 9 people.",
+      "emptyTitle": null,
+      "emptyBody": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-filter-375": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": true,
+      "countText": "Showing 4 people.",
+      "emptyTitle": null,
+      "emptyBody": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-empty-375": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": false,
+      "countText": "",
+      "emptyTitle": "Nobody else is online right now.",
+      "emptyBody": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-filter-search-375": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": true,
+      "countText": "Showing 0 people.",
+      "emptyTitle": "Nobody matches that search.",
+      "emptyBody": "Try another name or ministry.",
+      "pageOverflowX": 0
+    },
     "account-375": {
       "sectionHeading": "Online status",
       "headingLines": 1,
@@ -374,7 +442,7 @@
       },
       "more": null,
       "ul": 720,
-      "liRight": 164,
+      "liRight": 174,
       "viewport": 768,
       "faceCount": 3,
       "faces": [
@@ -398,16 +466,84 @@
         },
         {
           "name": "Oluwaseun Adebayo-Clarke",
-          "w": 44,
+          "w": 54,
           "h": 58,
           "label": "Oluwaseun",
-          "labelTruncated": true,
+          "labelTruncated": false,
           "labelPx": 12,
           "labelContrast": 6.67
         }
       ],
       "rows": 1,
       "moreText": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-768": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": true,
+      "countText": "Showing 9 people.",
+      "emptyTitle": null,
+      "emptyBody": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-filter-768": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": true,
+      "countText": "Showing 4 people.",
+      "emptyTitle": null,
+      "emptyBody": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-empty-768": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": false,
+      "countText": "",
+      "emptyTitle": "Nobody else is online right now.",
+      "emptyBody": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-filter-search-768": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": true,
+      "countText": "Showing 0 people.",
+      "emptyTitle": "Nobody matches that search.",
+      "emptyBody": "Try another name or ministry.",
       "pageOverflowX": 0
     },
     "account-768": {
@@ -566,7 +702,7 @@
       },
       "more": null,
       "ul": 1072,
-      "liRight": 452,
+      "liRight": 462,
       "viewport": 1440,
       "faceCount": 3,
       "faces": [
@@ -590,16 +726,84 @@
         },
         {
           "name": "Oluwaseun Adebayo-Clarke",
-          "w": 44,
+          "w": 54,
           "h": 58,
           "label": "Oluwaseun",
-          "labelTruncated": true,
+          "labelTruncated": false,
           "labelPx": 12,
           "labelContrast": 6.67
         }
       ],
       "rows": 1,
       "moreText": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-1440": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": true,
+      "countText": "Showing 9 people.",
+      "emptyTitle": null,
+      "emptyBody": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-filter-1440": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": true,
+      "countText": "Showing 4 people.",
+      "emptyTitle": null,
+      "emptyBody": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-empty-1440": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": false,
+      "countText": "",
+      "emptyTitle": "Nobody else is online right now.",
+      "emptyBody": null,
+      "pageOverflowX": 0
+    },
+    "directory-online-filter-search-1440": {
+      "ministryLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "onlineLabel": {
+        "weight": "600",
+        "px": "14px",
+        "color": "rgb(19, 21, 55)"
+      },
+      "countLineVisible": true,
+      "countText": "Showing 0 people.",
+      "emptyTitle": "Nobody matches that search.",
+      "emptyBody": "Try another name or ministry.",
       "pageOverflowX": 0
     },
     "account-1440": {
@@ -933,6 +1137,13 @@
         "afterSecondSpace": "true"
       }
     },
+    "url": {
+      "start": "?online=p-marcus,p-jordan,p-grace,p-bo",
+      "scrollYBeforeTick": 500,
+      "afterTick": "?online=p-marcus%2Cp-jordan%2Cp-grace%2Cp-bo&onlineonly=1",
+      "scrollYAfterTick": 500,
+      "afterUntick": "?online=p-marcus%2Cp-jordan%2Cp-grace%2Cp-bo"
+    },
     "motion": {
       "motion-on": {
         "before": "none",
@@ -1086,6 +1297,8 @@
     "directory-online-filter-375-viewport-with-tabbar.png",
     "directory-online-empty-375.png",
     "directory-online-empty-375-viewport-with-tabbar.png",
+    "directory-online-filter-search-375.png",
+    "directory-online-filter-search-375-viewport-with-tabbar.png",
     "account-switch-on-375.png",
     "account-switch-on-375-viewport-with-tabbar.png",
     "account-switch-saved-on-375.png",
@@ -1095,16 +1308,29 @@
     "account-switch-error-375.png",
     "account-switch-error-375-viewport-with-tabbar.png",
     "home-online-3-768.png",
+    "home-online-3-768-viewport-with-tabbar.png",
     "home-online-8-768.png",
+    "home-online-8-768-viewport-with-tabbar.png",
     "home-online-none-768.png",
+    "home-online-none-768-viewport-with-tabbar.png",
     "home-online-longname-768.png",
+    "home-online-longname-768-viewport-with-tabbar.png",
     "directory-online-768.png",
+    "directory-online-768-viewport-with-tabbar.png",
     "directory-online-filter-768.png",
+    "directory-online-filter-768-viewport-with-tabbar.png",
     "directory-online-empty-768.png",
+    "directory-online-empty-768-viewport-with-tabbar.png",
+    "directory-online-filter-search-768.png",
+    "directory-online-filter-search-768-viewport-with-tabbar.png",
     "account-switch-on-768.png",
+    "account-switch-on-768-viewport-with-tabbar.png",
     "account-switch-saved-on-768.png",
+    "account-switch-saved-on-768-viewport-with-tabbar.png",
     "account-switch-saved-off-768.png",
+    "account-switch-saved-off-768-viewport-with-tabbar.png",
     "account-switch-error-768.png",
+    "account-switch-error-768-viewport-with-tabbar.png",
     "home-online-3-1440.png",
     "home-online-8-1440.png",
     "home-online-none-1440.png",
@@ -1112,6 +1338,7 @@
     "directory-online-1440.png",
     "directory-online-filter-1440.png",
     "directory-online-empty-1440.png",
+    "directory-online-filter-search-1440.png",
     "account-switch-on-1440.png",
     "account-switch-saved-on-1440.png",
     "account-switch-saved-off-1440.png",
@@ -1135,10 +1362,10 @@
     "focus-home-face-1-1440.png",
     "focus-home-face-6-1440.png",
     "focus-account-switch-1440.png",
-    "motion-frame-1-0ms.png",
-    "motion-frame-2-70ms.png",
-    "motion-frame-3-140ms.png",
-    "motion-reduced-after-click.png",
+    "motion-frame-1-0ms-x686.png",
+    "motion-frame-2-70ms-x674.png",
+    "motion-frame-3-140ms-x667.png",
+    "motion-reduced-after-click-0ms-x666.png",
     "focus-home-face-375.png",
     "focus-home-more-375.png",
     "focus-directory-toggle-375.png",

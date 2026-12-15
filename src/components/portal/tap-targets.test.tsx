@@ -17,6 +17,7 @@ vi.mock("next/link", async () => {
 });
 
 vi.mock("@/lib/portal/directory/actions", () => ({ contactPerson: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }) }));
 
 afterEach(cleanup);
 

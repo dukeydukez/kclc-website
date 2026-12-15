@@ -1,4 +1,4 @@
-# Online now: visual evidence pack, round 2 (round 1 pack re-captured)
+# Online now: visual evidence pack, round 3 (rounds 1 and 2 below)
 
 Re-captured December 14, 2026 for Design Office round 2 on branch `feat/portal-online-now` (local, not pushed). Status: not yet reviewed by the Design Office. The maker doesn't judge or approve. Spec: `docs/superpowers/specs/2026-12-14-portal-online-now-design.md`.
 
@@ -196,4 +196,77 @@ Same rules as before, now 11 screens x 3 widths = 33 runs including the new copy
 - Real-phone check and Core Web Vitals are on the release checklist for Dwayne. They are not done here.
 - Live Realtime is not in these renders: the online set is faked with `?online=`. Join, untrack after 10 minutes hidden, the failed re-read and RLS are covered by the unit and Postgres tests, not by pictures.
 - md and sm dotted avatars are synthetic (the app only mounts lg). The test avatars are generated shapes, not photos of people; no real photo was checked.
-- The Directory filter state lives in the page, not the address bar: ticking the box doesn’t change the URL, so a refresh drops it. `?online=1` still opens it on.
+- Superseded in round 3: the Directory filter now writes `?online=1` (see Round 3 changes).
+
+## Round 3 changes
+Re-captured December 14, 2026 for Design Office round 3. Still not yet reviewed on device: the real-phone check and the real-photo dot check need Dwayne (a consented photo, one iPhone, one Android). Core Web Vitals stay on the release checklist.
+
+**Controller ruling, recorded:** the switch track colour snaps; only the thumb travels. That is by design. The project rule is to animate only `transform` and `opacity`, and a track colour fade would animate `background-color`. Screen-motion r2 defect 3 and Canon N5 are closed on that basis.
+
+**Murray r2**
+
+| # | Defect | Round 3 |
+|---|---|---|
+| 1 | "Showing 0 people." repeats the empty state | Fixed. The count line is empty (and hidden) while the online-only empty state shows. `directory-online-empty-*`. |
+| 2 | Filter not in the address bar | Fixed. Tick calls `router.replace` with `?online=1`, no scroll jump; untick removes it; other params stay. Signed-out redirect keeps `?online=1` in `next`. Measured below. |
+| 3 | "Online now" label heavier than "Ministry" | Checked, not a type difference. Computed style is identical: 600 weight, 14 px, #131537 on both, at all three widths (`widow-check.json` structure, `directory-online-*`). A unit test pins the classes. The checkbox looks louder only because the box is filled navy. Left as is; flagged for the reviewer. |
+
+**Canon r2**
+
+| # | Defect | Round 3 |
+|---|---|---|
+| N1 | First names truncate at 768 and 1440 | Fixed. Item is 44 px on a phone and `md:w-auto md:max-w-24` from 768 up. "Oluwaseun" is 54 px wide and whole at 768 and 1440; at 375 it still truncates (`labelTruncated` true), one row, no overflow. `home-online-longname-*`. |
+| N2 | "+N" has no link cue | Fixed. Underlined at rest, offset 4. Focus ring unchanged (2 px navy, 44 x 44). `home-online-8-*`, `focus-home-more-{375,1440}`. |
+| N3 | "Showing 0 people." on the empty state | Fixed (Murray 1). |
+| N4 | 768 full-page shots show the tab bar floating | Fixed. Every full-page shot now hides all fixed elements at every width, so there are no fixed bars in the full pages. Separate `*-375-viewport-with-tabbar.png` and `*-768-viewport-with-tabbar.png` keep the bar where it sits. Side effect: at 1440 the fixed sidebar is hidden in full pages too. |
+| N5 | Track colour snaps while thumb slides | Ruled by design (see controller ruling above). |
+| Q22, Q29 | Real photo, real phone | Not done. Needs Dwayne. |
+
+**Screen-motion r2**
+
+| # | Defect | Round 3 |
+|---|---|---|
+| 1 | "+N" no cue at rest | Fixed (Canon N2). |
+| 2 | Motion frames unlabelled | Fixed. Filenames carry time and thumb x: `motion-frame-1-0ms-x686.png`, `-2-70ms-x674.png`, `-3-140ms-x667.png`, `motion-reduced-after-click-0ms-x666.png`. |
+| 3 | Track colour snaps | Ruled by design. |
+| 4 | Label heavier than "Ministry" | See Murray 3. |
+
+**Code review r2 (Minor)**
+
+| # | Item | Round 3 |
+|---|---|---|
+| 1 | "Nobody else is online right now." can be false under a search or ministry | Fixed. It shows only with no search and no ministry. Otherwise the Directory's own "Nobody matches that search." state shows (`directory-online-filter-search-*`: typed "Samuel", who isn't online). |
+| 2 | `filterCards` called twice | Fixed. The memo returns both lists; one call per pass (unit test). |
+| 3 | Preview-only `previewState` in production component | Unchanged, accepted (inert when undefined). |
+| 4 | URL and sign-in `next` | Fixed (Murray 2). |
+| 5 | Unreviewed body "Untick Online now to see everyone." | Removed. The empty state has no body, so no new copy needs review. The checkbox is directly above it. |
+| 6 | Flaky test | Cause found and fixed. See below. |
+| 7 | All-spaces first name | Fixed. The label is omitted, no empty box (unit test). |
+
+**Flaky test.** `ShowOnlineSwitch > says so after turning it off, then on`. The saved line renders one pass before the transition's pending flag clears, and the switch is disabled while pending. The test's second click landed in that gap and did nothing. Reproduced 2 in 20 with six busy loops running; 0 in 20 after the test waits for the switch to re-enable. The component is right: a person can't click a disabled switch either.
+
+## Round 3 measurements
+
+| Check | Result |
+|---|---|
+| Home row, 8 online, 375 | One row. Last item right edge 348 px of 375. No page overflow at 375, 768 or 1440. |
+| Face widths, 768 and 1440 | 44 px for short names, 54 px for "Oluwaseun" (whole). At 375 all 44 px; "Oluwaseun" truncated. |
+| "+N" | 44 x 44, underlined, ring on focus at 375 and 1440. |
+| Directory, filter on, nobody online | Count line empty and hidden; title "Nobody else is online right now."; no body. All three widths. |
+| Directory, filter on, search "Samuel" | "Showing 0 people." and "Nobody matches that search." with "Try another name or ministry." All three widths. |
+| Directory URL (preview param is `onlineonly`) | Start `?online=...`; tick gives `?online=...&onlineonly=1`; untick gives `?online=...`. Other param kept. Scroll held at 500 before and after tick at 375. |
+| Filter labels | "Ministry" and "Online now" both 600, 14 px, #131537. |
+| Motion | Thumb x 686, 673.9, 667.2 at 0, 70, 140 ms (settles at 666); reduced motion lands at 666 with no animation. |
+| Stranded words | 4 flags, all the same pre-existing fixture email at 375 on Account screens. None on new copy. |
+
+Server: `npx next dev --webpack -p 3127`, port free before start, curl 200 on /portal/preview, /portal/preview?online=..., /portal/preview/directory, /portal/preview/directory?online=p-marcus&onlineonly=1, /portal/preview/account, /portal/preview/account?onlinestate=saved. Stopped after capture. 91 PNGs plus `widow-check.json` and `contrast.json`. Reproduce: `BASE=http://localhost:3127 node scripts/design-review-online.cjs`.
+
+## Maker’s notes, round 3 (every new screenshot looked at)
+- Home at 375: six faces, names, underlined "+2" on one line with room. The underline reads as a link at rest. No defect.
+- Home at 768 with "Oluwaseun": the name is whole, centred under its face, row still one line.
+- Directory empty at 375: one dashed box, no count line above it. Clean. The page below is empty space, which is fine for an empty state.
+- Directory filter plus search at 1440: "Showing 0 people." sits above the no-results box, as the ordinary Directory does. Correct, not redundant here because the message is different.
+- The "Online now" checkbox still looks louder than the select because of the filled box. Type is identical. Reviewer judgment.
+- Full-page shots now have no tab bar or sidebar in them by design; use the viewport shots for the bar.
+- One capture quirk: a dev page sometimes loads without hydrating, so the script reloads it before typing the search. No effect on the app.
+- Still open: real photo, real phone, Core Web Vitals. Label stays "not yet reviewed on device".

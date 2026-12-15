@@ -582,7 +582,7 @@
       },
       "more": null,
       "ul": 720,
-      "liRight": 164,
+      "liRight": 174,
       "viewport": 768,
       "faceCount": 3,
       "faces": [
@@ -606,10 +606,10 @@
         },
         {
           "name": "Oluwaseun Adebayo-Clarke",
-          "w": 44,
+          "w": 54,
           "h": 58,
           "label": "Oluwaseun",
-          "labelTruncated": true,
+          "labelTruncated": false,
           "labelPx": 12,
           "labelContrast": 6.67
         }
@@ -766,7 +766,7 @@
       },
       "more": null,
       "ul": 1072,
-      "liRight": 452,
+      "liRight": 462,
       "viewport": 1440,
       "faceCount": 3,
       "faces": [
@@ -790,10 +790,10 @@
         },
         {
           "name": "Oluwaseun Adebayo-Clarke",
-          "w": 44,
+          "w": 54,
           "h": 58,
           "label": "Oluwaseun",
-          "labelTruncated": true,
+          "labelTruncated": false,
           "labelPx": 12,
           "labelContrast": 6.67
         }
