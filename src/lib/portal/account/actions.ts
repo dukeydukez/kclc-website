@@ -135,9 +135,17 @@ export async function setShowOnline(on: boolean): Promise<ActionResult> {
   try {
     const session = await caller();
     if (!session) return { ok: false, error: SIGNED_OUT };
-    const { error } = await session.supabase.from("profiles").update({ show_online: parsed.data }).eq("id", session.uid);
+    const { data, error } = await session.supabase
+      .from("profiles")
+      .update({ show_online: parsed.data })
+      .eq("id", session.uid)
+      .select("id");
     if (error) {
       logFailure("show online", error);
+      return { ok: false, error: GENERIC };
+    }
+    if (!data || data.length === 0) {
+      logFailure("show online", new Error("no row updated"));
       return { ok: false, error: GENERIC };
     }
   } catch (err) {

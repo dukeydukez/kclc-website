@@ -47,4 +47,16 @@ describe("ShowOnlineSwitch", () => {
     expect(heard).not.toHaveBeenCalled();
     window.removeEventListener(ONLINE_PREF_EVENT, heard);
   });
+
+  it("reverts and shows neutral copy when the action rejects", async () => {
+    setShowOnline.mockRejectedValue(new Error("network"));
+    const heard = vi.fn();
+    window.addEventListener(ONLINE_PREF_EVENT, heard);
+    render(<ShowOnlineSwitch initial />);
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Something went wrong. Please try again."));
+    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+    expect(heard).not.toHaveBeenCalled();
+    window.removeEventListener(ONLINE_PREF_EVENT, heard);
+  });
 });

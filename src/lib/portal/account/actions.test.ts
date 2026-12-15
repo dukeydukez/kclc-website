@@ -181,10 +181,16 @@ describe("setShowOnline", () => {
   });
 
   it("updates show_online for the signed-in user only", async () => {
+    results["profiles.update"] = [{ data: [{ id: UID }], error: null }];
     expect(await setShowOnline(false)).toEqual({ ok: true });
     const update = calls.find((c) => c.table === "profiles" && c.op === "update");
     expect(update?.args[0]).toEqual({ show_online: false });
     expect(calls).toContainEqual({ table: "profiles", op: "eq", args: ["id", UID] });
+  });
+
+  it("fails when no row was updated", async () => {
+    results["profiles.update"] = [{ data: [], error: null }];
+    expect(await setShowOnline(true)).toEqual({ ok: false, error: NEUTRAL });
   });
 
   it("refuses when nobody is signed in", async () => {

@@ -8,6 +8,7 @@ import { FormMessage } from "../auth/fields";
 
 const LABEL_ID = "show-online-label";
 const HELP_ID = "show-online-help";
+const GENERIC = "Something went wrong. Please try again.";
 
 /** "Show me as online": saves the choice, then tells the open presence hook so it tracks or untracks at once. */
 export function ShowOnlineSwitch({ initial, preview = false }: { initial: boolean; preview?: boolean }) {
@@ -21,7 +22,12 @@ export function ShowOnlineSwitch({ initial, preview = false }: { initial: boolea
     setResult(null);
     if (preview) return;
     startTransition(async () => {
-      const outcome = await setShowOnline(next);
+      let outcome: ActionResult;
+      try {
+        outcome = await setShowOnline(next);
+      } catch {
+        outcome = { ok: false, error: GENERIC };
+      }
       if (outcome.ok) {
         window.dispatchEvent(new CustomEvent<OnlinePrefDetail>(ONLINE_PREF_EVENT, { detail: { showOnline: next } }));
       } else {
@@ -33,7 +39,7 @@ export function ShowOnlineSwitch({ initial, preview = false }: { initial: boolea
 
   return (
     <div>
-      <FormMessage result={result && !result.ok ? result : null} />
+      <FormMessage result={result} />
       <div className="flex items-center justify-between gap-4">
         <div>
           <p id={LABEL_ID} className="font-semibold text-navy">
@@ -54,7 +60,7 @@ export function ShowOnlineSwitch({ initial, preview = false }: { initial: boolea
           className="relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-60"
         >
           <span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-0.5 ${on ? "bg-navy" : "bg-line"}`}>
-            <span className={`block h-6 w-6 rounded-full bg-white shadow-sm ${on ? "translate-x-5" : "translate-x-0"}`} />
+            <span className={`block h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${on ? "translate-x-5" : "translate-x-0"}`} />
           </span>
         </button>
       </div>
