@@ -54,6 +54,7 @@ const SCREENS = [
   { name: "board-leadership", url: `${P}/plans?as=leadership` },
   { name: "board-dates-cleared", url: `${P}/plans?dates=none` },
   { name: "editor-blank", url: `${P}/plans/editor?state=blank` },
+  { name: "editor-blank-missing-open", url: `${P}/plans/editor?state=blank`, setup: openResolved },
   { name: "editor-budget", url: `${P}/plans/editor?state=budget`, setup: pickSection(/^7\. Budget/, "budget") },
   { name: "editor-restore", url: `${P}/plans/editor?state=restore`, setup: seedDeviceCopy(4) },
   { name: "editor-stale", url: `${P}/plans/editor?state=stale`, setup: seedDeviceCopy(3) },

@@ -82,17 +82,18 @@
     }
   ],
   "notes": [
-    "editor-revising-tabs 768: needed 2 loads",
-    "reader-reviewer-resolved-open 768: needed 2 loads",
-    "reader-entered 768: needed 2 loads",
-    "reader-revising 1440: needed 2 loads",
-    "reader-mark-final 1440: needed 2 loads"
+    "reader-revising 375: needed 2 loads",
+    "reader-writer-tabs 375: needed 2 loads",
+    "editor-restore 1440: needed 2 loads",
+    "reader-reviewer-resolved-open 1440: needed 2 loads",
+    "reader-writer-tabs 1440: needed 2 loads"
   ],
   "shots": [
     "board-admin-375.png",
     "board-leadership-375.png",
     "board-dates-cleared-375.png",
     "editor-blank-375.png",
+    "editor-blank-missing-open-375.png",
     "editor-budget-375.png",
     "editor-restore-375.png",
     "editor-stale-375.png",
@@ -119,6 +120,7 @@
     "board-leadership-768.png",
     "board-dates-cleared-768.png",
     "editor-blank-768.png",
+    "editor-blank-missing-open-768.png",
     "editor-budget-768.png",
     "editor-restore-768.png",
     "editor-stale-768.png",
@@ -145,6 +147,7 @@
     "board-leadership-1440.png",
     "board-dates-cleared-1440.png",
     "editor-blank-1440.png",
+    "editor-blank-missing-open-1440.png",
     "editor-budget-1440.png",
     "editor-restore-1440.png",
     "editor-stale-1440.png",

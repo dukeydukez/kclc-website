@@ -41,7 +41,7 @@ The one change to a real component: `PlanEditor` takes optional `save` and `subm
 
 Fixtures: ministry Kings Kidz; people from the existing preview cast (Keisha Campbell-Richards, Samuel Osei, Grace Adeyemi-Williamson, Jordan Clarke, Marcus Reid). Content covers Manifest Growth, Provision and Impact, the 2027 monthly themes, and Prison Ministry and Media as cross-ministry mentions. No portrait anywhere. `detail-fixtures.test.ts` checks the fixtures parse, which sections read Done or open, and that each state carries the viewer flags it exists to show.
 
-## Screenshots (78, all in this folder)
+## Screenshots (81, all in this folder)
 
 Each name exists as `<name>-375.png`, `-768.png`, `-1440.png`.
 
@@ -51,6 +51,7 @@ Each name exists as `<name>-375.png`, `-768.png`, `-1440.png`.
 | `board-leadership` | Board as leadership |
 | `board-dates-cleared` | Board with the plan dates cleared |
 | `editor-blank` | Blank plan at section 1, section nav (Done / "{n} to answer"), submit panel with the Missing list |
+| `editor-blank-missing-open` | Blank plan, the submit panel's first section row opened (Round 2) |
 | `editor-budget` | Partly filled plan on Budget: note, two lines, section nav with Done and counts (select at 375). The live total sits below the lines |
 | `editor-restore` | "Restore what you typed on this device?" (device copy seeded at the saved revision) |
 | `editor-stale` | "Someone saved this plan after you." (device copy seeded at an older revision) |
@@ -84,7 +85,7 @@ Capture notes:
 
 ## Stranded-word and overflow check
 
-Same detector as the What's New pack (single-word lines in multi-line text, text past its box, hyphen breaks, page-level horizontal scroll, text past the viewport; skips sr-only text). 26 screens x 3 widths = 78 runs.
+Same detector as the What's New pack (single-word lines in multi-line text, text past its box, hyphen breaks, page-level horizontal scroll, text past the viewport; skips sr-only text). 27 screens x 3 widths = 81 runs (Round 2 added one).
 
 **Result: 10 flags, all at 375, all one finding repeated on the 10 reader screens that show the whole submitted plan.** Raw output: `widow-check.json`. The first run had 40 flags (4 findings); `text-pretty` on the reader's question labels (`dt` in `Row`) cleared the three label cases ("required", "ministries?", "plan?"). The section heading already had `text-balance`.
 
@@ -103,3 +104,43 @@ Zero flags at 768 and 1440. Zero overflow, hyphen-break, past-viewport or page-s
 - No dark mode, print or screen-reader pass.
 - The conflict, restore, stale and Final states are reached with stubbed saves and seeded storage, not a live database.
 - `editor-budget` is a full-page capture; the live total sits under the second line, below the first screen.
+
+## Round 2 changes
+
+Made after the Design Office came back REVISE. Re-captured December 15, 2026 with `next dev --webpack -p 3002` (3000 and 3001 were taken; 3002 was free per `lsof`, `curl` returned 200 for `/portal/preview/plans/editor?state=blank`), from a clean `.next`. The server was stopped afterwards. Every screen above was re-captured at all three widths.
+
+| # | Fix | Where to see it |
+|---|---|---|
+| 1 | Submit panel leads with "{n} answers to go. Start with section {n}.", keeps Submit above the list, and groups the open answers into one native `<details>` row per section ("4. Monthly Theme Alignment · 12 to answer"), collapsed, with that section's links inside. Summaries and links are `inline-flex min-h-11 items-center`. | `editor-blank`, `editor-blank-missing-open`, `editor-entering` |
+| 2 | Section nav: a section with nothing required reads **Optional** until something in it is answered, then Done. Sections 7 and 8 read Optional on a blank plan. | `editor-blank` (nav at 768/1440, select at 375), `editor-budget` |
+| 3 | Final panel headed "Pastor’s sign-off", with "Marking it Final locks the plan. You can reopen it later." (Reopen exists: `reopenPlan`, the `reader-reopen` state) and "{n} comments are still open." The `window.confirm` is unchanged. The reader's locked banner is now a navy block with a 2 px gold top rule, and the Final pill on the board and reader is navy with a gold ring. | `reader-mark-final`, `reader-final-locked`, `reader-reopen`, `board-admin` |
+| 4 | One plain-words pill from the real status model (round x review state): Not started, Initial plan with reviewers, Revising initial plan, Revised plan with reviewers, Revising revised plan, Final. "Revising revised plan" is the real `revised` + `revising` state (a revised plan reopened or edited after review). On board cards the pill sits on its own row above the name below `sm`, and moves right of the name from `sm` up. | `board-admin`, `board-leadership`, `editor-revising-tabs`, `reader-revising` |
+| 5 | Board: "No budget yet" for no snapshot or a $0.00 total; "No open comments" for zero (also in each section's comment count). | `board-admin`, `board-leadership` |
+| 6 | Reader: a measure whose first field shares the question's label (all four in section 10) shows the value straight under the heading, without the repeated label. | any `reader-*` at section 10 |
+| 7 | Conflict notice has a **Reload** button styled like "Keep the saved plan" (`PRIMARY`). It reloads the page. Nothing typed is lost: every change is written to the device copy before saving, a conflict never clears it, and the reloaded editor offers it back as "Someone saved this plan after you." (tested in `PlanEditor.test.tsx`). `router.refresh()` was not used: the editor never takes new props into its state and autosave stays stopped until a real reload. | `editor-conflict`, `keyboard/focus-conflict-reload-375.png` |
+| 8 | Section headings focused by script (`tabindex="-1"`) keep focus and hide the outline (`focus:outline-none`). | `editor-budget` after picking a section |
+| 9 | Hand-typed focus classes in `PlanEditor` (section nav) and `PlanViewTabs` replaced by the shared `RING` plus `focus-visible:outline-navy`; `RING` is now exported from `ui.tsx` (also used in `PlanBoard`, `PlanReader`, `SubmitPanel`). | `editor-revising-tabs`, `reader-writer-tabs` |
+| 10 | Fixtures: "Ministry leader full name" is Grace Adeyemi-Williamson; the budget state's first "Linked date/activity" is "Easter egg hunt, April 3"; the Revised plan reads submitted January 30, 2027, 11:30 AM. | `reader-mark-final`, `editor-budget` |
+
+### Stranded-word check, Round 2
+
+**10 flags, unchanged from Round 1**: the accepted section 10 heading ("Accountability") on the 10 reader screens at 375. Zero overflow, hyphen-break, past-viewport or page-scroll flags. The new grouped list first produced flags ("Participation/attendance" alone, a "pastoral-care" hyphen break) when the links were indented; dropping the indent so links keep the panel's full width cleared them. Raw output: `widow-check.json`.
+
+### Keyboard tab-through at 375
+
+Chrome via `playwright-core`, Tab from page load. Full list with outline styles: `keyboard/tab-order.json`.
+
+- **Blank editor** (27 stops): Skip to content, Kingsway, Account, Section select, the seven section 1 fields, Next: Ministry Purpose & 2027 Outcomes, the eight submit-panel section rows (sections 7 and 8 have none), then the mobile tab bar. The disabled Submit button is skipped, as a disabled button should be. Every stop shows an outline (2 px gold on the navy bar, 2 to 3 px navy or dark text elsewhere) except one: the date input's built-in calendar-picker segment (stop 12), which Chrome draws itself. That control predates this round.
+- **Reader, Mark Final** (36 stops): Skip to content, Kingsway, Account, **Mark Final** (first stop in the page body), then Reply / Add a comment / Add an offline note per section, Show resolved (1), the tab bar. All 36 show an outline.
+- Screenshots: `keyboard/focus-submit-summary-375.png` (a section row focused), `keyboard/focus-mark-final-375.png`, `keyboard/focus-conflict-reload-375.png`.
+
+### Disabled Submit contrast
+
+The disabled button is navy `rgb(19, 21, 55)` with white text at `opacity: 0.6` over the white panel. Effective colours: background `rgb(113, 115, 135)`, text white. **4.68:1** (AA for normal text; disabled controls are exempt from 1.4.3 anyway). Enabled: 17.65:1.
+
+### Lighthouse (mobile)
+
+Previews call `notFound()` in production and the plan pages need a sign-in (`/portal/preview/plans/editor?state=blank` and `/portal/plans` both answer 307 under `next start`), so no plan screen can be scored in production.
+
+- **Production** (`next build --webpack && next start -p 3004`), `/portal/sign-in`, the one portal page that renders signed out: Performance 100, Accessibility 100, Best Practices 96, SEO 63. SEO fails only `is-crawlable` (the portal is `noindex` on purpose); Best Practices only `errors-in-console`.
+- **Dev mode, labelled as such** (`next dev`, unminified, HMR): `/portal/preview/plans/editor?state=blank`: Performance 71, Accessibility 100, Best Practices 92, SEO 63. Dev-mode performance is not representative. Failing audits: `is-crawlable` (noindex), `errors-in-console` and `inspector-issues` (the preview logs `PortalEnvError` without Supabase, noted above).

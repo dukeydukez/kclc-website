@@ -1,0 +1,510 @@
+{
+  "editor-blank": [
+    {
+      "tag": "a",
+      "label": "Skip to content",
+      "outline": "solid 2px rgb(232, 184, 32)",
+      "visible": true,
+      "h": 24,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "KingswayStaff Portal Beta",
+      "outline": "solid 2px rgb(232, 184, 32)",
+      "visible": true,
+      "h": 44,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "Account",
+      "outline": "solid 2px rgb(232, 184, 32)",
+      "visible": true,
+      "h": 44,
+      "inMain": false
+    },
+    {
+      "tag": "select",
+      "label": "1. Ministry Profile & Leadership (3 to answer)2. Ministry Purpose & 20",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "input",
+      "label": "q-leader",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "input",
+      "label": "q-deputy",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "input",
+      "label": "q-email",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "input",
+      "label": "q-phone",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "input",
+      "label": "q-datePrepared",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "input",
+      "label": "q-datePrepared",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "input",
+      "label": "q-datePrepared",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "input",
+      "label": "q-datePrepared",
+      "outline": "none 3px rgb(26, 26, 46)",
+      "visible": false,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "input",
+      "label": "q-version",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Next: Ministry Purpose & 2027 Outcomes",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "summary",
+      "label": "›1. Ministry Profile & Leadership · 3 to answer",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "summary",
+      "label": "›2. Ministry Purpose & 2027 Outcomes · 7 to answer",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "summary",
+      "label": "›3. Top Three Ministry Goals · 9 to answer",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "summary",
+      "label": "›4. Monthly Theme Alignment · 12 to answer",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "summary",
+      "label": "›5. Rolling Delivery Calendar · 4 to answer",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "summary",
+      "label": "›6. People, Capacity & Volunteer Needs · 2 to answer",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "summary",
+      "label": "›9. KCLC Experience: Welcome • Belong • Grow · 6 to answer",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "summary",
+      "label": "›10. Reporting, Accountability & Submission · 7 to answer",
+      "outline": "solid 3px rgb(26, 26, 46)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "a",
+      "label": "Home",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "Updates",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "Calendar",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "Files",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    },
+    {
+      "tag": "button",
+      "label": "More",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    }
+  ],
+  "reader-mark-final": [
+    {
+      "tag": "a",
+      "label": "Skip to content",
+      "outline": "solid 2px rgb(232, 184, 32)",
+      "visible": true,
+      "h": 24,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "KingswayStaff Portal Beta",
+      "outline": "solid 2px rgb(232, 184, 32)",
+      "visible": true,
+      "h": 44,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "Account",
+      "outline": "solid 2px rgb(232, 184, 32)",
+      "visible": true,
+      "h": 44,
+      "inMain": false
+    },
+    {
+      "tag": "button",
+      "label": "Mark Final",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Reply",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Reply",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Reply",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Reply",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "summary",
+      "label": "Show resolved (1)",
+      "outline": "auto 3px rgb(107, 38, 64)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add a comment",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "button",
+      "label": "Add an offline note",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 44,
+      "inMain": true
+    },
+    {
+      "tag": "a",
+      "label": "Home",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "Updates",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "Calendar",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    },
+    {
+      "tag": "a",
+      "label": "Files",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    },
+    {
+      "tag": "button",
+      "label": "More",
+      "outline": "solid 2px rgb(19, 21, 55)",
+      "visible": true,
+      "h": 56,
+      "inMain": false
+    }
+  ]
+}
