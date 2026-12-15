@@ -1,4 +1,5 @@
 // Pure navigation rules for the signed-in portal shell.
+import { CHANGES_PATH } from "../changes/path";
 import { DEV_PREVIEW_PATH, isPublicPortalPath } from "../access";
 import { SEEN_SECTIONS, type SeenSection, type UnreadFlags } from "../seen/sections";
 
@@ -24,7 +25,7 @@ const HEAD_ITEMS: readonly NavItem[] = [
 const PLANS_ITEM: NavItem = { key: "plans", href: "/portal/plans", label: "Plans" };
 const DIRECTORY_ITEM: NavItem = { key: "directory", href: "/portal/directory", label: "Directory" };
 const ADMIN_ITEM: NavItem = { key: "admin", href: "/portal/admin", label: "Admin" };
-const CHANGES_ITEM: NavItem = { key: "changes", href: "/portal/changes", label: "What’s new" };
+const CHANGES_ITEM: NavItem = { key: "changes", href: CHANGES_PATH, label: "What’s new" };
 
 /** How many items the mobile tab bar holds before the More sheet. */
 const MOBILE_TAB_COUNT = 4;

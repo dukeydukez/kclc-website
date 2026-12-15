@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { CHANGES_PATH } from "@/lib/portal/changes/entries";
+import { CHANGES_PATH } from "@/lib/portal/changes/path";
 import { markAllSeen } from "@/lib/portal/seen/actions";
 import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
 import { formatWhatsNewStamp } from "@/lib/portal/seen/format";

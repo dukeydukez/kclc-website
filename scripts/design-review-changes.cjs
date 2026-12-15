@@ -9,7 +9,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 // Reuse the sibling pack's checker verbatim (same rules) by lifting its source text.
 const siblingSrc = fs.readFileSync(path.join(__dirname, "design-review-whats-new.cjs"), "utf8");
-const checkInPage = new Function(`${siblingSrc.slice(siblingSrc.indexOf("function checkInPage"), siblingSrc.indexOf("async function tabToDotted"))}; return checkInPage;`)();
+const START_MARK = "function checkInPage";
+const END_MARK = "async function tabToDotted";
+const startAt = siblingSrc.indexOf(START_MARK);
+const endAt = siblingSrc.indexOf(END_MARK);
+if (startAt === -1 || endAt === -1 || endAt <= startAt) {
+  throw new Error(`design-review-changes: could not find "${START_MARK}" ... "${END_MARK}" in design-review-whats-new.cjs; the sibling script changed, update the markers.`);
+}
+const checkInPage = new Function(`${siblingSrc.slice(startAt, endAt)}; return checkInPage;`)();
 
 const BASE = process.env.BASE || "http://localhost:3000";
 const OUT = path.resolve(__dirname, "../docs/design-review/changes");

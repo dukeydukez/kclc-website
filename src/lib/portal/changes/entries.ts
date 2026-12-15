@@ -9,12 +9,10 @@
 /** `asked: true` marks a change that began as a staff idea. Never add names or credit text. */
 export type PortalChange = { at: string; title: string; body: string; href?: string; asked?: true };
 
-export const CHANGES_PATH = "/portal/changes";
-
 export const CHANGES: readonly PortalChange[] = [
   {
-    // Placeholder time: set to the real push time at release.
-    at: "2026-12-14T23:59:00-05:00",
+    // Set to the time this went live, before the deploy, so no stale visit can predate it.
+    at: "2026-12-14T19:00:00-05:00",
     title: "One page for every portal change",
     body: "This page lists every change to the portal by date. Tap Ask for a feature to start a new thread in Ideas.",
     // Asked Dec 14, 2026 by KCLC staff in the portal build thread, for a place to see portal changes.

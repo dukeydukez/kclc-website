@@ -9,6 +9,11 @@ describe("CHANGES", () => {
     }
   });
 
+  it("has no future-dated entries", () => {
+    const now = Date.now();
+    for (const c of CHANGES) expect(new Date(c.at).getTime()).toBeLessThanOrEqual(now);
+  });
+
   it("is sorted newest first, ties keeping table order", () => {
     const times = CHANGES.map((c) => new Date(c.at).getTime());
     for (let i = 1; i < times.length; i++) expect(times[i]).toBeLessThanOrEqual(times[i - 1]);
