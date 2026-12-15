@@ -11,6 +11,8 @@ const viewer: PlanViewer = {
   canEdit: false,
   canSubmit: false,
   canEnter: false,
+  canSubmitAsEntry: false,
+  submitsPlan: false,
   needsSecondSignIn: false,
   canReview: true,
   canFinalize: false,
@@ -67,5 +69,15 @@ describe("PlanReaderPlaceholder", () => {
   it("shows no prompt to anyone else", () => {
     render(<PlanReaderPlaceholder plan={plan()} />);
     expect(screen.queryByText(/two-step/)).toBeNull();
+  });
+
+  it("offers an admin who can enter the Enter from Word form link", () => {
+    render(<PlanReaderPlaceholder plan={plan({ viewer: { ...viewer, canEnter: true, canSubmitAsEntry: true, submitsPlan: true } })} />);
+    expect(screen.getByRole("link", { name: "Enter from Word form" }).getAttribute("href")).toBe(`/portal/plans/${M}?mode=enter`);
+  });
+
+  it("offers no Enter link to anyone who can't enter", () => {
+    render(<PlanReaderPlaceholder plan={plan()} />);
+    expect(screen.queryByRole("link", { name: "Enter from Word form" })).toBeNull();
   });
 });

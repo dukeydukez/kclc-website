@@ -1,7 +1,7 @@
 "use client";
 
-// The 2027 plan editor for a ministry's members, and for an admin entering a
-// ministry's plan from its Word form (a banner says so). It owns the answers once it
+// The 2027 plan editor for a ministry's members, and for an admin who chose to
+// enter a ministry's plan from its Word form (`entering`; a banner says so). It owns the answers once it
 // mounts: a save only hands back the new revision, and a server re-render
 // (after submit) never replaces what's being typed. Each section's status is
 // spelled out in words, never shown by colour alone.
@@ -99,7 +99,7 @@ function SectionNav({
   );
 }
 
-export function PlanEditor({ plan }: { plan: PlanDetail }) {
+export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; entering?: boolean }) {
   const [content, setContent] = useState<PlanContent>(plan.content);
   // Bumped on restore, so list fields start over from the restored answers.
   const [formKey, setFormKey] = useState(0);
@@ -142,9 +142,7 @@ export function PlanEditor({ plan }: { plan: PlanDetail }) {
     return counts;
   }, [ready]);
   const section = PLAN_SECTIONS.find((s) => s.key === active) ?? PLAN_SECTIONS[0];
-  const isLead = plan.viewer.leadIds.includes(plan.viewer.id);
-  // An admin entering the plan submits it, even while the button waits on reviewers.
-  const submitter = isLead || plan.viewer.canEnter || plan.viewer.canSubmit;
+  const canSubmit = entering ? plan.viewer.canSubmitAsEntry : plan.viewer.canSubmit;
 
   const onAnswer = (questionId: string, value: unknown) => setContent((c) => ({ ...c, [questionId]: value }));
 
@@ -204,7 +202,7 @@ export function PlanEditor({ plan }: { plan: PlanDetail }) {
         <SaveLine state={autosave.state} />
       </header>
 
-      {plan.viewer.canEnter ? (
+      {entering ? (
         <p role="note" className="mb-6 rounded-lg border border-gold/60 bg-gold/10 px-4 py-3 text-sm font-semibold text-pretty text-navy">
           {enteringBanner(plan.name)}
         </p>
@@ -254,8 +252,8 @@ export function PlanEditor({ plan }: { plan: PlanDetail }) {
           </div>
           <SubmitPanel
             round={plan.round}
-            submitter={submitter}
-            canSubmit={plan.viewer.canSubmit && autosave.state !== "conflict"}
+            submitter={plan.viewer.submitsPlan}
+            canSubmit={canSubmit && autosave.state !== "conflict"}
             missing={ready.missing}
             pending={pending}
             error={submitError}

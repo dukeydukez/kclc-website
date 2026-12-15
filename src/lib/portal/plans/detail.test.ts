@@ -38,7 +38,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   }),
 }));
 
-const { loadPlanDetail } = await import("./detail");
+const { loadPlanDetail, planPageView } = await import("./detail");
 
 const M = "22222222-2222-4222-8222-222222222222";
 const SNAP = "33333333-3333-4333-8333-333333333333";
@@ -161,7 +161,16 @@ describe("loadPlanDetail", () => {
 
   it("a team member can edit but not submit", async () => {
     seed({ members: [team, otherLead] });
-    expect(await viewer()).toMatchObject({ canEdit: true, canSubmit: false, canReview: false, canFinalize: false, canReopen: false });
+    expect(await viewer()).toMatchObject({
+      canEdit: true,
+      canSubmit: false,
+      submitsPlan: false,
+      canEnter: false,
+      canSubmitAsEntry: false,
+      canReview: false,
+      canFinalize: false,
+      canReopen: false,
+    });
   });
 
   it("a lead can edit and submit", async () => {
@@ -232,27 +241,35 @@ describe("loadPlanDetail", () => {
   });
 
   describe("admins entering a plan from its Word form", () => {
-    it("an admin at aal2 outside the ministry can enter, edit and submit", async () => {
+    it("an admin at aal2 outside the ministry can enter and submit as an entry, but doesn't edit as a member", async () => {
       role = "admin";
       aal2 = true;
       seed({ members: [otherLead], status: "not_started", reviewState: "draft", withSnapshot: false });
-      expect(await viewer()).toMatchObject({ canEnter: true, canEdit: true, canSubmit: true, needsSecondSignIn: false });
+      expect(await viewer()).toMatchObject({
+        canEnter: true,
+        canSubmitAsEntry: true,
+        submitsPlan: true,
+        canEdit: false,
+        canSubmit: false,
+        canReview: true,
+        needsSecondSignIn: false,
+      });
     });
 
     it("a super admin at aal2 can enter too", async () => {
       role = "super_admin";
       aal2 = true;
       seed({ members: [otherLead], reviewState: "revising" });
-      expect(await viewer()).toMatchObject({ canEnter: true, canSubmit: true });
+      expect(await viewer()).toMatchObject({ canEnter: true, canSubmitAsEntry: true });
     });
 
     it("follows the lead's state rules: no submit while with reviewers, nothing on a Final plan or a non-planning ministry", async () => {
       role = "admin";
       aal2 = true;
       seed({ members: [otherLead], reviewState: "with_reviewers" });
-      expect(await viewer()).toMatchObject({ canEnter: true, canEdit: true, canSubmit: false });
+      expect(await viewer()).toMatchObject({ canEnter: true, canSubmitAsEntry: false, submitsPlan: true });
       seed({ members: [otherLead], status: "final", reviewState: "draft" });
-      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false, canSubmit: false, needsSecondSignIn: false });
+      expect(await viewer()).toMatchObject({ canEnter: false, canSubmitAsEntry: false, submitsPlan: false, needsSecondSignIn: false });
       seed({ members: [otherLead] });
       results.ministries = { data: [{ id: M, name: "Pastor", writes_plan: false }], error: null };
       expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false, needsSecondSignIn: false });
@@ -261,7 +278,7 @@ describe("loadPlanDetail", () => {
     it("an admin at aal1 reads the plan and is asked to finish two-step sign-in", async () => {
       role = "admin";
       seed({ members: [otherLead], reviewState: "draft" });
-      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false, canSubmit: false, needsSecondSignIn: true });
+      expect(await viewer()).toMatchObject({ canEnter: false, canSubmitAsEntry: false, canEdit: false, canSubmit: false, needsSecondSignIn: true });
     });
 
     it("a failed aal check counts as aal1", async () => {
@@ -276,9 +293,13 @@ describe("loadPlanDetail", () => {
       role = "admin";
       aal2 = true;
       seed({ members: [team, otherLead], reviewState: "draft" });
-      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: true, canSubmit: true, needsSecondSignIn: false });
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: true, canSubmit: true, submitsPlan: true, needsSecondSignIn: false });
+      // While the plan is with reviewers they still submit through the admin route later, so no lead-only hint.
+      seed({ members: [team, otherLead], reviewState: "with_reviewers" });
+      expect(await viewer()).toMatchObject({ canEdit: true, canSubmit: false, submitsPlan: true });
       aal2 = false;
-      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: true, canSubmit: false, needsSecondSignIn: false });
+      seed({ members: [team, otherLead], reviewState: "draft" });
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: true, canSubmit: false, submitsPlan: false, needsSecondSignIn: false });
     });
 
     it("leadership and staff never enter, and only admins trigger the aal check", async () => {
@@ -290,5 +311,22 @@ describe("loadPlanDetail", () => {
       expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false });
       expect(aalCalls).toBe(0);
     });
+  });
+});
+
+describe("planPageView", () => {
+  const v = { canEdit: false, canEnter: false };
+  it("members get the editor, whatever the mode", () => {
+    expect(planPageView({ ...v, canEdit: true }, undefined)).toBe("edit");
+    expect(planPageView({ ...v, canEdit: true }, "enter")).toBe("edit");
+  });
+  it("an admin who can enter reads by default and enters only with mode=enter", () => {
+    expect(planPageView({ ...v, canEnter: true }, undefined)).toBe("read");
+    expect(planPageView({ ...v, canEnter: true }, "other")).toBe("read");
+    expect(planPageView({ ...v, canEnter: true }, ["enter"])).toBe("read");
+    expect(planPageView({ ...v, canEnter: true }, "enter")).toBe("enter");
+  });
+  it("mode=enter without canEnter is ignored", () => {
+    expect(planPageView(v, "enter")).toBe("read");
   });
 });

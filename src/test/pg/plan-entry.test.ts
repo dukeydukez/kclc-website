@@ -135,6 +135,7 @@ describe("admins enter a plan from its Word form", () => {
     const pastor = await person("pastor@kclc.test", { role: "leadership", approver: true });
     const q = await asUser(db, pastor, { aal: "aal2" });
     expect((await caught(save(q, youth, {}, 0))).code).toBe("42501");
+    expect((await caught(submit(q, youth, 0))).code).toBe("42501");
   });
 
   it("a lead's own submit is not marked entered", async () => {

@@ -6,7 +6,8 @@ import "server-only";
 // 20261220000200 and 20261220000300): submit_plan refuses while the plan is
 // with reviewers or Final, a Final plan takes no comments, and an admin at aal2
 // may save and submit any planning ministry's plan (entering it from the Word
-// form). The database checks again on every write. Fails closed:
+// form). Entering is a mode the admin chooses (planPageView); their default view
+// is the reader. The database checks again on every write. Fails closed:
 // any read error, or content that doesn't parse, is "error".
 import { unstable_rethrow } from "next/navigation";
 import { type CalendarCaller, calendarCaller } from "../calendar/session";
@@ -48,12 +49,16 @@ export type PlanSnapshotView = {
 
 export type PlanViewer = {
   id: string;
-  /** An approved member of the ministry (or canEnter), the ministry writes a plan, and the plan isn't Final. */
+  /** An approved member of the ministry, the ministry writes a plan, and the plan isn't Final. */
   canEdit: boolean;
   /** canEdit, the ministry's lead or an admin at aal2, and the plan isn't already with reviewers. */
   canSubmit: boolean;
-  /** An admin at aal2 who isn't a member, entering the ministry's plan from its Word form. */
+  /** An admin at aal2 who isn't a member: can enter the ministry's plan from its Word form (?mode=enter). */
   canEnter: boolean;
+  /** canEnter, and the plan isn't already with reviewers: submit from entry mode. */
+  canSubmitAsEntry: boolean;
+  /** Gets the submit button rather than the lead-only hint: the lead, an admin member at aal2, or canEnter. */
+  submitsPlan: boolean;
   /** An admin who could enter this plan once their session passes two-step sign-in. */
   needsSecondSignIn: boolean;
   /** Leadership or an approver, not a member of this ministry, and the plan isn't Final. */
@@ -126,19 +131,37 @@ export function planViewer(f: ViewerFacts): PlanViewer {
   const open = f.writesPlan && !final;
   const adminRoute = f.admin && f.aal2;
   const canEnter = adminRoute && !member && open;
-  const canEdit = (member && open) || canEnter;
+  const canEdit = member && open;
+  const memberSubmits = canEdit && (me?.role === "lead" || adminRoute);
+  const withReviewers = f.reviewState === "with_reviewers";
   const outsideApprover = f.approver && !member;
   return {
     id: f.uid,
     canEdit,
-    canSubmit: canEdit && (me?.role === "lead" || adminRoute) && f.reviewState !== "with_reviewers",
+    canSubmit: memberSubmits && !withReviewers,
     canEnter,
+    canSubmitAsEntry: canEnter && !withReviewers,
+    submitsPlan: memberSubmits || canEnter,
     needsSecondSignIn: f.admin && !f.aal2 && !member && open,
     canReview: f.reviewerRole && !member && !final,
     canFinalize: outsideApprover && f.hasSnapshot && !final,
     canReopen: outsideApprover && final,
     leadIds: f.members.filter((m) => m.role === "lead").map((m) => m.profile_id),
   };
+}
+
+export type PlanPageView = "edit" | "enter" | "read";
+
+/**
+ * Which screen the plan page shows. Members who write the plan edit it. An
+ * admin who can enter it reads it like any reviewer, and gets the editor in
+ * entry mode only when they ask for it with ?mode=enter; the param means
+ * nothing to anyone else.
+ */
+export function planPageView(viewer: Pick<PlanViewer, "canEdit" | "canEnter">, mode: string | string[] | undefined): PlanPageView {
+  if (viewer.canEdit) return "edit";
+  if (viewer.canEnter && mode === "enter") return "enter";
+  return "read";
 }
 
 function commentViews(rows: readonly CommentRead[], names: ReadonlyMap<string, string>): PlanCommentView[] {
