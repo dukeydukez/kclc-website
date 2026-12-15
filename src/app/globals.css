@@ -16,6 +16,7 @@
   --color-offwhite: #F5F5F0;
   --color-darktext: #1A1A2E;
   --color-subtext: #555566;
+  --color-online: #1F7A3D; /* the "online now" dot, 5.5:1 on white */
   --font-display: "Georgia", "Times New Roman", serif;
   /* Calibri where it's installed (Windows, Office); Carlito, its metric-compatible
      open-licence twin, everywhere else (iPhone, Mac, Android), so lines break the same. */

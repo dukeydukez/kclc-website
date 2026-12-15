@@ -7,10 +7,10 @@ import { INITIALS_EDGE, colourFor, initialsFor } from "@/lib/portal/avatars/init
 
 export type AvatarSize = "lg" | "md" | "sm";
 
-const SIZES: Record<AvatarSize, { px: number; box: string; text: string }> = {
-  lg: { px: 64, box: "h-16 w-16", text: "text-xl" },
-  md: { px: 40, box: "h-10 w-10", text: "text-sm" },
-  sm: { px: 32, box: "h-8 w-8", text: "text-xs" },
+const SIZES: Record<AvatarSize, { px: number; box: string; text: string; dot: string }> = {
+  lg: { px: 64, box: "h-16 w-16", text: "text-xl", dot: "h-3 w-3" },
+  md: { px: 40, box: "h-10 w-10", text: "text-sm", dot: "h-3 w-3" },
+  sm: { px: 32, box: "h-8 w-8", text: "text-xs", dot: "h-2.5 w-2.5" },
 };
 
 const CIRCLE = `inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ${INITIALS_EDGE.className}`;
@@ -42,9 +42,11 @@ type Props = {
    * because the visible label already says who it is.
    */
   unknown?: boolean;
+  /** Shows the green "online now" dot. Only admins are ever given this. */
+  online?: boolean;
 };
 
-export function Avatar({ name, src, size, nameShown = true, unknown = false }: Props) {
+function AvatarFace({ name, src, size, nameShown = true, unknown = false }: Omit<Props, "online">) {
   const [failed, setFailed] = useState<string | null>(null);
   const { px, box, text } = SIZES[size];
 
@@ -59,4 +61,16 @@ export function Avatar({ name, src, size, nameShown = true, unknown = false }: P
   }
 
   return <InitialsCircle name={name} className={`${box} ${text}`} label={nameShown ? undefined : name} />;
+}
+
+/** The face, with a small green dot at its bottom right when `online`. */
+export function Avatar({ online = false, ...face }: Props) {
+  if (!online) return <AvatarFace {...face} />;
+  return (
+    <span className="relative inline-flex shrink-0">
+      <AvatarFace {...face} />
+      <span aria-hidden="true" className={`absolute bottom-0 right-0 rounded-full bg-online ring-2 ring-white ${SIZES[face.size].dot}`} />
+      <span className="sr-only">Online</span>
+    </span>
+  );
 }

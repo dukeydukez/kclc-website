@@ -2,10 +2,13 @@ import "server-only";
 import { torontoDate } from "../access";
 import { planningFormUrl } from "../env";
 import { logPortalFailure, logPortalNotice } from "../log";
+import { requireAdmin } from "../admin/guard";
+import { shownAvatarPath, signAvatarUrls } from "../avatars/sign";
 import { createPortalServerClient } from "../supabase/server";
 import {
   CHURCH_POST_LIMIT,
   type HomeData,
+  type OnlinePerson,
   KEY_DATE_LIMIT,
   MINISTRY_POST_LIMIT,
   type RawEvent,
@@ -37,12 +40,42 @@ async function readOwnName(supabase: PortalClient): Promise<string | null> {
   }
 }
 
+/**
+ * Names and signed picture links for the Online now row. Admins only: anyone else
+ * gets an empty list and no read is made. Cosmetic, so any failure is an empty list.
+ */
+async function readPeople(supabase: PortalClient): Promise<OnlinePerson[]> {
+  try {
+    if ((await requireAdmin()) === null) return [];
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, status, avatar_path")
+      .eq("status", "approved")
+      .order("full_name")
+      .limit(PEOPLE_LIMIT);
+    if (error || !data) {
+      logPortalFailure("home people read", error);
+      return [];
+    }
+    const avatars = await signAvatarUrls(supabase, data.map(shownAvatarPath));
+    return data.map((p) => {
+      const path = shownAvatarPath(p);
+      return { id: p.id, name: p.full_name, avatarSrc: path ? (avatars.get(path) ?? null) : null };
+    });
+  } catch (err) {
+    logPortalFailure("home people read", err);
+    return [];
+  }
+}
+
 export type HomeLoad = { kind: "ok"; data: HomeData } | { kind: "error" };
 
 /** Seeded in 20261214000200_portal_content.sql; looked up by name, never by id. */
 export const BRAND_FOLDER_NAME = "Brand & Media";
 /** Far more series than a church calendar holds; expansion is capped separately. */
 const EVENT_SERIES_LIMIT = 500;
+/** Same cap as the Directory. */
+const PEOPLE_LIMIT = 1000;
 
 const EVENT_COLUMNS =
   "id, title, starts_at, ends_at, all_day, recurrence, recurrence_until, status, visibility, ministry_id, support_teams, priority";
@@ -56,7 +89,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
   try {
     const supabase = await createPortalServerClient();
     const { from, to } = weekWindow(now);
-    const [events, churchPosts, ministryPosts, keyDates, ministries, folders, fullName, whatsNew] = await Promise.all([
+    const [events, churchPosts, ministryPosts, keyDates, ministries, folders, fullName, whatsNew, people] = await Promise.all([
       supabase
         .from("events")
         .select(EVENT_COLUMNS)
@@ -88,6 +121,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
       readOwnName(supabase),
       // Never throws: a failed read is an empty card, not a broken Home.
       loadWhatsNew(now),
+      readPeople(supabase),
     ]);
 
     const failed = [events, churchPosts, ministryPosts, keyDates, ministries, folders].find((r) => r.error);
@@ -109,6 +143,7 @@ export async function loadHome(now: Date = new Date()): Promise<HomeLoad> {
       brandFolderId: folders.data?.[0]?.id ?? null,
       fullName,
       whatsNew,
+      people,
     };
     return { kind: "ok", data: buildHome(raw, now, planningFormUrl()) };
   } catch (err) {

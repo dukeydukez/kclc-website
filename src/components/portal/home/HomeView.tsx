@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PROPOSE_EVENT_ENABLED } from "@/lib/portal/home/links";
 import type { HomeData, HomePost } from "@/lib/portal/home/select";
 import { Badge, ButtonLink, Card, EmptyState, pageClass } from "../ui";
+import { OnlineNow } from "./OnlineNow";
 import { ThemeCard } from "./ThemeCard";
 import { ThemeStrip } from "./ThemeStrip";
 import { WhatsNew } from "./WhatsNew";
@@ -174,6 +175,7 @@ export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { dat
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{data.todayLabel}</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">{data.greeting}</h1>
       </header>
+      <OnlineNow people={data.people} />
       <div className="mb-6 min-w-0">
         <WhatsNew items={data.whatsNew.items} more={data.whatsNew.more} moreBySection={data.whatsNew.moreBySection} latestChange={data.whatsNew.latestChange} />
       </div>

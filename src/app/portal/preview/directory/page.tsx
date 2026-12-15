@@ -1,14 +1,17 @@
 import { notFound } from "next/navigation";
 import { DirectoryScreen } from "@/components/portal/directory/DirectoryScreen";
 import { PortalShell } from "@/components/portal/PortalShell";
+import { OnlineContext } from "@/components/portal/online/OnlineContext";
 import { CONTACT_LIMIT_MESSAGE } from "@/lib/portal/directory/schema";
 import { PREVIEW_CONTACT, previewDirectory } from "./fixtures";
 import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { previewDate } from "@/app/portal/preview/date";
+import { previewOnline } from "../online";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
 // ?state=empty | contact (form open) | limit (form open, rate-limit message) | sent.
 // ?date=2027-03-15 renders the theme line as of that day.
+// ?online=p-marcus,p-bo puts the green dot on those people.
 // Submitting the form here never calls the server; it shows the limit message.
 export const dynamic = "force-dynamic";
 
@@ -23,10 +26,12 @@ function contactState(state: unknown) {
 
 export default async function DirectoryPreviewPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { state, date } = await searchParams;
+  const { state, date, online } = await searchParams;
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/directory">
-      <DirectoryScreen data={previewDirectory(state === "empty")} preview={{ ...contactState(state), themeDate: previewDate(date) }} />
+      <OnlineContext.Provider value={previewOnline(online)}>
+        <DirectoryScreen data={previewDirectory(state === "empty")} preview={{ ...contactState(state), themeDate: previewDate(date) }} />
+      </OnlineContext.Provider>
     </PortalShell>
   );
 }

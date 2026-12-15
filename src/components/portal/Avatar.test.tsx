@@ -76,4 +76,21 @@ describe("Avatar", () => {
     rerender(<Avatar name="Bo Chen" src="https://x.test/new.webp" size="sm" />);
     expect(container.querySelector("img")?.getAttribute("src")).toBe("https://x.test/new.webp");
   });
+
+  it("shows a dot and screen-reader text when online", () => {
+    const { container } = render(<Avatar name="Jordan Clarke" src={null} size="md" online />);
+    const dot = container.querySelector(".bg-online") as HTMLElement;
+    expect(dot).not.toBeNull();
+    expect(dot.className).toContain("ring-white");
+    expect(screen.getByText("Online").className).toContain("sr-only");
+  });
+
+  it("shows no dot when offline or when online is omitted", () => {
+    const off = render(<Avatar name="Jordan Clarke" src={null} size="md" online={false} />);
+    expect(off.container.querySelector(".bg-online")).toBeNull();
+    expect(screen.queryByText("Online")).toBeNull();
+    off.unmount();
+    const omitted = render(<Avatar name="Jordan Clarke" src={null} size="md" />);
+    expect(omitted.container.querySelector(".bg-online")).toBeNull();
+  });
 });

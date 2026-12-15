@@ -36,6 +36,7 @@ const base: HomeData = {
     { id: "k2", date: "February 14, 2027", label: "Valentine’s banquet", proposed: false, blackout: false },
   ],
   quickLinks: quickLinks({ planningFormUrl: "", brandFolderId: "f1" }),
+  people: [],
   whatsNew: {
     items: [{ section: "forum", id: "t1", title: "Parking after service", createdAt: new Date("2027-01-03T15:00:00Z"), href: "/portal/forum/t1" }],
     more: 0,

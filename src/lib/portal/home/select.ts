@@ -31,6 +31,8 @@ export type RawEvent = Pick<
 export type RawPost = Pick<Tables<"posts">, "id" | "title" | "body" | "ministry_id" | "created_at">;
 export type RawKeyDate = Pick<Tables<"key_dates">, "id" | "date" | "label" | "is_blackout">;
 
+export type OnlinePerson = { id: string; name: string; avatarSrc: string | null };
+
 export type HomeRaw = {
   events: RawEvent[];
   churchPosts: RawPost[];
@@ -42,6 +44,8 @@ export type HomeRaw = {
   fullName?: string | null;
   /** What's new since the last visit. Missing means nothing new. */
   whatsNew?: { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; latestChange?: { title: string } | null };
+  /** Admin viewers only. Missing means none. */
+  people?: OnlinePerson[];
 };
 
 export const PRIORITY_LABELS: Readonly<Record<ManifestPriority, string>> = {
@@ -71,6 +75,8 @@ export type HomeData = {
   keyDates: HomeKeyDate[];
   quickLinks: QuickLink[];
   whatsNew: { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; latestChange?: { title: string } | null };
+  /** Approved people for the Online now row. Empty unless the viewer can administer. */
+  people: OnlinePerson[];
 };
 
 /** Now to now + 7 days. */
@@ -205,5 +211,6 @@ export function buildHome(raw: HomeRaw, now: Date, planningFormUrl: string | nul
     keyDates: upcomingKeyDates(raw.keyDates, TODAY_FORMAT.format(now)),
     quickLinks: quickLinks({ planningFormUrl, brandFolderId: raw.brandFolderId }),
     whatsNew: raw.whatsNew ?? { items: [], more: 0 },
+    people: raw.people ?? [],
   };
 }

@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import type { DirectoryData } from "@/lib/portal/directory/load";
 import { type DirectoryCard, ROLE_LABEL, filterCards } from "@/lib/portal/directory/view";
 import { Avatar } from "../Avatar";
+import { useOnline } from "../online/OnlineContext";
 import { INPUT } from "../calendar/FormControls";
 import { ThemeLine } from "../ThemeLine";
 import { Badge, Button, EmptyState, pageClass } from "../ui";
@@ -35,10 +36,11 @@ const CONTACT_LINK =
   "inline-flex min-h-11 items-center rounded text-navy underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: boolean; onContact: (el: HTMLButtonElement) => void }) {
+  const online = useOnline()?.has(card.id) ?? false;
   return (
-    <li className="flex min-w-0 flex-col rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5">
+    <li id={`person-${card.id}`} className="flex min-w-0 scroll-mt-24 flex-col rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5">
       <div className="flex items-center gap-4">
-        <Avatar name={card.name} src={card.avatarUrl} size="lg" />
+        <Avatar name={card.name} src={card.avatarUrl} size="lg" online={online} />
         <div className="min-w-0">
           <h2 className="text-lg font-semibold text-navy [overflow-wrap:anywhere]">{unbreakableName(card.name)}</h2>
           {card.roleTitle ? <p className="text-sm text-subtext">{card.roleTitle}</p> : null}

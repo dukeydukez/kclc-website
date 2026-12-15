@@ -28,6 +28,16 @@ function builder(table: string) {
   return chain;
 }
 
+let admin = false;
+vi.mock("@/lib/portal/admin/guard", () => ({
+  requireAdmin: async () => (admin ? { supabase: {}, uid: "u1" } : null),
+}));
+vi.mock("@/lib/portal/avatars/sign", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
+  signAvatarUrls: async (_db: unknown, paths: (string | null)[]) =>
+    new Map(paths.filter(Boolean).map((p) => [p as string, `https://signed.test/${p}`])),
+}));
+
 vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => {
     if (clientThrows) throw new Error("PortalEnvError");
@@ -48,6 +58,7 @@ beforeEach(() => {
   results = {};
   clientThrows = false;
   user = { id: "u1" };
+  admin = false;
   errorSpy.mockClear();
 });
 afterEach(() => vi.clearAllMocks());
@@ -188,5 +199,42 @@ describe("loadHome", () => {
     const out = await loadHome(NOW);
     expect(out.kind === "ok" && out.data.greeting).toBe("Good morning");
     expect(calls.some((c) => c.table === "profiles")).toBe(false);
+  });
+});
+
+describe("loadHome people for Online now", () => {
+  const rows = {
+    profiles: {
+      data: [
+        { id: "u2", full_name: "Samuel Osei", status: "approved", avatar_path: "u2/a.webp" },
+        { id: "u3", full_name: "Grace Adeyemi", status: "approved", avatar_path: null },
+      ],
+      error: null,
+    },
+  };
+
+  it("is an empty list for a viewer who can't administer, and doesn't read profiles", async () => {
+    results = rows;
+    const out = await loadHome(NOW);
+    expect(out.kind === "ok" && out.data.people).toEqual([]);
+    expect(calls.filter((c) => c.table === "profiles" && c.op === "eq" && c.args[0] === "status")).toEqual([]);
+  });
+
+  it("lists approved people with a signed picture link for an admin", async () => {
+    admin = true;
+    results = rows;
+    const out = await loadHome(NOW);
+    expect(calls).toContainEqual({ table: "profiles", op: "eq", args: ["status", "approved"] });
+    expect(out.kind === "ok" && out.data.people).toEqual([
+      { id: "u2", name: "Samuel Osei", avatarSrc: "https://signed.test/u2/a.webp" },
+      { id: "u3", name: "Grace Adeyemi", avatarSrc: null },
+    ]);
+  });
+
+  it("falls back to no people, not an error, when the admin read fails", async () => {
+    admin = true;
+    results = { profiles: { data: null, error: { code: "42501" } } };
+    const out = await loadHome(NOW);
+    expect(out.kind === "ok" && out.data.people).toEqual([]);
   });
 });
