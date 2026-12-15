@@ -39,12 +39,12 @@ export async function loadAccount(): Promise<AccountLoad> {
     const uid = userData?.user?.id;
     if (!uid) return { kind: "signed_out" };
 
-    const [profile, access, contact, factors, feed, ministries] = await Promise.all([
+    const [profile, access, contact, factors, feed, ministries, online] = await Promise.all([
       // Only the shared columns are selectable by `authenticated` (migration 0800): the
       // two-step date and email preferences come from my_access(), contact from the rpc.
       supabase
         .from("profiles")
-        .select("full_name, role_title, church_role, directory_show_email, directory_show_phone, avatar_path, show_online")
+        .select("full_name, role_title, church_role, directory_show_email, directory_show_phone, avatar_path")
         .eq("id", uid)
         .maybeSingle(),
       supabase.schema("portal").rpc("my_access"),
@@ -52,10 +52,12 @@ export async function loadAccount(): Promise<AccountLoad> {
       supabase.auth.mfa.listFactors(),
       supabase.from("calendar_feeds").select("ministry_ids").eq("profile_id", uid).maybeSingle(),
       supabase.from("ministries").select("id, name").eq("archived", false).order("sort_order").order("name"),
+      // The switch is private: no column grant, only the caller's own value through this rpc.
+      supabase.schema("portal").rpc("my_show_online"),
     ]);
-    const failed = [profile, access, contact, factors, feed, ministries].find((r) => r.error);
+    const failed = [profile, access, contact, factors, feed, ministries, online].find((r) => r.error);
     const own = access.data?.[0];
-    if (failed || !profile.data || !own) {
+    if (failed || !profile.data || !own || typeof online.data !== "boolean") {
       console.error("[portal account] load failed", failed?.error?.name ?? "no profile row");
       return { kind: "error" };
     }
@@ -72,7 +74,7 @@ export async function loadAccount(): Promise<AccountLoad> {
         hasTotp: planTotpSetup(factors.data?.all ?? []).verifiedId !== null,
         avatarUrl,
         hasPicture: p.avatar_path !== null,
-        showOnline: p.show_online,
+        showOnline: online.data,
         profile: {
           fullName: p.full_name,
           phone: c?.phone ?? "",

@@ -15,6 +15,9 @@
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
+// - profiles.show_online has no column SELECT grant either (20261219000200):
+//   read the caller's own value through portal.my_show_online(), which returns
+//   null when the caller has no profile row. Hand-added until the next regenerate.
 
 export type Json =
   | string
@@ -251,6 +254,7 @@ export type Database = {
           status: Database["public"]["Enums"]["account_status"]
         }[]
       }
+      my_show_online: { Args: Record<PropertyKey, never>; Returns: boolean }
       new_feed_token: { Args: Record<PropertyKey, never>; Returns: string }
       offboard_person: {
         Args: { p_profile: string; p_successor?: string }

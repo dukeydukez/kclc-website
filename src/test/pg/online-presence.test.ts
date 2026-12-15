@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { asService, asUser, createTestDb, type Aal } from "./db";
+import { asAnon, asService, asUser, createTestDb, type Aal } from "./db";
 
 // Migration 20261219000100: show_online and the Realtime policies that let
 // every approved staff member announce presence on portal:online while only
@@ -136,9 +136,38 @@ describe("profiles.show_online", () => {
   it("defaults to true and the owner can turn it off", async () => {
     const s = await person("staff@kclc.test");
     const q = await asUser(db, s);
-    expect((await q<{ show_online: boolean }>("select show_online from public.profiles where id = $1", [s]))[0].show_online).toBe(true);
-    await q("update public.profiles set show_online = false where id = $1", [s]);
-    expect((await q<{ show_online: boolean }>("select show_online from public.profiles where id = $1", [s]))[0].show_online).toBe(false);
+    expect((await q<{ v: boolean }>("select portal.my_show_online() as v"))[0].v).toBe(true);
+    // The update needs no column SELECT on show_online: WHERE and RETURNING use id only.
+    const updated = await q<{ id: string }>("update public.profiles set show_online = false where id = $1 returning id", [s]);
+    expect(updated).toEqual([{ id: s }]);
+    expect((await q<{ v: boolean }>("select portal.my_show_online() as v"))[0].v).toBe(false);
+  });
+
+  it("nobody can select the column directly, not even their own", async () => {
+    const s = await person("staff@kclc.test");
+    const other = await person("other@kclc.test");
+    const a = await person("admin@kclc.test", { role: "admin" });
+    const q = await asUser(db, s);
+    expect(await sqlState(q("select show_online from public.profiles where id = $1", [s]))).toBe("42501");
+    expect(await sqlState(q("select show_online from public.profiles where id = $1", [other]))).toBe("42501");
+    const adminQ = await asUser(db, a, { aal: "aal2" });
+    expect(await sqlState(adminQ("select show_online from public.profiles where id = $1", [s]))).toBe("42501");
+  });
+
+  it("my_show_online returns only the caller's own value", async () => {
+    const s = await person("staff@kclc.test");
+    const other = await person("other@kclc.test");
+    const svc = await asService(db);
+    await svc("update public.profiles set show_online = false where id = $1", [other]);
+    const mine = await asUser(db, s);
+    expect((await mine<{ v: boolean }>("select portal.my_show_online() as v"))[0].v).toBe(true);
+    const theirs = await asUser(db, other);
+    expect((await theirs<{ v: boolean }>("select portal.my_show_online() as v"))[0].v).toBe(false);
+  });
+
+  it("anon cannot call my_show_online", async () => {
+    const anon = await asAnon(db);
+    expect(await sqlState(anon("select portal.my_show_online()"))).toBe("42501");
   });
 
   it("an admin cannot change someone else's show_online", async () => {

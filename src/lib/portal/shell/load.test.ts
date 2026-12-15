@@ -24,26 +24,26 @@ type Read = { data: unknown; error: unknown };
 
 /**
  * A caller whose ministry_members lead lookup returns `leadRows` (or `error`) and whose
- * own profiles row read returns `profile` (default: shown online).
+ * portal.my_show_online() call returns `own` (default: shown online).
  */
 function caller(
   leadership: boolean,
   leadRows: unknown[] | null,
   error: unknown = null,
-  profile: Read = { data: { show_online: true }, error: null },
+  own: Read = { data: true, error: null },
 ) {
   const leads = {
     select: () => leads,
     eq: () => leads,
     limit: async () => ({ data: leadRows, error }),
   };
-  const profiles = {
-    select: vi.fn(() => profiles),
-    eq: vi.fn(() => profiles),
-    maybeSingle: async () => profile,
-  };
-  const from = vi.fn((table: string) => (table === "profiles" ? profiles : leads));
-  return { uid: "u1", admin: false, leadership, supabase: { from }, profiles };
+  const from = vi.fn((table: string) => {
+    if (table === "profiles") throw new Error("show_online is read through portal.my_show_online()");
+    return leads;
+  });
+  const rpc = vi.fn(async () => own);
+  const schema = vi.fn(() => ({ rpc }));
+  return { uid: "u1", admin: false, leadership, supabase: { from, schema }, rpc, schema };
 }
 
 const ME = { id: "u1", showOnline: true };
@@ -101,14 +101,15 @@ describe("loadShellViewer", () => {
     expect((await loadShellViewer()).unread).toEqual(unread);
   });
 
-  it("me carries the viewer's id and show_online, read once for their own row", async () => {
+  it("me carries the viewer's id and own show_online, read once through portal.my_show_online()", async () => {
     requireAdmin.mockResolvedValue(null);
-    const c = caller(false, [], null, { data: { show_online: false }, error: null });
+    const c = caller(false, [], null, { data: false, error: null });
     calendarCaller.mockResolvedValue(c);
     expect((await loadShellViewer()).me).toEqual({ id: "u1", showOnline: false });
-    expect(c.supabase.from).toHaveBeenCalledWith("profiles");
-    expect(c.profiles.select).toHaveBeenCalledWith("show_online");
-    expect(c.profiles.eq).toHaveBeenCalledWith("id", "u1");
+    expect(c.schema).toHaveBeenCalledWith("portal");
+    expect(c.rpc).toHaveBeenCalledTimes(1);
+    expect(c.rpc).toHaveBeenCalledWith("my_show_online");
+    expect(c.supabase.from).not.toHaveBeenCalledWith("profiles");
     expect(calendarCaller).toHaveBeenCalledTimes(1);
   });
 

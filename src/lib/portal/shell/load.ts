@@ -3,6 +3,7 @@ import { requireAdmin } from "../admin/guard";
 import { type CalendarCaller, calendarCaller } from "../calendar/session";
 import { logPortalFailure } from "../log";
 import type { OnlineMe } from "../online/presence";
+import { readOwnShowOnline } from "../online/readOwn";
 import { loadUnread } from "../seen/load";
 import type { ShellViewer } from "./nav";
 
@@ -41,14 +42,9 @@ async function loadMe(session: Promise<CalendarCaller | null>): Promise<OnlineMe
   try {
     const caller = await session;
     if (!caller) return null;
-    const { data, error } = await caller.supabase
-      .from("profiles")
-      .select("show_online")
-      .eq("id", caller.uid)
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) return null;
-    return { id: caller.uid, showOnline: data.show_online };
+    const showOnline = await readOwnShowOnline(caller.supabase);
+    if (showOnline === null) return null;
+    return { id: caller.uid, showOnline };
   } catch (err) {
     logPortalFailure("shell me", err);
     return null;
