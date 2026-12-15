@@ -40,7 +40,10 @@ describe("EventDetailView", () => {
   it("warns that a proposed event may still be declined, and says nothing once it's confirmed", () => {
     const warning = "This event isn’t approved yet. If it’s declined, delete it from your calendar.";
     render(<EventDetailView detail={{ ...previewDetail(), status: "proposed" }} editHref="/portal/calendar/x/edit" />);
-    expect(screen.getByText(warning)).toBeTruthy();
+    const shown = screen.getByText(warning);
+    // Staff read (and tab to) the warning before they can tap either button.
+    const google = screen.getByRole("link", { name: "Google Calendar (opens in a new tab)" });
+    expect(shown.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();
     render(<EventDetailView detail={{ ...previewDetail(), status: "confirmed" }} editHref="/portal/calendar/x/edit" />);
     expect(screen.queryByText(warning)).toBeNull();
@@ -48,7 +51,13 @@ describe("EventDetailView", () => {
 
   it("says a repeating event is added as the whole series", () => {
     render(<EventDetailView detail={{ ...previewDetail(), repeat: "Every week until June 30, 2027" }} editHref="/portal/calendar/x/edit" />);
-    expect(screen.getByText(/This adds every date in the series\./)).toBeTruthy();
+    expect(screen.getByText(/This adds every date in the series\. It’s a copy, so if the event changes, your calendar won’t\./)).toBeTruthy();
+    expect(screen.queryByText(/one-time/)).toBeNull();
+  });
+
+  it("explains a single event is a copy, in the same words", () => {
+    render(<EventDetailView detail={{ ...previewDetail(), repeat: null }} editHref="/portal/calendar/x/edit" />);
+    expect(screen.getByText(/^It’s a copy, so if the event changes, your calendar won’t\./)).toBeTruthy();
   });
 
   it("has no add-to-calendar section when there are no links", () => {

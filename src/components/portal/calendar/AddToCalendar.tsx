@@ -18,6 +18,9 @@ export function AddToCalendar({
   return (
     <Card id="add-to-calendar-heading" title="Add to your calendar">
       <div className="space-y-4">
+        {proposed ? (
+          <p className="max-w-[60ch] text-sm font-semibold text-navy">This event isn’t approved yet. If it’s declined, delete it from your calendar.</p>
+        ) : null}
         <div className="flex flex-wrap gap-3">
           <a href={googleUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>
             Google Calendar<span className="sr-only"> (opens in a new tab)</span>
@@ -26,12 +29,9 @@ export function AddToCalendar({
             Apple or Outlook<span className="sr-only"> (downloads a calendar file)</span>
           </a>
         </div>
-        {proposed ? (
-          <p className="max-w-[60ch] text-sm font-semibold text-navy">This event isn’t approved yet. If it’s declined, delete it from your calendar.</p>
-        ) : null}
         <p className="max-w-[60ch] text-sm text-subtext">
           {repeats ? "This adds every date in the series. " : null}
-          This is a one-time copy. If the event changes, your calendar won’t. To keep every staff event current, use the{" "}
+          It’s a copy, so if the event changes, your calendar won’t. To keep every staff event current, use the{" "}
           <Link href="/portal/account#calendar-link" className={LINK}>
             calendar link on your account page
           </Link>
