@@ -76,6 +76,7 @@ export const SUBMITTED: PlanContent = {
     { item: "Summer outreach day tents and games", month: 6, note: "Rental, games, water", costCents: 126050, source: "KCLC budget" },
   ],
   alternatives: "Borrow tables and tents from Youth, and ask families to donate eggs for Easter.",
+  leaderName: "Grace Adeyemi-Williamson",
 };
 
 /** A draft the lead is still working on: section 1 done, the budget half-typed, most else open. */
@@ -90,7 +91,7 @@ export const PARTLY: PlanContent = {
   growth: "A monthly family devotion night.",
   spending: "Yes",
   budgetLines: [
-    { item: "Easter egg hunt supplies", month: 4, note: "Candy, prizes, printed invitations", costCents: 84000, source: "KCLC budget" },
+    { item: "Easter egg hunt supplies", month: 4, note: "Easter egg hunt, April 3", costCents: 84000, source: "KCLC budget" },
     { item: "Summer outreach day tents and games", month: 6, note: "Rental, games, water", costCents: 126050, source: "KCLC budget" },
   ],
   alternatives: "Ask families to donate eggs for Easter.",
@@ -143,6 +144,7 @@ type Build = {
 
 function detail(b: Build): PlanDetail {
   const snap = b.snapshot;
+  const snapRound = snap?.round ?? (b.round === "final" ? "revised" : "initial");
   return {
     ministryId: PREVIEW_PLAN_ID,
     name: PREVIEW_PLAN_NAME,
@@ -156,8 +158,9 @@ function detail(b: Build): PlanDetail {
       ? {
           id: "snap-1",
           number: 1,
-          round: snap.round ?? (b.round === "final" ? "revised" : "initial"),
-          submittedAt: "2027-01-11T16:30:00Z",
+          round: snapRound,
+          // The Initial plan went in on its due date; the Revised one before February 1.
+          submittedAt: snapRound === "revised" ? "2027-01-30T16:30:00Z" : "2027-01-11T16:30:00Z",
           content: snap.content,
           enteredForMinistry: snap.entered ?? false,
           submittedByName: snap.by ?? NAMES[GRACE],

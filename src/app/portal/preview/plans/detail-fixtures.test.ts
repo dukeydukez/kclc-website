@@ -23,6 +23,15 @@ describe("plan preview fixtures", () => {
     expect(PLAN_SECTIONS.map((s) => s.number)).toContain(7);
   });
 
+  it("names the same leader in section 1 and the sign-off", () => {
+    expect(SUBMITTED.leaderName).toBe(SUBMITTED.leader);
+  });
+
+  it("dates the revised plan apart from the initial one", () => {
+    expect(previewReaderPlan("reviewer").latestSnapshot?.submittedAt).toBe("2027-01-11T16:30:00Z");
+    expect(previewReaderPlan("approver").latestSnapshot?.submittedAt).toBe("2027-01-30T16:30:00Z");
+  });
+
   it("gives the submitted plan nothing left to answer", () => {
     expect(readiness(SUBMITTED).missing).toEqual([]);
   });
