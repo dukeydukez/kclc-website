@@ -18,6 +18,10 @@
 // - profiles.show_online has no column SELECT grant either (20261219000200):
 //   read the caller's own value through portal.my_show_online(), which returns
 //   null when the caller has no profile row. Hand-added until the next regenerate.
+// - Plan documents (20261220000100) hand-added until the next regenerate:
+//   ministries.writes_plan, profiles.approves_plans, the new ministry_plans
+//   columns, plan_snapshots, plan_dates, the plan_review_state enum and the
+//   plan RPCs. set_plan_dates takes null for a date it clears.
 
 export type Json =
   | string
@@ -172,11 +176,13 @@ export type Database = {
         Returns: string
       }
       can_administer: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_approve_plans: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_manage_folder: { Args: { folder: string }; Returns: boolean }
       can_manage_people: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_pin: { Args: { ministry: string }; Returns: boolean }
       can_post_to: { Args: { ministry: string }; Returns: boolean }
       can_reply: { Args: { thread: string }; Returns: boolean }
+      can_review_plan: { Args: { ministry: string }; Returns: boolean }
       can_see_folder: { Args: { folder: string }; Returns: boolean }
       can_see_reply: { Args: { reply: string }; Returns: boolean }
       can_see_thread: { Args: { thread: string }; Returns: boolean }
@@ -202,6 +208,10 @@ export type Database = {
         }[]
       }
       file_row_exists: { Args: { path: string }; Returns: boolean }
+      finalize_plan: {
+        Args: { p_ministry: string; p_snapshot: string }
+        Returns: undefined
+      }
       finish_digest_week: {
         Args: {
           p_failed: number
@@ -291,10 +301,18 @@ export type Database = {
       record_contact: { Args: { p_to: string }; Returns: boolean }
       record_forum_post: { Args: Record<PropertyKey, never>; Returns: boolean }
       record_upload: { Args: Record<PropertyKey, never>; Returns: boolean }
+      reopen_plan: {
+        Args: { p_ministry: string; p_reason: string }
+        Returns: undefined
+      }
       revoke_calendar_feed: { Args: { p_profile: string }; Returns: boolean }
       rotate_calendar_feed: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      save_plan_draft: {
+        Args: { p_content: Json; p_ministry: string; p_revision: number }
+        Returns: number
       }
       search_forum: { Args: { p_q: string }; Returns: string[] }
       search_portal: {
@@ -317,9 +335,29 @@ export type Database = {
         Returns: string
       }
       session_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
+      set_ministry_writes_plan: {
+        Args: { p_ministry: string; p_on: boolean }
+        Returns: undefined
+      }
       set_own_avatar: { Args: { p_path: string | null }; Returns: string | null }
+      set_plan_approver: {
+        Args: { p_on: boolean; p_profile: string }
+        Returns: undefined
+      }
+      set_plan_dates: {
+        Args: {
+          p_board: string | null
+          p_initial: string | null
+          p_revised: string | null
+        }
+        Returns: undefined
+      }
       store_avatar_path: {
         Args: { p_path: string; p_profile: string }
+        Returns: string
+      }
+      submit_plan: {
+        Args: { p_ministry: string; p_revision: number }
         Returns: string
       }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -895,6 +933,7 @@ export type Database = {
           name: string
           slug: string
           sort_order: number
+          writes_plan: boolean
         }
         ComputedFields: never
         Insert: {
@@ -905,6 +944,7 @@ export type Database = {
           name: string
           slug: string
           sort_order?: number
+          writes_plan?: boolean
         }
         Update: {
           archived?: boolean
@@ -914,6 +954,7 @@ export type Database = {
           name?: string
           slug?: string
           sort_order?: number
+          writes_plan?: boolean
         }
         Relationships: []
       }
@@ -956,36 +997,77 @@ export type Database = {
       }
       ministry_plans: {
         Row: {
+          content: Json
+          content_version: number
           created_at: string
+          draft_saved_at: string | null
+          draft_saved_by: string | null
           file_id: string | null
+          finalized_at: string | null
+          finalized_by: string | null
           ministry_id: string
+          review_state: Database["public"]["Enums"]["plan_review_state"]
+          revision: number
           status: Database["public"]["Enums"]["plan_status"]
+          submitted_at: string | null
           updated_at: string | null
           updated_by: string | null
         }
         ComputedFields: never
         Insert: {
+          content?: Json
+          content_version?: number
           created_at?: string
+          draft_saved_at?: string | null
+          draft_saved_by?: string | null
           file_id?: string | null
+          finalized_at?: string | null
+          finalized_by?: string | null
           ministry_id: string
+          review_state?: Database["public"]["Enums"]["plan_review_state"]
+          revision?: number
           status?: Database["public"]["Enums"]["plan_status"]
+          submitted_at?: string | null
           updated_at?: string | null
           updated_by?: string | null
         }
         Update: {
+          content?: Json
+          content_version?: number
           created_at?: string
+          draft_saved_at?: string | null
+          draft_saved_by?: string | null
           file_id?: string | null
+          finalized_at?: string | null
+          finalized_by?: string | null
           ministry_id?: string
+          review_state?: Database["public"]["Enums"]["plan_review_state"]
+          revision?: number
           status?: Database["public"]["Enums"]["plan_status"]
+          submitted_at?: string | null
           updated_at?: string | null
           updated_by?: string | null
         }
         Relationships: [
           {
+            foreignKeyName: "ministry_plans_draft_saved_by_fkey"
+            columns: ["draft_saved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "ministry_plans_file_id_fkey"
             columns: ["file_id"]
             isOneToOne: false
             referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ministry_plans_finalized_by_fkey"
+            columns: ["finalized_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -998,6 +1080,83 @@ export type Database = {
           {
             foreignKeyName: "ministry_plans_updated_by_fkey"
             columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_dates: {
+        Row: {
+          board_signoff: string | null
+          id: boolean
+          initial_due: string | null
+          revised_due: string | null
+          updated_at: string | null
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          board_signoff?: string | null
+          id?: boolean
+          initial_due?: string | null
+          revised_due?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          board_signoff?: string | null
+          id?: boolean
+          initial_due?: string | null
+          revised_due?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      plan_snapshots: {
+        Row: {
+          content: Json
+          content_version: number
+          id: string
+          ministry_id: string
+          number: number
+          round: Database["public"]["Enums"]["plan_status"]
+          submitted_at: string
+          submitted_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content: Json
+          content_version: number
+          id?: string
+          ministry_id: string
+          number: number
+          round: Database["public"]["Enums"]["plan_status"]
+          submitted_at?: string
+          submitted_by?: string | null
+        }
+        Update: {
+          content?: Json
+          content_version?: number
+          id?: string
+          ministry_id?: string
+          number?: number
+          round?: Database["public"]["Enums"]["plan_status"]
+          submitted_at?: string
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_snapshots_ministry_id_fkey"
+            columns: ["ministry_id"]
+            isOneToOne: false
+            referencedRelation: "ministries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_snapshots_submitted_by_fkey"
+            columns: ["submitted_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1063,6 +1222,7 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          approves_plans: boolean
           avatar_path: string | null
           church_role: Database["public"]["Enums"]["church_role"]
           created_at: string
@@ -1086,6 +1246,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          approves_plans?: boolean
           avatar_path?: string | null
           church_role?: Database["public"]["Enums"]["church_role"]
           created_at?: string
@@ -1108,6 +1269,7 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          approves_plans?: boolean
           avatar_path?: string | null
           church_role?: Database["public"]["Enums"]["church_role"]
           created_at?: string
@@ -1181,6 +1343,7 @@ export type Database = {
       forum_category: "general" | "prayer" | "ideas" | "upcoming" | "help"
       manifest_priority: "growth" | "provision" | "impact"
       ministry_role: "lead" | "team"
+      plan_review_state: "draft" | "with_reviewers" | "revising"
       plan_status: "not_started" | "initial" | "revised" | "final"
       portal_section: "updates" | "calendar" | "forum" | "changes"
       support_team: "operations" | "events" | "media" | "administration"
@@ -1323,6 +1486,7 @@ export const Constants = {
       forum_category: ["general", "prayer", "ideas", "upcoming", "help"],
       manifest_priority: ["growth", "provision", "impact"],
       ministry_role: ["lead", "team"],
+      plan_review_state: ["draft", "with_reviewers", "revising"],
       plan_status: ["not_started", "initial", "revised", "final"],
       portal_section: ["updates", "calendar", "forum", "changes"],
       support_team: ["operations", "events", "media", "administration"],
