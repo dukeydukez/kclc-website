@@ -14,4 +14,9 @@ describe("previewOnline", () => {
   it("takes the first value when the param repeats", () => {
     expect(previewOnline(["a", "b"])).toEqual(new Set(["a"]));
   });
+
+  it("never shows the preview viewer as online to themselves", () => {
+    expect(previewOnline("p-keisha,p-bo", "p-keisha")).toEqual(new Set(["p-bo"]));
+    expect(previewOnline("p-keisha", "p-keisha")).toEqual(new Set());
+  });
 });

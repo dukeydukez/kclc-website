@@ -1,11 +1,10 @@
 import { notFound } from "next/navigation";
 import { HomeView } from "@/components/portal/home/HomeView";
 import { PortalShell } from "@/components/portal/PortalShell";
-import { OnlineContext } from "@/components/portal/online/OnlineContext";
 import { NO_UNREAD } from "@/lib/portal/seen/sections";
 import { previewDirectory } from "./directory/fixtures";
 import { type WhatsNewState, previewHome } from "./fixtures";
-import { previewOnline } from "./online";
+import { PreviewOnline } from "./PreviewOnline";
 import { PREVIEW_VIEWER } from "./viewer";
 
 // Dev-only fixture screen for screenshots and design review. The proxy lets it
@@ -32,9 +31,9 @@ export default async function PortalPreviewPage({ searchParams }: { searchParams
   const people = previewDirectory().cards.map((c) => ({ id: c.id, name: c.name, avatarSrc: c.avatarUrl }));
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} unread={unread} currentPath="/portal">
-      <OnlineContext.Provider value={previewOnline(params.online)}>
+      <PreviewOnline online={params.online}>
         <HomeView data={{ ...previewHome(state, whatsNew), people }} />
-      </OnlineContext.Provider>
+      </PreviewOnline>
     </PortalShell>
   );
 }

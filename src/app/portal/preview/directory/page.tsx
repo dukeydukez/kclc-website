@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation";
 import { DirectoryScreen } from "@/components/portal/directory/DirectoryScreen";
 import { PortalShell } from "@/components/portal/PortalShell";
-import { OnlineContext } from "@/components/portal/online/OnlineContext";
 import { CONTACT_LIMIT_MESSAGE } from "@/lib/portal/directory/schema";
 import { PREVIEW_CONTACT, previewDirectory } from "./fixtures";
 import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { previewDate } from "@/app/portal/preview/date";
-import { previewOnline } from "../online";
+import { PreviewOnline } from "../PreviewOnline";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
 // ?state=empty | contact (form open) | limit (form open, rate-limit message) | sent.
@@ -29,9 +28,9 @@ export default async function DirectoryPreviewPage({ searchParams }: { searchPar
   const { state, date, online } = await searchParams;
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/directory">
-      <OnlineContext.Provider value={previewOnline(online)}>
+      <PreviewOnline online={online}>
         <DirectoryScreen data={previewDirectory(state === "empty")} preview={{ ...contactState(state), themeDate: previewDate(date) }} />
-      </OnlineContext.Provider>
+      </PreviewOnline>
     </PortalShell>
   );
 }
