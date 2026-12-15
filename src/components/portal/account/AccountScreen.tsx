@@ -53,11 +53,14 @@ export function AccountScreen({
   loaded,
   preview = false,
   previewCrop = false,
+  previewOnline,
 }: {
   loaded: Exclude<AccountLoad, { kind: "signed_out" }>;
   preview?: boolean;
   /** Dev preview only: open the picture's crop step. */
   previewCrop?: boolean;
+  /** Dev preview only: freeze the Online status switch in a saved, error or pending state. */
+  previewOnline?: "saved" | "error" | "pending";
 }) {
   return (
     <div className={pageClass("3xl")}>
@@ -92,7 +95,7 @@ export function AccountScreen({
             <ProfileForm initial={loaded.view.profile} preview={preview} />
           </Section>
           <Section id="online" title="Online status">
-            <ShowOnlineSwitch initial={loaded.view.showOnline} preview={preview} />
+            <ShowOnlineSwitch initial={loaded.view.showOnline} preview={preview} previewState={previewOnline} />
           </Section>
           <Section id="calendar-link" title="Calendar link">
             <CalendarFeedSection

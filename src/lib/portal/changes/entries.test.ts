@@ -68,7 +68,7 @@ describe("CHANGES", () => {
 
   it("puts the online status entry first, linking to Account", () => {
     expect(CHANGES[0].title).toBe("Choose whether you show as online");
-    expect(CHANGES[0].href).toBe("/portal/account");
+    expect(CHANGES[0].href).toBe("/portal/account#online");
     expect(CHANGES[0].asked).toBeUndefined();
   });
 });

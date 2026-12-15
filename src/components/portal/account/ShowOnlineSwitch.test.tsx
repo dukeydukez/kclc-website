@@ -22,9 +22,43 @@ describe("ShowOnlineSwitch", () => {
     render(<ShowOnlineSwitch initial />);
     const sw = screen.getByRole("switch", { name: "Show me as online" });
     expect(sw.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByText("Admins see a green dot when you have the portal open.")).toBeTruthy();
+    expect(screen.getByText("Admins can see when you’re in the portal. A tab left open in the background still counts for up to 10 minutes.")).toBeTruthy();
     expect(sw.className).toMatch(/\bmin-h-11\b/);
     expect(sw.className).toMatch(/\bmin-w-11\b/);
+  });
+
+  it("uses the portal's standard easing on the thumb, transform only, and honours reduced motion", () => {
+    render(<ShowOnlineSwitch initial />);
+    const thumb = screen.getByRole("switch").querySelector("span > span") as HTMLElement;
+    expect(thumb.className).toMatch(/\btransition-transform\b/);
+    expect(thumb.className).toMatch(/\bease-standard\b/);
+    expect(thumb.className).toMatch(/\bmotion-reduce:transition-none\b/);
+    expect(thumb.className).not.toMatch(/transition-all/);
+  });
+
+  it("has a polite live region that is empty until a save succeeds", () => {
+    render(<ShowOnlineSwitch initial />);
+    const live = document.querySelector('[aria-live="polite"]') as HTMLElement;
+    expect(live).toBeTruthy();
+    expect(live.textContent).toBe("");
+  });
+
+  it("says so after turning it off, then on", async () => {
+    setShowOnline.mockResolvedValue({ ok: true });
+    render(<ShowOnlineSwitch initial />);
+    const live = () => (document.querySelector('[aria-live="polite"]') as HTMLElement).textContent;
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => expect(live()).toBe("Saved. You’re hidden from admins."));
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => expect(live()).toBe("Saved. Admins can see you’re online."));
+  });
+
+  it("says nothing polite when the save fails; the error keeps role alert", async () => {
+    setShowOnline.mockResolvedValue({ ok: false, error: "Something went wrong. Please try again." });
+    render(<ShowOnlineSwitch initial />);
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect((document.querySelector('[aria-live="polite"]') as HTMLElement).textContent).toBe("");
   });
 
   it("saves the flipped value, then announces it", async () => {
