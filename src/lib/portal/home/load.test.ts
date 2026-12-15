@@ -114,10 +114,8 @@ describe("loadHome", () => {
   });
 
   it("never adds a planning form quick link", async () => {
-    vi.stubEnv("PORTAL_PLANNING_FORM_URL", "https://forms.example/plan");
     const out = await loadHome(NOW, true);
     expect(out.kind === "ok" && out.data.quickLinks.map((l) => l.label)).not.toContain("2027 planning form");
-    vi.unstubAllEnvs();
   });
 
   describe("the 2027 plan card", () => {

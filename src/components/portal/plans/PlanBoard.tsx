@@ -18,7 +18,7 @@ function PlanItem({ row }: { row: PlanBoardRow }) {
     <li aria-labelledby={headingId} className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <h3 id={headingId} className="font-[family-name:var(--font-display)] text-xl text-balance text-navy">
-          <Link href={planPath(row.ministryId)} className="underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+          <Link href={planPath(row.ministryId)} className="inline-flex min-h-11 items-center underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
             {row.name}
           </Link>
         </h3>

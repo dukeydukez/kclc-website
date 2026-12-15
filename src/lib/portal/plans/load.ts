@@ -108,7 +108,7 @@ export async function loadPlanBoard(): Promise<PlanLoad> {
       readPlanDates(caller),
     ]);
     const board = buildPlanBoard(
-      { ministries: shown, ...rows, dates, canSetDates: caller.leadership, entryRoute: aal2, memberOf: [...mine] },
+      { ministries: shown, ...rows, dates, entryRoute: aal2, memberOf: [...mine] },
       new Date(),
     );
     return { kind: "ok", data: board };

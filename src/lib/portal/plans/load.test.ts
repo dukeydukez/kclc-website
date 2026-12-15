@@ -79,7 +79,6 @@ describe("loadPlanBoard", () => {
     expect(out.kind).toBe("ok");
     if (out.kind !== "ok") return;
     expect(out.data.rows.map((r) => r.ministryId)).toEqual(["m1", "m3"]);
-    expect(out.data.canSetDates).toBe(false);
   });
 
   it("gives leadership every writes_plan ministry in sort_order", async () => {
@@ -91,11 +90,10 @@ describe("loadPlanBoard", () => {
     expect(out.kind).toBe("ok");
     if (out.kind !== "ok") return;
     expect(out.data.rows.map((r) => r.name)).toEqual(["Youth", "Worship", "Outreach"]);
-    expect(out.data.canSetDates).toBe(true);
     expect(out.data.dates.lines).toEqual(["Initial plans due January 11, 2027"]);
   });
 
-  it("gives an approver the whole board, without date setting", async () => {
+  it("gives an approver the whole board", async () => {
     role = "admin";
     approver = true;
     results.ministries = { data: MINISTRIES, error: null };

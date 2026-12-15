@@ -30,7 +30,6 @@ const row = (over: Partial<PlanBoardRow> = {}): PlanBoardRow => ({
 const board = (over: Partial<Board> = {}): Board => ({
   dates: { set: true, lines: ["Initial plans due January 11, 2027", "Board sign-off March 7, 2027"] },
   rows: [row()],
-  canSetDates: false,
   ...over,
 });
 
@@ -66,7 +65,9 @@ describe("PlanBoard", () => {
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(2);
     const youth = items[0];
-    expect(within(youth).getByRole("link", { name: "Youth" }).getAttribute("href")).toBe(`/portal/plans/${YOUTH}`);
+    const name = within(youth).getByRole("link", { name: "Youth" });
+    expect(name.getAttribute("href")).toBe(`/portal/plans/${YOUTH}`);
+    expect(name.className).toMatch(/\bmin-h-11\b/);
     expect(within(youth).getByText("Initial · With reviewers")).toBeTruthy();
     expect(within(youth).getByText("Last submitted December 20, 2026")).toBeTruthy();
     expect(within(youth).getByText("3 open comments")).toBeTruthy();

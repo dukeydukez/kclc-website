@@ -31,7 +31,7 @@ export type PlanBoardRow = {
   canEnter: boolean;
 };
 
-export type PlanBoard = { dates: PlanDatesView; rows: PlanBoardRow[]; canSetDates: boolean };
+export type PlanBoard = { dates: PlanDatesView; rows: PlanBoardRow[] };
 
 export type CommentCountRow = { parent_id: string | null; kind: PlanCommentKind; resolved_at: string | null };
 
@@ -43,7 +43,6 @@ export type PlanBoardRaw = {
   latest: { ministry_id: string; content: PlanContent }[];
   comments: (CommentCountRow & { ministry_id: string })[];
   dates: PlanDatesRow | null;
-  canSetDates: boolean;
   /** An approved admin whose session is at aal2. Missing means no. */
   entryRoute?: boolean;
   /** The ministries the viewer belongs to; an admin never enters their own group's plan. */
@@ -135,5 +134,5 @@ export function buildPlanBoard(raw: PlanBoardRaw, now: Date): PlanBoard {
       ];
     });
 
-  return { dates: planDatesView(raw.dates), rows, canSetDates: raw.canSetDates };
+  return { dates: planDatesView(raw.dates), rows };
 }

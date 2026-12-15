@@ -24,7 +24,8 @@ export const PLANS_CHANGE: PortalChange = {
   href: "/portal/plans",
 };
 
-const RELEASED: readonly PortalChange[] = [
+/** Every change already live, newest first. */
+export const RELEASED: readonly PortalChange[] = [
   {
     // Set to the time this went live, before the deploy, so no stale visit can predate it.
     at: "2026-12-14T20:52:00-05:00",

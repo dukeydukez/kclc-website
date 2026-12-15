@@ -109,12 +109,10 @@ describe("buildPlanBoard", () => {
       { ministry_id: "m3", parent_id: null, kind: "comment", resolved_at: "2027-01-21T15:00:00Z" },
     ],
     dates: { ...NO_DATES, initial_due: "2027-01-11" },
-    canSetDates: true,
   };
 
   it("shapes one row per ministry in sort order", () => {
     const board = buildPlanBoard(raw, new Date("2027-01-15T15:00:00Z"));
-    expect(board.canSetDates).toBe(true);
     expect(board.dates).toEqual({ set: true, lines: ["Initial plans due January 11, 2027"] });
     expect(board.rows.map((r) => r.ministryId)).toEqual(["m1", "m2", "m3"]);
     expect(board.rows[0]).toEqual({
@@ -195,7 +193,6 @@ describe("buildPlanBoard entry links", () => {
     latest: [],
     comments: [],
     dates: null,
-    canSetDates: true,
   };
 
   it("marks open plans the admin isn't in as enterable when they're at aal2", () => {

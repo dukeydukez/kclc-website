@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PLANS_OPEN_TO_STAFF } from "@/lib/portal/plans/release";
-import { CHANGES, PLANS_CHANGE, changesFor } from "./entries";
+import { CHANGES, PLANS_CHANGE, RELEASED, changesFor } from "./entries";
 
 describe.each([false, true])("changesFor(plansOpen: %s)", (plansOpen) => {
   const list = changesFor(plansOpen);
@@ -13,11 +13,29 @@ describe.each([false, true])("changesFor(plansOpen: %s)", (plansOpen) => {
     }
   });
 
-  it("is sorted newest first with unique titles and no em dashes", () => {
-    const times = list.map((c) => new Date(c.at).getTime());
-    for (let i = 1; i < times.length; i++) expect(times[i]).toBeLessThanOrEqual(times[i - 1]);
+  it("has unique titles and no em dashes", () => {
     expect(new Set(list.map((c) => c.title)).size).toBe(list.length);
     for (const c of list) expect(`${c.title} ${c.body}`).not.toContain("—");
+  });
+});
+
+describe("RELEASED", () => {
+  // The sort check runs on the live entries only: the plans entry's `at` is a
+  // placeholder until switch-over, so later entries may already be newer.
+  it("is sorted newest first, ties keeping table order", () => {
+    const times = RELEASED.map((c) => new Date(c.at).getTime());
+    for (let i = 1; i < times.length; i++) expect(times[i]).toBeLessThanOrEqual(times[i - 1]);
+  });
+
+  it("is the whole list while plans aren't open, and follows the plans entry once they are", () => {
+    expect(changesFor(false)).toEqual(RELEASED);
+    expect(changesFor(true)).toEqual([PLANS_CHANGE, ...RELEASED]);
+  });
+
+  // Fires only once release.ts flips PLANS_OPEN_TO_STAFF, which is when the
+  // plans entry's `at` gets reset to the go-live time.
+  it.runIf(PLANS_OPEN_TO_STAFF)("dates the plans entry no earlier than the newest live entry at switch-over", () => {
+    expect(new Date(PLANS_CHANGE.at).getTime()).toBeGreaterThanOrEqual(new Date(RELEASED[0].at).getTime());
   });
 });
 
@@ -33,11 +51,6 @@ describe("the 2027 plan entry (Ruling 39)", () => {
 
   it("isn't listed while plans aren't open to staff", () => {
     expect(changesFor(false).map((c) => c.title)).not.toContain(PLANS_CHANGE.title);
-  });
-
-  it("leads the list once plans are open to staff", () => {
-    expect(changesFor(true)[0]).toBe(PLANS_CHANGE);
-    expect(changesFor(true).slice(1)).toEqual(changesFor(false));
   });
 
   it("CHANGES follows PLANS_OPEN_TO_STAFF, which stays false until Dwayne approves switch-over", () => {

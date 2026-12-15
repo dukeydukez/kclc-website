@@ -11,7 +11,7 @@ const M = {
   hospitality: "10000000-0000-4000-8000-000000000006",
 };
 
-const RAW: Omit<PlanBoardRaw, "dates" | "canSetDates" | "entryRoute" | "memberOf"> = {
+const RAW: Omit<PlanBoardRaw, "dates" | "entryRoute" | "memberOf"> = {
   ministries: [
     { id: M.youth, name: "Youth", sort_order: 1 },
     { id: M.worship, name: "Worship", sort_order: 2 },
@@ -60,7 +60,6 @@ export function previewBoard({ as, dates = true }: { as: "admin" | "leadership" 
       ...RAW,
       ministries,
       dates: dates ? DATES : null,
-      canSetDates: as !== "writer",
       entryRoute: as === "admin",
       memberOf: as === "writer" ? writerOf : [],
     },
