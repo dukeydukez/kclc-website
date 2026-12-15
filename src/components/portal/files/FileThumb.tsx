@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 // A mid-grey checkerboard behind the image, the usual sign of transparency, so
-// white, navy and gold logos all show. Photos cover it.
+// white, navy and gold logos all show. Non-square photos show it in the margins.
 const CHECKER =
   "bg-[#dadada] bg-[conic-gradient(#9e9e9e_25%,transparent_0_50%,#9e9e9e_0_75%,transparent_0)] bg-size-[12px_12px]";
 
