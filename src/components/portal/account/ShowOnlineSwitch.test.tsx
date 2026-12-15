@@ -49,6 +49,9 @@ describe("ShowOnlineSwitch", () => {
     const live = () => (document.querySelector('[aria-live="polite"]') as HTMLElement).textContent;
     fireEvent.click(screen.getByRole("switch"));
     await waitFor(() => expect(live()).toBe("Saved. You’re hidden from admins."));
+    // The saved line lands a render before the transition's pending flag clears. The switch is disabled
+    // while pending, so a click in that gap does nothing (a real person can't click it either). Wait for it.
+    await waitFor(() => expect((screen.getByRole("switch") as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("switch"));
     await waitFor(() => expect(live()).toBe("Saved. Admins can see you’re online."));
   });
