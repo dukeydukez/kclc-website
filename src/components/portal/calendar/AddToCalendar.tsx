@@ -30,7 +30,7 @@ export function AddToCalendar({
           </a>
         </div>
         <p className="max-w-[60ch] text-sm text-subtext">
-          {repeats ? "This adds every date in the series. " : null}
+          {repeats ? "This adds every date in the series. On a phone, Google adds only the first date, so use Apple or Outlook. " : null}
           It’s a copy, so if the event changes, your calendar won’t. To keep every staff event current, use the{" "}
           <Link href="/portal/account#calendar-link" className={LINK}>
             calendar link on your account page

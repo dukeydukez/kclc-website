@@ -51,7 +51,7 @@ describe("EventDetailView", () => {
 
   it("says a repeating event is added as the whole series", () => {
     render(<EventDetailView detail={{ ...previewDetail(), repeat: "Every week until June 30, 2027" }} editHref="/portal/calendar/x/edit" />);
-    expect(screen.getByText(/This adds every date in the series\. It’s a copy, so if the event changes, your calendar won’t\./)).toBeTruthy();
+    expect(screen.getByText(/This adds every date in the series\. On a phone, Google adds only the first date, so use Apple or Outlook\. It’s a copy, so if the event changes, your calendar won’t\./)).toBeTruthy();
     expect(screen.queryByText(/one-time/)).toBeNull();
   });
 

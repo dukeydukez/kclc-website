@@ -48,7 +48,7 @@
       },
       {
         "label": "clock",
-        "text": "8:21 AM",
+        "text": "9:19 AM",
         "size": "14px",
         "weight": "400",
         "ratio": 6.93
@@ -92,7 +92,7 @@
       },
       {
         "label": "clock",
-        "text": "8:22 AM",
+        "text": "9:20 AM",
         "size": "14px",
         "weight": "400",
         "ratio": 6.93
@@ -136,7 +136,7 @@
       },
       {
         "label": "clock",
-        "text": "Tuesday, December 158:22 AM",
+        "text": "Tuesday, December 159:20 AM",
         "size": "16px",
         "weight": "400",
         "ratio": 8.99
@@ -150,7 +150,7 @@
       },
       {
         "label": "clock",
-        "text": "8:22 AM",
+        "text": "9:20 AM",
         "size": "24px",
         "weight": "400",
         "ratio": 17.65
@@ -163,9 +163,9 @@
     "calendar link on your account page"
   ],
   "cls": {
-    "home-375": 0.0005,
+    "home-375": 0.0006,
     "event-375": 0,
-    "home-1440": 0.0002,
+    "home-1440": 0,
     "event-1440": 0
   },
   "repeating": {
@@ -173,13 +173,13 @@
       "text": "Worship team rehearsal",
       "dates": "20270303T190000/20270303T210000",
       "ctz": "America/Toronto",
-      "recur": "RRULE:FREQ=WEEKLY;UNTIL=20270430T035959Z"
+      "recur": "RRULE:FREQ=WEEKLY;UNTIL=20270429"
     },
     "1440": {
       "text": "Worship team rehearsal",
       "dates": "20270303T190000/20270303T210000",
       "ctz": "America/Toronto",
-      "recur": "RRULE:FREQ=WEEKLY;UNTIL=20270430T035959Z"
+      "recur": "RRULE:FREQ=WEEKLY;UNTIL=20270429"
     }
   }
 }

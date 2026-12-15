@@ -30,7 +30,7 @@ export const RELEASED: readonly PortalChange[] = [
     // Set to the time this went live, before the deploy, so no stale visit can predate it.
     at: "2026-12-15T07:56:00-05:00",
     title: "Add an event to your own calendar",
-    body: "Open any event and tap Google Calendar, or Apple or Outlook, to copy it into your own calendar. A repeating event comes with all its dates.",
+    body: "Open any event and tap Google Calendar, or Apple or Outlook, to copy it into your own calendar. A repeating event comes with all its dates (on a phone, use Apple or Outlook for those).",
     href: "/portal/calendar",
   },
   {

@@ -111,6 +111,19 @@ function clip(text: string, max: number): string {
   return `${out.trimEnd()}…`;
 }
 
+/**
+ * Google shows a UTC UNTIL by its UTC date, so an April 29 Toronto end reads
+ * "until Apr 30" (seen on desktop Google Calendar, December 15, 2026). The link
+ * gives Google the plain Toronto date instead, which it shows as "until Apr 29"
+ * (checked the same day). Google's phone page drops the repeat altogether; the
+ * card tells staff to use Apple or Outlook there. The .ics keeps the UTC form.
+ */
+function googleRepeatRule(c: CalendarCopy): string | null {
+  const rule = repeatRule(c);
+  if (!rule || !c.recurrenceUntil) return rule;
+  return rule.replace(/UNTIL=[0-9TZ]+/, `UNTIL=${c.recurrenceUntil.replace(/-/g, "")}`);
+}
+
 /** Google Calendar's "create event" link, prefilled. */
 export function googleCalendarUrl(c: CalendarCopy): string {
   const dates = c.allDay
@@ -120,7 +133,7 @@ export function googleCalendarUrl(c: CalendarCopy): string {
   const details = googleDetails(c);
   if (details) params.set("details", details);
   if (c.location) params.set("location", c.location);
-  const rule = repeatRule(c);
+  const rule = googleRepeatRule(c);
   if (rule) params.set("recur", `RRULE:${rule}`);
   return `${GOOGLE_BASE}?${params.toString()}`;
 }

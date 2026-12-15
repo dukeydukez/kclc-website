@@ -130,6 +130,14 @@ describe("googleCalendarUrl", () => {
     expect(p.get("text")).toBe("(Proposed) Youth games night");
   });
 
+  it("gives Google the series' last Toronto date, so it doesn't show the UTC day after", () => {
+    // Google displays a UTC UNTIL by its UTC date (April 30 for an April 29 end), so the link uses the date.
+    const p = params(googleCalendarUrl(copy({ recurrence: "weekly", recurrenceUntil: "2027-04-29" })));
+    expect(p.get("recur")).toBe("RRULE:FREQ=WEEKLY;UNTIL=20270429");
+    // The calendar file keeps the exact UTC form RFC 5545 needs for a time-zoned start.
+    expect(buildEventIcs(copy({ recurrence: "weekly", recurrenceUntil: "2027-04-29" }), STAMP)).toContain("UNTIL=20270430T035959Z");
+  });
+
   it("leaves out an empty location and keeps long notes short enough for a link", () => {
     const p = params(googleCalendarUrl(copy({ location: null, notes: "x".repeat(5000) })));
     expect(p.has("location")).toBe(false);
