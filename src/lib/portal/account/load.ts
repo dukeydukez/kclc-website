@@ -14,6 +14,8 @@ export type AccountView = {
   avatarUrl: string | null;
   /** A picture is stored, whether or not its link signed. */
   hasPicture: boolean;
+  /** Whether admins may see this person as online. */
+  showOnline: boolean;
   profile: {
     fullName: string;
     phone: string;
@@ -42,7 +44,7 @@ export async function loadAccount(): Promise<AccountLoad> {
       // two-step date and email preferences come from my_access(), contact from the rpc.
       supabase
         .from("profiles")
-        .select("full_name, role_title, church_role, directory_show_email, directory_show_phone, avatar_path")
+        .select("full_name, role_title, church_role, directory_show_email, directory_show_phone, avatar_path, show_online")
         .eq("id", uid)
         .maybeSingle(),
       supabase.schema("portal").rpc("my_access"),
@@ -70,6 +72,7 @@ export async function loadAccount(): Promise<AccountLoad> {
         hasTotp: planTotpSetup(factors.data?.all ?? []).verifiedId !== null,
         avatarUrl,
         hasPicture: p.avatar_path !== null,
+        showOnline: p.show_online,
         profile: {
           fullName: p.full_name,
           phone: c?.phone ?? "",

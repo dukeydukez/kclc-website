@@ -33,7 +33,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { updateProfile, rotateCalendarFeedToken, setFeedMinistries } = await import("./actions");
+const { updateProfile, rotateCalendarFeedToken, setFeedMinistries, setShowOnline } = await import("./actions");
 
 const UID = "11111111-1111-4111-8111-111111111111";
 const TOKEN = "A".repeat(43);
@@ -170,5 +170,31 @@ describe("updateProfile", () => {
   it("hides database errors behind neutral copy", async () => {
     results["profiles.update"] = [{ error: { code: "42501", message: "only an admin can change status" } }];
     expect(await updateProfile(form(fields))).toEqual({ ok: false, error: NEUTRAL });
+  });
+});
+
+describe("setShowOnline", () => {
+  it("rejects a non-boolean without touching the database", async () => {
+    const result = await setShowOnline("yes" as unknown as boolean);
+    expect(result.ok).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("updates show_online for the signed-in user only", async () => {
+    expect(await setShowOnline(false)).toEqual({ ok: true });
+    const update = calls.find((c) => c.table === "profiles" && c.op === "update");
+    expect(update?.args[0]).toEqual({ show_online: false });
+    expect(calls).toContainEqual({ table: "profiles", op: "eq", args: ["id", UID] });
+  });
+
+  it("refuses when nobody is signed in", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    expect((await setShowOnline(true)).ok).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("hides database errors behind neutral copy", async () => {
+    results["profiles.update"] = [{ error: { code: "42501", message: "secret detail" } }];
+    expect(await setShowOnline(true)).toEqual({ ok: false, error: NEUTRAL });
   });
 });

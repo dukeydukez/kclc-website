@@ -3,6 +3,7 @@ import { SignOutButton } from "../SignOutButton";
 import { AvatarEditor } from "./AvatarEditor";
 import { CalendarFeedSection } from "./CalendarFeedSection";
 import { ProfileForm } from "./ProfileForm";
+import { ShowOnlineSwitch } from "./ShowOnlineSwitch";
 import { TextLink } from "../auth/fields";
 import { pageClass } from "../ui";
 import type { AccountLoad, AccountView } from "@/lib/portal/account/load";
@@ -89,6 +90,9 @@ export function AccountScreen({
               </p>
             ) : null}
             <ProfileForm initial={loaded.view.profile} preview={preview} />
+          </Section>
+          <Section id="online" title="Online status">
+            <ShowOnlineSwitch initial={loaded.view.showOnline} preview={preview} />
           </Section>
           <Section id="calendar-link" title="Calendar link">
             <CalendarFeedSection

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { type ActionResult, fieldErrorsOf } from "../auth/schema";
 import { portalEnv } from "../env";
 import { createPortalServerClient } from "../supabase/server";
@@ -124,4 +125,25 @@ export async function setFeedMinistries(ids: string[]): Promise<ActionResult> {
   }
   revalidatePath(ACCOUNT_PATH);
   return { ok: true, message: "Calendar filter saved." };
+}
+
+/** Turns "Show me as online" on or off for the caller. The database guard also refuses anyone else's row. */
+export async function setShowOnline(on: boolean): Promise<ActionResult> {
+  const parsed = z.boolean().safeParse(on);
+  if (!parsed.success) return { ok: false, error: GENERIC };
+
+  try {
+    const session = await caller();
+    if (!session) return { ok: false, error: SIGNED_OUT };
+    const { error } = await session.supabase.from("profiles").update({ show_online: parsed.data }).eq("id", session.uid);
+    if (error) {
+      logFailure("show online", error);
+      return { ok: false, error: GENERIC };
+    }
+  } catch (err) {
+    logFailure("show online", err);
+    return { ok: false, error: GENERIC };
+  }
+  revalidatePath(ACCOUNT_PATH);
+  return { ok: true };
 }

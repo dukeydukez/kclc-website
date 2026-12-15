@@ -26,6 +26,7 @@ function previewAccount(digest: boolean, avatar: boolean): AccountView {
     hasTotp: true,
     avatarUrl: avatar ? PLACEHOLDER_PICTURE : null,
     hasPicture: avatar,
+    showOnline: true,
     profile: {
       fullName: PREVIEW_VIEWER.fullName,
       phone: "416-555-0142",
