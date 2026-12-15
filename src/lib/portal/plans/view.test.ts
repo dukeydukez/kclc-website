@@ -19,7 +19,7 @@ describe("planLabel", () => {
     expect(planLabel("initial", "with_reviewers")).toBe("Initial plan with reviewers");
     expect(planLabel("initial", "revising")).toBe("Revising initial plan");
     expect(planLabel("revised", "with_reviewers")).toBe("Revised plan with reviewers");
-    expect(planLabel("revised", "revising")).toBe("Revising revised plan");
+    expect(planLabel("revised", "revising")).toBe("Reworking revised plan");
   });
 
   it("reads just Final once a plan is locked", () => {

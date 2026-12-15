@@ -270,7 +270,7 @@ describe("PlanEditor", () => {
       render(<PlanEditor plan={plan({ content: fullPlan })} />);
       fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Grace E." } });
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Submit Initial plan" }));
+        fireEvent.click(screen.getByRole("button", { name: "Submit initial plan" }));
       });
       expect(submitPlan).not.toHaveBeenCalled();
       expect(screen.getByText(LOCKED)).toBeTruthy();
@@ -285,11 +285,11 @@ describe("PlanEditor", () => {
     const { rerender } = render(<PlanEditor plan={first} />);
     fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Grace E." } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Submit Revised plan" }));
+      fireEvent.click(screen.getByRole("button", { name: "Submit revised plan" }));
     });
     // The page revalidates after the submit: the plan is with reviewers.
     rerender(<PlanEditor plan={{ ...first, revision: 3, reviewState: "with_reviewers", viewer: { ...lead, canSubmit: false } }} />);
-    const button = () => screen.getByRole("button", { name: "Submit Revised plan" }) as HTMLButtonElement;
+    const button = () => screen.getByRole("button", { name: "Submit revised plan" }) as HTMLButtonElement;
     expect(button().disabled).toBe(true);
     expect(screen.getByText("Initial plan with reviewers")).toBeTruthy();
     vi.useFakeTimers();
@@ -309,7 +309,7 @@ describe("PlanEditor", () => {
     render(<PlanEditor plan={plan({ content: fullPlan })} />);
     fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Grace E." } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Submit Initial plan" }));
+      fireEvent.click(screen.getByRole("button", { name: "Submit initial plan" }));
     });
     expect(savePlanDraft).toHaveBeenCalledWith({ ministryId: M, revision: 2, content: { ...fullPlan, leader: "Grace E." } });
     expect(submitPlan).toHaveBeenCalledWith({ ministryId: M, revision: 3 });
@@ -322,7 +322,7 @@ describe("PlanEditor", () => {
     render(<PlanEditor plan={plan({ content: fullPlan })} />);
     fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Grace E." } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Submit Initial plan" }));
+      fireEvent.click(screen.getByRole("button", { name: "Submit initial plan" }));
     });
     expect(submitPlan).not.toHaveBeenCalled();
     expect(screen.getByText("Not saved. Check your connection; your text is kept on this device.")).toBeTruthy();
@@ -332,13 +332,13 @@ describe("PlanEditor", () => {
     submitPlan.mockResolvedValue({ ok: false, error: "x", conflict: true });
     render(<PlanEditor plan={plan({ content: fullPlan })} />);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Submit Initial plan" }));
+      fireEvent.click(screen.getByRole("button", { name: "Submit initial plan" }));
     });
     expect(submitPlan).toHaveBeenCalledWith({ ministryId: M, revision: 2 });
     expect(
       screen.getByText("Someone else changed this plan since you opened it. Your text is kept on this device. Reload to see their changes."),
     ).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Submit Initial plan" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Submit initial plan" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows members who aren’t leads the lead-only hint", () => {
@@ -376,7 +376,7 @@ describe("PlanEditor", () => {
     it("shows the banner and an enabled submit button, not the lead-only hint", () => {
       render(<PlanEditor plan={plan({ content: fullPlan, viewer: entering })} entering />);
       expect(screen.getByText(BANNER)).toBeTruthy();
-      expect((screen.getByRole("button", { name: "Submit Initial plan" }) as HTMLButtonElement).disabled).toBe(false);
+      expect((screen.getByRole("button", { name: "Submit initial plan" }) as HTMLButtonElement).disabled).toBe(false);
       expect(screen.queryByText("Your ministry lead submits the plan.")).toBeNull();
     });
 
@@ -384,7 +384,7 @@ describe("PlanEditor", () => {
       render(
         <PlanEditor plan={plan({ content: fullPlan, round: "initial", reviewState: "with_reviewers", viewer: { ...entering, canSubmitAsEntry: false } })} entering />,
       );
-      expect((screen.getByRole("button", { name: "Submit Revised plan" }) as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByRole("button", { name: "Submit revised plan" }) as HTMLButtonElement).disabled).toBe(true);
     });
 
     it("shows no banner outside entry mode", () => {
@@ -396,7 +396,7 @@ describe("PlanEditor", () => {
   it("gives an admin team member the button, disabled, while the plan is with reviewers", () => {
     const viewer = { id: "a2", canEdit: true, canSubmit: false, canEnter: false, canSubmitAsEntry: false, submitsPlan: true, needsSecondSignIn: false, canReview: false, canFinalize: false, canReopen: false, leadIds: ["u1"] };
     render(<PlanEditor plan={plan({ content: fullPlan, round: "initial", reviewState: "with_reviewers", viewer })} />);
-    expect((screen.getByRole("button", { name: "Submit Revised plan" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Submit revised plan" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByText("Your ministry lead submits the plan.")).toBeNull();
   });
 });

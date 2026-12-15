@@ -88,13 +88,14 @@ export function nextPlanDateLine(row: PlanDatesRow | null, now: Date): string {
 
 /**
  * Round and review state as one plain phrase: "Not started", "Initial plan with
- * reviewers", "Revising initial plan", "Revised plan with reviewers", "Revising
+ * reviewers", "Revising initial plan", "Revised plan with reviewers", "Reworking
  * revised plan", "Final". A plan that isn't with reviewers is back with the lead.
  */
 export function planLabel(round: PlanStatus, state: PlanReviewState): string {
   if (round === "not_started" || round === "final") return planStatusLabel(round);
   const name = planStatusLabel(round).toLowerCase();
-  return state === "with_reviewers" ? `${planStatusLabel(round)} plan with reviewers` : `Revising ${name} plan`;
+  if (state === "with_reviewers") return `${planStatusLabel(round)} plan with reviewers`;
+  return round === "revised" ? `Reworking ${name} plan` : `Revising ${name} plan`;
 }
 
 /** Late once Toronto's date is past the Initial due date while the plan is Not started. */

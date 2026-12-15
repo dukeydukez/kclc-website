@@ -27,7 +27,7 @@ describe("SubmitPanel", () => {
     const onJump = vi.fn();
     render(<SubmitPanel {...base} missing={missing} onJump={onJump} />);
     expect(screen.getByText("Still to answer before you submit")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Submit Initial plan" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Submit initial plan" }) as HTMLButtonElement).disabled).toBe(true);
     const link = screen.getByRole("link", { name: "How will Goal 2 be measured?", hidden: true });
     expect(link.getAttribute("href")).toBe("#q-goal2-measure");
     expect(screen.getByRole("link", { name: "Ministry leader", hidden: true })).toBeTruthy();
@@ -54,7 +54,7 @@ describe("SubmitPanel", () => {
 
   it("puts the submit button above the grouped list", () => {
     const { container } = render(<SubmitPanel {...base} missing={missing} />);
-    const button = screen.getByRole("button", { name: "Submit Initial plan" });
+    const button = screen.getByRole("button", { name: "Submit initial plan" });
     const list = container.querySelector("details")!;
     expect(button.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -64,14 +64,14 @@ describe("SubmitPanel", () => {
     for (const el of container.querySelectorAll("summary, details a")) expect(el.className).toMatch(/min-h-11/);
   });
 
-  it("reads Submit Initial plan when Not started and Submit Revised plan afterwards", () => {
+  it("reads Submit initial plan when Not started and Submit revised plan afterwards", () => {
     const { rerender } = render(<SubmitPanel {...base} />);
-    const first = screen.getByRole("button", { name: "Submit Initial plan" }) as HTMLButtonElement;
+    const first = screen.getByRole("button", { name: "Submit initial plan" }) as HTMLButtonElement;
     expect(first.disabled).toBe(false);
     rerender(<SubmitPanel {...base} round="initial" />);
-    expect(screen.getByRole("button", { name: "Submit Revised plan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Submit revised plan" })).toBeTruthy();
     rerender(<SubmitPanel {...base} round="revised" />);
-    expect(screen.getByRole("button", { name: "Submit Revised plan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Submit revised plan" })).toBeTruthy();
   });
 
   it("shows members who aren’t leads the lead-only hint instead of the button", () => {
@@ -83,13 +83,13 @@ describe("SubmitPanel", () => {
   it("calls onSubmit when ready", () => {
     const onSubmit = vi.fn();
     render(<SubmitPanel {...base} onSubmit={onSubmit} />);
-    fireEvent.click(screen.getByRole("button", { name: "Submit Initial plan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit initial plan" }));
     expect(onSubmit).toHaveBeenCalled();
   });
 
   it("shows an admin entering the plan the button, not the lead-only hint", () => {
     render(<SubmitPanel {...base} submitter canSubmit />);
-    expect(screen.getByRole("button", { name: "Submit Initial plan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Submit initial plan" })).toBeTruthy();
     expect(screen.queryByText("Your ministry lead submits the plan.")).toBeNull();
   });
 });

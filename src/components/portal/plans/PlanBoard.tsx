@@ -32,7 +32,7 @@ function PlanItem({ row }: { row: PlanBoardRow }) {
       </p>
       <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-darktext">
         <span>{openCommentsLabel(row.openComments)}</span>
-        <span>{row.budgetCents ? `Budget ${formatDollars(row.budgetCents)}` : "No budget yet"}</span>
+        <span>{row.budgetCents == null ? "No budget yet" : row.budgetCents === 0 ? "No budget" : `Budget ${formatDollars(row.budgetCents)}`}</span>
       </p>
       {row.canEnter ? (
         <Link href={`${planPath(row.ministryId)}?mode=enter`} className={LINK}>

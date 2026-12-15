@@ -82,11 +82,7 @@
     }
   ],
   "notes": [
-    "reader-revising 375: needed 2 loads",
-    "reader-writer-tabs 375: needed 2 loads",
-    "editor-restore 1440: needed 2 loads",
-    "reader-reviewer-resolved-open 1440: needed 2 loads",
-    "reader-writer-tabs 1440: needed 2 loads"
+    "reader-aal1 1440: needed 2 loads"
   ],
   "shots": [
     "board-admin-375.png",

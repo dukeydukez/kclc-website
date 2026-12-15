@@ -25,7 +25,7 @@ function bySection(missing: readonly MissingAnswer[]) {
   return PLAN_SECTIONS.map((s) => ({ section: s, answers: missing.filter((m) => m.section === s.number) })).filter((g) => g.answers.length > 0);
 }
 
-export const submitLabel = (round: PlanStatus) => (round === "not_started" ? "Submit Initial plan" : "Submit Revised plan");
+export const submitLabel = (round: PlanStatus) => (round === "not_started" ? "Submit initial plan" : "Submit revised plan");
 
 export function SubmitPanel({
   round,
@@ -78,11 +78,11 @@ export function SubmitPanel({
             {groups.map(({ section, answers }) => (
               <li key={section.key}>
                 <details className="group">
-                  <summary className={`${TAP} cursor-pointer list-none gap-2 rounded text-darktext [&::-webkit-details-marker]:hidden`}>
-                    <span aria-hidden="true" className="text-burgundy transition-transform group-open:rotate-90 motion-reduce:transition-none">
+                  <summary className={`${TAP} cursor-pointer list-none items-start gap-2 rounded text-darktext [&::-webkit-details-marker]:hidden`}>
+                    <span aria-hidden="true" className="mt-1 text-burgundy transition-transform group-open:rotate-90 motion-reduce:transition-none">
                       ›
                     </span>
-                    <span>
+                    <span className="flex-1">
                       {section.number}. {section.title} <span className="whitespace-nowrap">· {answers.length} to answer</span>
                     </span>
                   </summary>

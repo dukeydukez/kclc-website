@@ -168,3 +168,14 @@ Previews call `notFound()` in production and the plan pages need a sign-in (`/po
 | Reader: type in the comment box | 16 ms |
 
 **Result against targets (LCP 2.5 s, CLS 0.1, INP 200 ms): all pass.** Worst LCP 1.1 s, CLS 0, worst interaction 80 ms. Single runs on fixtures with no network data, so real signed-in pages with Supabase reads will be slower on LCP; treat this as the render and interaction floor.
+
+## Round 3 changes
+
+Final polish after the Round 2 review, re-captured with `scripts/design-review-plans.cjs`.
+
+- Status pill: a revised plan back with the lead now reads "Reworking revised plan". "Revising initial plan" and every other pill are unchanged.
+- Submit button: "Submit initial plan" and "Submit revised plan", lower-case round name.
+- Submit panel rows: summaries are `items-start`, the chevron has `mt-1` and the label sits in a `flex-1` span. In `editor-blank-375.png` a wrapped second line ("Outcomes · 7 to answer", "Needs · 2 to answer") now hangs under the text, not under the section number. `min-h-11` and the focus ring are kept.
+- Board budget line: "No budget yet" when nothing has been submitted (null), "No budget" when the plan was submitted with a $0 budget, otherwise "Budget $x". Tests added for both.
+- Stranded-word check: 10 flags, all the accepted section 10 heading ("Accountability" on line 2 of 3 at 375). No overflow, no horizontal scroll.
+- Checks: `npx vitest run` 2874 passed, 1 skipped. `npx tsc --noEmit` clean. `npx next build --webpack` exit 0.

@@ -77,11 +77,17 @@ describe("PlanBoard", () => {
     expect(within(items[1]).getByText("No budget yet")).toBeTruthy();
   });
 
-  it("says No open comments and No budget yet instead of zeros", () => {
+  it("says No open comments and No budget instead of zeros", () => {
     render(<PlanBoard board={board({ rows: [row({ openComments: 0, budgetCents: 0 })] })} />);
     expect(screen.getByText("No open comments")).toBeTruthy();
-    expect(screen.getByText("No budget yet")).toBeTruthy();
+    expect(screen.getByText("No budget")).toBeTruthy();
+    expect(screen.queryByText("No budget yet")).toBeNull();
     expect(screen.queryByText(/\$0\.00/)).toBeNull();
+  });
+
+  it("says No budget yet only when nothing has been submitted", () => {
+    render(<PlanBoard board={board({ rows: [row({ budgetCents: null })] })} />);
+    expect(screen.getByText("No budget yet")).toBeTruthy();
   });
 
   it("puts the status pill above the ministry name, and marks a Final plan with the navy and gold pill", () => {
