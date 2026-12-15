@@ -7,10 +7,10 @@
 export type LinkSegment = { kind: "text"; value: string } | { kind: "link"; href: string; label: string };
 
 // Bounded: one scan per candidate, at most 2039 characters (a 2048 cap with room
-// to spare). Bidi controls (U+202A-E, U+2066-9) and zero-width characters
-// (U+200B-F, U+FEFF) end a link, so they can't disguise where it goes.
+// to spare). Bidi controls (U+061C, U+202A-E, U+2066-9) and zero-width characters
+// (U+200B-F, U+2060, U+FEFF) end a link, so they can't disguise where it goes.
 const URL =
-  /(?<![A-Za-z0-9.-])(?:https?:\/\/|www\.)[a-z0-9][^\s"'<>`\\\u0000-\u001f\u007f​-‏‪-‮⁦-⁩﻿]{0,2030}/gi;
+  /(?<![A-Za-z0-9.-])(?:https?:\/\/|www\.)[a-z0-9][^\s"'<>`\\\u0000-\u001f\u007f\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]{0,2030}/gi;
 const TRAILING = ".,!?;:*";
 
 /**

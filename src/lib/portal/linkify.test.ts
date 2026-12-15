@@ -98,14 +98,14 @@ describe("linkSegments", () => {
 
 describe("linkSegments hardening", () => {
   it("stops a link at bidi and zero-width characters", () => {
-    for (const c of ["‮", "‪", "​", "‏", "⁦", "⁩", "﻿"]) {
+    for (const c of ["\u202a", "\u202e", "\u200b", "\u200f", "\u2066", "\u2069", "\ufeff", "\u2060", "\u061c"]) {
       expect(hrefs(`https://example.com/a${c}gpj.exe`), c.codePointAt(0)?.toString(16)).toEqual(["https://example.com/a"]);
     }
   });
 
   it("an RLO override can't hide inside the link label", () => {
-    const [link] = links("https://bank.example/‮moc.live");
-    expect(link && link.kind === "link" ? link.label : "").not.toContain("‮");
+    const [link] = links("https://bank.example/\u202emoc.live");
+    expect(link && link.kind === "link" ? link.label : "").not.toContain("\u202e");
   });
 
   it("trims a long run of closing brackets in linear time", () => {

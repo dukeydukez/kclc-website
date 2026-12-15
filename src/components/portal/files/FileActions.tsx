@@ -69,7 +69,7 @@ export function FileActions({ fileId, name, canDelete, viewable = false, deleteN
           Download
         </Button>
         {canDelete ? (
-          <Button variant="quiet" disabled={pending} onClick={remove} aria-label={`Delete ${name}`}>
+          <Button variant="quiet" disabled={pending} onClick={remove} aria-label={`Delete ${name}`} className="sm:mr-2">
             Delete
           </Button>
         ) : null}

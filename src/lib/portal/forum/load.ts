@@ -140,7 +140,9 @@ export function loadForumList({
 type StoredReaction = ReactionRow & { id: string; thread_id: string | null; reply_id: string | null };
 const REACTION_COLUMNS = "id, thread_id, reply_id, emoji, skin_tone, user_id";
 
-// Below PostgREST's max-rows, so a full page is never a silently cut one.
+// Equal to Supabase's default PostgREST max-rows (1000). A short page ends the
+// loop, so if the project's max-rows is ever lowered below this, lower this too
+// or reactions past the first short page would go uncounted.
 const REACTION_PAGE = 1000;
 // Reply ids per request, so the in() filter keeps the URL short.
 const REPLY_BATCH = 100;
