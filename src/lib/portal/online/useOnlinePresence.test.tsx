@@ -311,13 +311,39 @@ describe("useOnlinePresence", () => {
       expect(channel.track).toHaveBeenCalledTimes(1);
     });
 
-    it("keeps the last known choice when the re-read fails", async () => {
+    it("stays hidden when the re-read fails: privacy beats a stale choice", async () => {
       vi.useFakeTimers();
       const { channel, client, status } = await mount();
       status("SUBSCRIBED");
       setVisibility("hidden");
       act(() => vi.advanceTimersByTime(HIDDEN_UNTRACK_MS));
       client.rpc.mockResolvedValue({ data: null, error: { code: "PGRST" } });
+      setVisibility("visible");
+      await settle();
+      expect(channel.track).toHaveBeenCalledTimes(1);
+    });
+
+    it("untracks a tab that was never idle when the re-read fails on return", async () => {
+      const { channel, client, status } = await mount();
+      status("SUBSCRIBED");
+      client.rpc.mockRejectedValue(new Error("offline"));
+      setVisibility("hidden");
+      setVisibility("visible");
+      await settle();
+      expect(channel.untrack).toHaveBeenCalledTimes(1);
+    });
+
+    it("tracks again once a later re-read succeeds", async () => {
+      vi.useFakeTimers();
+      const { channel, client, status } = await mount();
+      status("SUBSCRIBED");
+      client.rpc.mockResolvedValue({ data: null, error: { code: "PGRST" } });
+      setVisibility("hidden");
+      setVisibility("visible");
+      await settle();
+      expect(channel.untrack).toHaveBeenCalledTimes(1);
+      client.rpc.mockResolvedValue({ data: true, error: null });
+      setVisibility("hidden");
       setVisibility("visible");
       await settle();
       expect(channel.track).toHaveBeenCalledTimes(2);

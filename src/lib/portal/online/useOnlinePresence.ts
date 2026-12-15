@@ -39,7 +39,8 @@ async function rereadShowOnline(client: SupabaseClient<Database>): Promise<boole
  * the viewer wants to be seen, and the tab hasn't been hidden for HIDDEN_UNTRACK_MS.
  * Realtime rejoins on its own after a drop; we only track again on each SUBSCRIBED.
  * Each return to the tab re-reads the saved switch first, so a change made on another
- * device applies before this tab announces itself again.
+ * device applies before this tab announces itself again. If that read fails the tab
+ * stays hidden: an opt-out made elsewhere must never be overridden by a guess.
  */
 function startPresence(
   client: SupabaseClient<Database>,
@@ -52,6 +53,9 @@ function startPresence(
   let tracked = false;
   let want = me.showOnline;
   let idle = false;
+  // Set when a return-to-tab re-read of the saved switch fails: with no answer we can't
+  // honour an opt-out made elsewhere, so stay hidden until a read succeeds or the switch is flipped here.
+  let unverified = false;
   let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
   // Bumped on every visibility change and every explicit switch value, so a re-read that
   // resolves late never overrides something newer.
@@ -60,7 +64,7 @@ function startPresence(
 
   const reconcile = () => {
     if (!live || !channel || !joined) return;
-    const should = want && !idle;
+    const should = want && !idle && !unverified;
     const ch = channel;
     if (should && !tracked) {
       tracked = true;
@@ -79,12 +83,18 @@ function startPresence(
   };
 
   // Back on the tab: re-read the saved switch, then apply it. An idle tab stays untracked
-  // until the answer arrives; a failed read keeps the last known choice.
+  // until the answer arrives; a failed read stays hidden (privacy over a stale choice).
   const onReturn = (visit: number) => {
     const prefsAtStart = prefs;
     void rereadShowOnline(client).then((saved) => {
       if (!live || visit !== visits) return;
-      if (saved !== null && prefs === prefsAtStart) want = saved;
+      if (prefs === prefsAtStart) {
+        if (saved === null) unverified = true;
+        else {
+          unverified = false;
+          want = saved;
+        }
+      }
       idle = false;
       reconcile();
     });
@@ -127,6 +137,7 @@ function startPresence(
     setWant: (next) => {
       prefs += 1;
       want = next;
+      unverified = false;
       reconcile();
     },
     stop: () => {
