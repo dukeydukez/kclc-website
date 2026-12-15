@@ -1,12 +1,13 @@
 "use client";
 
 // The flags, the editable draft and its live preview. From lg up the fields and
-// the preview sit side by side; below that the preview comes first and the
-// fields wait behind "Edit the text". The preview uses the forum's own
-// renderer, so it shows the post exactly as the thread page will. A flag that
-// quotes the post can point at it ("Show me"). The actions stay in reach: a
-// bar above the tab bar on phones, sticky in the form column from lg up.
-// Skipping asks once more, inline.
+// the preview sit side by side. Below lg the fields wait behind "Edit the text",
+// and that button is all that sits above the preview, so the preview is the
+// first thing read and the fields open where the button is. The preview uses
+// the forum's own renderer, so it shows the post exactly as the thread page
+// will. A flag that quotes the post can point at it ("Show me"). The actions
+// stay in reach: a bar above the tab bar on phones, sticky in the form column
+// from lg up. Skipping asks once more, inline.
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { BODY_MAX, TITLE_MAX } from "@/lib/portal/forum/schema";
@@ -26,7 +27,11 @@ const FIELD_IDS: Record<string, string> = { title: TITLE_ID, body: BODY_ID };
 
 const BODY_ROOT_ID = "word-draft-preview-body";
 const EDIT_ID = "word-draft-edit";
-const MARK = "rounded-sm bg-gold/30 text-darktext outline-2 outline-offset-1 outline-navy";
+// A quote can cross several text nodes (bold, italics), so it becomes several marks side by side.
+// Each carries the top and bottom border; only the ends close the box, so it reads as one highlight.
+const MARK = "border-y-2 border-navy bg-gold/30 text-darktext focus:outline-none";
+const MARK_START = "rounded-l-sm border-l-2 pl-0.5";
+const MARK_END = "rounded-r-sm border-r-2 pr-0.5";
 
 /** The preview's HTML, with links kept out of the Tab order: it isn't the post yet, but a click still opens them. */
 function previewHtml(body: string): string {
@@ -61,6 +66,8 @@ function highlight(root: HTMLElement, quote: string): HTMLElement | null {
     mark.append(part);
     marks.push(mark);
   }
+  marks[0]?.classList.add(...MARK_START.split(" "));
+  marks.at(-1)?.classList.add(...MARK_END.split(" "));
   return marks[0] ?? null;
 }
 
@@ -88,8 +95,9 @@ function Flags({ flags, html }: { flags: DraftFlag[]; html: string }) {
     const first = root ? highlight(root, quote) : null;
     if (!first) return;
     first.tabIndex = -1;
-    first.scrollIntoView({ block: "center" });
+    // Focus first: a focus call during the smooth scroll would cut it short, leaving the quote under the action bar.
     first.focus({ preventScroll: true });
+    first.scrollIntoView({ block: "center" });
   }
   return (
     <section aria-labelledby="word-draft-flags" className="max-w-[70ch] rounded-lg border border-navy bg-gold/10 px-5 py-4">
@@ -99,11 +107,13 @@ function Flags({ flags, html }: { flags: DraftFlag[]; html: string }) {
       <ul className="mt-2 list-disc space-y-2 pl-6 text-pretty text-darktext [overflow-wrap:anywhere]">
         {flags.map((flag, i) => (
           <li key={i}>
-            {flag.text}
+            {/* The last two words share a line, so no word sits alone above "Show me". */}
+            {flag.text.replace(/ (\S+)$/, "\u00a0$1")}
             {flag.quote !== null && found[i] ? (
               <>
                 {" "}
-                <Button variant="quiet" className="underline" aria-label={`Show me: ${flag.quote}`} onClick={() => show(flag.quote as string)}>
+                {/* Negative margins keep the 44px target from stretching the line it sits on. */}
+                <Button variant="quiet" className="-my-3 underline" aria-label={`Show me: ${flag.quote}`} onClick={() => show(flag.quote as string)}>
                   Show me
                 </Button>
               </>
@@ -198,10 +208,7 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
           <Alert>{error}</Alert>
         </div>
       ) : null}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
-        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <Preview title={title} html={html} />
-        </div>
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start">
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <Button variant="secondary" aria-expanded={open} aria-controls={EDIT_ID} onClick={() => setOpen(!open)} className="lg:hidden">
             Edit the text
@@ -231,6 +238,9 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
             </Control>
             <FormattingHelp autolinks />
           </div>
+        </div>
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <Preview title={title} html={html} />
         </div>
         <div
           data-word-actions
