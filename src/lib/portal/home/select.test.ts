@@ -219,6 +219,10 @@ describe("planCard", () => {
     });
   });
 
+  it("says Draft in progress once a draft has been saved", () => {
+    expect(planCard({ myPlans: [{ ...youth, draftSaved: true }], planDates: null }, NOW)?.plans[0].label).toBe("Draft in progress");
+  });
+
   it("says Dates to come from Operations while no date is set", () => {
     expect(planCard({ myPlans: [youth], planDates: null }, NOW)?.dateLine).toBe("Dates to come from Operations");
   });

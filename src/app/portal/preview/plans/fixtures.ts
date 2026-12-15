@@ -1,6 +1,7 @@
 // Fixture rows for the dev-only plans preview, run through the same
 // buildPlanBoard as the real page. Invented ministries.
 import { type PlanBoard, type PlanBoardRaw, buildPlanBoard } from "@/lib/portal/plans/view";
+import { fullPlan } from "@/lib/portal/plans/fixtures/fullPlan";
 
 const M = {
   youth: "10000000-0000-4000-8000-000000000001",
@@ -21,12 +22,13 @@ const RAW: Omit<PlanBoardRaw, "dates" | "entryRoute" | "memberOf"> = {
     { id: M.hospitality, name: "Hospitality and Welcome", sort_order: 6 },
   ],
   plans: [
-    { ministry_id: M.youth, status: "revised", review_state: "with_reviewers", submitted_at: "2027-02-01T21:15:00Z" },
+    { ministry_id: M.youth, status: "revised", review_state: "with_reviewers", submitted_at: "2027-02-01T21:15:00Z", draft_saved_at: "2027-02-01T21:10:00Z", content: fullPlan },
     { ministry_id: M.worship, status: "final", review_state: "with_reviewers", submitted_at: "2027-01-29T15:40:00Z" },
-    { ministry_id: M.outreach, status: "initial", review_state: "revising", submitted_at: "2027-01-10T18:05:00Z" },
-    { ministry_id: M.children, status: "not_started", review_state: "draft", submitted_at: null },
+    { ministry_id: M.outreach, status: "initial", review_state: "revising", submitted_at: "2027-01-10T18:05:00Z", draft_saved_at: "2027-01-14T16:20:00Z", content: fullPlan },
+    // A draft with Section 1 done and Section 2 started: "Draft in progress", 1 of 10.
+    { ministry_id: M.children, status: "not_started", review_state: "draft", submitted_at: null, draft_saved_at: "2026-12-15T14:30:00Z", content: { leader: "Grace Adeyemi", email: "children@kclcministries.org", datePrepared: "2026-12-15", serves: "Children from birth to grade 6 and their families." } },
     { ministry_id: M.prayer, status: "not_started", review_state: "draft", submitted_at: null },
-    { ministry_id: M.hospitality, status: "initial", review_state: "with_reviewers", submitted_at: "2027-01-11T14:00:00Z" },
+    { ministry_id: M.hospitality, status: "initial", review_state: "with_reviewers", submitted_at: "2027-01-11T14:00:00Z", draft_saved_at: "2027-01-11T13:55:00Z", content: fullPlan },
   ],
   latest: [
     { ministry_id: M.youth, content: { spending: "Yes", budgetLines: [{ costCents: 240000 }, { costCents: 35050 }] } },

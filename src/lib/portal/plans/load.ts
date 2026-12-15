@@ -59,14 +59,16 @@ function latestSnapshots(rows: readonly SnapshotRead[]): PlanBoardRaw["latest"] 
   return [...latest.values()].map((s) => ({ ministry_id: s.ministry_id, content: parsePlanContent(s.content) }));
 }
 
+type PlanRowRead = Omit<PlanBoardRaw["plans"][number], "content"> & { content: Json };
+
 async function boardRows(caller: CalendarCaller, ids: string[]) {
   if (ids.length === 0) return { plans: [], latest: [], comments: [] };
   const [plans, snapshots, comments] = await Promise.all([
     caller.supabase
       .from("ministry_plans")
-      .select("ministry_id, status, review_state, submitted_at")
+      .select("ministry_id, status, review_state, submitted_at, draft_saved_at, content")
       .in("ministry_id", ids)
-      .then(must<PlanBoardRaw["plans"]>),
+      .then(must<PlanRowRead[]>),
     caller.supabase.from("plan_snapshots").select("ministry_id, number, content").in("ministry_id", ids).then(must<SnapshotRead[]>),
     caller.supabase
       .from("plan_comments")
@@ -76,7 +78,10 @@ async function boardRows(caller: CalendarCaller, ids: string[]) {
       .is("resolved_at", null)
       .then(must<PlanBoardRaw["comments"]>),
   ]);
-  return { plans: plans ?? [], latest: latestSnapshots(snapshots ?? []), comments: comments ?? [] };
+  // The draft is parsed here only to count finished sections; the board never shows it.
+  // A draft that doesn't parse counts as nothing done rather than failing the whole board.
+  const parsed = (plans ?? []).map(({ content, ...p }) => ({ ...p, content: planContentSchema.safeParse(content).data ?? {} }));
+  return { plans: parsed, latest: latestSnapshots(snapshots ?? []), comments: comments ?? [] };
 }
 
 export async function loadPlanBoard(): Promise<PlanLoad> {

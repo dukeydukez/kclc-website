@@ -181,7 +181,7 @@ export function PlanReader({ plan }: { plan: PlanDetail }) {
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">2027 ministry plan</p>
         <h1 className="font-[family-name:var(--font-display)] text-3xl text-balance text-navy">{plan.name}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={locked ? "final" : "neutral"}>{planLabel(plan.round, plan.reviewState)}</Badge>
+          <Badge tone={locked ? "final" : "neutral"}>{planLabel(plan.round, plan.reviewState, Boolean(plan.draftSavedAt))}</Badge>
         </div>
         {plan.dates.lines.length > 0 ? <p className="text-sm text-subtext">{plan.dates.lines.join(" · ")}</p> : null}
         {snapshot ? (

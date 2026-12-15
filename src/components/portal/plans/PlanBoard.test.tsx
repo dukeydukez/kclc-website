@@ -23,6 +23,8 @@ const row = (over: Partial<PlanBoardRow> = {}): PlanBoardRow => ({
   openComments: 3,
   budgetCents: 125050,
   late: false,
+  progress: { done: 4, total: 10 },
+  draftSavedAt: null,
   canEnter: false,
   ...over,
 });
@@ -134,3 +136,24 @@ describe("PlanBoard", () => {
     expect(screen.getByText("No ministries write a 2027 plan yet.")).toBeTruthy();
   });
 });
+
+describe("PlanBoard progress", () => {
+  afterEach(cleanup);
+
+  it("shows how many sections are done as a bar and in words", () => {
+    render(<PlanBoard board={board({ rows: [row({ round: "not_started", reviewState: "draft", label: "Draft in progress", lastSubmittedAt: null, progress: { done: 1, total: 10 }, draftSavedAt: "2026-12-15T14:30:00Z" })] })} />);
+    const bar = screen.getByRole("progressbar", { name: "Youth plan progress" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("1");
+    expect(bar.getAttribute("aria-valuemax")).toBe("10");
+    expect(bar.getAttribute("aria-valuetext")).toBe("1 of 10 sections done");
+    expect(screen.getByText("1 of 10 sections done")).toBeTruthy();
+    expect(screen.getByText(/Draft saved December 15, 2026/)).toBeTruthy();
+    expect(screen.getByText("Draft in progress")).toBeTruthy();
+  });
+
+  it("has no bar once a plan is Final", () => {
+    render(<PlanBoard board={board({ rows: [row({ round: "final", label: "Final", progress: null })] })} />);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+});
+

@@ -5,6 +5,8 @@ import { torontoDateString, torontoMidnight } from "../calendar/zone";
 import type { PlanCommentKind, PlanReviewState, PlanStatus } from "../database.aliases";
 import { formatDay } from "../files/view";
 import { type PlanContent, budgetTotalCents } from "./content";
+import { PLAN_SECTIONS } from "./questions";
+import { sectionsDone } from "./readiness";
 import { planStatusLabel } from "./statuses";
 
 export const planPath = (ministryId: string) => `/portal/plans/${ministryId}`;
@@ -27,6 +29,10 @@ export type PlanBoardRow = {
   budgetCents: number | null;
   /** Initial is due and passed, and the plan is still Not started. */
   late: boolean;
+  /** Sections done in the working draft, out of all ten; null once Final. */
+  progress: { done: number; total: number } | null;
+  /** When the draft was last saved; null if nobody has saved it. */
+  draftSavedAt: string | null;
   /** The viewer may enter this plan from its Word form (canEnterPlan). */
   canEnter: boolean;
 };
@@ -38,7 +44,15 @@ export type CommentCountRow = { parent_id: string | null; kind: PlanCommentKind;
 export type PlanBoardRaw = {
   /** The planning ministries this board shows. */
   ministries: { id: string; name: string; sort_order: number }[];
-  plans: { ministry_id: string; status: PlanStatus; review_state: PlanReviewState; submitted_at: string | null }[];
+  plans: {
+    ministry_id: string;
+    status: PlanStatus;
+    review_state: PlanReviewState;
+    submitted_at: string | null;
+    draft_saved_at?: string | null;
+    /** The working draft, already parsed. Used for section counts only; never sent to the page. */
+    content?: PlanContent;
+  }[];
   /** The latest snapshot of each ministry that has one, already parsed. */
   latest: { ministry_id: string; content: PlanContent }[];
   comments: (CommentCountRow & { ministry_id: string })[];
@@ -90,9 +104,11 @@ export function nextPlanDateLine(row: PlanDatesRow | null, now: Date): string {
  * Round and review state as one plain phrase: "Not started", "Initial plan with
  * reviewers", "Revising initial plan", "Revised plan with reviewers", "Reworking
  * revised plan", "Final". A plan that isn't with reviewers is back with the lead.
+ * Before the first submit, a saved draft reads "Draft in progress".
  */
-export function planLabel(round: PlanStatus, state: PlanReviewState): string {
-  if (round === "not_started" || round === "final") return planStatusLabel(round);
+export function planLabel(round: PlanStatus, state: PlanReviewState, draftSaved = false): string {
+  if (round === "not_started") return draftSaved ? "Draft in progress" : planStatusLabel(round);
+  if (round === "final") return planStatusLabel(round);
   const name = planStatusLabel(round).toLowerCase();
   if (state === "with_reviewers") return `${planStatusLabel(round)} plan with reviewers`;
   return round === "revised" ? `Reworking ${name} plan` : `Revising ${name} plan`;
@@ -132,11 +148,13 @@ export function buildPlanBoard(raw: PlanBoardRaw, now: Date): PlanBoard {
           name: m.name,
           round: plan.status,
           reviewState: plan.review_state,
-          label: planLabel(plan.status, plan.review_state),
+          label: planLabel(plan.status, plan.review_state, Boolean(plan.draft_saved_at)),
           lastSubmittedAt: plan.submitted_at,
           openComments: openCommentCount(raw.comments.filter((c) => c.ministry_id === m.id)),
           budgetCents: snapshot ? budgetTotalCents(snapshot) : null,
           late: isLate(plan.status, initialDue, now),
+          progress: plan.status === "final" ? null : { done: sectionsDone(plan.content ?? {}), total: PLAN_SECTIONS.length },
+          draftSavedAt: plan.draft_saved_at ?? null,
           canEnter: canEnterPlan({ adminAal2: raw.entryRoute === true, member: memberOf.has(m.id), writesPlan: true, round: plan.status }),
         },
       ];

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PlanContent } from "./content";
 import { fullPlan } from "./fixtures/fullPlan";
 import { PLAN_SECTIONS } from "./questions";
-import { pruneHidden, readiness, sectionHasAnswers } from "./readiness";
+import { pruneHidden, readiness, sectionHasAnswers, sectionsDone } from "./readiness";
 
 const missingIds = (c: PlanContent) => readiness(c).missing.map((m) => m.questionId);
 
@@ -266,5 +266,15 @@ describe("sectionHasAnswers", () => {
     expect(sectionHasAnswers(section(1), { leader: "Grace" })).toBe(true);
     expect(sectionHasAnswers(section(2), { leader: "Grace" })).toBe(false);
     expect(PLAN_SECTIONS.every((s) => sectionHasAnswers(s, fullPlan))).toBe(true);
+  });
+});
+
+describe("sectionsDone", () => {
+  it("counts a section once it has answers and nothing it needs is missing", () => {
+    expect(sectionsDone({})).toBe(0);
+    // Started but missing the email and date: not done yet.
+    expect(sectionsDone({ leader: "Grace" })).toBe(0);
+    expect(sectionsDone({ leader: "Grace", email: "media@kclcministries.org", datePrepared: "2026-12-15" })).toBe(1);
+    expect(sectionsDone(fullPlan)).toBe(PLAN_SECTIONS.length);
   });
 });

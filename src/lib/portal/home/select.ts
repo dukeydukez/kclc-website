@@ -51,7 +51,7 @@ export type HomeRaw = {
    * The planning ministries the viewer writes for, with their plan rows, and
    * the plan dates. Read only once plans are open to staff; missing means no card.
    */
-  myPlans?: { ministryId: string; name: string; round: PlanStatus; reviewState: PlanReviewState }[];
+  myPlans?: { ministryId: string; name: string; round: PlanStatus; reviewState: PlanReviewState; draftSaved?: boolean }[];
   planDates?: PlanDatesRow | null;
 };
 
@@ -218,7 +218,7 @@ export function planCard(raw: Pick<HomeRaw, "myPlans" | "planDates">, now: Date)
     dateLine: nextPlanDateLine(raw.planDates ?? null, now),
     plans: [...plans]
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((p) => ({ ministryId: p.ministryId, name: p.name, label: planLabel(p.round, p.reviewState), href: planPath(p.ministryId) })),
+      .map((p) => ({ ministryId: p.ministryId, name: p.name, label: planLabel(p.round, p.reviewState, p.draftSaved ?? false), href: planPath(p.ministryId) })),
   };
 }
 

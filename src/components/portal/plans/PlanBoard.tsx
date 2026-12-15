@@ -1,5 +1,5 @@
 // The 2027 plan board: the plan dates, then one row per planning ministry with
-// its status in plain words, last submitted date, open comments, budget total
+// its status in plain words, a bar of sections done, last submitted date, open comments, budget total
 // and a Late marker, each in words. Admins at aal2 also get "Enter from Word
 // form" on the plans they can enter. Who sees which rows is the loader's call.
 import Link from "next/link";
@@ -10,6 +10,36 @@ import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, EmptyState, RING, pageClass } from "../ui";
 
 const LINK = `inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 hover:text-burgundy ${RING} focus-visible:outline-navy`;
+
+/** Sections done in the working draft: a navy bar on a pale navy track, and the same count in words. */
+function PlanProgress({ name, done, total }: { name: string; done: number; total: number }) {
+  const words = `${done} of ${total} sections done`;
+  return (
+    <div className="mt-3 max-w-md">
+      <div
+        role="progressbar"
+        aria-label={`${name} plan progress`}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={done}
+        aria-valuetext={words}
+        className="h-2 overflow-hidden rounded-full bg-navy/10"
+      >
+        <div className="h-full rounded-full bg-navy" style={{ width: `${(done / total) * 100}%` }} />
+      </div>
+      {/* The bar already says this to a screen reader. */}
+      <p aria-hidden="true" className="mt-1 text-sm text-darktext">
+        {words}
+      </p>
+    </div>
+  );
+}
+
+function submittedLine(row: PlanBoardRow): string {
+  if (row.lastSubmittedAt) return `Last submitted ${formatDay(row.lastSubmittedAt)}`;
+  if (row.draftSavedAt) return `Draft saved ${formatDay(row.draftSavedAt)}, not submitted yet`;
+  return "Not submitted yet";
+}
 
 function PlanItem({ row }: { row: PlanBoardRow }) {
   const headingId = `plan-${row.ministryId}`;
@@ -27,9 +57,8 @@ function PlanItem({ row }: { row: PlanBoardRow }) {
           </Link>
         </h3>
       </div>
-      <p className="mt-1 text-sm text-pretty text-subtext">
-        {row.lastSubmittedAt ? `Last submitted ${formatDay(row.lastSubmittedAt)}` : "Not submitted yet"}
-      </p>
+      {row.progress ? <PlanProgress name={row.name} done={row.progress.done} total={row.progress.total} /> : null}
+      <p className="mt-1 text-sm text-pretty text-subtext">{submittedLine(row)}</p>
       <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-darktext">
         <span>{openCommentsLabel(row.openComments)}</span>
         <span>{row.budgetCents == null ? "No budget yet" : row.budgetCents === 0 ? "No budget" : `Budget ${formatDollars(row.budgetCents)}`}</span>

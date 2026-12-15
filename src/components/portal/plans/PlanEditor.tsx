@@ -272,7 +272,7 @@ export function PlanEditor({
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">2027 ministry plan</p>
         <h1 className="font-[family-name:var(--font-display)] text-3xl text-balance text-navy">{plan.name}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="neutral">{planLabel(plan.round, reviewState)}</Badge>
+          <Badge tone="neutral">{planLabel(plan.round, reviewState, Boolean(plan.draftSavedAt) || savedSinceSubmit)}</Badge>
         </div>
         {plan.dates.lines.length > 0 ? <p className="text-sm text-subtext">{plan.dates.lines.join(" · ")}</p> : null}
         <SaveLine state={autosave.state} error={autosave.error} onReload={reload} />

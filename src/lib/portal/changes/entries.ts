@@ -24,6 +24,14 @@ export const PLANS_CHANGE: PortalChange = {
   href: "/portal/plans",
 };
 
+/** Plan progress on the board. Plans-only, so it shows only while PLANS_OPEN_TO_STAFF is on. Set `at` to go-live. */
+export const PLANS_PROGRESS_CHANGE: PortalChange = {
+  at: "2026-12-15T09:47:00-05:00",
+  title: "See how far each plan has come",
+  body: "The Plans page now shows a bar for each ministry with how many of the 10 sections are done. A plan you’ve saved but not submitted shows as Draft in progress.",
+  href: "/portal/plans",
+};
+
 /** Every change already live, newest first. */
 export const RELEASED: readonly PortalChange[] = [
   {
@@ -124,7 +132,7 @@ const newestFirst = (list: readonly PortalChange[]): PortalChange[] =>
 
 /** Once plans are open, the plans entry takes its place by date among the rest. */
 export function changesFor(plansOpen: boolean): readonly PortalChange[] {
-  return plansOpen ? newestFirst([PLANS_CHANGE, ...RELEASED]) : RELEASED;
+  return plansOpen ? newestFirst([PLANS_PROGRESS_CHANGE, PLANS_CHANGE, ...RELEASED]) : RELEASED;
 }
 
 export const CHANGES: readonly PortalChange[] = changesFor(PLANS_OPEN_TO_STAFF);

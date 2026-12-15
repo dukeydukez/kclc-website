@@ -112,6 +112,28 @@ describe("loadPlanBoard", () => {
     expect(out.data.rows[0].budgetCents).toBe(500);
   });
 
+  it("counts a saved draft's finished sections, and a draft it can't read as none", async () => {
+    role = "admin";
+    approver = true;
+    results.ministries = { data: MINISTRIES, error: null };
+    results.ministry_plans = {
+      data: [
+        { ...plan("m1"), draft_saved_at: "2026-12-15T14:30:00Z", content: { leader: "Grace", email: "media@kclcministries.org", datePrepared: "2026-12-15" } },
+        { ...plan("m2"), draft_saved_at: "2026-12-15T14:30:00Z", content: { spending: "Maybe" } },
+        plan("m3"),
+      ],
+      error: null,
+    };
+    const out = await loadPlanBoard();
+    expect(out.kind).toBe("ok");
+    if (out.kind !== "ok") return;
+    const byId = Object.fromEntries(out.data.rows.map((r) => [r.ministryId, r]));
+    expect(byId.m1.progress).toEqual({ done: 1, total: 10 });
+    expect(byId.m1.label).toBe("Draft in progress");
+    expect(byId.m2.progress).toEqual({ done: 0, total: 10 });
+    expect(byId.m3.label).toBe("Not started");
+  });
+
   it("gives an admin at aal2 the Word form entry on open plans outside their own groups", async () => {
     role = "admin";
     aal2 = true;

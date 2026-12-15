@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PLANS_OPEN_TO_STAFF } from "@/lib/portal/plans/release";
-import { CHANGES, PLANS_CHANGE, RELEASED, changesFor } from "./entries";
+import { CHANGES, PLANS_CHANGE, PLANS_PROGRESS_CHANGE, RELEASED, changesFor } from "./entries";
 
 describe.each([false, true])("changesFor(plansOpen: %s)", (plansOpen) => {
   const list = changesFor(plansOpen);
@@ -30,8 +30,9 @@ describe("RELEASED", () => {
   it("is the whole list while plans aren't open, and takes the plans entry in by date once they are", () => {
     expect(changesFor(false)).toEqual(RELEASED);
     const open = changesFor(true);
-    expect(open).toHaveLength(RELEASED.length + 1);
+    expect(open).toHaveLength(RELEASED.length + 2);
     expect(open).toContainEqual(PLANS_CHANGE);
+    expect(open).toContainEqual(PLANS_PROGRESS_CHANGE);
     const times = open.map((c) => new Date(c.at).getTime());
     for (let i = 1; i < times.length; i++) expect(times[i]).toBeLessThanOrEqual(times[i - 1]);
   });
@@ -49,6 +50,7 @@ describe("the 2027 plan entry (Ruling 39)", () => {
 
   it("isn't listed while plans aren't open to staff", () => {
     expect(changesFor(false).map((c) => c.title)).not.toContain(PLANS_CHANGE.title);
+    expect(changesFor(false).map((c) => c.title)).not.toContain(PLANS_PROGRESS_CHANGE.title);
   });
 
   it("CHANGES follows PLANS_OPEN_TO_STAFF, which Dwayne turned on December 15, 2026", () => {
@@ -122,15 +124,17 @@ describe("CHANGES", () => {
     expect(entry?.href).toBeUndefined();
   });
 
-  it("leads with Add to calendar and the clock, then the plans entry, then online status", () => {
-    expect(CHANGES.map((c) => c.title).slice(0, 4)).toEqual([
+  it("leads with plan progress, Add to calendar and the clock, then the plans entry, then online status", () => {
+    expect(CHANGES.map((c) => c.title).slice(0, 5)).toEqual([
+      "See how far each plan has come",
       "Add an event to your own calendar",
       "See the time at a glance",
       "Write your 2027 plan in the portal",
       "Choose whether you show as online",
     ]);
-    expect(CHANGES[0].href).toBe("/portal/calendar");
-    expect(CHANGES[1].href).toBeUndefined();
-    expect(CHANGES[3].href).toBe("/portal/account#online");
+    expect(CHANGES[0].href).toBe("/portal/plans");
+    expect(CHANGES[1].href).toBe("/portal/calendar");
+    expect(CHANGES[2].href).toBeUndefined();
+    expect(CHANGES[4].href).toBe("/portal/account#online");
   });
 });

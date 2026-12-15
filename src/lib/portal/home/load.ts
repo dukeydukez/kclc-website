@@ -90,7 +90,7 @@ async function readMyPlans(supabase: PortalClient, openToStaff: boolean): Promis
     if (ids.length === 0) return NO_PLANS;
     const [ministries, plans, dates] = await Promise.all([
       supabase.from("ministries").select("id, name").in("id", ids).eq("writes_plan", true).eq("archived", false),
-      supabase.from("ministry_plans").select("ministry_id, status, review_state").in("ministry_id", ids),
+      supabase.from("ministry_plans").select("ministry_id, status, review_state, draft_saved_at").in("ministry_id", ids),
       supabase.from("plan_dates").select("initial_due, revised_due, board_signoff"),
     ]);
     const failed = [ministries, plans, dates].find((r) => r.error);
@@ -99,7 +99,7 @@ async function readMyPlans(supabase: PortalClient, openToStaff: boolean): Promis
     return {
       myPlans: (ministries.data ?? []).flatMap((m) => {
         const plan = byMinistry.get(m.id);
-        return plan ? [{ ministryId: m.id, name: m.name, round: plan.status, reviewState: plan.review_state }] : [];
+        return plan ? [{ ministryId: m.id, name: m.name, round: plan.status, reviewState: plan.review_state, draftSaved: plan.draft_saved_at !== null }] : [];
       }),
       planDates: (dates.data ?? [])[0] ?? null,
     };

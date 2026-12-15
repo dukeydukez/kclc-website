@@ -16,6 +16,9 @@ const NO_DATES = { initial_due: null, revised_due: null, board_signoff: null };
 describe("planLabel", () => {
   it("says in plain words where the plan is and who has it", () => {
     expect(planLabel("not_started", "draft")).toBe("Not started");
+    // A saved draft that hasn't been submitted is work in progress, not untouched.
+    expect(planLabel("not_started", "draft", true)).toBe("Draft in progress");
+    expect(planLabel("initial", "revising", true)).toBe("Revising initial plan");
     expect(planLabel("initial", "with_reviewers")).toBe("Initial plan with reviewers");
     expect(planLabel("initial", "revising")).toBe("Revising initial plan");
     expect(planLabel("revised", "with_reviewers")).toBe("Revised plan with reviewers");
@@ -127,6 +130,8 @@ describe("buildPlanBoard", () => {
       openComments: 1,
       budgetCents: 125050,
       late: false,
+      progress: { done: 0, total: 10 },
+      draftSavedAt: null,
       canEnter: false,
     });
   });
@@ -177,6 +182,35 @@ describe("canEnterPlan", () => {
     expect(canEnterPlan({ ...base, member: true })).toBe(false);
     expect(canEnterPlan({ ...base, writesPlan: false })).toBe(false);
     expect(canEnterPlan({ ...base, round: "final" })).toBe(false);
+  });
+});
+
+describe("buildPlanBoard progress", () => {
+  const base: PlanBoardRaw = {
+    ministries: [
+      { id: "m1", name: "Media", sort_order: 1 },
+      { id: "m2", name: "Youth", sort_order: 2 },
+      { id: "m3", name: "Worship", sort_order: 3 },
+    ],
+    plans: [
+      { ministry_id: "m1", status: "not_started", review_state: "draft", submitted_at: null, draft_saved_at: "2026-12-15T14:30:00Z", content: { leader: "Grace", email: "media@kclcministries.org", datePrepared: "2026-12-15" } },
+      { ministry_id: "m2", status: "not_started", review_state: "draft", submitted_at: null, draft_saved_at: null, content: {} },
+      { ministry_id: "m3", status: "final", review_state: "with_reviewers", submitted_at: "2027-02-01T15:00:00Z", draft_saved_at: "2027-02-01T14:00:00Z", content: {} },
+    ],
+    latest: [],
+    comments: [],
+    dates: NO_DATES,
+  };
+
+  it("shows a saved draft as in progress, with the sections done", () => {
+    const [media, youth, worship] = buildPlanBoard(base, new Date("2026-12-15T15:00:00Z")).rows;
+    expect(media.label).toBe("Draft in progress");
+    expect(media.progress).toEqual({ done: 1, total: 10 });
+    expect(media.draftSavedAt).toBe("2026-12-15T14:30:00Z");
+    expect(youth.label).toBe("Not started");
+    expect(youth.progress).toEqual({ done: 0, total: 10 });
+    // A Final plan is locked: no bar.
+    expect(worship.progress).toBeNull();
   });
 });
 
