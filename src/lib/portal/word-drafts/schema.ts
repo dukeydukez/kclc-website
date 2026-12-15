@@ -14,14 +14,19 @@ const serviceDate = z
     return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
   }, "Not a real calendar date.");
 
-const youtubeUrl = z.string().refine((value) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && YOUTUBE_HOSTS.has(url.hostname) && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}, "Use an https YouTube link.");
+const youtubeUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && YOUTUBE_HOSTS.has(url.hostname) && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }, "Use an https YouTube link.")
+  .transform((value) => new URL(value).href);
 
 export const wordDraftInput = z.discriminatedUnion("kind", [
   z.object({
@@ -29,10 +34,10 @@ export const wordDraftInput = z.discriminatedUnion("kind", [
     serviceDate,
     title: z.string().trim().min(TITLE_MIN).max(TITLE_MAX),
     body: z.string().trim().min(1).max(BODY_MAX),
-    summary: z.string().max(600),
-    flags: z.array(z.string().max(300)).max(20),
+    summary: z.string().trim().max(600),
+    flags: z.array(z.string().trim().min(1).max(300)).max(20),
     videoUrl: youtubeUrl,
-    preacher: z.string().max(120),
+    preacher: z.string().trim().min(1).max(120),
   }),
   z.object({
     kind: z.literal("failed"),

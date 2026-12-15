@@ -50,4 +50,17 @@ describe("wordDraftInput", () => {
     expect(wordDraftInput.safeParse({ ...draft, flags: Array(21).fill("a") }).success).toBe(false);
     expect(wordDraftInput.safeParse({ ...draft, flags: ["x".repeat(301)] }).success).toBe(false);
   });
+  it("normalizes and caps videoUrl", () => {
+    const r = wordDraftInput.parse({ ...draft, videoUrl: " https://youtu.be/x " });
+    expect(r).toMatchObject({ videoUrl: "https://youtu.be/x" });
+    const long = "https://youtu.be/" + "a".repeat(2040);
+    expect(wordDraftInput.safeParse({ ...draft, videoUrl: long }).success).toBe(false);
+  });
+  it("trims preacher, flags and summary", () => {
+    const r = wordDraftInput.parse({ ...draft, preacher: " P ", flags: [" a "], summary: "  s  " });
+    expect(r).toMatchObject({ preacher: "P", flags: ["a"], summary: "s" });
+    expect(wordDraftInput.safeParse({ ...draft, preacher: "  " }).success).toBe(false);
+    expect(wordDraftInput.safeParse({ ...draft, flags: ["  "] }).success).toBe(false);
+    expect(wordDraftInput.safeParse({ ...draft, summary: "" }).success).toBe(true);
+  });
 });

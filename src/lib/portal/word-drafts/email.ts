@@ -1,5 +1,5 @@
 import { escapeHtml } from "@/lib/announcements/emails";
-import { button, layout, type PortalEmail } from "../email/templates";
+import { button, layout, subjectSafe, type PortalEmail } from "../email/templates";
 
 export type WordDraftNotice = {
   id: string;
@@ -15,15 +15,28 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-export const wordDraftPath = (id: string) => "/portal/forum/drafts/" + id;
+export const wordDraftPath = (id: string) => "/portal/forum/drafts/" + encodeURIComponent(id);
 
 /** "2026-12-13" to "December 13, 2026", read as plain parts so no time zone can shift the day. */
 function formatServiceDate(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const [y, m, d] = value.split("-").map(Number);
+  if (m < 1 || m > 12) return value;
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
-const subjectSafe = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/gu, " ").trim().slice(0, 120);
+const SUBJECT_MAX = 120;
+
+/** Prefix plus title, with only the title shortened (by code point) so the prefix survives. */
+function subjectWith(prefix: string, title: string): string {
+  const clean = subjectSafe(title);
+  let out = "";
+  for (const ch of Array.from(clean)) {
+    if (prefix.length + out.length + ch.length > SUBJECT_MAX) break;
+    out += ch;
+  }
+  return subjectSafe(prefix + out);
+}
 
 function draftContent(lead: string, d: WordDraftNotice, siteUrl: string, subject: string): PortalEmail {
   const url = siteUrl.replace(/\/+$/, "") + wordDraftPath(d.id);
@@ -50,15 +63,15 @@ ${button(url, "Review and post")}`,
     "",
     `Review and post: ${url}`,
   ].join("\n");
-  return { subject: subjectSafe(subject), html, text };
+  return { subject, html, text };
 }
 
 export function wordDraftEmail(d: WordDraftNotice, siteUrl: string): PortalEmail {
-  return draftContent("This week’s Word is drafted and ready for you.", d, siteUrl, `Ready for your OK: ${d.title}`);
+  return draftContent("This week’s Word is drafted and ready for you.", d, siteUrl, subjectWith("Ready for your OK: ", d.title));
 }
 
 export function wordDraftReminderEmail(d: WordDraftNotice, siteUrl: string): PortalEmail {
-  return draftContent("This draft is still waiting for your OK.", d, siteUrl, `Still waiting: ${d.title}`);
+  return draftContent("This draft is still waiting for your OK.", d, siteUrl, subjectWith("Still waiting: ", d.title));
 }
 
 export function wordDraftFailedEmail(n: { serviceDate: string; reason: string }, _siteUrl: string): PortalEmail {

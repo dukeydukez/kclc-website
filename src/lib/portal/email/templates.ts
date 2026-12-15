@@ -22,7 +22,7 @@ export const DISPLAY_FONT = "Georgia, 'Times New Roman', serif";
 
 /** Subjects are headers: no line breaks, kept short. */
 // CR, LF, U+2028, U+2029 and NEL all end a line somewhere; none belong in a header.
-const subjectSafe = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/gu, " ").trim().slice(0, 120);
+export const subjectSafe = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/gu, " ").trim().slice(0, 120);
 
 const origin = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
 

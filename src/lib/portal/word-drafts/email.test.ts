@@ -45,6 +45,21 @@ describe("word draft emails", () => {
     expect(e.html).toContain("Mac job");
     expect(e.text).toContain("No <transcript>");
   });
+  it("keeps subjects within 120 characters and keeps the prefix", () => {
+    const long = { ...d, title: "T".repeat(300) };
+    for (const e of [wordDraftEmail(long, site), wordDraftReminderEmail(long, site)]) {
+      expect(e.subject.length).toBeLessThanOrEqual(120);
+    }
+    expect(wordDraftEmail(long, site).subject.startsWith("Ready for your OK: T")).toBe(true);
+    expect(wordDraftReminderEmail(long, site).subject.startsWith("Still waiting: T")).toBe(true);
+    const emoji = wordDraftEmail({ ...d, title: "😀".repeat(200) }, site).subject;
+    expect(emoji.length).toBeLessThanOrEqual(120);
+    expect(emoji).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
+  });
+  it("shows an invalid service date as given and encodes the id", () => {
+    expect(wordDraftFailedEmail({ serviceDate: "soon", reason: "x" }, site).subject).toContain("(soon)");
+    expect(wordDraftPath("a/b c")).toBe("/portal/forum/drafts/a%2Fb%20c");
+  });
   it("uses no em dashes", () => {
     for (const e of [wordDraftEmail(d, site), wordDraftReminderEmail(d, site), wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "x" }, site)]) {
       expect(e.subject + e.html + e.text).not.toContain("—");
