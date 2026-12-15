@@ -1,6 +1,8 @@
 // Evidence for the Design Office: The Word This Week review page in its four states at 375, 768
-// and 1440, the Forum's "Drafts waiting (1)" link, the three emails at 375 and 600, contrast on
-// real backgrounds, the shared stranded-word checker, a Tab-through and the inline skip question.
+// and 1440, the Forum's "Drafts waiting (1)" link, the posted Word as a live thread, the three
+// emails at 375 and 600 (and 375 with dark mode emulated), contrast on real backgrounds, the
+// shared stranded-word checker, Tab-throughs at 375 and 1440, the keyboard-opened skip question,
+// Show me before and after, the Edit the text disclosure and the sticky action bar.
 // Run against `next dev` (preview pages are dev-only):
 //   BASE=http://localhost:3123 node scripts/design-review-word-draft.cjs
 // Mobile Core Web Vitals, against a production build with the two preview gates lifted by a
@@ -32,12 +34,14 @@ function measure(targets) {
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return +((x + 0.05) / (y + 0.05)).toFixed(2); };
   const hex = (rgb) => "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
   const out = {};
-  for (const { label, sel, text, border } of targets) {
+  const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  for (const { label, sel, text, border, outline, ring, outside } of targets) {
     const el = [...document.querySelectorAll(sel)].find((e) => !text || e.textContent.trim().startsWith(text));
     if (!el) { out[label] = "not found"; continue; }
     const cs = getComputedStyle(el);
-    const bg = behind(el);
-    const fg = over(border ? cs.borderTopColor : cs.color, bg);
+    // A ring (box-shadow) or an outline sits outside the box, so it is read against what is behind the parent.
+    const bg = ring || outline || outside ? behind(el.parentElement) : behind(el);
+    const fg = over(ring ? token(ring) : outline ? cs.outlineColor : border ? cs.borderTopColor : cs.color, bg);
     out[label] = { ratio: ratio(fg, bg), fg: hex(fg), bg: hex(bg), size: cs.fontSize, weight: cs.fontWeight };
   }
   return out;
@@ -55,7 +59,11 @@ const PAGE_TARGETS = [
   { label: "Field label 'Title'", sel: "label", text: "Title" },
   { label: "Title input text", sel: "#word-draft-title" },
   { label: "Message textarea text", sel: "#word-draft-body" },
-  { label: "Preview eyebrow", sel: "h2", text: "Preview" },
+  { label: "Preview eyebrow 'Preview: not posted yet'", sel: "h2", text: "Preview: not posted yet" },
+  { label: "Preview card ring (line token, non-text, 3:1)", sel: "section[aria-labelledby=word-draft-preview]", ring: "--color-line" },
+  { label: "Button 'Show me'", sel: "button", text: "Show me" },
+  { label: "Button 'Edit the text'", sel: "button", text: "Edit the text" },
+  { label: "Action bar top border (silver, decorative)", sel: "[data-word-actions]", border: true },
   { label: "Preview title", sel: "section[aria-labelledby=word-draft-preview] > p" },
   { label: "Preview body text", sel: "section[aria-labelledby=word-draft-preview] li, section[aria-labelledby=word-draft-preview] p", text: "If you want something new" },
   { label: "Preview body link", sel: "section[aria-labelledby=word-draft-preview] a", text: "Watch the service on YouTube" },
@@ -66,6 +74,8 @@ const PAGE_TARGETS = [
   { label: "Link 'Open the thread'", sel: "a", text: "Open the thread" },
   { label: "Badge 'Skipped'", sel: "span", text: "Skipped" },
   { label: "Skipped line", sel: "p", text: "Nothing goes to the forum" },
+  { label: "Decided line 'Posted …'", sel: "p", text: "Posted December" },
+  { label: "Decided line 'Skipped …'", sel: "p", text: "Skipped December" },
   { label: "Skip question", sel: "#word-draft-skip-q" },
   { label: "Button 'Yes, skip this week'", sel: "button", text: "Yes, skip this week" },
   { label: "Button 'Keep the draft'", sel: "button", text: "Keep the draft" },
@@ -81,10 +91,16 @@ const EMAIL_TARGETS = [
 
 async function open(browser, w, url, h) {
   const page = await browser.newPage({ viewport: { width: w, height: h ?? (w < 768 ? 812 : 900) }, deviceScaleFactor: 2 });
-  await page.goto(`${BASE}${url}`, { waitUntil: "networkidle" });
+  // next dev can answer a cold route with a passing 500 while it compiles; try again before giving up.
+  for (let tries = 0; tries < 3; tries++) {
+    const res = await page.goto(`${BASE}${url}`, { waitUntil: "networkidle" });
+    if (res && res.status() === 200) break;
+  }
   await page.addStyleTag({ content: HIDE_DEV });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(500);
+  // Wait for hydration (React has attached its props to a button), so a key press reaches React.
+  await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => Object.keys(b).some((k) => k.startsWith("__reactProps"))), null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(800);
   return page;
 }
 
@@ -121,30 +137,97 @@ async function evidence() {
       }
     }
 
-    // Tab from the top of the flags state on a phone: every stop, in order, until focus wraps.
-    let page = await open(browser, 375, `${P}/forum/drafts?state=flags`);
-    for (let i = 0; i < 45; i++) {
-      await page.keyboard.press("Tab");
-      const stop = await page.evaluate(focusLabel);
-      report.tab.push(stop);
-      if (stop && stop.includes("#word-draft-title")) await page.screenshot({ path: path.join(OUT, "tab-focus-title-375.png") });
-      if (stop && stop.startsWith("button") && stop.includes("Post to the forum")) await page.screenshot({ path: path.join(OUT, "tab-focus-post-375.png") });
-      if (i > 5 && report.tab.indexOf(stop) < i && stop === report.tab[0]) break;
+    // Tab from the top of the flags state at 375 and 1440: every stop, in order, until focus wraps.
+    // At 375 the fields wait behind "Edit the text", so they aren't stops until it opens.
+    let page;
+    report.tab = {};
+    for (const w of [375, 1440]) {
+      page = await open(browser, w, `${P}/forum/drafts?state=flags`);
+      const stops = (report.tab[w] = []);
+      for (let i = 0; i < 60; i++) {
+        await page.keyboard.press("Tab");
+        const stop = await page.evaluate(focusLabel);
+        stops.push(stop);
+        if (stop && stop.includes("#word-draft-title")) await page.screenshot({ path: path.join(OUT, `tab-focus-title-${w}.png`) });
+        if (stop && stop.startsWith("button") && stop.includes("Post to the forum")) await page.screenshot({ path: path.join(OUT, `tab-focus-post-${w}.png`) });
+        if (i > 5 && stops.indexOf(stop) < i && stop === stops[0]) break;
+      }
+      await page.close();
     }
-    await page.close();
 
-    // The inline skip question, open, at 375; focus should land on "Yes, skip this week".
+    // The skip question, opened from the keyboard at 375: focus (and its ring) should land on "Keep the draft".
     page = await open(browser, 375, `${P}/forum/drafts?state=flags`);
-    await page.getByRole("button", { name: "Skip this week" }).click();
+    await page.getByRole("button", { name: "Skip this week" }).focus();
+    await page.keyboard.press("Enter");
     await page.waitForTimeout(300);
     report.skipFocus = await page.evaluate(focusLabel);
+    report.skipFocusVisible = await page.evaluate(() => document.activeElement.matches(":focus-visible"));
     const group = page.locator("[aria-labelledby=word-draft-skip-q]");
-    await group.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(OUT, "skip-confirm-375-viewport.png") });
     await group.screenshot({ path: path.join(OUT, "skip-confirm-375.png") });
     report.contrast["skip-confirm"] = await page.evaluate(measure, PAGE_TARGETS.filter((t) => /Skip question|Yes, skip|Keep the draft/.test(t.label)));
     report.checks["skip-confirm-375"] = await page.evaluate(checkInPage);
     await page.close();
+
+    // Show me, before and after, at 375: the first flag's quote highlighted in the Preview, with focus on it.
+    page = await open(browser, 375, `${P}/forum/drafts?state=flags`);
+    const flagsBox = page.locator("section[aria-labelledby=word-draft-flags]");
+    await flagsBox.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(OUT, "show-me-before-375.png") });
+    report.showMe = { buttons: await page.getByRole("button", { name: /^Show me/ }).evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))) };
+    // Press until the mark appears. In dev, the file watcher can refresh the page while the
+    // capture writes its PNGs, which drops the highlight; let it settle and press again.
+    for (let tries = 0; tries < 5; tries++) {
+      if (tries) await page.waitForTimeout(2500);
+      await page.getByRole("button", { name: /^Show me/ }).first().focus();
+      await page.keyboard.press("Enter");
+      if (await page.waitForSelector("mark[data-flag-mark]", { timeout: 4000 }).catch(() => null)) break;
+      report.showMeRetries = tries + 1;
+    }
+    // The page scrolls smoothly (globals.css), so give it time to arrive.
+    await page.waitForTimeout(2000);
+    report.showMeMarksBeforeShot = await page.evaluate(() => document.querySelectorAll("mark[data-flag-mark]").length);
+    await page.screenshot({ path: path.join(OUT, "show-me-after-375.png") });
+    report.showMe.focus = await page.evaluate(() => ({ tag: document.activeElement.tagName.toLowerCase(), text: document.activeElement.textContent }));
+    report.showMe.marks = await page.evaluate(() => [...document.querySelectorAll("mark[data-flag-mark]")].map((m) => m.textContent));
+    report.contrast["show-me"] = await page.evaluate(measure, [
+      { label: "Highlighted quote text on the mark", sel: "mark[data-flag-mark]" },
+      { label: "Mark border (navy, non-text, 3:1) against the gold tint", sel: "mark[data-flag-mark]", border: true },
+      { label: "Mark border (navy, non-text, 3:1) against the Preview card", sel: "mark[data-flag-mark]", border: true, outside: true },
+    ]);
+    await page.getByRole("button", { name: /^Show me/ }).nth(1).click();
+    await page.waitForTimeout(2000);
+    await page.screenshot({ path: path.join(OUT, "show-me-after-second-375.png") });
+    await page.close();
+
+    // The Edit the text disclosure, open, at 375.
+    page = await open(browser, 375, `${P}/forum/drafts?state=flags`);
+    const toggle = page.getByRole("button", { name: "Edit the text" });
+    await toggle.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(OUT, "edit-closed-375-viewport.png") });
+    await toggle.click();
+    await page.waitForTimeout(300);
+    report.editExpanded = await toggle.getAttribute("aria-expanded");
+    await toggle.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(OUT, "edit-open-375-viewport.png") });
+    await page.screenshot({ path: path.join(OUT, "edit-open-375-full.png"), fullPage: true });
+    report.checks["edit-open-375"] = await page.evaluate(checkInPage);
+    await page.close();
+
+    // The sticky action bar mid-page at 375 and 768 (above the tab bar), and the sticky actions at 1440.
+    report.sticky = {};
+    for (const w of [375, 768, 1440]) {
+      page = await open(browser, w, `${P}/forum/drafts?state=flags`);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight * 0.45));
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(OUT, `sticky-actions-${w}.png`) });
+      report.sticky[w] = await page.evaluate(() => {
+        const bar = document.querySelector("[data-word-actions]").getBoundingClientRect();
+        const tabs = [...document.querySelectorAll(".fixed.bottom-0")].find((e) => getComputedStyle(e).display !== "none");
+        return { barTop: Math.round(bar.top), barBottom: Math.round(bar.bottom), viewport: window.innerHeight, tabBarTop: tabs ? Math.round(tabs.getBoundingClientRect().top) : null };
+      });
+      await page.close();
+    }
 
     // The Forum, as an admin with one draft waiting.
     for (const w of [375, 1440]) {
@@ -155,6 +238,15 @@ async function evidence() {
       await link.locator("xpath=..").screenshot({ path: path.join(OUT, `forum-drafts-waiting-${w}-actions.png`) });
       report.checks[`forum-${w}`] = await page.evaluate(checkInPage);
       if (w === 375) report.contrast.forum = await page.evaluate(measure, [{ label: "Link 'Drafts waiting (1)'", sel: "a", text: "Drafts waiting" }, { label: "Link 'New thread'", sel: "a", text: "New thread" }]);
+      await page.close();
+    }
+
+    // The posted Word as the live thread it becomes, at 375 and 1440.
+    for (const w of [375, 1440]) {
+      page = await open(browser, w, `${P}/forum/thread?state=word&as=admin`);
+      await page.screenshot({ path: path.join(OUT, `thread-word-posted-${w}-viewport.png`) });
+      await page.screenshot({ path: path.join(OUT, `thread-word-posted-${w}-full.png`), fullPage: true });
+      report.checks[`thread-word-${w}`] = await page.evaluate(checkInPage);
       await page.close();
     }
 
@@ -173,6 +265,12 @@ async function evidence() {
         if (w === 375) report.contrast[`email-${key}`] = await ep.evaluate(measure, EMAIL_TARGETS);
         await ep.close();
       }
+      // Dark mode by prefers-color-scheme emulation only: real mail apps may also invert colours themselves.
+      const dp = await browser.newPage({ viewport: { width: 375, height: 800 }, deviceScaleFactor: 2, colorScheme: "dark" });
+      await dp.setContent(html, { waitUntil: "load" });
+      await dp.screenshot({ path: path.join(OUT, `email-${key}-375-dark.png`), fullPage: true });
+      report.contrast[`email-${key}-dark`] = await dp.evaluate(measure, EMAIL_TARGETS);
+      await dp.close();
     }
   } finally {
     await browser.close();
@@ -180,7 +278,7 @@ async function evidence() {
   fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
   const issues = Object.fromEntries(Object.entries(report.checks).map(([k, v]) => [k, v.length]));
   const flagged = Object.entries(report.checks).filter(([, v]) => v.length);
-  process.stdout.write(JSON.stringify({ issues, flagged, tab: report.tab, skipFocus: report.skipFocus, subjects: report.emailSubjects }, null, 1) + "\n");
+  process.stdout.write(JSON.stringify({ issues, flagged, tab: report.tab, skipFocus: report.skipFocus, skipFocusVisible: report.skipFocusVisible, showMe: report.showMe, editExpanded: report.editExpanded, sticky: report.sticky, subjects: report.emailSubjects }, null, 1) + "\n");
 }
 
 // --- Mobile Core Web Vitals on a production build -------------------------------------------
@@ -226,12 +324,16 @@ async function cwv() {
   const out = [];
   const pages = [
     {
-      name: "review (flags): open the skip question, back out, type in the title",
+      name: "review (flags): Show me, open the skip question, back out, open Edit the text, type in the title",
       url: `${P}/forum/drafts?state=flags`,
       interact: async (page) => {
+        await page.getByRole("button", { name: /^Show me/ }).first().click();
+        await page.waitForTimeout(300);
         await page.getByRole("button", { name: "Skip this week" }).click();
         await page.waitForTimeout(300);
         await page.getByRole("button", { name: "Keep the draft" }).click();
+        await page.waitForTimeout(300);
+        await page.getByRole("button", { name: "Edit the text" }).click();
         await page.waitForTimeout(300);
         await page.locator("#word-draft-title").click();
         await page.keyboard.type(" test", { delay: 60 });
