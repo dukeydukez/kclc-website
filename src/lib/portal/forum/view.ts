@@ -7,11 +7,10 @@
 import type { ForumCategory } from "../database.aliases";
 import { formatBytes } from "../files/rules";
 import { formatDay, kindOf } from "../files/view";
-import { renderPostMarkdown } from "../updates/markdown";
+import { FORUM_MARKDOWN, renderPostMarkdown } from "../updates/markdown";
 import { categoryInfo } from "./categories";
 
 // Forum posts link bare web addresses as well as Markdown links.
-const FORUM_MARKDOWN = { autolink: true } as const;
 
 const FORMER = "A former member";
 

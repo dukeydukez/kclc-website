@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderPostMarkdown } from "./markdown";
+import { FORUM_MARKDOWN, renderPostMarkdown } from "./markdown";
 
 describe("renderPostMarkdown", () => {
   it("renderPostMarkdown escapes <script>", () => {
@@ -205,5 +205,12 @@ describe("renderPostMarkdown autolink emphasis", () => {
 
   it("still emphasises the text around a link", () => {
     expect(renderPostMarkdown("**Bold** https://x.com *it*", AUTO)).toBe(`<p><strong>Bold</strong> ${A("https://x.com")} <em>it</em></p>`);
+  });
+});
+
+describe("FORUM_MARKDOWN", () => {
+  it("turns on autolinks for the forum", () => {
+    expect(FORUM_MARKDOWN).toEqual({ autolink: true });
+    expect(renderPostMarkdown("See www.kclcministries.org", FORUM_MARKDOWN)).toContain('href="https://www.kclcministries.org"');
   });
 });

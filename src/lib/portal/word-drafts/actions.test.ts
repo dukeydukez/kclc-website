@@ -12,8 +12,11 @@ vi.mock("../forum/session", () => ({
 }));
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => revalidatePath(...a) }));
-const redirect = vi.fn();
-vi.mock("next/navigation", () => ({ redirect: (...a: unknown[]) => redirect(...a) }));
+// Next's redirect() throws a NEXT_REDIRECT error and never returns.
+const redirect = vi.fn((url: string) => {
+  throw Object.assign(new Error("NEXT_REDIRECT"), { digest: `NEXT_REDIRECT;replace;${url};307;` });
+});
+vi.mock("next/navigation", () => ({ redirect: (url: string) => redirect(url) }));
 
 const { publishWordDraft, skipWordDraft } = await import("./actions");
 
@@ -27,15 +30,15 @@ beforeEach(() => {
   caller = { admin: true, aal2: true };
   rpc.mockClear();
   revalidatePath.mockReset();
-  redirect.mockReset();
+  redirect.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe("publishWordDraft", () => {
-  it("returns the thread id and redirects to the new thread", async () => {
+  it("redirects to the new thread (publish rejects with Next's redirect)", async () => {
     rpcResult = { data: THREAD, error: null };
-    expect(await publishWordDraft(ID, edit)).toEqual({ ok: true, id: THREAD, message: "Posted." });
+    await expect(publishWordDraft(ID, edit)).rejects.toThrow("NEXT_REDIRECT");
     expect(rpc).toHaveBeenCalledWith("publish_word_draft", { draft_id: ID, new_title: "Walking in the light", new_body: edit.body });
     expect(revalidatePath).toHaveBeenCalledWith("/portal/forum", "layout");
     expect(redirect).toHaveBeenCalledWith(`/portal/forum/${THREAD}`);

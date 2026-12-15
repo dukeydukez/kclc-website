@@ -14,22 +14,13 @@ import { ForumAttachments } from "./ForumAttachments";
 import { ModerationBar } from "./ModerationBar";
 import { ReactionBar } from "./ReactionBar";
 import { MetaLine } from "./MetaLine";
+import { PostBody } from "./PostBody";
 import { ReplyForm } from "./ReplyForm";
 import { type FormPreview, ThreadForm } from "./ThreadForm";
 import { unbreakableName } from "@/lib/portal/names";
 
 const BACK =
   "inline-flex min-h-11 items-center gap-1 rounded text-sm font-semibold text-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
-
-/** Body HTML only ever comes from renderPostMarkdown (escaped; https:/mailto: Markdown links and http(s)/www. autolinks only). */
-function Body({ html }: { html: string }) {
-  return (
-    <div
-      className="mt-3 max-w-[60ch] space-y-3 text-pretty text-darktext [overflow-wrap:anywhere] [&_a]:font-semibold [&_a]:text-burgundy [&_a]:rounded [&_a]:underline [&_a]:underline-offset-4 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-navy [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
-}
 
 /** Shown to admins in place of a removed post, with the original behind a disclosure. */
 function Removed({ entry }: { entry: { html: string; authorId: string | null; removedBy: string | null } }) {
@@ -42,7 +33,7 @@ function Removed({ entry }: { entry: { html: string; authorId: string | null; re
         <summary className="inline-flex min-h-11 cursor-pointer items-center rounded text-sm font-semibold text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
           Show what was removed
         </summary>
-        <Body html={entry.html} />
+        <PostBody html={entry.html} />
       </details>
     </div>
   );
@@ -112,7 +103,7 @@ function ThreadPost({ thread, shared, reactions }: { thread: ThreadEntry; shared
           />
         </div>
       ) : (
-        <Body html={thread.html} />
+        <PostBody html={thread.html} />
       )}
       {thread.removed ? null : <ForumAttachments threadId={thread.id} attachments={thread.attachments} canAttach={thread.canAttach} preview={shared.inert} />}
       {thread.removed || editing ? null : (
@@ -151,7 +142,7 @@ function ReplyPost({ reply, shared, reactions }: { reply: ReplyEntry; shared: Sh
           />
         </div>
       ) : (
-        <Body html={reply.html} />
+        <PostBody html={reply.html} />
       )}
       {reply.removed ? null : (
         <ForumAttachments threadId={reply.threadId} replyId={reply.id} attachments={reply.attachments} canAttach={reply.canAttach && shared.canReply} preview={shared.inert} />

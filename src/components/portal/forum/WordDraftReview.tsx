@@ -16,11 +16,13 @@ const LINK =
 const BACK =
   "inline-flex min-h-11 items-center gap-1 rounded text-sm font-semibold text-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
-function Header({ draft }: { draft: WordDraftView }) {
+function Header({ draft, decided }: { draft: WordDraftView; decided: boolean }) {
   return (
     <header className="mb-6 mt-3">
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">The Word This Week</p>
-      <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-balance text-navy sm:text-4xl">Review this week’s post</h1>
+      <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-balance text-navy sm:text-4xl">
+        {decided ? "This week’s post" : "Review this week’s post"}
+      </h1>
       <MetaLine
         className="mt-2 text-pretty text-subtext"
         parts={[
@@ -95,7 +97,7 @@ export function WordDraftReview({ draft }: { draft: WordDraftView }) {
       <Link href={FORUM} className={BACK}>
         <span aria-hidden="true">←</span> All threads
       </Link>
-      <Header draft={draft} />
+      <Header draft={draft} decided={status !== "draft"} />
       {status === "draft" ? (
         <>
           <Flags flags={draft.flags} />

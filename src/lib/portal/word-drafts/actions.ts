@@ -57,7 +57,7 @@ function revalidateForum() {
   revalidatePath(FORUM, "layout");
 }
 
-/** Posts the edited draft to General and opens the new thread. */
+/** Posts the edited draft to General and opens the new thread (by redirect, so success never returns). */
 export async function publishWordDraft(id: string, input: { title: string; body: string }): Promise<ForumResult> {
   if (!draftId.safeParse(id).success) return { ok: false, error: NOT_FOUND };
   const parsed = editSchema.safeParse(input);
@@ -85,9 +85,9 @@ export async function publishWordDraft(id: string, input: { title: string; body:
     return { ok: false, error: GENERIC };
   }
   revalidateForum();
-  // redirect throws in Next; the return only matters where it doesn't.
+  // redirect() throws and never returns, so success never resolves: the caller
+  // only ever receives the refusals above. ForumResult stays the return type for those.
   redirect(`${FORUM}/${threadId}`);
-  return { ok: true, id: threadId, message: "Posted." };
 }
 
 /** Skips this week. The page stays open and shows Skipped. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wordDraftEmail, wordDraftFailedEmail, wordDraftPath, wordDraftReminderEmail } from "./email";
+import { formatServiceDate, wordDraftEmail, wordDraftFailedEmail, wordDraftPath, wordDraftReminderEmail } from "./email";
 
 const d = {
   id: "abc-123",
@@ -64,5 +64,12 @@ describe("word draft emails", () => {
     for (const e of [wordDraftEmail(d, site), wordDraftReminderEmail(d, site), wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "x" }, site)]) {
       expect(e.subject + e.html + e.text).not.toContain("—");
     }
+  });
+});
+
+describe("formatServiceDate", () => {
+  it("reads the date as plain parts", () => {
+    expect(formatServiceDate("2026-12-13")).toBe("December 13, 2026");
+    expect(formatServiceDate("2027-01-03")).toBe("January 3, 2027");
   });
 });

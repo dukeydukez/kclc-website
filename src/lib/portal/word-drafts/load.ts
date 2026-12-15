@@ -7,6 +7,7 @@ import "server-only";
 import { z } from "zod";
 import { type ForumCaller, forumCaller } from "../forum/session";
 import { logPortalFailure } from "../log";
+import { formatServiceDate } from "./email";
 
 export type WordDraftStatus = "draft" | "posted" | "skipped";
 
@@ -41,7 +42,6 @@ type DraftRow = {
 
 const COLUMNS = "id, service_date, title, body, flags, video_url, preacher, status, thread_id";
 const NONE: WaitingDrafts = { count: 0, latestId: null };
-const LONG_DATE = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const flagList = z.array(z.string()).catch([]);
 const status = z.enum(["draft", "posted", "skipped"]);
 
@@ -65,7 +65,7 @@ function view(row: DraftRow): WordDraftView | null {
   if (!parsed.success) return null;
   return {
     id: row.id,
-    serviceDate: LONG_DATE.format(new Date(`${row.service_date}T00:00:00Z`)),
+    serviceDate: formatServiceDate(row.service_date),
     preacher: row.preacher,
     videoUrl: httpsOnly(row.video_url),
     title: row.title,

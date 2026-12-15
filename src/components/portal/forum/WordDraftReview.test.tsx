@@ -105,12 +105,43 @@ describe("WordDraftReview", () => {
     expect(screen.queryByRole("button", { name: "Post to the forum" })).toBeNull();
   });
 
-  it("can back out of skipping", () => {
+  it("can back out of skipping, and focus returns to Skip this week", () => {
     render(<WordDraftReview draft={draft()} />);
     fireEvent.click(screen.getByRole("button", { name: "Skip this week" }));
     fireEvent.click(screen.getByRole("button", { name: "Keep the draft" }));
     expect(screen.queryByRole("button", { name: "Yes, skip this week" })).toBeNull();
     expect(skipWordDraft).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Skip this week" }));
+  });
+
+  it("does not move focus to Skip this week on first render", () => {
+    render(<WordDraftReview draft={draft()} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("disables both confirmation buttons while a skip is pending", async () => {
+    skipWordDraft.mockReturnValue(new Promise(() => {}));
+    render(<WordDraftReview draft={draft()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip this week" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Yes, skip this week" })));
+    expect((screen.getByRole("button", { name: /Skipping/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Keep the draft" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("autolinks bare addresses in the preview, as the thread page does", () => {
+    render(<WordDraftReview draft={draft({ body: "See www.kclcministries.org" })} />);
+    const preview = screen.getByRole("region", { name: "Preview" });
+    expect(preview.querySelector("a")?.getAttribute("href")).toBe("https://www.kclcministries.org");
+  });
+
+  it("titles a waiting draft Review this week’s post", () => {
+    render(<WordDraftReview draft={draft()} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Review this week’s post");
+  });
+
+  it.each(["posted", "skipped"] as const)("titles a %s draft This week’s post", (status) => {
+    render(<WordDraftReview draft={draft({ status, threadId: status === "posted" ? THREAD : null })} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("This week’s post");
   });
 
   it("disables both buttons while an action is pending", async () => {

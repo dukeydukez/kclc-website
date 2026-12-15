@@ -18,7 +18,7 @@ const MONTHS = [
 export const wordDraftPath = (id: string) => "/portal/forum/drafts/" + encodeURIComponent(id);
 
 /** "2026-12-13" to "December 13, 2026", read as plain parts so no time zone can shift the day. */
-function formatServiceDate(value: string): string {
+export function formatServiceDate(value: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const [y, m, d] = value.split("-").map(Number);
   if (m < 1 || m > 12) return value;
