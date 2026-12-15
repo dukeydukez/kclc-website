@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DirectoryData } from "@/lib/portal/directory/load";
 import { directoryCards } from "@/lib/portal/directory/view";
@@ -64,5 +64,52 @@ describe("DirectoryScreen online dots", () => {
     renderWith(null);
     expect(document.getElementById("person-a")?.tagName).toBe("LI");
     expect(document.getElementById("person-b")?.tagName).toBe("LI");
+  });
+});
+
+describe("DirectoryScreen Online now filter", () => {
+  const T = { themeDate: new Date("2027-01-04T15:00:00Z") };
+  const renderWith = (online: ReadonlySet<string> | null, initialOnlineOnly = false) =>
+    render(
+      <OnlineContext.Provider value={online}>
+        <DirectoryScreen data={data()} preview={T} initialOnlineOnly={initialOnlineOnly} />
+      </OnlineContext.Provider>,
+    );
+
+  it("has no toggle for a viewer who can't see who is online", () => {
+    renderWith(null);
+    expect(screen.queryByRole("checkbox", { name: "Online now" })).toBeNull();
+  });
+
+  it("ignores ?online=1 for a viewer who can't see who is online", () => {
+    renderWith(null, true);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
+    expect(screen.queryByText("Nobody else is online right now.")).toBeNull();
+  });
+
+  it("filters to online people when the toggle is switched on", () => {
+    renderWith(new Set(["b"]));
+    const toggle = screen.getByRole("checkbox", { name: "Online now" }) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("heading", { name: "Grace Adeyemi\u2011Williamson" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Samuel Osei" })).toBeTruthy();
+    expect(screen.getByText("Showing 1 person.")).toBeTruthy();
+  });
+
+  it("starts filtered when ?online=1 is set for an admin", () => {
+    renderWith(new Set(["b"]), true);
+    expect((screen.getByRole("checkbox", { name: "Online now" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+  });
+
+  it("says so when nobody else is online", () => {
+    renderWith(new Set(), true);
+    expect(screen.getByText("Nobody else is online right now.")).toBeTruthy();
+  });
+
+  it("gives the toggle a 44px target", () => {
+    renderWith(new Set(["b"]));
+    expect(screen.getByRole("checkbox", { name: "Online now" }).closest("label")?.className).toMatch(/\bmin-h-11\b/);
   });
 });

@@ -11,6 +11,7 @@ import { PreviewOnline } from "../PreviewOnline";
 // ?state=empty | contact (form open) | limit (form open, rate-limit message) | sent.
 // ?date=2027-03-15 renders the theme line as of that day.
 // ?online=p-marcus,p-bo puts the green dot on those people.
+// ?onlineonly=1 starts the admin "Online now" filter on (the real route reads ?online=1).
 // Submitting the form here never calls the server; it shows the limit message.
 export const dynamic = "force-dynamic";
 
@@ -25,11 +26,11 @@ function contactState(state: unknown) {
 
 export default async function DirectoryPreviewPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { state, date, online } = await searchParams;
+  const { state, date, online, onlineonly } = await searchParams;
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/directory">
       <PreviewOnline online={online}>
-        <DirectoryScreen data={previewDirectory(state === "empty")} preview={{ ...contactState(state), themeDate: previewDate(date) }} />
+        <DirectoryScreen data={previewDirectory(state === "empty")} initialOnlineOnly={onlineonly === "1"} preview={{ ...contactState(state), themeDate: previewDate(date) }} />
       </PreviewOnline>
     </PortalShell>
   );

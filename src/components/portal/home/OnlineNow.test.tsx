@@ -38,6 +38,7 @@ describe("OnlineNow", () => {
     const links = screen.getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/portal/directory#person-p1", "/portal/directory#person-p3"]);
     expect(within(links[0]).getByText("PB")).toBeTruthy();
+    expect(within(links[0]).getByText("Person")).toBeTruthy();
     expect(links[0].getAttribute("aria-label")).toBe("Person B");
     expect(links[0].className).toMatch(/\bmin-h-11\b/);
     expect(links[0].className).toMatch(/\bmin-w-11\b/);
@@ -45,13 +46,35 @@ describe("OnlineNow", () => {
 
   it("shows six faces and +2 when eight are online", () => {
     renderRow(new Set(people.slice(0, 8).map((p) => p.id)));
-    expect(screen.getAllByRole("link")).toHaveLength(6);
+    expect(screen.getAllByRole("link")).toHaveLength(7);
     expect(screen.getByText("+2")).toBeTruthy();
+  });
+
+  it("makes +N a 44px link to the online Directory, named with the real total", () => {
+    renderRow(new Set(people.slice(0, 8).map((p) => p.id)));
+    const more = screen.getByRole("link", { name: "See all 8 people online" });
+    expect(more.getAttribute("href")).toBe("/portal/directory?online=1");
+    expect(more.className).toMatch(/\bmin-h-11\b/);
+    expect(more.className).toMatch(/\bmin-w-11\b/);
+  });
+
+  it("shows each person's first name under their face, while the link keeps the full name", () => {
+    const named = [{ id: "n1", name: "Grace Adeyemi-Williamson", avatarSrc: null }];
+    render(
+      <OnlineContext.Provider value={new Set(["n1"])}>
+        <OnlineNow people={named} />
+      </OnlineContext.Provider>,
+    );
+    const link = screen.getByRole("link", { name: "Grace Adeyemi-Williamson" });
+    const first = within(link).getByText("Grace");
+    expect(first.className).toMatch(/\btruncate\b/);
+    expect(first.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("shows no +N at six or fewer", () => {
     renderRow(new Set(people.slice(0, 6).map((p) => p.id)));
     expect(screen.getAllByRole("link")).toHaveLength(6);
     expect(screen.queryByText(/^\+/)).toBeNull();
+    expect(screen.queryByRole("link", { name: /people online/ })).toBeNull();
   });
 });

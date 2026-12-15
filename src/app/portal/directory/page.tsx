@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 
 const LOAD_ERROR = "We couldn’t load the directory. Please refresh or try again later.";
 
-export default async function DirectoryPage() {
+export default async function DirectoryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { online } = await searchParams;
   const result = await loadDirectory();
   if (result.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent("/portal/directory")}`);
   if (result.kind === "error") {
@@ -18,5 +19,5 @@ export default async function DirectoryPage() {
       </div>
     );
   }
-  return <DirectoryScreen data={result.data} />;
+  return <DirectoryScreen data={result.data} initialOnlineOnly={online === "1"} />;
 }

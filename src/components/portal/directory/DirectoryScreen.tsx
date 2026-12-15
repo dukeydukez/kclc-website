@@ -14,6 +14,8 @@ import { unbreakableName } from "@/lib/portal/names";
 
 type Props = {
   data: DirectoryData;
+  /** From ?online=1. Only honoured for viewers who can see who is online. */
+  initialOnlineOnly?: boolean;
   /** Dev preview only: open the form for this person on load, in this state, and the day the theme line reads as. */
   preview?: { openFor?: string; contact?: ContactPreview; themeDate?: Date };
 };
@@ -101,13 +103,20 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
   );
 }
 
-export function DirectoryScreen({ data, preview }: Props) {
+export function DirectoryScreen({ data, preview, initialOnlineOnly = false }: Props) {
+  const online = useOnline();
   const [query, setQuery] = useState("");
   const [ministryId, setMinistryId] = useState("");
   const initial = preview?.openFor ? data.cards.find((c) => c.id === preview.openFor) : undefined;
   const [target, setTarget] = useState<ContactTarget | null>(initial ? { id: initial.id, name: initial.name } : null);
   const opener = useRef<HTMLElement | null>(null);
-  const cards = useMemo(() => filterCards(data.cards, { ministryId, query }), [data.cards, ministryId, query]);
+  // The filter exists only for viewers who can see who is online (admins); for everyone else the param is ignored.
+  const [onlineOnly, setOnlineOnly] = useState(initialOnlineOnly);
+  const filterOnline = online !== null && onlineOnly;
+  const cards = useMemo(() => {
+    const matched = filterCards(data.cards, { ministryId, query });
+    return filterOnline ? matched.filter((c) => online?.has(c.id)) : matched;
+  }, [data.cards, ministryId, query, filterOnline, online]);
   const people = cards.length === 1 ? "1 person" : `${cards.length} people`;
 
   return (
@@ -155,6 +164,17 @@ export function DirectoryScreen({ data, preview }: Props) {
             ))}
           </select>
         </div>
+        {online ? (
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-navy">
+            <input
+              type="checkbox"
+              checked={onlineOnly}
+              onChange={(e) => setOnlineOnly(e.currentTarget.checked)}
+              className="h-5 w-5 accent-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+            />
+            Online now
+          </label>
+        ) : null}
       </div>
       <p className="mt-4 text-sm text-subtext" aria-live="polite">
         Showing {people}.
@@ -176,9 +196,13 @@ export function DirectoryScreen({ data, preview }: Props) {
         </ul>
       ) : (
         <div className="mt-4">
-          <EmptyState title={data.cards.length === 0 ? "Nobody is in the directory yet." : "Nobody matches that search."}>
-            {data.cards.length === 0 ? "Approved people appear here." : "Try another name or ministry."}
-          </EmptyState>
+          {data.cards.length > 0 && filterOnline && filterCards(data.cards, { ministryId, query }).length > 0 ? (
+            <EmptyState title="Nobody else is online right now.">Untick Online now to see everyone.</EmptyState>
+          ) : (
+            <EmptyState title={data.cards.length === 0 ? "Nobody is in the directory yet." : "Nobody matches that search."}>
+              {data.cards.length === 0 ? "Approved people appear here." : "Try another name or ministry."}
+            </EmptyState>
+          )}
         </div>
       )}
 
