@@ -46,7 +46,7 @@ function seed({
 } = {}) {
   results = {
     ministries: { data: [{ id: M, name: "Youth", writes_plan: true }], error: null },
-    ministry_plans: { data: [{ status, review_state: reviewState, revision: 4, content: { leader: "Ada", serves: "Teens" } }], error: null },
+    ministry_plans: { data: [{ status, review_state: reviewState, revision: 4, draft_saved_at: "2026-12-20T14:00:00Z", content: { leader: "Ada", serves: "Teens" } }], error: null },
     plan_snapshots: { data: withSnapshot ? [snapshot] : [], error: null },
     ministry_members: { data: members, error: null },
     plan_comments: { data: [], error: null },
@@ -106,6 +106,7 @@ describe("loadPlanDetail", () => {
       round: "initial",
       reviewState: "with_reviewers",
       revision: 4,
+      draftSavedAt: "2026-12-20T14:00:00Z",
       content: { leader: "Ada", serves: "Teens" },
       latestSnapshot: { id: SNAP, number: 1, round: "initial", submittedAt: "2026-12-20T15:00:00Z", content: { leader: "Ada" } },
       dates: { set: true, lines: ["Initial plans due January 11, 2027"] },

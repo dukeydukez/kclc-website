@@ -57,6 +57,8 @@ export type PlanDetail = {
   round: PlanStatus;
   reviewState: PlanReviewState;
   revision: number;
+  /** When the draft was last saved, for the editor's restore offer. */
+  draftSavedAt: string | null;
   content: PlanContent;
   latestSnapshot: PlanSnapshotView | null;
   comments: PlanCommentView[];
@@ -66,7 +68,7 @@ export type PlanDetail = {
 
 export type PlanDetailLoad = { kind: "ok"; data: PlanDetail } | { kind: "signed_out" } | { kind: "not_found" } | { kind: "error" };
 
-type PlanRead = { status: PlanStatus; review_state: PlanReviewState; revision: number; content: Json };
+type PlanRead = { status: PlanStatus; review_state: PlanReviewState; revision: number; draft_saved_at: string | null; content: Json };
 type SnapshotRead = { id: string; number: number; round: PlanStatus; submitted_at: string; content: Json };
 type CommentRead = {
   id: string;
@@ -131,7 +133,7 @@ export async function loadPlanDetail(ministryId: string): Promise<PlanDetailLoad
     const sb = caller.supabase;
     const [ministries, plans, snapshots, comments, members, approver, dates] = await Promise.all([
       sb.from("ministries").select("id, name, writes_plan").eq("id", ministryId).eq("archived", false).then(must<{ id: string; name: string; writes_plan: boolean }[]>),
-      sb.from("ministry_plans").select("status, review_state, revision, content").eq("ministry_id", ministryId).then(must<PlanRead[]>),
+      sb.from("ministry_plans").select("status, review_state, revision, draft_saved_at, content").eq("ministry_id", ministryId).then(must<PlanRead[]>),
       sb
         .from("plan_snapshots")
         .select("id, number, round, submitted_at, content")
@@ -178,6 +180,7 @@ export async function loadPlanDetail(ministryId: string): Promise<PlanDetailLoad
         round: plan.status,
         reviewState: plan.review_state,
         revision: plan.revision,
+        draftSavedAt: plan.draft_saved_at ?? null,
         content: parsePlanContent(plan.content),
         latestSnapshot: snapshot
           ? { id: snapshot.id, number: snapshot.number, round: snapshot.round, submittedAt: snapshot.submitted_at, content: parsePlanContent(snapshot.content) }

@@ -1,0 +1,233 @@
+"use client";
+
+// The 2027 plan editor for a ministry's members. It owns the answers once it
+// mounts: a save only hands back the new revision, and a server re-render
+// (after submit) never replaces what's being typed. Each section's status is
+// spelled out in words, never shown by colour alone.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { savePlanDraft, submitPlan } from "@/lib/portal/plans/actions";
+import { type PlanContent, planContentSchema } from "@/lib/portal/plans/content";
+import type { PlanDetail } from "@/lib/portal/plans/detail";
+import { CONFLICT } from "@/lib/portal/plans/errors";
+import { PLAN_SECTIONS, type SectionKey } from "@/lib/portal/plans/questions";
+import { type MissingAnswer, readiness } from "@/lib/portal/plans/readiness";
+import { planReviewStateLabel, planStatusLabel } from "@/lib/portal/plans/statuses";
+import { INPUT, PRIMARY, SECONDARY } from "../admin/format";
+import { Alert, Badge, pageClass } from "../ui";
+import { fieldDomId } from "./fields/controls";
+import { SectionForm } from "./SectionForm";
+import { SubmitPanel } from "./SubmitPanel";
+import { type AutosaveState, type DeviceCopy, clearDeviceCopy, readDeviceCopy, useAutosave } from "./useAutosave";
+
+export const RESTORE_OFFER = "Restore what you typed on this device?";
+export const NOT_SAVED = "Not saved. Check your connection; your text is kept on this device.";
+
+const headingId = (key: SectionKey) => `section-${PLAN_SECTIONS.find((s) => s.key === key)?.number}-title`;
+
+/** Focuses a field, or the section heading when the field isn't there (a list with no items yet). */
+function focusById(id: string, section: SectionKey) {
+  const target = document.getElementById(id) ?? document.getElementById(headingId(section));
+  target?.focus();
+  target?.scrollIntoView?.({ block: "center" });
+}
+
+const sectionStatus = (open: number) => (open === 0 ? "Done" : `${open} to answer`);
+
+function SaveLine({ state }: { state: AutosaveState }) {
+  if (state === "conflict") return <Alert>{CONFLICT}</Alert>;
+  if (state === "error") return <Alert>{NOT_SAVED}</Alert>;
+  return (
+    <p role="status" className="min-h-5 text-sm text-subtext">
+      {state === "saving" ? "Saving…" : state === "saved" ? "Saved" : ""}
+    </p>
+  );
+}
+
+function SectionNav({
+  active,
+  openBySection,
+  onPick,
+}: {
+  active: SectionKey;
+  openBySection: ReadonlyMap<number, number>;
+  onPick: (key: SectionKey) => void;
+}) {
+  return (
+    <>
+      <div className="md:hidden">
+        <label htmlFor="plan-section" className="text-xs font-semibold text-navy">
+          Section
+        </label>
+        <select id="plan-section" className={`${INPUT} mt-1 w-full`} value={active} onChange={(e) => onPick(e.target.value as SectionKey)}>
+          {PLAN_SECTIONS.map((s) => (
+            <option key={s.key} value={s.key}>
+              {`${s.number}. ${s.title} (${sectionStatus(openBySection.get(s.number) ?? 0)})`}
+            </option>
+          ))}
+        </select>
+      </div>
+      <nav aria-label="Plan sections" className="hidden md:block">
+        <ol className="flex flex-col gap-1">
+          {PLAN_SECTIONS.map((s) => {
+            const open = openBySection.get(s.number) ?? 0;
+            const current = s.key === active;
+            return (
+              <li key={s.key}>
+                <button
+                  type="button"
+                  aria-current={current ? "step" : undefined}
+                  onClick={() => onPick(s.key)}
+                  className={`flex min-h-11 w-full flex-col items-start rounded px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
+                    current ? "bg-navy text-white" : "text-darktext hover:bg-offwhite"
+                  }`}
+                >
+                  <span className="font-semibold">
+                    {s.number}. {s.title}
+                  </span>
+                  <span className={current ? "text-white" : open === 0 ? "text-navy" : "text-burgundy"}>{sectionStatus(open)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    </>
+  );
+}
+
+export function PlanEditor({ plan }: { plan: PlanDetail }) {
+  const [content, setContent] = useState<PlanContent>(plan.content);
+  // Bumped on restore, so list fields start over from the restored answers.
+  const [formKey, setFormKey] = useState(0);
+  const [active, setActive] = useState<SectionKey>(PLAN_SECTIONS[0].key);
+  const [offer, setOffer] = useState<DeviceCopy | null>(null);
+  // Where focus goes once the picked section has rendered.
+  const pendingFocus = useRef<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [submitError, setSubmitError] = useState<string>();
+  const [submitMessage, setSubmitMessage] = useState<string>();
+  const autosave = useAutosave({ ministryId: plan.ministryId, revision: plan.revision, content, save: savePlanDraft });
+
+  // Read this device's copy after mounting (storage isn't there on the server).
+  useEffect(() => {
+    const copy = readDeviceCopy(plan.ministryId);
+    // A one-off read of an external store on mount; later server props never re-seed the editor.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (copy && (!plan.draftSavedAt || Date.parse(copy.at) > Date.parse(plan.draftSavedAt))) setOffer(copy);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    focusById(pendingFocus.current, active);
+    pendingFocus.current = null;
+  });
+
+  const ready = useMemo(() => readiness(content), [content]);
+  const openBySection = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const m of ready.missing) counts.set(m.section, (counts.get(m.section) ?? 0) + 1);
+    return counts;
+  }, [ready]);
+  const section = PLAN_SECTIONS.find((s) => s.key === active) ?? PLAN_SECTIONS[0];
+  const isLead = plan.viewer.leadIds.includes(plan.viewer.id);
+
+  const onAnswer = (questionId: string, value: unknown) => setContent((c) => ({ ...c, [questionId]: value }));
+
+  const restore = () => {
+    const parsed = offer ? planContentSchema.safeParse(offer.content) : null;
+    if (parsed?.success) {
+      setContent(parsed.data);
+      setFormKey((k) => k + 1);
+    }
+    setOffer(null);
+  };
+  const discard = () => {
+    clearDeviceCopy(plan.ministryId);
+    setOffer(null);
+  };
+
+  /** Shows the section, then moves focus to `id` once it's on the page. */
+  const goTo = (key: SectionKey, id: string) => {
+    if (key === active) return focusById(id, key);
+    pendingFocus.current = id;
+    setActive(key);
+  };
+  const jump = (m: MissingAnswer) => {
+    const target = PLAN_SECTIONS.find((s) => s.number === m.section);
+    if (target) goTo(target.key, fieldDomId(m.questionId));
+  };
+  const pick = (key: SectionKey) => goTo(key, headingId(key));
+
+  const submit = async () => {
+    setPending(true);
+    setSubmitError(undefined);
+    setSubmitMessage(undefined);
+    try {
+      const saved = await autosave.flush();
+      if (!saved.ok) return; // The save line already says why.
+      const out = await submitPlan({ ministryId: plan.ministryId, revision: saved.revision });
+      if (!out.ok && "conflict" in out && out.conflict) autosave.markConflict();
+      else if (!out.ok) setSubmitError(out.error);
+      else setSubmitMessage(out.message);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const nextSection = PLAN_SECTIONS[PLAN_SECTIONS.indexOf(section) + 1];
+
+  return (
+    <div className={pageClass()}>
+      <header className="mb-6 flex flex-col gap-2">
+        <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">2027 ministry plan</p>
+        <h1 className="font-[family-name:var(--font-display)] text-3xl text-balance text-navy">{plan.name}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="neutral">{planStatusLabel(plan.round)}</Badge>
+          <Badge tone="neutral">{planReviewStateLabel(plan.reviewState)}</Badge>
+        </div>
+        {plan.dates.lines.length > 0 ? <p className="text-sm text-subtext">{plan.dates.lines.join(" · ")}</p> : null}
+        <SaveLine state={autosave.state} />
+      </header>
+
+      {offer ? (
+        <div role="region" aria-label="Restore" className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-gold/60 bg-gold/10 px-4 py-3">
+          <p className="text-sm font-semibold text-navy">{RESTORE_OFFER}</p>
+          <button type="button" className={PRIMARY} onClick={restore}>
+            Restore
+          </button>
+          <button type="button" className={SECONDARY} onClick={discard}>
+            Discard
+          </button>
+        </div>
+      ) : null}
+
+      <div className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+        <SectionNav active={active} openBySection={openBySection} onPick={pick} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7">
+            <SectionForm key={`${formKey}-${section.key}`} section={section} content={content} onAnswer={onAnswer} />
+            {nextSection ? (
+              <div className="mt-6 border-t border-silver/70 pt-4">
+                <button type="button" className={SECONDARY} onClick={() => pick(nextSection.key)}>
+                  Next: {nextSection.title}
+                </button>
+              </div>
+            ) : null}
+          </div>
+          <SubmitPanel
+            round={plan.round}
+            isLead={isLead}
+            canSubmit={plan.viewer.canSubmit && autosave.state !== "conflict"}
+            missing={ready.missing}
+            pending={pending}
+            error={submitError}
+            message={submitMessage}
+            onJump={jump}
+            onSubmit={submit}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

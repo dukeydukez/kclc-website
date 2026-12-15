@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { MissingAnswer } from "@/lib/portal/plans/readiness";
+import { SubmitPanel } from "./SubmitPanel";
+
+const missing: MissingAnswer[] = [
+  { section: 1, questionId: "leader", label: "Ministry leader" },
+  { section: 3, questionId: "goal2.measure", label: "How will Goal 2 be measured?" },
+];
+
+const base = {
+  round: "not_started" as const,
+  isLead: true,
+  canSubmit: true,
+  missing: [] as MissingAnswer[],
+  pending: false,
+  onJump: vi.fn(),
+  onSubmit: vi.fn(),
+};
+
+afterEach(cleanup);
+
+describe("SubmitPanel", () => {
+  it("disables the button and lists each missing answer as a link", () => {
+    const onJump = vi.fn();
+    render(<SubmitPanel {...base} missing={missing} onJump={onJump} />);
+    expect(screen.getByText("Still to answer before you submit")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Submit Initial plan" }) as HTMLButtonElement).disabled).toBe(true);
+    const link = screen.getByRole("link", { name: "How will Goal 2 be measured?" });
+    expect(link.getAttribute("href")).toBe("#q-goal2-measure");
+    expect(screen.getByRole("link", { name: "Ministry leader" })).toBeTruthy();
+    fireEvent.click(link);
+    expect(onJump).toHaveBeenCalledWith(missing[1]);
+  });
+
+  it("reads Submit Initial plan when Not started and Submit Revised plan afterwards", () => {
+    const { rerender } = render(<SubmitPanel {...base} />);
+    const first = screen.getByRole("button", { name: "Submit Initial plan" }) as HTMLButtonElement;
+    expect(first.disabled).toBe(false);
+    rerender(<SubmitPanel {...base} round="initial" />);
+    expect(screen.getByRole("button", { name: "Submit Revised plan" })).toBeTruthy();
+    rerender(<SubmitPanel {...base} round="revised" />);
+    expect(screen.getByRole("button", { name: "Submit Revised plan" })).toBeTruthy();
+  });
+
+  it("shows members who aren’t leads the lead-only hint instead of the button", () => {
+    render(<SubmitPanel {...base} isLead={false} canSubmit={false} />);
+    expect(screen.getByText("Your ministry lead submits the plan.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Submit/ })).toBeNull();
+  });
+
+  it("calls onSubmit when ready", () => {
+    const onSubmit = vi.fn();
+    render(<SubmitPanel {...base} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit Initial plan" }));
+    expect(onSubmit).toHaveBeenCalled();
+  });
+});
