@@ -357,7 +357,7 @@ export type Database = {
         Returns: string
       }
       submit_plan: {
-        Args: { p_ministry: string; p_revision: number }
+        Args: { p_content: Json; p_ministry: string; p_revision: number }
         Returns: string
       }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }

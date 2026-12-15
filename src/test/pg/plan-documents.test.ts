@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { applyMigrationsFrom, asUser, createTestDb, type Query } from "./db";
+import { applyMigrationsFrom, asService, asUser, createTestDb, type Query } from "./db";
 
 // Migration 20261220000100: the plan written in the portal. Drafts, snapshots,
 // approvers who mark Final, the plan dates, and the RPCs that change them.
@@ -99,7 +99,7 @@ async function audits(action: string): Promise<Audit[]> {
 }
 
 const SAVE = "select portal.save_plan_draft($1, $2::jsonb, $3) as r";
-const SUBMIT = "select portal.submit_plan($1, $2) as r";
+const SUBMIT = "select portal.submit_plan($1, $2, $3::jsonb) as r";
 const FINALIZE = "select portal.finalize_plan($1, $2)";
 const REOPEN = "select portal.reopen_plan($1, $2)";
 
@@ -108,8 +108,8 @@ async function save(q: Query, m: string, content: unknown, revision: number): Pr
   return r;
 }
 
-async function submit(q: Query, m: string, revision: number): Promise<string> {
-  const [{ r }] = await q<{ r: string }>(SUBMIT, [m, revision]);
+async function submit(q: Query, m: string, revision: number, content: unknown = {}): Promise<string> {
+  const [{ r }] = await q<{ r: string }>(SUBMIT, [m, revision, JSON.stringify(content)]);
   return r;
 }
 
@@ -208,11 +208,11 @@ describe("submit", () => {
     const ql = await asUser(db, lead);
     await save(qm, youth, { a: 1 }, 0);
 
-    const error = await caught(qm(SUBMIT, [youth, 1]));
+    const error = await caught(qm(SUBMIT, [youth, 1, "{}"]));
     expect(error.code).toBe("42501");
     expect(error.message).toBe("you cannot change this plan");
 
-    const first = await submit(ql, youth, 1);
+    const first = await submit(ql, youth, 1, { a: 1 });
     const { rows: s1 } = await db.query<{ id: string; number: number; round: string; content: unknown; submitted_by: string }>(
       "select id, number, round::text, content, submitted_by from public.plan_snapshots where ministry_id = $1",
       [youth],
@@ -233,7 +233,7 @@ describe("submit", () => {
     ]);
 
     await save(qm, youth, { a: 2 }, 1);
-    const second = await submit(ql, youth, 2);
+    const second = await submit(ql, youth, 2, { a: 2 });
     const { rows: s2 } = await db.query<{ number: number; round: string; content: unknown }>(
       "select number, round::text, content from public.plan_snapshots where id = $1",
       [second],
@@ -245,14 +245,50 @@ describe("submit", () => {
   it("a submit against a stale revision is refused with 40001", async () => {
     const { youth, member, lead } = await setup();
     await save(await asUser(db, member), youth, { a: 1 }, 0);
-    expect((await caught((await asUser(db, lead))(SUBMIT, [youth, 0]))).code).toBe("40001");
+    expect((await caught((await asUser(db, lead))(SUBMIT, [youth, 0, "{}"]))).code).toBe("40001");
     expect(await db.query("select 1 from public.plan_snapshots")).toMatchObject({ rows: [] });
+  });
+
+  it("the snapshot keeps the submitted content; the draft is left as typed", async () => {
+    const { youth, member, lead } = await setup();
+    await save(await asUser(db, member), youth, { a: 1, hidden: "kept in the draft" }, 0);
+    const snap = await submit(await asUser(db, lead), youth, 1, { a: 1 });
+    const { rows } = await db.query<{ content: unknown }>("select content from public.plan_snapshots where id = $1", [snap]);
+    expect(rows[0].content).toEqual({ a: 1 });
+    const row = await plan(youth);
+    expect(row.content).toEqual({ a: 1, hidden: "kept in the draft" });
+    expect(row.revision).toBe(1);
+  });
+
+  it("submitted content over 200,000 bytes is refused with 22001", async () => {
+    const { youth, lead } = await setup();
+    const error = await caught((await asUser(db, lead))(SUBMIT, [youth, 0, JSON.stringify({ a: "x".repeat(200_000) })]));
+    expect(error.code).toBe("22001");
+    expect(error.message).toBe("plan is too large");
+    expect((await db.query("select 1 from public.plan_snapshots")).rows).toHaveLength(0);
+  });
+
+  it("a second submit without a save in between is refused with 55000", async () => {
+    const { youth, member, lead } = await setup();
+    const ql = await asUser(db, lead);
+    await submit(ql, youth, 0, { a: 1 });
+    const error = await caught(ql(SUBMIT, [youth, 0, "{}"]));
+    expect(error.code).toBe("55000");
+    expect(error.message).toBe("plan is not changed");
+
+    await save(await asUser(db, member), youth, { a: 2 }, 0);
+    const second = await submit(ql, youth, 1, { a: 2 });
+    const { rows } = await db.query<{ number: number; round: string }>(
+      "select number, round::text from public.plan_snapshots where id = $1",
+      [second],
+    );
+    expect(rows).toEqual([{ number: 2, round: "revised" }]);
   });
 
   it("saving after submit moves review_state to revising and leaves the snapshot untouched", async () => {
     const { youth, member, lead } = await setup();
     await save(await asUser(db, member), youth, { a: 1 }, 0);
-    const snap = await submit(await asUser(db, lead), youth, 1);
+    const snap = await submit(await asUser(db, lead), youth, 1, { a: 1 });
     await save(await asUser(db, member), youth, { a: 2 }, 1);
     const row = await plan(youth);
     expect(row.review_state).toBe("revising");
@@ -385,6 +421,15 @@ describe("reopen", () => {
     expect(await save(await asUser(db, member), youth, { a: 3 }, 1)).toBe(2);
   });
 
+  it("reopening a Final row with no snapshot goes to Not started", async () => {
+    const { youth, pastor } = await setup();
+    await db.query("update public.ministry_plans set status = 'final' where ministry_id = $1", [youth]);
+    await (await asUser(db, pastor))(REOPEN, [youth, "Old tracker row"]);
+    const row = await plan(youth);
+    expect(row.status).toBe("not_started");
+    expect(row.review_state).toBe("revising");
+  });
+
   it("reopening after a single submit returns to Initial", async () => {
     const { youth, lead, pastor } = await setup();
     const snap = await submit(await asUser(db, lead), youth, 0);
@@ -404,8 +449,10 @@ describe("set_plan_approver", () => {
     const staff = await person("staff@kclc.test");
     const pendingLeader = await person("pl@kclc.test", { role: "leadership", status: "pending" });
 
-    expect((await caught((await asUser(db, leader))(SET, [leader, true]))).code).toBe("42501");
-    const qa = await asUser(db, admin);
+    expect((await caught((await asUser(db, leader, { aal: "aal2" }))(SET, [leader, true]))).code).toBe("42501");
+    // An admin still inside their two-step notice period passes can_administer() at aal1, but not this.
+    expect((await caught((await asUser(db, admin))(SET, [leader, true]))).code).toBe("42501");
+    const qa = await asUser(db, admin, { aal: "aal2" });
     for (const target of [staff, pendingLeader, "00000000-0000-0000-0000-000000000000"]) {
       const error = await caught(qa(SET, [target, true]));
       expect(error.code).toBe("22023");
@@ -448,8 +495,9 @@ describe("set_ministry_writes_plan", () => {
     const youth = await ministry("Youth");
     const admin = await person("admin@kclc.test", { role: "admin" });
     const leader = await person("leader@kclc.test", { role: "leadership" });
-    expect((await caught((await asUser(db, leader))(SET, [youth, false]))).code).toBe("42501");
-    await (await asUser(db, admin))(SET, [youth, false]);
+    expect((await caught((await asUser(db, leader, { aal: "aal2" }))(SET, [youth, false]))).code).toBe("42501");
+    expect((await caught((await asUser(db, admin))(SET, [youth, false]))).code).toBe("42501");
+    await (await asUser(db, admin, { aal: "aal2" }))(SET, [youth, false]);
     const { rows } = await db.query<{ writes_plan: boolean }>("select writes_plan from public.ministries where id = $1", [youth]);
     expect(rows[0].writes_plan).toBe(false);
     expect(await audits("ministry.writes_plan")).toEqual([
@@ -526,6 +574,30 @@ describe("seeding", () => {
         { name: "Pastor", writes_plan: false },
         { name: "Presbytery", writes_plan: false },
         { name: "Worship", writes_plan: true },
+      ]);
+    },
+    BUILD_TIMEOUT,
+  );
+});
+
+describe("legacy rows", () => {
+  it(
+    "a row the old tracker moved past Not started is reset, since it has no snapshot",
+    async () => {
+      await db.close();
+      db = await createTestDb({ before: DOCS });
+      const youth = await ministry("Youth");
+      const worship = await ministry("Worship");
+      const service = await asService(db);
+      await service("update public.ministry_plans set status = 'final' where ministry_id = $1", [youth]);
+      await service("update public.ministry_plans set status = 'initial' where ministry_id = $1", [worship]);
+      await applyMigrationsFrom(db, DOCS);
+      const { rows } = await db.query<{ status: string; review_state: string }>(
+        "select status::text, review_state::text from public.ministry_plans order by ministry_id",
+      );
+      expect(rows).toEqual([
+        { status: "not_started", review_state: "draft" },
+        { status: "not_started", review_state: "draft" },
       ]);
     },
     BUILD_TIMEOUT,

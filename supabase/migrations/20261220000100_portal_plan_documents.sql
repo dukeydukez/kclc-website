@@ -4,7 +4,7 @@
 --   * A plan is one JSON document per ministry (ministry_plans.content). Any
 --     approved member of the ministry (leads included) saves the draft through
 --     portal.save_plan_draft; only the ministry's lead submits through
---     portal.submit_plan, which copies the draft into an immutable snapshot.
+--     portal.submit_plan, which stores the submitted content in an immutable snapshot.
 --   * Leadership, plan approvers and the ministry's approved members read the
 --     plan and its snapshots. Nobody else.
 --   * Final is set only by portal.finalize_plan, from the latest snapshot, by
@@ -16,10 +16,16 @@
 --     a path to them.
 --   * profiles.approves_plans is set only by portal.set_plan_approver (admins,
 --     for leadership/admin/super_admin profiles). ministries.writes_plan is set
---     only by portal.set_ministry_writes_plan (admins). Guards refuse direct
+--     only by portal.set_ministry_writes_plan (admins). Both admin RPCs also
+--     need the caller's session at aal2. Guards refuse direct
 --     API writes to both columns.
 --   * plan_dates is one row, read by every approved person, written only by
 --     portal.set_plan_dates (leadership and admins).
+--   * The lead submits the cleaned content (branch-hidden answers dropped by
+--     the app) into the snapshot; the draft stays as typed. A plan already with
+--     reviewers can't be submitted again until someone saves a change.
+--   * Rows the old tracker moved past Not started have no snapshot, so this
+--     migration resets them to Not started / Draft.
 --   * Every RPC locks the plan row (select ... for update) before comparing
 --     the caller's revision, so two saves can't both win.
 --   * Errors: 42501 not allowed, 40001 stale revision, 55000 wrong state,
@@ -74,6 +80,13 @@ create table public.plan_dates (
 );
 
 insert into public.plan_dates (initial_due) values ('2027-01-11');
+
+-- Rows set by the old tracker have a round but no snapshot to read, finalize or
+-- reopen to. They all predate snapshots, so start them over as Not started.
+update public.ministry_plans p
+   set status = 'not_started', review_state = 'draft'
+ where p.status <> 'not_started'
+   and not exists (select 1 from public.plan_snapshots s where s.ministry_id = p.ministry_id);
 
 -- 2. Helpers ------------------------------------------------------------------
 
@@ -192,8 +205,10 @@ begin
 end
 $$;
 
--- The lead submits the draft at p_revision. Returns the new snapshot's id.
-create function portal.submit_plan(p_ministry uuid, p_revision int)
+-- The lead submits the plan at p_revision. p_content is what the snapshot
+-- keeps: the draft with branch-hidden answers removed by the app. The draft
+-- itself is left as it is. Returns the new snapshot's id.
+create function portal.submit_plan(p_ministry uuid, p_revision int, p_content jsonb)
 returns uuid
 language plpgsql security definer
 set search_path = ''
@@ -208,8 +223,11 @@ begin
   if not (portal.is_lead(p_ministry) and portal.mfa_satisfied()) then
     raise exception 'you cannot change this plan' using errcode = '42501';
   end if;
-  if p_revision is null then
+  if p_revision is null or p_content is null or jsonb_typeof(p_content) <> 'object' then
     raise exception 'invalid argument' using errcode = '22023';
+  end if;
+  if octet_length(p_content::text) > 200000 then
+    raise exception 'plan is too large' using errcode = '22001';
   end if;
 
   select * into plan from public.ministry_plans where ministry_id = p_ministry for update;
@@ -226,13 +244,16 @@ begin
   if plan.revision <> p_revision then
     raise exception 'plan changed elsewhere' using errcode = '40001';
   end if;
+  if plan.review_state = 'with_reviewers' then
+    raise exception 'plan is not changed' using errcode = '55000';
+  end if;
 
   select coalesce(max(s.number), 0) + 1 into next_number
     from public.plan_snapshots s where s.ministry_id = p_ministry;
   next_round := case when next_number = 1 then 'initial' else 'revised' end;
 
   insert into public.plan_snapshots (ministry_id, number, round, content, content_version, submitted_by)
-  values (p_ministry, next_number, next_round, plan.content, plan.content_version, (select auth.uid()))
+  values (p_ministry, next_number, next_round, p_content, plan.content_version, (select auth.uid()))
   returning id into snapshot;
 
   update public.ministry_plans
@@ -320,6 +341,7 @@ begin
 
   select s.round into back_to from public.plan_snapshots s
    where s.ministry_id = p_ministry order by s.number desc limit 1;
+  back_to := coalesce(back_to, 'not_started');
 
   update public.ministry_plans
      set status = back_to,
@@ -379,7 +401,7 @@ as $$
 declare
   target public.profiles;
 begin
-  if not portal.can_administer() then
+  if not (portal.can_administer() and portal.session_aal2()) then
     raise exception 'you cannot change this plan' using errcode = '42501';
   end if;
   if p_on is null then
@@ -407,7 +429,7 @@ language plpgsql security definer
 set search_path = ''
 as $$
 begin
-  if not portal.can_administer() then
+  if not (portal.can_administer() and portal.session_aal2()) then
     raise exception 'you cannot change this plan' using errcode = '42501';
   end if;
   if p_on is null then
@@ -431,7 +453,7 @@ revoke all on function
   portal.guard_profile_approves_plans(),
   portal.guard_ministry_writes_plan(),
   portal.save_plan_draft(uuid, jsonb, int),
-  portal.submit_plan(uuid, int),
+  portal.submit_plan(uuid, int, jsonb),
   portal.finalize_plan(uuid, uuid),
   portal.reopen_plan(uuid, text),
   portal.set_plan_dates(date, date, date),
@@ -443,7 +465,7 @@ grant execute on function
   portal.can_approve_plans(),
   portal.can_review_plan(uuid),
   portal.save_plan_draft(uuid, jsonb, int),
-  portal.submit_plan(uuid, int),
+  portal.submit_plan(uuid, int, jsonb),
   portal.finalize_plan(uuid, uuid),
   portal.reopen_plan(uuid, text),
   portal.set_plan_dates(date, date, date),
