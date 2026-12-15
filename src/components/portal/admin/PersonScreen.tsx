@@ -50,7 +50,8 @@ export function PersonScreen({ data, preview = false }: { data: PersonPageData; 
           <PersonAccountActions person={person} preview={preview} />
         </section>
       )}
-      {APPROVER_ROLES.has(person.churchRole) ? (
+      {/* Still shown when the flag outlived the role, so it can be turned off. */}
+      {APPROVER_ROLES.has(person.churchRole) || person.approvesPlans ? (
         <section aria-labelledby="person-plans" className="mb-6 rounded-lg bg-white p-6 shadow-sm">
           <h2 id="person-plans" className="mb-4 font-[family-name:var(--font-display)] text-xl text-navy">
             2027 plans

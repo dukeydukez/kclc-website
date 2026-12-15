@@ -13,6 +13,11 @@ const { draftKey } = await import("./useAutosave");
 const { fullPlan } = await import("@/lib/portal/plans/fixtures/fullPlan");
 
 const M = "22222222-2222-4222-8222-222222222222";
+const RESTORE = "Restore what you typed on this device?";
+const LOCKED = "This plan is Final. Ask the pastor if it needs to change.";
+const TOO_LARGE = "This plan is too long to save. Shorten the longest answers and try again.";
+const GENERIC = "Something went wrong. Please try again.";
+const NOT_SAVED = "Not saved. Check your connection; your text is kept on this device.";
 
 const plan = (over: Partial<PlanDetail> = {}): PlanDetail => ({
   ministryId: M,
@@ -48,7 +53,7 @@ describe("PlanEditor", () => {
       content: { leader: "Ada from this device" },
       at: "2026-12-21T15:00:00Z",
     };
-    localStorage.setItem(draftKey(M), JSON.stringify(copy));
+    localStorage.setItem(draftKey("u1", M), JSON.stringify(copy));
     render(<PlanEditor plan={plan({ content: { leader: "Ada" } })} />);
     expect(screen.getByText("Restore what you typed on this device?")).toBeTruthy();
     expect((screen.getByLabelText("Ministry leader") as HTMLInputElement).value).toBe("Ada");
@@ -57,16 +62,52 @@ describe("PlanEditor", () => {
     expect(screen.queryByText("Restore what you typed on this device?")).toBeNull();
   });
 
-  it("doesn’t offer a copy older than the server’s save, and Discard drops a newer one", () => {
-    localStorage.setItem(draftKey(M), JSON.stringify({ revision: 2, content: { leader: "Old" }, at: "2026-12-19T15:00:00Z" }));
-    const { unmount } = render(<PlanEditor plan={plan()} />);
-    expect(screen.queryByText("Restore what you typed on this device?")).toBeNull();
-    unmount();
-    localStorage.setItem(draftKey(M), JSON.stringify({ revision: 2, content: { leader: "New" }, at: "2026-12-21T15:00:00Z" }));
+  it("offers a same-revision copy whose answers differ, even when this device’s clock puts it before the server’s save", () => {
+    localStorage.setItem(draftKey("u1", M), JSON.stringify({ revision: 2, content: { leader: "Ada typed" }, at: "2026-12-19T15:00:00Z" }));
+    render(<PlanEditor plan={plan({ content: { leader: "Ada" } })} />);
+    expect(screen.getByText(RESTORE)).toBeTruthy();
+  });
+
+  it("doesn’t offer a copy that matches the saved draft, and clears it", () => {
+    localStorage.setItem(
+      draftKey("u1", M),
+      JSON.stringify({ revision: 2, content: { email: "ada@example.org", leader: "Ada" }, at: "2026-12-21T15:00:00Z" }),
+    );
+    render(<PlanEditor plan={plan({ content: { leader: "Ada", email: "ada@example.org" } })} />);
+    expect(screen.queryByText(RESTORE)).toBeNull();
+    expect(localStorage.getItem(draftKey("u1", M))).toBeNull();
+  });
+
+  it("Discard drops the copy", () => {
+    localStorage.setItem(draftKey("u1", M), JSON.stringify({ revision: 2, content: { leader: "New" }, at: "2026-12-21T15:00:00Z" }));
     render(<PlanEditor plan={plan()} />);
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(screen.queryByText("Restore what you typed on this device?")).toBeNull();
-    expect(localStorage.getItem(draftKey(M))).toBeNull();
+    expect(screen.queryByText(RESTORE)).toBeNull();
+    expect(localStorage.getItem(draftKey("u1", M))).toBeNull();
+  });
+
+  it("puts away the offer on the first edit, so Restore can’t replace newer typing", () => {
+    localStorage.setItem(draftKey("u1", M), JSON.stringify({ revision: 2, content: { leader: "Ada from this device" }, at: "2026-12-21T15:00:00Z" }));
+    render(<PlanEditor plan={plan({ content: { leader: "Ada" } })} />);
+    expect(screen.getByText(RESTORE)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Ada Mensah" } });
+    expect(screen.queryByText(RESTORE)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    expect((screen.getByLabelText("Ministry leader") as HTMLInputElement).value).toBe("Ada Mensah");
+  });
+
+  it("ignores another person’s copy on this device", () => {
+    localStorage.setItem(draftKey("u2", M), JSON.stringify({ revision: 2, content: { leader: "Someone else" }, at: "2026-12-21T15:00:00Z" }));
+    render(<PlanEditor plan={plan({ content: { leader: "Ada" } })} />);
+    expect(screen.queryByText(RESTORE)).toBeNull();
+    expect(screen.queryByText("Someone saved this plan after you.")).toBeNull();
+  });
+
+  it("clears an old copy kept under the ministry alone, without offering it", () => {
+    localStorage.setItem(`kclc-plan-draft:${M}`, JSON.stringify({ revision: 2, content: { leader: "Old style" }, at: "2026-12-21T15:00:00Z" }));
+    render(<PlanEditor plan={plan({ content: { leader: "Ada" } })} />);
+    expect(screen.queryByText(RESTORE)).toBeNull();
+    expect(localStorage.getItem(`kclc-plan-draft:${M}`)).toBeNull();
   });
 
   describe("a device copy typed against an older revision", () => {
@@ -74,7 +115,7 @@ describe("PlanEditor", () => {
     const STALE = "Someone saved this plan after you.";
 
     it("warns that restoring replaces a newer save, with Keep the saved plan focused first", () => {
-      localStorage.setItem(draftKey(M), JSON.stringify(staleCopy));
+      localStorage.setItem(draftKey("u1", M), JSON.stringify(staleCopy));
       render(<PlanEditor plan={plan({ revision: 2, content: { leader: "Ada" } })} />);
       expect(screen.getByText(STALE)).toBeTruthy();
       expect(screen.getByText("Your device has a copy of what you typed. Restoring it replaces their changes.")).toBeTruthy();
@@ -84,15 +125,23 @@ describe("PlanEditor", () => {
       expect((screen.getByLabelText("Ministry leader") as HTMLInputElement).value).toBe("Ada");
     });
 
+    it("puts the warning away on the first edit", () => {
+      localStorage.setItem(draftKey("u1", M), JSON.stringify(staleCopy));
+      render(<PlanEditor plan={plan({ revision: 2, content: { leader: "Ada" } })} />);
+      fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Ada Mensah" } });
+      expect(screen.queryByText(STALE)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Replace with my copy" })).toBeNull();
+    });
+
     it("Keep the saved plan clears the copy and saves nothing", async () => {
       vi.useFakeTimers();
-      localStorage.setItem(draftKey(M), JSON.stringify(staleCopy));
+      localStorage.setItem(draftKey("u1", M), JSON.stringify(staleCopy));
       render(<PlanEditor plan={plan({ revision: 2, content: { leader: "Ada" } })} />);
       fireEvent.click(screen.getByRole("button", { name: "Keep the saved plan" }));
       await act(async () => {
         vi.advanceTimersByTime(5_000);
       });
-      expect(localStorage.getItem(draftKey(M))).toBeNull();
+      expect(localStorage.getItem(draftKey("u1", M))).toBeNull();
       expect(savePlanDraft).not.toHaveBeenCalled();
       expect(screen.queryByText(STALE)).toBeNull();
       expect((screen.getByLabelText("Ministry leader") as HTMLInputElement).value).toBe("Ada");
@@ -101,7 +150,7 @@ describe("PlanEditor", () => {
     it("Replace with my copy fills the form and saves it once at the current revision", async () => {
       vi.useFakeTimers();
       savePlanDraft.mockResolvedValue({ ok: true, revision: 3, savedAt: "2026-12-22T15:00:00Z" });
-      localStorage.setItem(draftKey(M), JSON.stringify(staleCopy));
+      localStorage.setItem(draftKey("u1", M), JSON.stringify(staleCopy));
       render(<PlanEditor plan={plan({ revision: 2, content: { leader: "Ada" } })} />);
       fireEvent.click(screen.getByRole("button", { name: "Replace with my copy" }));
       expect((screen.getByLabelText("Ministry leader") as HTMLInputElement).value).toBe("Ada from this device");
@@ -142,7 +191,85 @@ describe("PlanEditor", () => {
     expect(
       screen.getByText("Someone else changed this plan since you opened it. Your text is kept on this device. Reload to see their changes."),
     ).toBeTruthy();
-    expect(localStorage.getItem(draftKey(M))).not.toBeNull();
+    expect(localStorage.getItem(draftKey("u1", M))).not.toBeNull();
+  });
+
+  describe("a save the server refuses", () => {
+    const typeAndWait = async (value = "Ada") => {
+      fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value } });
+      await act(async () => {
+        vi.advanceTimersByTime(1_500);
+      });
+    };
+
+    it("shows the Locked text for a Final plan, not the connection line, and stops saving", async () => {
+      vi.useFakeTimers();
+      savePlanDraft.mockResolvedValue({ ok: false, error: LOCKED, stop: true });
+      render(<PlanEditor plan={plan()} />);
+      await typeAndWait();
+      expect(screen.getByText(LOCKED)).toBeTruthy();
+      expect(screen.queryByText(NOT_SAVED)).toBeNull();
+      await typeAndWait("Ada M");
+      await act(async () => {
+        vi.advanceTimersByTime(5_000);
+      });
+      expect(savePlanDraft).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem(draftKey("u1", M))).not.toBeNull();
+    });
+
+    it("shows the too-long text for a draft over the size limit", async () => {
+      vi.useFakeTimers();
+      savePlanDraft.mockResolvedValue({ ok: false, error: TOO_LARGE });
+      render(<PlanEditor plan={plan()} />);
+      await typeAndWait();
+      expect(screen.getByText(TOO_LARGE)).toBeTruthy();
+      expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    });
+
+    it("keeps the connection line for a save that never reached the server", async () => {
+      vi.useFakeTimers();
+      savePlanDraft.mockRejectedValue(new Error("Failed to fetch"));
+      render(<PlanEditor plan={plan()} />);
+      await typeAndWait();
+      expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+    });
+
+    it("shows the refusal copy when the save before a submit is refused", async () => {
+      savePlanDraft.mockResolvedValue({ ok: false, error: LOCKED, stop: true });
+      render(<PlanEditor plan={plan({ content: fullPlan })} />);
+      fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Grace E." } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Submit Initial plan" }));
+      });
+      expect(submitPlan).not.toHaveBeenCalled();
+      expect(screen.getByText(LOCKED)).toBeTruthy();
+    });
+  });
+
+  it("lets a lead submit again once an edit after their submit has saved", async () => {
+    const lead = { id: "u1", canEdit: true, canSubmit: true, canEnter: false, canSubmitAsEntry: false, submitsPlan: true, needsSecondSignIn: false, canReview: false, canFinalize: false, canReopen: false, leadIds: ["u1"] };
+    savePlanDraft.mockResolvedValue({ ok: true, revision: 3, savedAt: "2026-12-21T15:00:00Z" });
+    submitPlan.mockResolvedValue({ ok: true, message: "Plan submitted." });
+    const first = plan({ content: fullPlan, round: "initial", reviewState: "revising", viewer: lead });
+    const { rerender } = render(<PlanEditor plan={first} />);
+    fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Grace E." } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Submit Revised plan" }));
+    });
+    // The page revalidates after the submit: the plan is with reviewers.
+    rerender(<PlanEditor plan={{ ...first, revision: 3, reviewState: "with_reviewers", viewer: { ...lead, canSubmit: false } }} />);
+    const button = () => screen.getByRole("button", { name: "Submit Revised plan" }) as HTMLButtonElement;
+    expect(button().disabled).toBe(true);
+    expect(screen.getByText("With reviewers")).toBeTruthy();
+    vi.useFakeTimers();
+    savePlanDraft.mockResolvedValue({ ok: true, revision: 4, savedAt: "2026-12-21T16:00:00Z" });
+    fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Grace Ellis" } });
+    expect(button().disabled).toBe(true);
+    await act(async () => {
+      vi.advanceTimersByTime(1_500);
+    });
+    expect(button().disabled).toBe(false);
+    expect(screen.getByText("Revising")).toBeTruthy();
   });
 
   it("saves pending changes before submitting, then submits at the revision the save returned", async () => {
@@ -160,7 +287,7 @@ describe("PlanEditor", () => {
   });
 
   it("doesn’t submit when the save before it fails", async () => {
-    savePlanDraft.mockResolvedValue({ ok: false, error: "nope" });
+    savePlanDraft.mockResolvedValue({ ok: false, error: GENERIC });
     render(<PlanEditor plan={plan({ content: fullPlan })} />);
     fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Grace E." } });
     await act(async () => {

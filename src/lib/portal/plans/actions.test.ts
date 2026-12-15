@@ -114,7 +114,12 @@ describe("savePlanDraft", () => {
       ok: false,
       error: "This plan is too long to save. Shorten the longest answers and try again.",
     });
-    expect(await savePlanDraft(input)).toEqual({ ok: false, error: LOCKED });
+    expect(await savePlanDraft(input)).toEqual({ ok: false, error: LOCKED, stop: true });
+  });
+
+  it("flags a save that isn't theirs to make so autosave stops retrying", async () => {
+    rpcResults.save_plan_draft = [{ data: null, error: { code: "42501", message: "you cannot change this plan" } }];
+    expect(await savePlanDraft(input)).toEqual({ ok: false, error: "You can’t change this plan.", stop: true });
   });
 
   it("refuses content the plan schema refuses before calling Supabase", async () => {

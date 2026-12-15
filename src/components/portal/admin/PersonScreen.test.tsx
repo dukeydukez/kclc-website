@@ -95,6 +95,11 @@ describe("PersonScreen", () => {
     }
   });
 
+  it("keeps the approver switch, on, for someone no longer in leadership, so it can be turned off", () => {
+    render(<PersonScreen data={{ person: person("approved", { churchRole: "staff", approvesPlans: true }), isSelf: false }} />);
+    expect(screen.getByRole("switch", { name: "Can approve plans" }).getAttribute("aria-checked")).toBe("true");
+  });
+
   it("saves the approver switch through setPlanApprover", async () => {
     render(<PersonScreen data={{ person: person("approved", { churchRole: "leadership" }), isSelf: false }} />);
     await act(async () => {

@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { savePlanDraft, submitPlan } from "@/lib/portal/plans/actions";
 import { type PlanContent, planContentSchema } from "@/lib/portal/plans/content";
 import type { PlanDetail } from "@/lib/portal/plans/detail";
+import { GENERIC } from "@/lib/portal/calendar/errors";
 import { CONFLICT } from "@/lib/portal/plans/errors";
 import { PLAN_SECTIONS, type SectionKey } from "@/lib/portal/plans/questions";
 import { type MissingAnswer, readiness } from "@/lib/portal/plans/readiness";
@@ -38,9 +39,25 @@ function focusById(id: string, section: SectionKey) {
 
 const sectionStatus = (open: number) => (open === 0 ? "Done" : `${open} to answer`);
 
-function SaveLine({ state }: { state: AutosaveState }) {
+/** Same answers, whatever the key order; keys holding `undefined` count as absent, as they do once saved. */
+function sameAnswers(a: unknown, b: unknown): boolean {
+  const canonical = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(canonical)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((k) => [k, canonical((v as Record<string, unknown>)[k])]),
+          )
+        : v;
+  return JSON.stringify(canonical(JSON.parse(JSON.stringify(a ?? null)))) === JSON.stringify(canonical(JSON.parse(JSON.stringify(b ?? null))));
+}
+
+/** A refusal's own copy (Final, too long, not yours); the connection line when the save never got an answer. */
+function SaveLine({ state, error }: { state: AutosaveState; error?: string }) {
   if (state === "conflict") return <Alert>{CONFLICT}</Alert>;
-  if (state === "error") return <Alert>{NOT_SAVED}</Alert>;
+  if (state === "error") return <Alert>{error && error !== GENERIC ? error : NOT_SAVED}</Alert>;
   return (
     <p role="status" className="min-h-5 text-sm text-subtext">
       {state === "saving" ? "Saving…" : state === "saved" ? "Saved" : ""}
@@ -114,16 +131,31 @@ export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; enter
   const [pending, setPending] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
   const [submitMessage, setSubmitMessage] = useState<string>();
-  const autosave = useAutosave({ ministryId: plan.ministryId, revision: plan.revision, content, save: savePlanDraft });
+  // A save has landed since this page loaded or since the last submit: the database
+  // has moved a plan that was with reviewers to Revising, though the props still say otherwise.
+  const [savedSinceSubmit, setSavedSinceSubmit] = useState(false);
+  const userId = plan.viewer.id;
+  const autosave = useAutosave({
+    userId,
+    ministryId: plan.ministryId,
+    revision: plan.revision,
+    content,
+    save: savePlanDraft,
+    onSaved: () => setSavedSinceSubmit(true),
+  });
 
-  // Read this device's copy after mounting (storage isn't there on the server).
+  // Read this device's copy after mounting (storage isn't there on the server). Offer it
+  // only when its answers differ from the saved draft: clocks on two machines can't decide that.
   useEffect(() => {
-    const copy = readDeviceCopy(plan.ministryId);
+    const copy = readDeviceCopy(userId, plan.ministryId);
+    if (!copy) return;
+    if (sameAnswers(copy.content, plan.content)) return clearDeviceCopy(userId, plan.ministryId);
     // A one-off read of an external store on mount; later server props never re-seed the editor.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (copy && (copy.revision !== plan.revision || !plan.draftSavedAt || Date.parse(copy.at) > Date.parse(plan.draftSavedAt))) setOffer(copy);
+    setOffer(copy);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   // The safe choice gets focus first when the copy would replace a newer save.
   useEffect(() => {
@@ -143,9 +175,17 @@ export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; enter
     return counts;
   }, [ready]);
   const section = PLAN_SECTIONS.find((s) => s.key === active) ?? PLAN_SECTIONS[0];
-  const canSubmit = entering ? plan.viewer.canSubmitAsEntry : plan.viewer.canSubmit;
+  const reviewState = plan.reviewState === "with_reviewers" && savedSinceSubmit ? "revising" : plan.reviewState;
+  // The viewer flags without their "not with reviewers" clause, so a save after a submit re-enables Submit.
+  const submitter = entering ? plan.viewer.canEnter : plan.viewer.canEdit && plan.viewer.submitsPlan;
+  const canSubmit = (entering ? plan.viewer.canSubmitAsEntry : plan.viewer.canSubmit) || (submitter && reviewState !== "with_reviewers");
 
-  const onAnswer = (questionId: string, value: unknown) => setContent((c) => ({ ...c, [questionId]: value }));
+  // The first edit puts the restore offer away: restoring after it would replace newer typing.
+  // The device copy stays, and the next change rewrites it.
+  const onAnswer = (questionId: string, value: unknown) => {
+    setOffer(null);
+    setContent((c) => ({ ...c, [questionId]: value }));
+  };
 
   const restore = () => {
     const parsed = offer ? planContentSchema.safeParse(offer.content) : null;
@@ -156,7 +196,7 @@ export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; enter
     setOffer(null);
   };
   const discard = () => {
-    clearDeviceCopy(plan.ministryId);
+    clearDeviceCopy(userId, plan.ministryId);
     setOffer(null);
   };
 
@@ -182,7 +222,10 @@ export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; enter
       const out = await submitPlan({ ministryId: plan.ministryId, revision: saved.revision });
       if (!out.ok && "conflict" in out && out.conflict) autosave.markConflict();
       else if (!out.ok) setSubmitError(out.error);
-      else setSubmitMessage(out.message);
+      else {
+        setSavedSinceSubmit(false);
+        setSubmitMessage(out.message);
+      }
     } finally {
       setPending(false);
     }
@@ -197,10 +240,10 @@ export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; enter
         <h1 className="font-[family-name:var(--font-display)] text-3xl text-balance text-navy">{plan.name}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="neutral">{planStatusLabel(plan.round)}</Badge>
-          <Badge tone="neutral">{planReviewStateLabel(plan.reviewState)}</Badge>
+          <Badge tone="neutral">{planReviewStateLabel(reviewState)}</Badge>
         </div>
         {plan.dates.lines.length > 0 ? <p className="text-sm text-subtext">{plan.dates.lines.join(" · ")}</p> : null}
-        <SaveLine state={autosave.state} />
+        <SaveLine state={autosave.state} error={autosave.error} />
       </header>
 
       {plan.latestSnapshot && !entering ? (

@@ -5,7 +5,8 @@ import type { PlanContent } from "@/lib/portal/plans/content";
 import { type SaveDraft, type SaveOutcome, draftKey, useAutosave } from "./useAutosave";
 
 const M = "22222222-2222-4222-8222-222222222222";
-const KEY = draftKey(M);
+const U = "u1";
+const KEY = draftKey(U, M);
 
 type Deferred = { resolve: (r: SaveOutcome) => void };
 
@@ -22,7 +23,7 @@ function pendingSave() {
 }
 
 function setup(save: SaveDraft, revision = 3) {
-  return renderHook(({ content }: { content: PlanContent }) => useAutosave({ ministryId: M, revision, content, save }), {
+  return renderHook(({ content }: { content: PlanContent }) => useAutosave({ userId: U, ministryId: M, revision, content, save }), {
     initialProps: { content: {} as PlanContent },
   });
 }
@@ -81,6 +82,55 @@ describe("useAutosave", () => {
     await act(async () => calls[1].resolve(ok(5)));
     expect(save).toHaveBeenCalledTimes(2);
     expect(result.current.state).toBe("saved");
+  });
+
+  it("keys the device copy by the signed-in person and the ministry", () => {
+    const { save } = pendingSave();
+    const { rerender } = setup(save);
+    rerender({ content: { leader: "Ada" } });
+    expect(KEY).toBe(`kclc-plan-draft:${U}:${M}`);
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+    expect(localStorage.getItem(`kclc-plan-draft:${M}`)).toBeNull();
+  });
+
+  it("moves the device copy to the new revision when a save returns with typing still pending", async () => {
+    const { save, calls } = pendingSave();
+    const { rerender } = setup(save);
+    rerender({ content: { leader: "Ada" } });
+    act(() => vi.advanceTimersByTime(1_500));
+    rerender({ content: { leader: "Ada Mensah" } });
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "null")).toMatchObject({ revision: 3, content: { leader: "Ada Mensah" } });
+    await act(async () => calls[0].resolve(ok(4)));
+    // The tab could close before the queued save lands: the copy must say 4, not 3.
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "null")).toMatchObject({ revision: 4, content: { leader: "Ada Mensah" } });
+  });
+
+  it("stops autosaving after a refusal flagged stop, and keeps the device copy", async () => {
+    const { save, calls } = pendingSave();
+    const { rerender, result } = setup(save);
+    rerender({ content: { leader: "Ada" } });
+    act(() => vi.advanceTimersByTime(1_500));
+    await act(async () => calls[0].resolve({ ok: false, error: "This plan is Final. Ask the pastor if it needs to change.", stop: true }));
+    expect(result.current.state).toBe("error");
+    expect(result.current.error).toBe("This plan is Final. Ask the pastor if it needs to change.");
+    rerender({ content: { leader: "Ada M" } });
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "null").content).toEqual({ leader: "Ada M" });
+  });
+
+  it("keeps the refusal copy, and none for a save that threw", async () => {
+    const { save, calls } = pendingSave();
+    const { rerender, result } = setup(save);
+    rerender({ content: { leader: "Ada" } });
+    act(() => vi.advanceTimersByTime(1_500));
+    await act(async () => calls[0].resolve({ ok: false, error: "too long" }));
+    expect(result.current.error).toBe("too long");
+    save.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    rerender({ content: { leader: "Ada M" } });
+    await act(async () => vi.advanceTimersByTime(1_500));
+    expect(result.current.state).toBe("error");
+    expect(result.current.error).toBeUndefined();
   });
 
   it("clears the device copy after a successful save", async () => {

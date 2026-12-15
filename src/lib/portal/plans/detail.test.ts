@@ -231,6 +231,14 @@ describe("loadPlanDetail", () => {
     expect(await viewer()).toMatchObject({ canEdit: false, canSubmit: false });
   });
 
+  it("nobody reviews the plan of a ministry that doesn't write one, so no comment form shows where the database refuses it", async () => {
+    role = "leadership";
+    approver = true;
+    seed({ members: [otherLead] });
+    results.ministries = { data: [{ id: M, name: "Pastor", writes_plan: false }], error: null };
+    expect(await viewer()).toMatchObject({ canReview: false });
+  });
+
   it("names the submitter and says when an admin entered the plan for the ministry", async () => {
     seed({ members: [otherLead] });
     results.plan_snapshots = { data: [{ ...snapshot, submitted_by: "a1", entered_for_ministry: true }], error: null };

@@ -61,7 +61,7 @@ export type PlanViewer = {
   submitsPlan: boolean;
   /** An admin who could enter this plan once their session passes two-step sign-in. */
   needsSecondSignIn: boolean;
-  /** Leadership or an approver, not a member of this ministry, and the plan isn't Final. */
+  /** Leadership or an approver, not a member of this ministry, the ministry writes a plan, and it isn’t Final. */
   canReview: boolean;
   /** An approver outside the ministry, a snapshot exists, and the plan isn't Final. */
   canFinalize: boolean;
@@ -143,7 +143,7 @@ export function planViewer(f: ViewerFacts): PlanViewer {
     canSubmitAsEntry: canEnter && !withReviewers,
     submitsPlan: memberSubmits || canEnter,
     needsSecondSignIn: f.admin && !f.aal2 && !member && open,
-    canReview: f.reviewerRole && !member && !final,
+    canReview: f.reviewerRole && !member && !final && f.writesPlan,
     canFinalize: outsideApprover && f.hasSnapshot && !final,
     canReopen: outsideApprover && final,
     leadIds: f.members.filter((m) => m.role === "lead").map((m) => m.profile_id),

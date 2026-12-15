@@ -11,7 +11,7 @@ import { GENERIC } from "../calendar/errors";
 import { type CalendarCaller, calendarCaller } from "../calendar/session";
 import { logPortalFailure } from "../log";
 import { planContentSchema } from "./content";
-import { CONFLICT, NOT_YOURS, mapPlanError } from "./errors";
+import { CONFLICT, LOCKED, NOT_YOURS, mapPlanError } from "./errors";
 import { pruneHidden, readiness } from "./readiness";
 import {
   commentSchema,
@@ -30,7 +30,7 @@ const BOARD = "/portal/plans";
 
 type DbError = { code?: string; message?: string } | null;
 type Missing = { section: number; label: string }[];
-type Refusal = { ok: false; error: string; conflict?: true };
+type Refusal = { ok: false; error: string; conflict?: true; stop?: true };
 type SaveResult = { ok: true; revision: number; savedAt: string } | Refusal;
 
 const fail = (error: string) => ({ ok: false as const, error });
@@ -88,7 +88,10 @@ export async function savePlanDraft(input: { ministryId: string; revision: numbe
       .rpc("save_plan_draft", { p_ministry: ministryId, p_content: content, p_revision: revision });
     if (error) {
       logPortalFailure("plan draft save", error);
-      return error.code === "40001" ? conflict() : fail(mapPlanError(error));
+      if (error.code === "40001") return conflict();
+      const copy = mapPlanError(error);
+      // Retrying can't help a Final plan or one that isn't theirs: autosave stops on `stop`.
+      return copy === LOCKED || copy === NOT_YOURS ? { ...fail(copy), stop: true } : fail(copy);
     }
     return { ok: true, revision: data, savedAt: new Date().toISOString() };
   } catch (err) {

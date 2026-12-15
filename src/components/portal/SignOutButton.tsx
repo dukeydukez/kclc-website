@@ -1,4 +1,7 @@
+"use client";
+
 import { signOut } from "@/lib/portal/auth/actions";
+import { clearAllDeviceCopies } from "./plans/useAutosave";
 
 const LOOKS = {
   /** Full-width, for pages a two-factor-blocked person can still reach. */
@@ -19,7 +22,8 @@ export function SignOutButton({ look = "block", preview = false }: { look?: keyo
     );
   }
   return (
-    <form action={signOut}>
+    // Plan text kept on this device goes with the session, before the server signs them out.
+    <form action={signOut} onSubmit={clearAllDeviceCopies}>
       <button type="submit" className={LOOKS[look]}>
         Sign out
       </button>
