@@ -1,6 +1,17 @@
 # The Word This Week: evidence pack, round 3
 
-Captured December 15, 2026 on branch `feat/word-this-week` (local, not pushed). Round 1 previews at 23a28d8, pre-review fixes at 7bf8b6c. Round 2 code at b4b0adf and cf43141. Round 3 code at 5bf555d; every render in this folder was recaptured after it. Status: **not yet reviewed**. The maker doesn’t judge or approve; the Design Office does.
+Captured December 15, 2026 on branch `feat/word-this-week` (local, not pushed). Round 1 previews at 23a28d8, pre-review fixes at 7bf8b6c. Round 2 code at b4b0adf and cf43141. Round 3 code at 5bf555d, round 3 polish at a571374; every render in this folder was recaptured after a571374. Status: round 3 SHIP from the Design Office; the polish round is **not yet reviewed or stamped**. The maker doesn’t judge, approve or stamp; the Design Office does.
+
+## Round 3 polish
+Round 3 came back SHIP from all three seats (all 4s, gates pass), with five polish notes before the stamp. Code at a571374.
+
+| Note | Change | Where to see it |
+|---|---|---|
+| The second Show me’s focus ring is a square that cuts through “Isaiah 60, verses” on the line above | The 44 px button keeps its hit area and negative margins, but draws no outline itself; the ring (2 px navy, 2 px offset) goes on an inner label span. Measured at 375: button 347 to 391, label 359 to 379, so the ring runs 355 to 383 around a 24 px line. | `show-me-returned-375.png`, `show-me-back-focus-375.png` (`report.json` `showMe.ring`) |
+| 18 px white strip above the sidebar in `skip-confirm-1440-viewport` | **Capture artifact, not overscroll.** A probe found no nested scroller and the sidebar at top 0 throughout; the page was still smooth-scrolling (scrollY 726, settling at 736) when the shot was taken. Shot mid-scroll, the top rows are white; after waiting for scrollY to hold for 5 frames they’re navy. The capture now waits for the scroll to settle after every `scrollIntoViewIfNeeded`. No product code changed for this. | `skip-confirm-1440-viewport.png` |
+| Below 1024 px the actions come before the Preview in the DOM | The DOM order is now fields, Preview, actions at every width, so a screen reader meets them in the order they’re seen on a phone. The bar still sticks above the tab bar (375: 658 to 755, tab bar at 755). From 1024 px the fields stick at the top and the actions stick right under them, offset by the fields’ measured height; the fields keep the actions’ height free below them, so at the end of a page in a short window (1440 × 760) both move up together instead of overlapping. Tab from Title at 375 is unchanged: Message 285 to 639 and Formatting help 598 to 642 end above the bar at 658; Post is in the bar. | `edit-open-375-tab-{1,2,3}.png`, `sticky-actions-{375,768,1440}.png`, `review-*` |
+| The focus handler finds the header by `header.sticky` | The shell’s mobile header carries `data-portal-header`; the handler looks that up. A shell test pins the attribute. | no visual change |
+| Re-run CWV for the flags state | Done with the same temporary patch; numbers below. | `cwv.json` |
 
 ## Round 3: changes per reviewer
 Round 2 came back REVISE from all three seats (Murray, Canon, Screen-motion): Idea, Ownable, Copy and Surprise 4 each, Craft 3 each; every gate and BLOCK question passed. The notes came to the maker as one list of nine Craft items, not split by seat, so each row below names the whole panel.
@@ -191,6 +202,16 @@ Round 2, measured after cf43141 with the same temporary patch (both preview gate
 | Review, posted state | 1,000 to 1,008 ms | 0 / 0 | 118 to 126 ms | not measured (nothing to press) |
 | Email preview page | 992 to 996 ms | 0 / 0 | 109 to 149 ms | not measured |
 
+Round 3 polish, measured after a571374 the same way (same temporary patch, production build on 3124). Then `git checkout src/proxy.ts`, both page files restored from copies, `git status src/` clean, no `TEMP CWV` in `src/`, and `npx next build --webpack` ran clean again.
+
+| Page | LCP | CLS (load / after interacting) | TBT | INP |
+|---|---|---|---|---|
+| Review, flags state (same interactions) | 1,016 to 1,072 ms | 0 / 0 | 136 to 160 ms | 72 to 96 ms |
+| Review, posted state | 1,004 to 1,024 ms | 0 / 0 | 92 to 172 ms | not measured |
+| Email preview page | 988 to 992 ms | 0 / 0 | 97 to 131 ms | not measured |
+
+TBT moves a lot between runs of the same page (the posted state, which round 3 barely touched, ranged 92 to 172 ms), so the flags-state rise of about 20 ms over round 2 is within that spread.
+
 Round 1 (23a28d8) for comparison: flags state LCP 1,016 to 1,032 ms, CLS 0, TBT 69 to 82 ms, INP 64 to 80 ms. The flags-state TBT rose by about 50 ms with the new client code (quote matching, disclosure); the posted state and email page sit where round 1 had them.
 
 LCP equals first paint on every run. The preview pages render the shell without a session, so these numbers cover the page’s own content and the shared shell, not a signed-in Supabase round trip.
@@ -199,7 +220,7 @@ LCP equals first paint on every run. The preview pages render the shell without 
 - Page length (flags state): 6,447 CSS px at 375 (6,975 in round 1), 4,406 at 1440. Post and Skip are on screen at every scroll position below 1024 px, and from the end of the fields at 1440.
 - Title is a 2-row textarea; at 375 the whole title shows once Edit the text is open.
 - Motion: the page’s existing smooth scroll carries Show me to the quote (it follows the reduced-motion rule already in `globals.css`). Nothing else animates.
-- Tests: full suite 3,130 passing (259 files) after 5bf555d (3,120 after cf43141); `npx tsc --noEmit -p .` clean; eslint clean on the changed source files. The capture script fails the repo’s `no-require-imports` rule, as the earlier `design-review-*.cjs` scripts do.
+- Tests: full suite 3,133 passing (259 files) after a571374 (3,130 after 5bf555d, 3,120 after cf43141); `npx tsc --noEmit -p .` clean; eslint clean on the changed source files. The capture script fails the repo’s `no-require-imports` rule, as the earlier `design-review-*.cjs` scripts do.
 
 ## Facts sources
 - Who reviews, the email address, the publish rules, the anti-goals and the timing (Monday 10:00 to Tuesday 23:00 job, Tuesday 9 AM reminder): `docs/superpowers/specs/2026-12-15-word-this-week-design.md` and `docs/superpowers/plans/2026-12-15-word-this-week.md`; reminder clock in `src/lib/portal/word-drafts/schedule.ts` and `vercel.json`.
@@ -208,9 +229,8 @@ LCP equals first paint on every run. The preview pages render the shell without 
 - Post text: the December 13, 2026 portal post named above. No photos, no new claims; preview names in the forum list are the existing invented cast.
 
 ## Open items
-- **Design Office review** of round 3 has not run. Nothing here is approved.
+- **Design Office**: round 3 came back SHIP from all three seats; the polish round above hasn’t been reviewed or stamped. The maker doesn’t stamp.
 - **Real-phone check** (go-live item for Dwayne, per the ruling; not part of this pack): open a real email on his iPhone, follow the button, try Show me, Edit the text and the sticky bar with his thumb, and check the bar against the iPhone home indicator.
 - **Inbox check** (go-live item for Dwayne, per the ruling; not part of this pack): the three emails in his real mail apps, including dark mode; this pack only emulates `prefers-color-scheme`.
 - **Mac job output**: flags with quotes depend on the job writing `{ text, quote }` with text copied from its own draft. This pack uses fixtures; the job’s real output wasn’t checked.
-- **Round 3 CWV**: not re-measured. The round 2 production numbers above predate 5bf555d; round 3 added the Back button, the focus nudge and the sticky column, all client-side and small.
 - **Preview changes outside the new pages**: `?drafts=1` on the forum preview (round 1) and `?state=word` on the thread preview (round 2).

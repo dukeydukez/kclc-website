@@ -89,6 +89,24 @@ const EMAIL_TARGETS = [
   { label: "Button label", sel: "a" },
 ];
 
+// Waits until the page's smooth scroll has stopped (scrollY unchanged for 5 frames). A shot taken
+// mid-scroll can show the page offset, with a white strip above the fixed sidebar (round 3 polish).
+const settle = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) => {
+        let last = -1;
+        let same = 0;
+        const tick = () => {
+          same = scrollY === last ? same + 1 : 0;
+          last = scrollY;
+          if (same >= 5) done();
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+  );
+
 async function open(browser, w, url, h) {
   const page = await browser.newPage({ viewport: { width: w, height: h ?? (w < 768 ? 812 : 900) }, deviceScaleFactor: 2 });
   // next dev can answer a cold route with a passing 500 while it compiles; try again before giving up.
@@ -164,6 +182,7 @@ async function evidence() {
     await page.keyboard.press("Enter");
     await page.waitForTimeout(300);
     await page.locator("[data-word-actions]").scrollIntoViewIfNeeded();
+    await settle(page);
     await page.screenshot({ path: path.join(OUT, "skip-confirm-1440-viewport.png") });
     report.skipFootnote1440 = await page.getByText("Posting puts this in General").count();
     await page.close();
@@ -185,6 +204,7 @@ async function evidence() {
     page = await open(browser, 375, `${P}/forum/drafts?state=flags`);
     const flagsBox = page.locator("section[aria-labelledby=word-draft-flags]");
     await flagsBox.scrollIntoViewIfNeeded();
+    await settle(page);
     await page.screenshot({ path: path.join(OUT, "show-me-before-375.png") });
     report.showMe = { buttons: await page.getByRole("button", { name: /^Show me/ }).evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))) };
     // Press until the quote box appears. In dev, the file watcher can refresh the page while the
@@ -214,6 +234,15 @@ async function evidence() {
     await page.keyboard.press("Enter");
     await page.waitForTimeout(1500);
     report.showMe.afterBack = await page.evaluate(focusLabel);
+    // Round 3 polish: the ring is drawn on the label, not the 44px target, so it stays within the line.
+    report.showMe.ring = await page.evaluate(() => {
+      const b = document.activeElement;
+      const l = b?.querySelector("[data-show-label]");
+      if (!b || !l) return null;
+      const r = (e) => { const x = e.getBoundingClientRect(); return { top: Math.round(x.top), bottom: Math.round(x.bottom) }; };
+      const cs = getComputedStyle(l);
+      return { button: r(b), label: r(l), buttonOutline: getComputedStyle(b).outlineStyle, labelOutline: `${cs.outlineStyle} ${cs.outlineWidth} offset ${cs.outlineOffset}`, lineHeight: getComputedStyle(b.parentElement).lineHeight };
+    });
     await page.screenshot({ path: path.join(OUT, "show-me-returned-375.png") });
     await page.keyboard.press("Enter");
     await page.waitForSelector("[data-flag-quote]", { timeout: 4000 }).catch(() => null);
@@ -231,6 +260,7 @@ async function evidence() {
     page = await open(browser, 375, `${P}/forum/drafts?state=flags`);
     const toggle = page.locator("[aria-controls=word-draft-edit]");
     await toggle.scrollIntoViewIfNeeded();
+    await settle(page);
     await page.screenshot({ path: path.join(OUT, "edit-closed-375-viewport.png") });
     await toggle.click();
     await page.waitForTimeout(1500);

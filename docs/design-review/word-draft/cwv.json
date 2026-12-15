@@ -2,69 +2,69 @@
   {
     "page": "review (flags): Show me, open the skip question, back out, open Edit the text, type in the title",
     "run": 1,
-    "lcp": 1024,
+    "lcp": 1072,
     "cls": 0,
-    "tbt": 126,
-    "fcp": 1024,
+    "tbt": 160,
+    "fcp": 1072,
     "clsAfter": 0,
-    "inp": 104
+    "inp": 96
   },
   {
     "page": "review (flags): Show me, open the skip question, back out, open Edit the text, type in the title",
     "run": 2,
-    "lcp": 1020,
+    "lcp": 1016,
     "cls": 0,
-    "tbt": 127,
-    "fcp": 1020,
+    "tbt": 136,
+    "fcp": 1016,
     "clsAfter": 0,
-    "inp": 56
+    "inp": 72
   },
   {
     "page": "review (flags): Show me, open the skip question, back out, open Edit the text, type in the title",
     "run": 3,
-    "lcp": 1012,
+    "lcp": 1028,
     "cls": 0,
-    "tbt": 122,
-    "fcp": 1012,
+    "tbt": 143,
+    "fcp": 1028,
     "clsAfter": 0,
-    "inp": 64
+    "inp": 88
   },
   {
     "page": "review (posted)",
     "run": 1,
-    "lcp": 1004,
-    "cls": 0,
-    "tbt": 123,
-    "fcp": 1004,
-    "clsAfter": 0,
-    "inp": null
-  },
-  {
-    "page": "review (posted)",
-    "run": 2,
-    "lcp": 1000,
-    "cls": 0,
-    "tbt": 126,
-    "fcp": 1000,
-    "clsAfter": 0,
-    "inp": null
-  },
-  {
-    "page": "review (posted)",
-    "run": 3,
     "lcp": 1008,
     "cls": 0,
-    "tbt": 118,
+    "tbt": 92,
     "fcp": 1008,
     "clsAfter": 0,
     "inp": null
   },
   {
+    "page": "review (posted)",
+    "run": 2,
+    "lcp": 1024,
+    "cls": 0,
+    "tbt": 150,
+    "fcp": 1024,
+    "clsAfter": 0,
+    "inp": null
+  },
+  {
+    "page": "review (posted)",
+    "run": 3,
+    "lcp": 1004,
+    "cls": 0,
+    "tbt": 172,
+    "fcp": 1004,
+    "clsAfter": 0,
+    "inp": null
+  },
+  {
     "page": "email preview page",
     "run": 1,
     "lcp": 992,
     "cls": 0,
-    "tbt": 109,
+    "tbt": 131,
     "fcp": 992,
     "clsAfter": 0,
     "inp": null
@@ -72,20 +72,20 @@
   {
     "page": "email preview page",
     "run": 2,
-    "lcp": 996,
+    "lcp": 992,
     "cls": 0,
-    "tbt": 119,
-    "fcp": 996,
+    "tbt": 125,
+    "fcp": 992,
     "clsAfter": 0,
     "inp": null
   },
   {
     "page": "email preview page",
     "run": 3,
-    "lcp": 992,
+    "lcp": 988,
     "cls": 0,
-    "tbt": 149,
-    "fcp": 992,
+    "tbt": 97,
+    "fcp": 988,
     "clsAfter": 0,
     "inp": null
   }

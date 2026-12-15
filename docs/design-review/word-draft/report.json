@@ -1065,6 +1065,19 @@
     ],
     "tabAfterQuote": "button: Back to the checks",
     "afterBack": "button#word-draft-show-1: Show me: Arise, shine; for thy light is come",
+    "ring": {
+      "button": {
+        "top": 347,
+        "bottom": 391
+      },
+      "label": {
+        "top": 359,
+        "bottom": 379
+      },
+      "buttonOutline": "none",
+      "labelOutline": "solid 2px offset 2px",
+      "lineHeight": "24px"
+    },
     "secondFocus": "span: Flagged quote: Arise, shine; for thy light is come",
     "afterLastBack": "section#word-draft-flags-box: Check before postingCheck the spelling of a name h"
   },
