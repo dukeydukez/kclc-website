@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "board-375": [],
+    "board-768": [],
+    "board-1440": []
+  },
+  "contrast": {
+    "fillOnTrack": 14.07,
+    "trackOnCard": 1.25,
+    "words": 17.06
+  },
+  "bars": [
+    {
+      "label": "Youth plan progress",
+      "text": "10 of 10 sections done"
+    },
+    {
+      "label": "Outreach plan progress",
+      "text": "10 of 10 sections done"
+    },
+    {
+      "label": "Children plan progress",
+      "text": "1 of 10 sections done"
+    },
+    {
+      "label": "Prayer plan progress",
+      "text": "0 of 10 sections done"
+    },
+    {
+      "label": "Hospitality and Welcome plan progress",
+      "text": "10 of 10 sections done"
+    }
+  ]
+}
