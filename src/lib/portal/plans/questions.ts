@@ -248,7 +248,7 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
     title: "People, Capacity & Volunteer Needs",
     questions: [
       long("capacity", "Describe your current ministry/team capacity", yes),
-      { id: "volunteerCount", label: "Number of current volunteers", kind: "number", required: yes },
+      text("volunteerCount", "Number of current volunteers", yes),
       { id: "volunteersNeeded", label: "Are additional volunteers needed in 2027?", kind: "choice", choices: YES_NO_UNSURE, required: yes },
       {
         ...long("volunteerNeeds", "Describe additional volunteer/recruitment/training needs", { when: volunteersApply }),

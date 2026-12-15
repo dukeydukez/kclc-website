@@ -11,6 +11,11 @@ describe("planContentSchema", () => {
     expect(parsed).toEqual({ leader: "Sister Grace" });
   });
 
+  it("stores the volunteer count as text, the way leads write it", () => {
+    expect(planContentSchema.parse({ volunteerCount: "about 12" })).toEqual({ volunteerCount: "about 12" });
+    expect(planContentSchema.safeParse({ volunteerCount: 12 }).success).toBe(false);
+  });
+
   it("refuses a budget line in month 13", () => {
     const result = planContentSchema.safeParse({ budgetLines: [{ item: "Banners", month: 13 }] });
     expect(result.success).toBe(false);

@@ -111,7 +111,7 @@ export const planContentSchema = z
     quarter4: quarterSchema,
     // 6. People, Capacity & Volunteer Needs (Q47–Q54)
     capacity: text,
-    volunteerCount: z.number().int().min(0),
+    volunteerCount: text, // Patrick types Q48 Number/Text: leads write "8–10" or "about 12"
     volunteersNeeded: z.enum(YES_NO_UNSURE),
     volunteerNeeds: text,
     training: text,

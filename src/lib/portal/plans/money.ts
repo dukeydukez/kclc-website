@@ -8,15 +8,19 @@ export const MAX_CENTS = 1_000_000_000;
 export type ParsedDollars = { ok: true; cents: number } | { ok: false; error: typeof MONEY_ERROR };
 
 /**
- * Reads `$1,200.50`, `1200`, `1 200` or `12.5` as cents. A leading `$`, commas and
- * spaces are ignored. Negatives, letters, more than two decimals and amounts over
- * $10,000,000 are refused.
+ * Reads `$1,200.50`, `1200`, `1 200`, `12.5` or `.50` as cents. A leading `$` and
+ * spaces are ignored; commas must sit between groups of three digits. Negatives,
+ * letters, misplaced commas, more than two decimals and amounts over $10,000,000
+ * are refused.
  */
 export function parseDollars(input: string): ParsedDollars {
-  const cleaned = input.trim().replace(/^\$/, "").replace(/[,\s]/g, "");
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);
-  if (!match) return { ok: false, error: MONEY_ERROR };
-  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  const spaced = input.trim().replace(/^\$/, "").replace(/\s/g, "");
+  if (spaced.includes(",") && !/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(spaced)) {
+    return { ok: false, error: MONEY_ERROR };
+  }
+  const match = /^(\d*)(?:\.(\d{1,2}))?$/.exec(spaced.replace(/,/g, ""));
+  if (!match || (match[1] === "" && match[2] === undefined)) return { ok: false, error: MONEY_ERROR };
+  const cents = Number(match[1] || "0") * 100 + Number((match[2] ?? "").padEnd(2, "0"));
   if (!Number.isSafeInteger(cents) || cents > MAX_CENTS) return { ok: false, error: MONEY_ERROR };
   return { ok: true, cents };
 }

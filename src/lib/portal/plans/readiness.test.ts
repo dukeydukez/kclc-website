@@ -84,8 +84,10 @@ describe("readiness", () => {
     expect(missingIds({ datePrepared: "" })).toContain("datePrepared");
   });
 
-  it("counts zero volunteers as an answer", () => {
-    expect(missingIds({ volunteerCount: 0 })).not.toContain("volunteerCount");
+  it("takes the volunteer count as text, and needs it non-blank", () => {
+    expect(missingIds({ volunteerCount: "8–10" })).not.toContain("volunteerCount");
+    expect(missingIds({ volunteerCount: "0" })).not.toContain("volunteerCount");
+    expect(missingIds({ volunteerCount: "  " })).toContain("volunteerCount");
   });
 
   it("needs the declaration ticked, not just present", () => {

@@ -44,7 +44,7 @@ export const fullPlan: PlanContent = {
   quarter4: { milestones: "Year review in December.", support: ["No additional support required"] },
 
   capacity: "Four leaders, stretched in the summer.",
-  volunteerCount: 12,
+  volunteerCount: "about 12",
   volunteersNeeded: "Yes",
   volunteerNeeds: "Six more, trained by May.",
   training: "First aid refresh.",
