@@ -30,7 +30,7 @@ export default async function DirectoryPreviewPage({ searchParams }: { searchPar
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/directory">
       <PreviewOnline online={online}>
-        <DirectoryScreen data={previewDirectory(state === "empty")} initialOnlineOnly={onlineonly === "1"} preview={{ ...contactState(state), themeDate: previewDate(date) }} />
+        <DirectoryScreen data={previewDirectory(state === "empty")} initialOnlineOnly={onlineonly === "1"} onlineParam="onlineonly" preview={{ ...contactState(state), themeDate: previewDate(date) }} />
       </PreviewOnline>
     </PortalShell>
   );

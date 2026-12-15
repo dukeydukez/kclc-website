@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { DirectoryScreen } from "@/components/portal/directory/DirectoryScreen";
 import { Alert, pageClass } from "@/components/portal/ui";
 import { loadDirectory } from "@/lib/portal/directory/load";
+import { directoryPath } from "@/lib/portal/directory/path";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ const LOAD_ERROR = "We couldn’t load the directory. Please refresh or try agai
 export default async function DirectoryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { online } = await searchParams;
   const result = await loadDirectory();
-  if (result.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent("/portal/directory")}`);
+  if (result.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(directoryPath(online))}`);
   if (result.kind === "error") {
     return (
       <div className={pageClass()}>

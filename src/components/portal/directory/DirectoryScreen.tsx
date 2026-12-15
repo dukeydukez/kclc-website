@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import type { DirectoryData } from "@/lib/portal/directory/load";
 import { type DirectoryCard, ROLE_LABEL, filterCards } from "@/lib/portal/directory/view";
@@ -16,6 +17,8 @@ type Props = {
   data: DirectoryData;
   /** From ?online=1. Only honoured for viewers who can see who is online. */
   initialOnlineOnly?: boolean;
+  /** The address-bar param the filter writes. The dev preview uses its own because ?online= fakes who is online there. */
+  onlineParam?: string;
   /** Dev preview only: open the form for this person on load, in this state, and the day the theme line reads as. */
   preview?: { openFor?: string; contact?: ContactPreview; themeDate?: Date };
 };
@@ -103,8 +106,9 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
   );
 }
 
-export function DirectoryScreen({ data, preview, initialOnlineOnly = false }: Props) {
+export function DirectoryScreen({ data, preview, initialOnlineOnly = false, onlineParam = "online" }: Props) {
   const online = useOnline();
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [ministryId, setMinistryId] = useState("");
   const initial = preview?.openFor ? data.cards.find((c) => c.id === preview.openFor) : undefined;
@@ -113,11 +117,23 @@ export function DirectoryScreen({ data, preview, initialOnlineOnly = false }: Pr
   // The filter exists only for viewers who can see who is online (admins); for everyone else the param is ignored.
   const [onlineOnly, setOnlineOnly] = useState(initialOnlineOnly);
   const filterOnline = online !== null && onlineOnly;
-  const cards = useMemo(() => {
-    const matched = filterCards(data.cards, { ministryId, query });
-    return filterOnline ? matched.filter((c) => online?.has(c.id)) : matched;
+  const { matched, cards } = useMemo(() => {
+    const found = filterCards(data.cards, { ministryId, query });
+    return { matched: found, cards: filterOnline ? found.filter((c) => online?.has(c.id)) : found };
   }, [data.cards, ministryId, query, filterOnline, online]);
+  // With the filter on and nobody online, the page says so once; the count line would repeat it.
+  const nobodyOnline = filterOnline && cards.length === 0 && matched.length > 0 && !query.trim() && !ministryId;
   const people = cards.length === 1 ? "1 person" : `${cards.length} people`;
+
+  // Keeps the filter in the address bar (refresh and shared links), leaves every other param alone, and doesn't scroll.
+  function changeOnlineOnly(next: boolean) {
+    setOnlineOnly(next);
+    const params = new URLSearchParams(window.location.search);
+    if (next) params.set(onlineParam, "1");
+    else params.delete(onlineParam);
+    const qs = params.toString();
+    router.replace(qs ? `${window.location.pathname}?${qs}` : window.location.pathname, { scroll: false });
+  }
 
   return (
     <div className={pageClass()}>
@@ -169,15 +185,15 @@ export function DirectoryScreen({ data, preview, initialOnlineOnly = false }: Pr
             <input
               type="checkbox"
               checked={onlineOnly}
-              onChange={(e) => setOnlineOnly(e.currentTarget.checked)}
+              onChange={(e) => changeOnlineOnly(e.currentTarget.checked)}
               className="h-5 w-5 accent-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
             />
             Online now
           </label>
         ) : null}
       </div>
-      <p className="mt-4 text-sm text-subtext" aria-live="polite">
-        Showing {people}.
+      <p className="mt-4 text-sm text-subtext empty:hidden" aria-live="polite">
+        {nobodyOnline ? null : `Showing ${people}.`}
       </p>
 
       {cards.length > 0 ? (
@@ -196,8 +212,8 @@ export function DirectoryScreen({ data, preview, initialOnlineOnly = false }: Pr
         </ul>
       ) : (
         <div className="mt-4">
-          {data.cards.length > 0 && filterOnline && filterCards(data.cards, { ministryId, query }).length > 0 ? (
-            <EmptyState title="Nobody else is online right now.">Untick Online now to see everyone.</EmptyState>
+          {nobodyOnline ? (
+            <EmptyState title="Nobody else is online right now." />
           ) : (
             <EmptyState title={data.cards.length === 0 ? "Nobody is in the directory yet." : "Nobody matches that search."}>
               {data.cards.length === 0 ? "Approved people appear here." : "Try another name or ministry."}

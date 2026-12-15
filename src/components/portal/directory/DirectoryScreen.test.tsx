@@ -6,6 +6,13 @@ import { directoryCards } from "@/lib/portal/directory/view";
 import { OnlineContext } from "../online/OnlineContext";
 
 vi.mock("@/lib/portal/directory/actions", () => ({ contactPerson: vi.fn() }));
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn(), refresh: vi.fn() }) }));
+const filterSpy = vi.fn();
+vi.mock("@/lib/portal/directory/view", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/portal/directory/view")>();
+  return { ...real, filterCards: (...a: Parameters<typeof real.filterCards>) => (filterSpy(), real.filterCards(...a)) };
+});
 
 const { DirectoryScreen } = await import("./DirectoryScreen");
 
@@ -21,7 +28,12 @@ const data = (): DirectoryData => ({
   viewerId: "me",
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  replace.mockReset();
+  filterSpy.mockReset();
+  window.history.replaceState({}, "", "/");
+});
 
 describe("DirectoryScreen cards", () => {
   it("shows a large picture on a card, with the name as alt text and a hyphen that can't break", () => {
@@ -103,9 +115,52 @@ describe("DirectoryScreen Online now filter", () => {
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
   });
 
-  it("says so when nobody else is online", () => {
+  it("says so when nobody else is online, with no count line and no extra body", () => {
     renderWith(new Set(), true);
     expect(screen.getByText("Nobody else is online right now.")).toBeTruthy();
+    expect(screen.queryByText(/Showing 0 people/)).toBeNull();
+    expect(screen.queryByText(/Untick|Turn off Online now/)).toBeNull();
+  });
+
+  it("uses the no-results state, not the online one, when a search matches nobody online", () => {
+    renderWith(new Set(["b"]), true);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Grace" } });
+    expect(screen.queryByText("Nobody else is online right now.")).toBeNull();
+    expect(screen.getByText("Nobody matches that search.")).toBeTruthy();
+    expect(screen.getByText("Showing 0 people.")).toBeTruthy();
+  });
+
+  it("calls filterCards once per render pass", () => {
+    renderWith(new Set(), true);
+    expect(filterSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes ?online=1 on tick and removes it on untick, keeping other params", () => {
+    window.history.replaceState({}, "", "/portal/directory?ref=home");
+    renderWith(new Set(["b"]));
+    const toggle = screen.getByRole("checkbox", { name: "Online now" });
+    fireEvent.click(toggle);
+    expect(replace).toHaveBeenLastCalledWith("/portal/directory?ref=home&online=1", { scroll: false });
+    fireEvent.click(toggle);
+    expect(replace).toHaveBeenLastCalledWith("/portal/directory?ref=home", { scroll: false });
+  });
+
+  it("drops the query string entirely when it was the only param", () => {
+    window.history.replaceState({}, "", "/portal/directory?online=1");
+    renderWith(new Set(["b"]), true);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Online now" }));
+    expect(replace).toHaveBeenLastCalledWith("/portal/directory", { scroll: false });
+  });
+
+  it("gives the toggle label the same type as the other filter labels", () => {
+    renderWith(new Set(["b"]));
+    const cls = (el: Element | null) => (el?.className ?? "").split(/\s+/);
+    const ministry = cls(screen.getByText("Ministry"));
+    const online = cls(screen.getByRole("checkbox", { name: "Online now" }).closest("label"));
+    for (const c of ["text-sm", "font-semibold", "text-navy"]) {
+      expect(ministry).toContain(c);
+      expect(online).toContain(c);
+    }
   });
 
   it("gives the toggle a 44px target", () => {
