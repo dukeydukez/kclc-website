@@ -479,3 +479,58 @@
 - [ ] Final whole-branch review on the most capable model.
 - [ ] Run the screens on a phone-width viewport and a desktop with the fixture preview (`/portal/preview/plans`): editor, reader, board, Admin dates. Then run the Design Office with an evidence pack in `docs/design-review/plans/`. Stamp `kclc/LEDGER.md` on SHIP.
 - [ ] Ask Dwayne to approve `supabase db push` and the push to main. Nothing ships before both yeses.
+
+---
+
+## Added December 14, 2026: Word forms entered by admins (spec §16)
+
+**Order:** Task 9 and Task 10 run after Task 6 and before Task 7, so the reader and board are built on the final question set and the enter-on-behalf route. Task 8 adds the admin "Enter plan" link on the board.
+
+### Task 9: Match the questions to Patrick's Word form
+
+**Files:**
+- Modify: `src/lib/portal/plans/questions.ts`, `content.ts`, `readiness.ts` and their tests, plus `fixtures/fullPlan.ts`
+- Modify: the field components in `src/components/portal/plans/fields/` that render the changed parts, and their tests
+
+**Interfaces:**
+- Consumes: Task 3's schema and helpers, Task 6's field components.
+- Produces: the same exports with these changes (spec §16):
+  - Not required any more: Q78 (risks), Q84 (confirm), Q8 (replaced by optional `version`, text), separate phone (optional).
+  - Q49, Q52, Q55, Q60 optional. `visibleQuestions` hides a follow-up only when its branch question is answered `No`; unanswered, follow-ups show and `readiness` doesn't require them. `pruneHidden` prunes only what an explicit `No` hides.
+  - Quarter rows gain optional `status`: `Proposed` | `Approved`.
+  - Section 6 people rows gain optional owner text: `leadOwner`, `volunteersOwner`, `safeguardsOwner`, `coordinationOwner`.
+  - Budget lines gain optional `lowerCost` (text).
+  - Event cards: `date` becomes free text labelled `Proposed date, time and location` (required with name); the six delivery rows (approvals, venue, volunteers, media, budget, followUp) each gain optional `{row}Owner` and `{row}Due` (free text).
+  - Goal target dates become free text.
+  - Review frequency choices: `Monthly`, `Quarterly`, `Every two months`.
+  - No live content exists yet (all 12 plans are Not started), so `content_version` stays 1.
+
+- [ ] **Step 1: Write the failing tests:** a plan filled exactly from the Word form's fields (no Q78, Q84, branch answers or phone) is `ready`; an explicit `No` on Q55 still hides and prunes budget lines; unanswered Q55 shows budget lines and doesn't require them; each new field round-trips through `planContentSchema`; the frequency choices are exactly the three above; an event card with date `TBD in May` is valid.
+- [ ] **Step 2: Run them to confirm they fail.**
+- [ ] **Step 3: Implement**, updating the editor fields so every new field renders with a tied label.
+- [ ] **Step 4: Run** `npx vitest run src/lib/portal/plans/ src/components/portal/plans/` and the full suite. Expected: PASS.
+- [ ] **Step 5: Commit.** `feat(portal): plan questions match the 2027 Word form`
+
+### Task 10: Admins enter a ministry's plan from its Word form
+
+**Files:**
+- Create: `supabase/migrations/20261220000300_portal_plan_entry.sql`, `src/test/pg/plan-entry.test.ts`
+- Modify: `src/lib/portal/plans/detail.ts`, `actions.ts`, the editor shell and reader placeholder, `database.types.ts` and `database.aliases.ts`, and their tests
+
+**Interfaces:**
+- Database:
+  - `save_plan_draft` also allows `portal.can_administer() and portal.session_aal2()` for any ministry with `writes_plan`.
+  - `submit_plan` also allows the same admins. `plan_snapshots` gains `entered_for_ministry boolean not null default false`, true when the submitter is not that ministry's lead.
+  - Everything else (refusals, revision checks, Final lock, audit) is unchanged. `create or replace` the two functions; keep `search_path = ''`.
+- App:
+  - `PlanViewer` gains `canEnter: boolean` (admin with aal2, not otherwise able to edit). `canEdit` and `canSubmit` become true for such admins under the same state rules as a lead.
+  - The editor shows a banner when `canEnter`: `You’re entering this plan for {Ministry} from their Word form.`
+  - Snapshot views expose `enteredForMinistry` and the submitter's name; the reader shows `Entered by {name} from the Word form`.
+  - An admin without aal2 sees the plan read-only with the existing second-sign-in prompt pattern.
+
+- [ ] **Step 1: Write the failing tests** (PGlite): an admin at aal2 who is not a member can save and submit for a planning ministry, and the snapshot has `entered_for_ministry = true`; the same admin at aal1 is refused with 42501; a lead's own submit has `entered_for_ministry = false`; an admin can't save for a ministry with `writes_plan = false` (55000); admin save on a Final plan is refused. App tests: `canEnter` true only for admins at aal2; the banner shows; the submit panel shows the button (not the lead-only hint) for an entering admin.
+- [ ] **Step 2: Run them to confirm they fail.**
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** `npx vitest run src/test/pg/ src/lib/portal/plans/ src/components/portal/plans/` and the full suite. Expected: PASS.
+- [ ] **Step 5: Commit.** `feat(portal): admins enter a ministry’s plan from its Word form`
+

@@ -154,3 +154,16 @@ Both parts pass code review, the Design Office (every new screen is a design), a
 - Autosave timing and how a second open tab is handled (but see anti-goal 1).
 - Whether the existing `file_id` on `ministry_plans` stays as an optional supporting file.
 - Component structure, the exact board layout, and the print approach.
+
+## 16. Word forms entered by admins (decided by Dwayne, December 14, 2026)
+
+Patrick's December 14 all-staff email asks every ministry and department to fill in `KCLC_2027_Ministry_Planning_Form.docx` and email it to facilities@kclcministries.org by Monday, January 11, 2027. Dwayne decided: **the portal is the only place plans live; ministries fill in the Word form and we enter it into the portal.** A copy of the form is in `10_Active_Clients/kclc/plans-2027/source/`.
+
+**Who enters:** admins only (`portal.can_administer()` after the second sign-in step, `session_aal2()`). An admin can save a draft and submit a round for any ministry that writes a plan, whether or not they belong to it. The snapshot records who submitted it and that it was entered for the ministry; the reader shows "Entered by {name} from the Word form". Leads who use the portal can still write and submit their own plan; entering is an extra route, not a replacement. Review, comments and Final are unchanged.
+
+**The questions match the Word form exactly**, so each form types straight across:
+- Questions the Word form doesn't ask stop being required: risks (Q78), the "I confirm" box (Q84; the typed name and date in Q82 and Q83 stay required), the submission stage (Q8, replaced by an optional "Version" text field), and a separate phone number.
+- The four yes/no branch questions (more volunteers Q49, safeguarding Q52, any spending Q55, major events Q60) become optional. Unanswered, their follow-up fields show and are optional; answered, the branch rules in §6 apply as before.
+- Added, all optional: a Status for each quarter (`Proposed`, `Approved`); an owner's name on each row of the people table (ministry lead, volunteers, children and family safeguards, cross-ministry coordination); a lower-cost alternative on each budget line; a responsible person and due date on each event delivery row (approvals, venue, volunteers, media, budget, guest follow-up).
+- Review frequency choices are the Word form's: `Monthly`, `Quarterly`, `Every two months`.
+- Goal target dates and the event "Proposed date, time and location" are free text, written as the ministry wrote them.
