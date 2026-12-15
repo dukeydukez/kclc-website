@@ -85,6 +85,8 @@ Branching follows Patrick's map: questions that don't apply are hidden and not r
 
 Who "the pastor" is: a **"Can approve plans"** switch on a profile, turned on by an admin (and audited). Only people with the switch can mark Final or reopen. At launch it's on for the senior pastor only; an admin can add a backup.
 
+Dwayne created a "Pastor" group in the ministries list. Approval is deliberately **not** tied to membership of that group: adding someone to a group to share files or a forum shouldn't silently give them the power to finalize every ministry's plan, and the associate pastors would all inherit it. The Pastor group stays as a group (the Ministry structure project reclassifies it under Pastoral Leadership and Governance, per Patrick's December 14 email) and does not write a plan.
+
 Plan state has two parts: the **round** (Not started, Initial, Revised, Final, the existing enum) and the **review state** (Draft, With reviewers, Revising). The board shows both, e.g. "Initial · with reviewers". Editing after a submit starts a new draft (Revising); reviewers keep reading the last submitted snapshot until the next submit.
 
 | State | Lead (own ministry) | Patrick and other leadership/admins | Pastor |
