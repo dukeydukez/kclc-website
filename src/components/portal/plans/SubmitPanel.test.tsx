@@ -5,6 +5,7 @@ import type { MissingAnswer } from "@/lib/portal/plans/readiness";
 import { SubmitPanel } from "./SubmitPanel";
 
 const missing: MissingAnswer[] = [
+  { section: 3, questionId: "goal2.goal", label: "Goal 2" },
   { section: 1, questionId: "leader", label: "Ministry leader" },
   { section: 3, questionId: "goal2.measure", label: "How will Goal 2 be measured?" },
 ];
@@ -27,11 +28,40 @@ describe("SubmitPanel", () => {
     render(<SubmitPanel {...base} missing={missing} onJump={onJump} />);
     expect(screen.getByText("Still to answer before you submit")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Submit Initial plan" }) as HTMLButtonElement).disabled).toBe(true);
-    const link = screen.getByRole("link", { name: "How will Goal 2 be measured?" });
+    const link = screen.getByRole("link", { name: "How will Goal 2 be measured?", hidden: true });
     expect(link.getAttribute("href")).toBe("#q-goal2-measure");
-    expect(screen.getByRole("link", { name: "Ministry leader" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ministry leader", hidden: true })).toBeTruthy();
     fireEvent.click(link);
-    expect(onJump).toHaveBeenCalledWith(missing[1]);
+    expect(onJump).toHaveBeenCalledWith(missing[2]);
+  });
+
+  it("leads with a count and the first open section, then groups the links by section, collapsed", () => {
+    const { container } = render(<SubmitPanel {...base} missing={missing} />);
+    expect(screen.getByText("3 answers to go. Start with section 1.")).toBeTruthy();
+    const groups = [...container.querySelectorAll("details")];
+    expect(groups.map((d) => d.querySelector("summary span:last-child")?.textContent)).toEqual([
+      "1. Ministry Profile & Leadership · 1 to answer",
+      "3. Top Three Ministry Goals · 2 to answer",
+    ]);
+    expect(groups.every((d) => !d.open)).toBe(true);
+    expect([...groups[1].querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Goal 2", "How will Goal 2 be measured?"]);
+  });
+
+  it("says one answer in the singular", () => {
+    render(<SubmitPanel {...base} missing={missing.slice(1, 2)} />);
+    expect(screen.getByText("1 answer to go. Start with section 1.")).toBeTruthy();
+  });
+
+  it("puts the submit button above the grouped list", () => {
+    const { container } = render(<SubmitPanel {...base} missing={missing} />);
+    const button = screen.getByRole("button", { name: "Submit Initial plan" });
+    const list = container.querySelector("details")!;
+    expect(button.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("gives every link and summary a 44 px tap target", () => {
+    const { container } = render(<SubmitPanel {...base} missing={missing} />);
+    for (const el of container.querySelectorAll("summary, details a")) expect(el.className).toMatch(/min-h-11/);
   });
 
   it("reads Submit Initial plan when Not started and Submit Revised plan afterwards", () => {

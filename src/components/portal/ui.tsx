@@ -9,7 +9,8 @@ import { type ButtonHTMLAttributes, type ReactElement, type ReactNode, cloneElem
  */
 export type ButtonVariant = "primary" | "primaryOnDark" | "secondary" | "quiet";
 
-const RING = "focus-visible:outline-2 focus-visible:outline-offset-2";
+/** The focus outline width and offset. Add the colour (focus-visible:outline-navy, or gold on navy). */
+export const RING = "focus-visible:outline-2 focus-visible:outline-offset-2";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-navy text-white hover:bg-navy-light focus-visible:outline-navy",
@@ -97,13 +98,15 @@ export function Card({
   );
 }
 
-type Tone = "gold" | "burgundy" | "navy" | "neutral";
+type Tone = "gold" | "burgundy" | "navy" | "neutral" | "final";
 
 const TONES: Record<Tone, string> = {
   gold: "bg-gold/20 text-navy ring-gold/60",
   burgundy: "bg-burgundy/10 text-burgundy ring-burgundy/30",
   navy: "bg-navy text-white ring-navy",
   neutral: "bg-offwhite text-subtext ring-silver",
+  /** A locked plan: navy with a thin gold rule, so Final reads as an event. */
+  final: "bg-navy text-white ring-gold",
 };
 
 /** A status or tag pill. `dot` adds a small gold dot before the label (decorative). */
