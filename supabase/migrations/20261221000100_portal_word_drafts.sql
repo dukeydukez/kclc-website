@@ -15,8 +15,9 @@
 --     delete trigger, for every role, so the service role's draft door can
 --     never reopen, overwrite or delete it (a delete would free the
 --     service_date for a fresh draft). The service role has no delete grant
---     either; a waiting draft can still be deleted by a trusted writer. The only change let through is thread_id going to null
---     when the forum thread is hard-deleted (the foreign key's set null).
+--     either; a waiting draft can still be deleted by a trusted writer. The only changes let through are
+--     the foreign keys' set nulls: thread_id going to null when the forum thread is hard-deleted, and
+--     decided_by going to null when the deciding admin's account is deleted (alone or together).
 --   * RPC errors the app maps on: 'not allowed' (42501), 'already decided'
 --     (55000), 'draft not found' (P0002), and the title/body limits (23514).
 
@@ -54,8 +55,11 @@ begin
   end if;
 
   if old.status in ('posted', 'skipped') then
-    if old.thread_id is not null and new.thread_id is null
-       and (to_jsonb(new) - 'thread_id') = (to_jsonb(old) - 'thread_id') then
+    -- Only thread_id and decided_by going to null (the foreign keys' set nulls), with nothing else changed.
+    if (new.thread_id is null or new.thread_id is not distinct from old.thread_id)
+       and (new.decided_by is null or new.decided_by is not distinct from old.decided_by)
+       and (new.thread_id is distinct from old.thread_id or new.decided_by is distinct from old.decided_by)
+       and (to_jsonb(new) - 'thread_id' - 'decided_by') = (to_jsonb(old) - 'thread_id' - 'decided_by') then
       return new;
     end if;
     raise exception 'already decided' using errcode = '55000';
@@ -72,8 +76,8 @@ create trigger guard_word_draft
 -- stamps a waiting draft when anything besides reminded_at and updated_at
 -- changes, whatever the writer sends. Recording a reminder alone leaves it, so
 -- the reminder can compare updated_at > reminded_at. A decided row keeps its
--- stamp, so the thread_id set-null that guard_word_draft lets through changes
--- nothing else.
+-- stamp, so the thread_id and decided_by set-nulls that guard_word_draft lets
+-- through change nothing else.
 -- Before triggers fire in name order: guard_word_draft runs first and compares
 -- the row as the writer sent it; stamp_word_draft (s after g) runs second.
 create function portal.stamp_word_draft()

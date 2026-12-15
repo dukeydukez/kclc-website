@@ -1,22 +1,27 @@
-// Finding a flag's quote in the rendered Preview. A match ignores whitespace and
-// the style of quote marks (straight or curly), so a quote the Mac job copied
-// from its own draft still finds the text after the forum renderer has curled,
-// bound or reflowed it. Shared by the server render (does the quote exist, so
+// Finding a flag's quote in the rendered Preview. A match ignores whitespace,
+// the style of quote marks (straight or curly) and emphasis markers (* and _),
+// and reads a markdown link as its label, so a quote the Mac job copied from its
+// own markdown draft still finds the text after the forum renderer has curled,
+// bolded, linked, bound or reflowed it. Shared by the server render (does the quote exist, so
 // "Show me" never appears for nothing) and the browser (where to highlight).
 
 const SINGLE = /[‘’‚‛′`]/g;
 const DOUBLE = /[“”„‟″]/g;
 
+// Skipped on both sides: whitespace, and the markers the renderer turns into bold or italic.
+const SKIP = /[\s*_]/;
+const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
+
 const norm = (ch: string) => ch.replace(SINGLE, "'").replace(DOUBLE, '"');
 
 /** [start, end) of the first match of `quote` in `text`, in `text`'s own indices, or null. */
 export function findQuote(text: string, quote: string): [number, number] | null {
-  const needle = norm(quote.replace(/\s+/g, ""));
+  const needle = norm(quote.replace(MARKDOWN_LINK, "$1").replace(/[\s*_]+/g, ""));
   if (!needle) return null;
   const at: number[] = [];
   let hay = "";
   for (let i = 0; i < text.length; i++) {
-    if (/\s/.test(text[i])) continue;
+    if (SKIP.test(text[i])) continue;
     hay += norm(text[i]);
     at.push(i);
   }

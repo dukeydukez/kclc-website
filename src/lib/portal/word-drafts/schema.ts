@@ -66,7 +66,7 @@ export const wordDraftInput = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("failed"),
     serviceDate,
-    reason: z.string().max(500),
+    reason: z.string().trim().min(1).max(500),
   }),
 ]);
 

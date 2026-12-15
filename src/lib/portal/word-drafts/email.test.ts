@@ -82,6 +82,18 @@ describe("word draft emails", () => {
     expect(e.text).toContain("Nothing goes to the forum this week unless you post it yourself.");
     expect(e.text).toContain("Open the forum: https://kclc.example/portal/forum");
   });
+  it("a failure with a draft still waiting points to that draft, not to posting by hand", () => {
+    const e = wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "x", waitingDraftId: "abc" }, site);
+    const draftUrl = "https://kclc.example/portal/forum/drafts/abc";
+    expect(e.text).not.toContain("Nothing goes to the forum");
+    expect(e.html).not.toContain("Nothing goes to the forum");
+    expect(e.text).toContain("A draft for December 13, 2026 is still waiting for your OK.");
+    expect(e.text).toContain(`Review and post: ${draftUrl}`);
+    expect(e.html).toContain(`href="${draftUrl}"`);
+    expect(e.html).toContain("Review and post");
+    expect(e.html).not.toContain("Open the forum");
+    expect(e.subject + e.html + e.text).not.toContain("—");
+  });
   it("omits the flag list when none", () => {
     const e = wordDraftEmail({ ...d, flags: [] }, site);
     expect(e.html).not.toContain("<li>");

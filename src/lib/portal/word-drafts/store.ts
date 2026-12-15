@@ -30,6 +30,18 @@ function content(input: DraftInput) {
  * or skipped draft is never touched ({ decided: true }), and nothing is ever
  * deleted. Unexpected database errors throw.
  */
+/** The id of the draft still waiting for this Sunday, or null. Errors throw. */
+export async function findWaitingDraft(serviceDate: string): Promise<string | null> {
+  const found = await createPortalAdminClient()
+    .from("word_drafts")
+    .select("id")
+    .eq("service_date", serviceDate)
+    .eq("status", "draft")
+    .maybeSingle();
+  if (found.error) throw found.error;
+  return found.data?.id ?? null;
+}
+
 export async function storeWordDraft(input: DraftInput): Promise<StoreResult> {
   return store(createPortalAdminClient(), input, true);
 }

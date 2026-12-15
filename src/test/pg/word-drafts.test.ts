@@ -380,3 +380,58 @@ describe("round 2: decided drafts can't be deleted", () => {
     expect(await count("select count(*)::int as n from public.word_drafts")).toBe(0);
   });
 });
+
+describe("final review: deleting the person who decided", () => {
+  async function snapshot(id: string) {
+    const { rows } = await db.query<Record<string, unknown>>(
+      "select to_jsonb(d) - 'decided_by' as rest, decided_by from public.word_drafts d where id = $1",
+      [id],
+    );
+    return rows[0];
+  }
+
+  it("deleting the decider's account on a posted draft succeeds and changes nothing else", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    await publish(await asUser(db, admin, { aal: "aal2" }), id);
+    const before = await snapshot(id);
+    expect(before.decided_by).toBe(admin);
+
+    await db.query("delete from auth.users where id = $1", [admin]);
+    expect(await count("select count(*)::int as n from public.profiles where id = $1", [admin])).toBe(0);
+    const after = await snapshot(id);
+    expect(after.decided_by).toBeNull();
+    expect(after.rest).toEqual(before.rest);
+  });
+
+  it("deleting the decider of a skipped draft works too", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    const q = await asUser(db, admin, { aal: "aal2" });
+    await q("select public.skip_word_draft($1)", [id]);
+    await db.query("delete from public.profiles where id = $1", [admin]);
+    expect(await draft(id)).toMatchObject({ status: "skipped", decided_by: null });
+  });
+
+  it("thread_id and decided_by may go to null together; anything else alongside is still refused", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    await publish(await asUser(db, admin, { aal: "aal2" }), id);
+    const err = await failure(db.query("update public.word_drafts set decided_by = null, title = 'Changed title' where id = $1", [id]));
+    expect(err?.code).toBe("55000");
+    const err2 = await failure(db.query("update public.word_drafts set decided_by = null, decided_at = null where id = $1", [id]));
+    expect(err2?.code).toBe("55000");
+    await db.query("update public.word_drafts set thread_id = null, decided_by = null where id = $1", [id]);
+    expect(await draft(id)).toMatchObject({ status: "posted", thread_id: null, decided_by: null });
+  });
+});
+
+describe("final review: a no-op write to a decided row", () => {
+  it("is still refused", async () => {
+    const admin = await person("a@kclc.test", "admin");
+    const id = await seedDraft();
+    await publish(await asUser(db, admin, { aal: "aal2" }), id);
+    const err = await failure(db.query("update public.word_drafts set title = title where id = $1", [id]));
+    expect(err?.code).toBe("55000");
+  });
+});

@@ -17,6 +17,15 @@ describe("wordDraftInput", () => {
     expect(wordDraftInput.safeParse(draft).success).toBe(true);
     expect(wordDraftInput.safeParse({ kind: "failed", serviceDate: "2026-12-13", reason: "No transcript" }).success).toBe(true);
   });
+  it("a failure reason is trimmed, not blank and at most 500 characters", () => {
+    const failed = (reason: string) => wordDraftInput.safeParse({ kind: "failed", serviceDate: "2026-12-13", reason });
+    expect(failed("  No transcript  ")).toMatchObject({ success: true, data: { reason: "No transcript" } });
+    expect(failed("").success).toBe(false);
+    expect(failed("   ").success).toBe(false);
+    expect(failed("x".repeat(500)).success).toBe(true);
+    expect(failed(` ${"x".repeat(500)} `).success).toBe(true);
+    expect(failed("x".repeat(501)).success).toBe(false);
+  });
   it("trims title and body", () => {
     const r = wordDraftInput.parse({ ...draft, title: "  Hello there  ", body: "  hi  " });
     expect(r).toMatchObject({ title: "Hello there", body: "hi" });

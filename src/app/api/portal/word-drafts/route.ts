@@ -7,7 +7,7 @@ import { logPortalFailure, logPortalNotice } from "@/lib/portal/log";
 import { isWordDraftAuthorized } from "@/lib/portal/word-drafts/auth";
 import { wordDraftEmail, wordDraftFailedEmail } from "@/lib/portal/word-drafts/email";
 import { wordDraftInput, type WordDraftInput } from "@/lib/portal/word-drafts/schema";
-import { storeWordDraft } from "@/lib/portal/word-drafts/store";
+import { findWaitingDraft, storeWordDraft } from "@/lib/portal/word-drafts/store";
 
 // The Word This Week draft door. The Mac job POSTs a draft or a failure report
 // with `Authorization: Bearer <WORD_DRAFT_SECRET>`. This route only creates or
@@ -79,8 +79,15 @@ export async function POST(request: Request): Promise<Response> {
   if (input.kind === "failed") {
     // A new reason for the same Sunday is news: it gets its own key, so its own email.
     const reasonHash = createHash("sha256").update(input.reason).digest("hex").slice(0, 12);
+    // A draft may still be waiting for that Sunday; the email must not say nothing goes out.
+    let waitingDraftId: string | null = null;
+    try {
+      waitingDraftId = await findWaitingDraft(input.serviceDate);
+    } catch (err) {
+      logPortalFailure("word draft lookup", err);
+    }
     await notifyReviewer(
-      (siteUrl) => wordDraftFailedEmail(input, siteUrl),
+      (siteUrl) => wordDraftFailedEmail({ ...input, waitingDraftId }, siteUrl),
       `word-draft-failed-${input.serviceDate}-${reasonHash}`,
     );
     return reply({ status: "reported" }, 202);

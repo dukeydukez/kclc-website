@@ -383,8 +383,8 @@ describe("POST /api/portal/word-drafts", () => {
     const res = await post(failed);
     expect(res.status).toBe(202);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(createPortalAdminClient).not.toHaveBeenCalled();
-    expect(db.ops).toEqual([]);
+    // It only looks for a waiting draft for that Sunday; it never writes.
+    expect(db.ops).toEqual(["select"]);
     expect(sent()).toHaveLength(1);
     const hash = (reason: string) => createHash("sha256").update(reason).digest("hex").slice(0, 12);
     expect(sent()[0]).toMatchObject({
@@ -395,6 +395,33 @@ describe("POST /api/portal/word-drafts", () => {
 
     sendPortalEmail.mockImplementation(async () => false);
     expect((await post(failed)).status).toBe(202);
+    expect(error).toHaveBeenCalled();
+  });
+
+  it("a failure report for a Sunday with a waiting draft points to that draft instead", async () => {
+    seed("draft", { id: "waiting-7" });
+    const res = await post(failed);
+    expect(res.status).toBe(202);
+    expect(db.ops).toEqual(["select"]);
+    expect(db.rows).toHaveLength(1);
+    const mail = sent()[0];
+    expect(mail.text).toContain("No video found for Sunday.");
+    expect(mail.text).toContain("Review and post: https://kclcministries.org/portal/forum/drafts/waiting-7");
+    expect(mail.text).not.toContain("Nothing goes to the forum");
+  });
+
+  it("a failure report for a Sunday already posted or skipped keeps the plain wording", async () => {
+    seed("posted");
+    await post(failed);
+    expect(sent()[0].text).toContain("Nothing goes to the forum this week unless you post it yourself.");
+  });
+
+  it("a failure report still goes out when the draft lookup fails", async () => {
+    db.selectError = { code: "XX000", message: "boom" };
+    const res = await post(failed);
+    expect(res.status).toBe(202);
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].text).toContain("No video found for Sunday.");
     expect(error).toHaveBeenCalled();
   });
 

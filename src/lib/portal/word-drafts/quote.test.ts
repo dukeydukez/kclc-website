@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FORUM_MARKDOWN, renderPostMarkdown } from "@/lib/portal/updates/markdown";
 import { findQuote, htmlText, quoteInHtml } from "./quote";
 
 describe("findQuote", () => {
@@ -25,5 +26,46 @@ describe("htmlText and quoteInHtml", () => {
     expect(quoteInHtml(html, "Respond: Pastor Dennis, last week")).toBe(true);
     expect(quoteInHtml(html, "Arise, shine; for thy light")).toBe(true);
     expect(quoteInHtml(html, "Pastor Denis")).toBe(false);
+  });
+});
+
+describe("quotes copied from the markdown body", () => {
+  const body = [
+    "**Pastor Example | Sunday, December 13, 2026**",
+    "[Watch the service on YouTube](https://www.youtube.com/watch?v=abc). The message starts at 1:05:05.",
+    "",
+    '- *"Never confuse the light with the lamp that carries it."*',
+    "",
+    "**John 8:12 (KJV):** Then spake Jesus again unto them, saying, I am the light of the world.",
+    "",
+    "Read __the whole chapter__ with _someone_ this week.",
+  ].join("\n");
+  const html = renderPostMarkdown(body, FORUM_MARKDOWN);
+
+  it("finds the full markdown spans in the rendered post, so Show me stays", () => {
+    for (const quote of [
+      '*"Never confuse the light with the lamp that carries it."*',
+      "**John 8:12 (KJV):** Then spake Jesus again unto them",
+      "**John 8:12 (KJV):**",
+      "**Pastor Example | Sunday, December 13, 2026**",
+      "[Watch the service on YouTube](https://www.youtube.com/watch?v=abc). The message starts",
+      "Read __the whole chapter__ with _someone_ this week.",
+    ]) {
+      expect(quoteInHtml(html, quote), quote).toBe(true);
+    }
+    expect(quoteInHtml(html, "**John 8:13 (KJV):**")).toBe(false);
+  });
+
+  it("returns the span in the rendered text", () => {
+    // The renderer binds short words with no-break spaces; read them as plain spaces here.
+    const text = htmlText(html).replace(/\s/g, " ");
+    const hit = findQuote(text, "**John 8:12 (KJV):**");
+    expect(hit && text.slice(...hit)).toBe("John 8:12 (KJV):");
+    const link = findQuote(text, "[Watch the service on YouTube](https://www.youtube.com/watch?v=abc)");
+    expect(link && text.slice(...link)).toBe("Watch the service on YouTube");
+  });
+
+  it("a quote made only of markers matches nothing", () => {
+    expect(findQuote("a * b", "**")).toBeNull();
   });
 });

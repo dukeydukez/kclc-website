@@ -97,18 +97,28 @@ export function wordDraftReminderEmail(d: WordDraftNotice, siteUrl: string): Por
   return draftContent("is still waiting for your OK", d, siteUrl, subjectWith("Still waiting: ", d.title));
 }
 
-export function wordDraftFailedEmail(n: { serviceDate: string; reason: string }, siteUrl: string): PortalEmail {
+/**
+ * `waitingDraftId`: a draft for that Sunday is still waiting (an earlier run's,
+ * or one the job saved before this failure), so the email points to it instead
+ * of saying nothing goes out.
+ */
+export function wordDraftFailedEmail(
+  n: { serviceDate: string; reason: string; waitingDraftId?: string | null },
+  siteUrl: string,
+): PortalEmail {
   const when = formatServiceDate(n.serviceDate);
-  const forum = siteUrl.replace(/\/+$/, "") + "/portal/forum";
-  const nothing = "Nothing goes to the forum this week unless you post it yourself.";
+  const base = siteUrl.replace(/\/+$/, "");
+  const [next, link, label] = n.waitingDraftId
+    ? [`A draft for ${when} is still waiting for your OK.`, base + wordDraftPath(n.waitingDraftId), "Review and post"]
+    : ["Nothing goes to the forum this week unless you post it yourself.", base + "/portal/forum", "Open the forum"];
   const html = layout(
     keepEnd("This week’s Word didn’t get drafted"),
     `<p>${keepEnd(`The draft for ${when} didn’t come through.`)}</p>
 <p><strong>Reason:</strong> ${keepEnd(n.reason)}</p>
-<p>${keepEnd(nothing)}</p>
+<p>${keepEnd(next)}</p>
 <p>${keepEnd("Please check the Mac job.")}</p>
-${button(forum, "Open the forum")}`,
+${button(link, label)}`,
   );
-  const text = `The draft for ${when} didn’t come through.\n\nReason: ${n.reason}\n\n${nothing}\n\nPlease check the Mac job.\n\nOpen the forum: ${forum}`;
+  const text = `The draft for ${when} didn’t come through.\n\nReason: ${n.reason}\n\n${next}\n\nPlease check the Mac job.\n\n${label}: ${link}`;
   return { subject: subjectSafe(`This week’s Word didn’t get drafted (${when})`), html, text };
 }
