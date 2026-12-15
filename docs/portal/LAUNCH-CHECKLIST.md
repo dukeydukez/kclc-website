@@ -85,18 +85,24 @@ Notes on these numbers:
 - [ ] The yearly access review every January.
 - [ ] Monthly orphan sweep: storage objects in the `portal-files` bucket older than a day with no row in `portal.files` (an upload that was signed and never recorded). List them in the SQL editor and check them, then delete them in the Storage dashboard (or with the Storage API). Hosted Supabase blocks `delete from storage.objects` in SQL. The hourly storage-sweep route covers forum uploads and avatars, not this library.
 
+## One-time: Online now release (`feat/portal-online-now`)
+
+Do these once, in this order. Not part of every release.
+
+- [ ] Re-stamp the `at` of the "Choose whether you show as online" entry in `src/lib/portal/changes/entries.ts` to the real push time (America/Toronto offset) at merge.
+- [ ] `supabase db push` first: migrations `20261219000100_portal_online_presence.sql` (adds `show_online` and the presence policies) and `20261219000200_portal_show_online_private.sql` (drops the column grant, adds `portal.my_show_online()`). The account page and the shell read through that function, so main must not go out before it.
+- [ ] Supabase dashboard, Realtime settings: "Allow public access" OFF. Dwayne approves the change. Do this before main goes out, so no client tracks on the topic while public joins are still allowed.
+- [ ] Push main.
+- [ ] Live check, signed in as a non-admin on a second browser: DevTools > Network > WS shows no `presence_state` frame on `realtime:portal:online`. An admin sees that person's dot.
+- [ ] Live check, same non-admin, in the DevTools console: join `portal:online` without `private: true` (`supabase.channel('portal:online').subscribe(console.debug)` on the page's client). The join is refused, or it subscribes but never receives a presence list.
+- [ ] Live check: turn "Show me as online" off in one tab. The admin loses the dot straight away, even with a second portal tab of the same browser still open.
+- [ ] Check the Supabase plan's concurrent Realtime connection limit against the number of staff who could have the portal open at once.
+- [ ] `show_online` and `my_show_online` were hand-added to `database.types.ts`. If `npm run gen:types` runs at release, keep the known hand-restores (`admin_set_avatar` and `set_own_avatar` `p_path` and `Returns`, `avatar_path_owner` `Returns`, `log_admin_event` `p_target_id`), or discard the regenerated file.
+
 ## Every release
 
 - [ ] Staff-visible change? Add an entry to `src/lib/portal/changes/entries.ts` in the same commit, `at` set to the push time, no credit line.
 - [ ] Release order: `supabase db push` first, confirm the portal_section enum has `changes`, then push main.
-
-### Online now release
-
-- [ ] `supabase db push` first: migration `20261219000100_portal_online_presence.sql` (adds `show_online` and the presence policies). Then push main.
-- [ ] Supabase dashboard, Realtime settings: "Allow public access" OFF. Dwayne approves the change.
-- [ ] After release, sign in as a non-admin on a second browser. DevTools > Network > WS shows no `presence_state` frame on `realtime:portal:online`. An admin sees that person's dot.
-- [ ] Check the Supabase plan's concurrent Realtime connection limit against the number of staff who could have the portal open at once.
-- [ ] `show_online` was hand-added to `database.types.ts`. If `npm run gen:types` runs at release, keep the known hand-restores (`admin_set_avatar` and `set_own_avatar` `p_path` and `Returns`, `avatar_path_owner` `Returns`, `log_admin_event` `p_target_id`), or discard the regenerated file.
 
 ## 7. Phase 2
 

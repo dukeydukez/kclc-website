@@ -31,6 +31,7 @@ channel
 - The opt-out is enforced in our code: a hidden person never calls `track()`. They can still see others (same as Slack and Teams). That's a choice to confirm.
 - Presence carries only the profile id. Names and photos come from the Directory data the viewer can already read, so presence leaks nothing new.
 - Connection limits depend on the Supabase plan. Staff is small, but check the plan's concurrent-connection limit before launch.
+- The presence key is chosen by the client, and RLS can't see it. An approved staff member could join with someone else's profile id and make that person look online to admins, even if they opted out. It's cosmetic (nothing grants access from the dot, and only ids of real approved people show), and it's inherent to Presence. Known limitation, no code change.
 - Tabs left open in the background count as online. Add idle handling: untrack after 10 minutes hidden (`visibilitychange`), track again when the tab comes back.
 
 ## Admin-only viewing: verified in source (Dec 14, 2026)
