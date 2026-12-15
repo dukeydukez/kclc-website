@@ -144,3 +144,27 @@ Previews call `notFound()` in production and the plan pages need a sign-in (`/po
 
 - **Production** (`next build --webpack && next start -p 3004`), `/portal/sign-in`, the one portal page that renders signed out: Performance 100, Accessibility 100, Best Practices 96, SEO 63. SEO fails only `is-crawlable` (the portal is `noindex` on purpose); Best Practices only `errors-in-console`.
 - **Dev mode, labelled as such** (`next dev`, unminified, HMR): `/portal/preview/plans/editor?state=blank`: Performance 71, Accessibility 100, Best Practices 92, SEO 63. Dev-mode performance is not representative. Failing audits: `is-crawlable` (noindex), `errors-in-console` and `inspector-issues` (the preview logs `PortalEnvError` without Supabase, noted above).
+
+## Core Web Vitals (production build)
+
+**Method.** The plan pages need a sign-in and the preview routes 404 in production, so the guards were relaxed on disk for the measurement only: the `NODE_ENV === "production"` check in the board, editor and reader preview pages, and `isDevPreview` in `src/lib/portal/access.ts`, each opened by a `PREVIEW_IN_PROD` env var set only for this run. Then `PREVIEW_IN_PROD=1 npx next build --webpack` and `PREVIEW_IN_PROD=1 npx next start -p 3055`. Those edits were reverted with `git checkout` and are not in any commit. The production build was not changed.
+
+**Lighthouse** (`npx lighthouse`, mobile emulation, Lighthouse's default mobile throttling: simulated Slow 4G, 150 ms RTT, 1.6 Mbps down, 4x CPU slowdown). Performance and Accessibility categories, one run per page.
+
+| Page | LCP | CLS | TBT | Performance | Accessibility |
+|---|---|---|---|---|---|
+| `/portal/preview/plans/editor?state=budget` | 0.9 s | 0 | 40 ms | 100 | 100 |
+| `/portal/preview/plans/editor?state=blank` | 0.9 s | 0 | 60 ms | 100 | 100 |
+| `/portal/preview/plans/reader?state=reviewer` | 0.9 s | 0 | 60 ms | 100 | 100 |
+| `/portal/preview/plans` (board) | 1.1 s | 0 | 60 ms | 100 | 100 |
+
+**INP** (`scripts/measure-plans-inp.cjs`). Lighthouse cannot measure INP, and `web-vitals` is not in `node_modules`, so the script records `PerformanceObserver` event-timing entries (the data `web-vitals` reads), groups them by `interactionId` and takes the longest entry per interaction. Chrome via Playwright, 4x CPU slowdown and Slow 4G set through CDP, real clicks and keystrokes after a 2.5 s hydration wait. Mobile viewport 412x823, except section switching at 1280x900 where sections are buttons (on mobile it is a native select).
+
+| Interaction | Worst duration |
+|---|---|
+| Budget editor: type in a text field | 48 ms |
+| Budget editor: switch section (three clicks) | 80 ms |
+| Reader: open the comment form | 64 ms |
+| Reader: type in the comment box | 16 ms |
+
+**Result against targets (LCP 2.5 s, CLS 0.1, INP 200 ms): all pass.** Worst LCP 1.1 s, CLS 0, worst interaction 80 ms. Single runs on fixtures with no network data, so real signed-in pages with Supabase reads will be slower on LCP; treat this as the render and interaction floor.
