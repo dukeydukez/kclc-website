@@ -10,8 +10,6 @@ import { formatDay, kindOf } from "../files/view";
 import { FORUM_MARKDOWN, renderPostMarkdown } from "../updates/markdown";
 import { categoryInfo } from "./categories";
 
-// Forum posts link bare web addresses as well as Markdown links.
-
 const FORMER = "A former member";
 
 export const THREAD_LIST_COLUMNS =

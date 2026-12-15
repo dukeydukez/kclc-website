@@ -137,7 +137,16 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
           <Button disabled={pending} onClick={post}>
             {pending ? "Posting…" : "Post to the forum"}
           </Button>
-          <Button id={SKIP_ID} variant="secondary" disabled={pending} onClick={() => setConfirming(true)}>
+          <Button
+            id={SKIP_ID}
+            variant="secondary"
+            disabled={pending}
+            onClick={() => {
+              // A fresh question: only a later "Keep the draft" should bring focus back here.
+              setBackOut(false);
+              setConfirming(true);
+            }}
+          >
             Skip this week
           </Button>
         </div>

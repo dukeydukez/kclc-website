@@ -53,7 +53,10 @@ const plain = (raw: string) => emphasis(escapeHtml(bindScripture(raw)));
 
 export type MarkdownOptions = { autolink?: boolean };
 
-/** The forum's options: thread pages and the Word This Week preview both render with these. */
+/**
+ * The forum's options: forum posts link bare web addresses as well as Markdown
+ * links. Thread pages and the Word This Week preview both render with these.
+ */
 export const FORUM_MARKDOWN: MarkdownOptions = { autolink: true };
 
 type Wrap = "strong" | "em";

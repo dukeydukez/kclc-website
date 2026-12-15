@@ -114,6 +114,21 @@ describe("WordDraftReview", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Skip this week" }));
   });
 
+  // Guards a latent bug: the back-out flag used to stay set. Today the Skip button is still
+  // disabled (pending) when that effect re-runs, so focus() was a no-op and this passed
+  // before the fix too; it fails if the flag is ever left set while the button is enabled.
+  it("after backing out once, a failed skip leaves focus on the alert", async () => {
+    skipWordDraft.mockResolvedValue({ ok: false, error: "This week’s draft has already been posted or skipped." });
+    render(<WordDraftReview draft={draft()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip this week" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep the draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skip this week" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Yes, skip this week" })));
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe("This week’s draft has already been posted or skipped.");
+    expect(document.activeElement).toBe(alert.parentElement);
+  });
+
   it("does not move focus to Skip this week on first render", () => {
     render(<WordDraftReview draft={draft()} />);
     expect(document.activeElement).toBe(document.body);
