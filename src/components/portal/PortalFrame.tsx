@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { onPrefChange } from "@/lib/portal/online/prefSync";
 import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
 import { NO_UNREAD, SEEN_SECTIONS, type SeenSection, type UnreadFlags } from "@/lib/portal/seen/sections";
 import { shellAccess } from "@/lib/portal/shell/actions";
@@ -33,6 +34,9 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
   // late: markSeen can still be writing when shellAccess() reads.
   const clock = useRef(0);
   const clearedAt = useRef<Partial<Record<SeenSection, number>>>({});
+  // The same guard for "Show me as online": the latest saved switch (from any tab of this
+  // browser) and when it arrived. A refresh started before it must not undo an opt-out.
+  const pref = useRef<{ at: number; showOnline: boolean } | null>(null);
 
   // Compare by value: the layout sends a new object on every render. A new
   // layout value resets the viewer during render, not in an effect.
@@ -57,6 +61,16 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
     return () => window.removeEventListener(SEEN_EVENT, onSeen);
   }, []);
 
+  useEffect(
+    () =>
+      onPrefChange((showOnline) => {
+        clock.current += 1;
+        pref.current = { at: clock.current, showOnline };
+        setViewer((v) => (v.me && v.me.showOnline !== showOnline ? { ...v, me: { ...v.me, showOnline } } : v));
+      }),
+    [],
+  );
+
   useEffect(() => {
     if (!inShell || pathname === firstPath.current) return;
     firstPath.current = null;
@@ -66,7 +80,9 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
       .then((next) => {
         if (!live) return;
         const clearedSince = SEEN_SECTIONS.filter((s) => (clearedAt.current[s] ?? 0) > startedAt);
-        setViewer({ ...next, unread: withCleared(next.unread, clearedSince) });
+        const latest = pref.current;
+        const me = next.me && latest && latest.at > startedAt ? { ...next.me, showOnline: latest.showOnline } : next.me;
+        setViewer({ ...next, unread: withCleared(next.unread, clearedSince), me });
       })
       .catch(() => {
         if (live) setViewer(NONE);

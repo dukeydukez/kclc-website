@@ -16,10 +16,16 @@ vi.mock("@/lib/portal/online/useOnlinePresence", () => ({
 const { PortalShell } = await import("./PortalShell");
 const { PortalFrame } = await import("./PortalFrame");
 const { SEEN_EVENT } = await import("@/lib/portal/seen/events");
+const { ONLINE_PREF_EVENT } = await import("@/lib/portal/online/presence");
 const { useOnline } = await import("./online/OnlineContext");
 const FORUM_UNREAD = { updates: false, calendar: false, forum: true, changes: false };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // Reset here, not at the end of a test, so one failure can't leak a value into the next.
+  useOnlinePresence.mockReset();
+  useOnlinePresence.mockReturnValue(null);
+});
 
 const navs = () => screen.getAllByRole("navigation", { name: "Portal" });
 
@@ -387,7 +393,6 @@ describe("PortalFrame", () => {
     render(<PortalFrame viewer={{ ...NONE, admin: true, me }}><Count /></PortalFrame>);
     expect(useOnlinePresence).toHaveBeenLastCalledWith({ me, canSee: true });
     expect(screen.getByText("online 2")).toBeTruthy();
-    useOnlinePresence.mockReturnValue(null);
   });
 
   it("never joins Online now on bare screens", () => {
@@ -448,6 +453,53 @@ describe("PortalFrame", () => {
     pathname = "/portal/updates";
     await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, admin: true }}><p>body</p></PortalFrame>));
     await waitFor(() => expect(screen.queryAllByRole("link", { name: "Admin" })).toHaveLength(0));
+  });
+
+  describe("the Show me as online switch", () => {
+    const ME_ON = { id: "u1", showOnline: true };
+    const flip = (showOnline: boolean) =>
+      act(() => {
+        window.dispatchEvent(new CustomEvent(ONLINE_PREF_EVENT, { detail: { showOnline } }));
+      });
+    const lastMe = () => (useOnlinePresence.mock.lastCall?.[0] as { me: unknown }).me;
+    const deferred = <T,>() => {
+      let resolve!: (v: T) => void;
+      const promise = new Promise<T>((r) => (resolve = r));
+      return { promise, resolve };
+    };
+
+    it("passes a flipped switch straight to Online now", () => {
+      pathname = "/portal";
+      render(<PortalFrame viewer={{ ...NONE, me: ME_ON }}><p>body</p></PortalFrame>);
+      flip(false);
+      expect(lastMe()).toEqual({ id: "u1", showOnline: false });
+    });
+
+    it("a refresh that started before the switch was turned off can't turn it back on", async () => {
+      pathname = "/portal";
+      shellAccess.mockReset();
+      const slow = deferred<typeof NONE | { admin: boolean; plans: boolean; unread: typeof NONE.unread; me: typeof ME_ON }>();
+      shellAccess.mockReturnValue(slow.promise as Promise<typeof NONE>);
+      const view = render(<PortalFrame viewer={{ ...NONE, me: ME_ON }}><p>body</p></PortalFrame>);
+      pathname = "/portal/files";
+      await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, me: ME_ON }}><p>body</p></PortalFrame>));
+      expect(shellAccess).toHaveBeenCalledTimes(1);
+      flip(false);
+      await act(async () => slow.resolve({ ...NONE, admin: true, me: ME_ON }));
+      expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(1);
+      expect(lastMe()).toEqual({ id: "u1", showOnline: false });
+    });
+
+    it("a refresh that started after the switch takes the server's value", async () => {
+      pathname = "/portal";
+      shellAccess.mockReset();
+      shellAccess.mockResolvedValue({ ...NONE, me: ME_ON } as unknown as typeof NONE);
+      const view = render(<PortalFrame viewer={{ ...NONE, me: ME_ON }}><p>body</p></PortalFrame>);
+      flip(false);
+      pathname = "/portal/files";
+      await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, me: ME_ON }}><p>body</p></PortalFrame>));
+      await waitFor(() => expect(lastMe()).toEqual(ME_ON));
+    });
   });
 
   describe("unread dots", () => {
