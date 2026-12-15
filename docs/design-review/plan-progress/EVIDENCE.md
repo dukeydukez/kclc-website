@@ -1,16 +1,41 @@
-# Plan board progress: evidence pack, round 1
+# Plan board progress: evidence pack, round 2
 
-Captured December 15, 2026 on branch `feat/portal-plan-progress` (581a4ec, local, not pushed). Status: not yet reviewed. The maker doesn't judge or approve.
+Round 1 captured December 15, 2026 at 581a4ec. Round 2 fixes are at 7524664 and the renders at 9535f73, on branch `feat/portal-plan-progress` (local, not pushed). Status: not yet reviewed. The maker doesn't judge or approve.
+
+## Round 2: what changed, per reviewer
+| Ask | Who | Done |
+|---|---|---|
+| Final plans show a full bar ("10 of 10") | Murray | Yes. Final always counts as 10 of 10. Worship row: `final-row-{375,1440}.png` |
+| Counts below 10 of 10 in semibold navy; 10 of 10 regular | Murray | Yes. Measured: "0 of 10" weight 600, 17.65:1; "10 of 10" weight 400, 17.06:1 |
+| "Draft in progress" gets its own existing tone | Murray | Yes. The existing `gold` badge tone (pale gold tint, navy label, gold rule), on the board, plan page and Home card. "Not started" stays neutral grey; "Late" stays burgundy |
+| Track at 3:1 or better | Murray, screen-motion | Yes. 1 px inset navy outline on the track (17.65:1 on the white card); the pale fill stays inside it. Track is now 10 px tall |
+| Measure pill text and the grey line | screen-motion | Yes, all above 4.5:1 (table below) |
+| Prayer 0 of 10 row at 375 and 1440 | screen-motion | `empty-row-{375,1440}.png` |
+| Mobile CWV pass and a Tab-through | screen-motion | Yes (below) |
+| Re-render without the Next.js "N" badge | screen-motion | Yes. The dev indicator is hidden by a style tag in the capture script only |
+| Home card, plan page pill and What's New entry at 375 and 1440 | canon, Murray | `home-card-*`, `plan-page-pill-*`, `plan-page-*-viewport`, `whats-new-entry-*` |
+| Touchpoint map | Murray | Below |
+| Real-phone check of /portal/plans | canon | Pending: Dwayne on his iPhone over the local network |
+| Surprise waiver decision | canon, Murray | Dwayne's call if Surprise is still 3 after this round |
+
+## Touchpoint map
+| Where | What a lead or leader sees | Render |
+|---|---|---|
+| Plans board `/portal/plans` | Pill (Draft in progress gold / Not started grey / round label / Final navy and gold), the bar, "N of 10 sections done", the saved or submitted line | `board-*`, `draft-row-*`, `empty-row-*`, `final-row-*` |
+| The plan's own page | The same pill under the ministry name, in the editor and in the read-only view | `plan-page-pill-*`, `plan-page-*-viewport` |
+| Home, "2027 plan" card | Each of my ministries with its pill (no bar: the card is a list of links) | `home-card-*` |
+| What's New | One entry pointing to the Plans page | `whats-new-entry-*` |
+| Screen readers | One `progressbar` per row, "{Ministry} plan progress", value "N of 10 sections done" | `report.json` bars |
 
 ## Piece
 A small change to the KCLC staff portal's 2027 Plans board (`/portal/plans`), in the existing design system.
 
 1. **"Draft in progress"** replaces "Not started" in the status pill once a plan has a saved draft but no submission. The same label is used on the plan's own page and on the Home "2027 plan" card.
-2. **A progress bar** on every plan that isn't Final: a navy fill on a pale navy track (8 px tall, full card width up to 28 rem), with the count in words beneath ("1 of 10 sections done"). Screen readers get one `progressbar` per row, named "{Ministry} plan progress", with the same words as its value text; the visible words are hidden from them to avoid reading twice.
+2. **A progress bar** on every plan: a navy fill in a navy-outlined pale track (10 px tall, full card width up to 28 rem), with the count in words beneath ("1 of 10 sections done"). Screen readers get one `progressbar` per row, named "{Ministry} plan progress", with the same words as its value text; the visible words are hidden from them to avoid reading twice.
 3. **The line under the bar** now reads "Draft saved December 15, 2026, not submitted yet" for a saved draft (was "Not submitted yet").
 4. **What’s New entry** (shown only while plans are open to staff): "See how far each plan has come. The Plans page now shows a bar for each ministry with how many of the 10 sections are done. A plan you’ve saved but not submitted shows as Draft in progress."
 
-A section counts as done when it has at least one answer and nothing Submit needs from it is missing, using the same rules Submit already uses. Final plans show no bar.
+A section counts as done when it has at least one answer and nothing Submit needs from it is missing, using the same rules Submit already uses. A Final plan shows a full bar.
 
 ## One-page brief
 Dwayne filled in Section 1 of the Media plan on December 15, 2026 and the board still said "Not started". He asked for the board to show progress, then: "Can there be a progress bar".
@@ -28,18 +53,49 @@ Dwayne filled in Section 1 of the Media plan on December 15, 2026 and the board 
 ## Idea
 **Show how far each ministry has come, in the same ten sections they write in.**
 
-## Renders (this folder, 2x)
+## Renders (this folder, 2x, no dev indicator)
 - Board: `board-{375,768,1440}-full.png`, `board-{375,768,1440}-viewport.png`.
 - The draft row (Children: Draft in progress, 1 of 10): `draft-row-{375,768,1440}.png`.
+- The empty row (Prayer: Not started, 0 of 10): `empty-row-{375,1440}.png`.
+- The Final row (Worship: 10 of 10): `final-row-{375,1440}.png`.
+- Home card (Prayer with a saved draft, Youth revising): `home-card-{375,1440}.png`.
+- Plan page header pill (Kings Kidz, saved draft): `plan-page-pill-{375,1440}.png`, `plan-page-{375,1440}-viewport.png`.
+- What's New entry: `whats-new-entry-{375,1440}.png`.
+- Keyboard focus mid Tab-through: `tab-focus-1440.png`.
 
-Preview note: the preview board is pinned to January 2027, so Children and Prayer also carry the existing "Late" marker (Initial due January 11 has passed). The red "N" bubble is the Next.js dev indicator.
+Preview note: the preview board is pinned to January 2027, so Children and Prayer also carry the existing "Late" marker (Initial due January 11 has passed).
 
 ## Measurements (`report.json`)
-- **Contrast:** bar fill on its track 14.07:1 (WCAG 1.4.11 needs 3:1 for the part that carries meaning); count words 17.06:1. The empty track on the white card is 1.25:1: it's a background, and "0 of 10 sections done" always states the value in words.
-- **Stranded words and overflow:** 0 issues at 375, 768 and 1440.
-- **Screen readers:** five `progressbar` elements, each named per ministry with value text like "1 of 10 sections done".
+- **Contrast** (WCAG, flattened onto the white card):
+
+| Element | Ratio | Needs |
+|---|---|---|
+| Bar fill on its track | 14.07:1 | 3:1 |
+| Track outline on the card | 17.65:1 | 3:1 |
+| Pale track fill on the card (inside the outline) | 1.25:1 | background only |
+| "0 of 10 sections done" (semibold navy) | 17.65:1 | 4.5:1 |
+| "10 of 10 sections done" (regular) | 17.06:1 | 4.5:1 |
+| Pill "Draft in progress" (navy on pale gold) | 10.99:1 | 4.5:1 |
+| Pill "Not started" | 6.67:1 | 4.5:1 |
+| Pill "Late" | 8.48:1 | 4.5:1 |
+| Pill "Final" | 17.65:1 | 4.5:1 |
+| Grey submitted line | 7.30:1 | 4.5:1 |
+
+- **Stranded words and overflow:** 0 issues on the board at 375, 768 and 1440, and on Home, the plan page and What's New at 375 and 1440.
+- **Screen readers:** six `progressbar` elements (Final included), each named per ministry with value text like "1 of 10 sections done".
+- **Keyboard:** Tab from the top of the board at 1440: skip link, header, nav, then each ministry name and its "Enter from Word form" link in order, then back to the top. The bars never take focus (0 of 40 stops).
+- **Mobile CWV** (production build, 375 px, 4x CPU slowdown, Fast 4G, 3 runs each; preview gates lifted by a temporary patch that was reverted, then rebuilt clean):
+
+| Page | LCP | CLS | INP |
+|---|---|---|---|
+| Plans board | 992 to 1016 ms | 0 | 24 to 32 ms |
+| Home with plan card | 976 to 988 ms | 0 | 24 ms |
+| Plan page (editor) | 956 to 960 ms | 0 | 24 to 32 ms |
+| What's New | 960 to 968 ms | 0 | 24 ms |
+
 - **Motion:** none. The fill width is set once; no transition.
 - **Performance:** the board query now also reads each plan's draft and saved time (12 rows); counts are computed on the server.
+- **Tests:** 2,931 passing; typecheck and lint clean.
 
 ## Facts and consent
 No claims or photos. Preview names and data are fixtures.
