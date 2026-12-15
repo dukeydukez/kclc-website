@@ -19,3 +19,4 @@ export type SupportTeam = Enum<"support_team">;
 export type ForumCategory = Enum<"forum_category">;
 export type PlanStatus = Enum<"plan_status">;
 export type PlanReviewState = Enum<"plan_review_state">;
+export type PlanCommentKind = Enum<"plan_comment_kind">;

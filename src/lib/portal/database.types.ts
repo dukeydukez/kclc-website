@@ -22,6 +22,10 @@
 //   ministries.writes_plan, profiles.approves_plans, the new ministry_plans
 //   columns, plan_snapshots, plan_dates, the plan_review_state enum and the
 //   plan RPCs. set_plan_dates takes null for a date it clears.
+// - Plan comments (20261220000200) hand-added until the next regenerate:
+//   plan_comments, the plan_comment_kind enum and resolve_plan_comment.
+//   `authenticated` inserts only ministry_id, section, parent_id, snapshot_id,
+//   kind, discussed_on, body and author_id; it never updates or deletes.
 
 export type Json =
   | string
@@ -303,6 +307,10 @@ export type Database = {
       record_upload: { Args: Record<PropertyKey, never>; Returns: boolean }
       reopen_plan: {
         Args: { p_ministry: string; p_reason: string }
+        Returns: undefined
+      }
+      resolve_plan_comment: {
+        Args: { p_comment: string; p_resolved: boolean }
         Returns: undefined
       }
       revoke_calendar_feed: { Args: { p_profile: string }; Returns: boolean }
@@ -1086,6 +1094,81 @@ export type Database = {
           },
         ]
       }
+      plan_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          discussed_on: string | null
+          id: string
+          kind: Database["public"]["Enums"]["plan_comment_kind"]
+          ministry_id: string
+          parent_id: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          section: number
+          snapshot_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string
+          body: string
+          created_at?: string
+          discussed_on?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["plan_comment_kind"]
+          ministry_id: string
+          parent_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          section: number
+          snapshot_id?: string | null
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          discussed_on?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["plan_comment_kind"]
+          ministry_id?: string
+          parent_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          section?: number
+          snapshot_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_comments_ministry_id_fkey"
+            columns: ["ministry_id"]
+            isOneToOne: false
+            referencedRelation: "ministries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "plan_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_comments_snapshot_id_fkey"
+            columns: ["snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "plan_snapshots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plan_dates: {
         Row: {
           board_signoff: string | null
@@ -1343,6 +1426,7 @@ export type Database = {
       forum_category: "general" | "prayer" | "ideas" | "upcoming" | "help"
       manifest_priority: "growth" | "provision" | "impact"
       ministry_role: "lead" | "team"
+      plan_comment_kind: "comment" | "offline_note"
       plan_review_state: "draft" | "with_reviewers" | "revising"
       plan_status: "not_started" | "initial" | "revised" | "final"
       portal_section: "updates" | "calendar" | "forum" | "changes"
@@ -1486,6 +1570,7 @@ export const Constants = {
       forum_category: ["general", "prayer", "ideas", "upcoming", "help"],
       manifest_priority: ["growth", "provision", "impact"],
       ministry_role: ["lead", "team"],
+      plan_comment_kind: ["comment", "offline_note"],
       plan_review_state: ["draft", "with_reviewers", "revising"],
       plan_status: ["not_started", "initial", "revised", "final"],
       portal_section: ["updates", "calendar", "forum", "changes"],
