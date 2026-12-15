@@ -19,7 +19,7 @@ export const WORD_TITLE = "The Word This Week: Illuminate (December 13, 2026)";
 
 export const WORD_FLAGS: readonly string[] = [
   "Check the spelling of a name heard in the sermon: “Pastor Dennis” (last week’s preacher) came from the transcript.",
-  "Confirm the scripture reference matches the KJV wording: Isaiah 60:1-3 and Matthew 5:15 are quoted in full.",
+  "Confirm the scripture reference matches the KJV wording: the quotes from Isaiah 60 (verses 1 to 3) and Matthew 5:15.",
 ];
 
 export const WORD_BODY = `**Pastor Richard J. Brown | Sunday, December 13, 2026**

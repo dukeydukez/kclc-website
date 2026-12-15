@@ -27,6 +27,11 @@ export function formatServiceDate(value: string): string {
 
 const SUBJECT_MAX = 120;
 
+/** Escaped text whose last two words can't part, so no line of the email ends on one word. */
+function keepEnd(value: string): string {
+  return escapeHtml(value).replace(/ +(\S+)\s*$/, "&nbsp;$1");
+}
+
 /** Prefix plus title, with only the title shortened (by code point) so the prefix survives. */
 function subjectWith(prefix: string, title: string): string {
   const clean = subjectSafe(title);
@@ -41,13 +46,13 @@ function subjectWith(prefix: string, title: string): string {
 function draftContent(lead: string, d: WordDraftNotice, siteUrl: string, subject: string): PortalEmail {
   const url = siteUrl.replace(/\/+$/, "") + wordDraftPath(d.id);
   const flagsHtml = d.flags.length
-    ? `<p><strong>Worth a look:</strong></p><ul>${d.flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`
+    ? `<p><strong>Worth a look:</strong></p><ul>${d.flags.map((f) => `<li>${keepEnd(f)}</li>`).join("")}</ul>`
     : "";
-  const preacherHtml = d.preacher ? `<p><strong>Preacher:</strong> ${escapeHtml(d.preacher)}</p>` : "";
+  const preacherHtml = d.preacher ? `<p><strong>Preacher:</strong> ${keepEnd(d.preacher)}</p>` : "";
   const html = layout(
-    escapeHtml(d.title),
-    `<p>${escapeHtml(lead)}</p>
-<p>${escapeHtml(d.summary)}</p>
+    keepEnd(d.title),
+    `<p>${keepEnd(lead)}</p>
+<p>${keepEnd(d.summary)}</p>
 ${preacherHtml}
 ${flagsHtml}
 ${button(url, "Review and post")}`,
@@ -77,10 +82,10 @@ export function wordDraftReminderEmail(d: WordDraftNotice, siteUrl: string): Por
 export function wordDraftFailedEmail(n: { serviceDate: string; reason: string }, _siteUrl: string): PortalEmail {
   const when = formatServiceDate(n.serviceDate);
   const html = layout(
-    "This week’s Word didn’t get drafted",
-    `<p>The draft for ${escapeHtml(when)} didn’t come through.</p>
-<p><strong>Reason:</strong> ${escapeHtml(n.reason)}</p>
-<p>Please check the Mac job.</p>`,
+    keepEnd("This week’s Word didn’t get drafted"),
+    `<p>${keepEnd(`The draft for ${when} didn’t come through.`)}</p>
+<p><strong>Reason:</strong> ${keepEnd(n.reason)}</p>
+<p>${keepEnd("Please check the Mac job.")}</p>`,
   );
   const text = `The draft for ${when} didn’t come through.\n\nReason: ${n.reason}\n\nPlease check the Mac job.`;
   return { subject: subjectSafe(`This week’s Word didn’t get drafted (${when})`), html, text };

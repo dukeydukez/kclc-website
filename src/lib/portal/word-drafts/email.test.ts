@@ -31,12 +31,25 @@ describe("word draft emails", () => {
     expect(e.subject).toBe(`Ready for your OK: ${d.title}`);
     expect(e.html).toContain(`href="${url}"`);
     expect(e.html).toContain("Review and post");
-    expect(e.html).toContain("<li>Check the verse</li>");
-    expect(e.html).toContain("Name spelling &lt;i&gt;");
+    expect(e.html).toContain("<li>Check the&nbsp;verse</li>");
+    expect(e.html).toContain("Name spelling&nbsp;&lt;i&gt;");
     expect(e.html).toContain("&lt;b&gt;today&lt;/b&gt;");
     expect(e.html).not.toContain("<b>today</b>");
     expect(e.text).toContain(url);
     expect(e.text).toContain("- Check the verse");
+  });
+  it("ties the last two words of the heading and every paragraph, after escaping", () => {
+    const e = wordDraftEmail({ ...d, summary: "Keep &nbsp; literal <b>x</b>" }, site);
+    expect(e.html).toContain("Illuminate (December 13,&nbsp;2026)</h1>");
+    expect(e.html).toContain("ready for&nbsp;you.</p>");
+    expect(e.html).toContain("Pastor&nbsp;Example</p>");
+    // The text is escaped first, so a typed "&nbsp;" or tag stays text.
+    expect(e.html).toContain("Keep &amp;nbsp; literal&nbsp;&lt;b&gt;x&lt;/b&gt;</p>");
+    expect(e.text).toContain("Illuminate (December 13, 2026)");
+    expect(e.text).not.toContain("13,&nbsp;2026");
+    const f = wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "No captions yet" }, site);
+    expect(f.html).toContain("didn’t get&nbsp;drafted</h1>");
+    expect(f.html).toContain("come&nbsp;through.</p>");
   });
   it("omits the flag list when none", () => {
     const e = wordDraftEmail({ ...d, flags: [] }, site);
@@ -51,8 +64,8 @@ describe("word draft emails", () => {
   it("failed email", () => {
     const e = wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "No <transcript>" }, site);
     expect(e.subject).toBe("This week’s Word didn’t get drafted (December 13, 2026)");
-    expect(e.html).toContain("No &lt;transcript&gt;");
-    expect(e.html).toContain("Mac job");
+    expect(e.html).toContain("No&nbsp;&lt;transcript&gt;");
+    expect(e.html).toContain("Please check the Mac&nbsp;job.");
     expect(e.text).toContain("No <transcript>");
   });
   it("keeps subjects within 120 characters and keeps the prefix", () => {

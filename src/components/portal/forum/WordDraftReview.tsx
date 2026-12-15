@@ -17,6 +17,9 @@ const BACK =
   "inline-flex min-h-11 items-center gap-1 rounded text-sm font-semibold text-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 function Header({ draft, decided }: { draft: WordDraftView; decided: boolean }) {
+  // The video link is a 44px touch target; the other parts take the same height and
+  // centre their text, so every part on a shared line sits on one baseline.
+  const row = draft.videoUrl ? "inline-flex min-h-11 items-center" : "";
   return (
     <header className="mb-6 mt-3">
       <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">The Word This Week</p>
@@ -26,8 +29,8 @@ function Header({ draft, decided }: { draft: WordDraftView; decided: boolean }) 
       <MetaLine
         className="mt-2 text-pretty text-subtext"
         parts={[
-          { key: "date", content: draft.serviceDate, className: "font-semibold text-navy" },
-          ...(draft.preacher ? [{ key: "preacher", content: draft.preacher }] : []),
+          { key: "date", content: draft.serviceDate, className: `${row} font-semibold text-navy` },
+          ...(draft.preacher ? [{ key: "preacher", content: draft.preacher, className: row }] : []),
           ...(draft.videoUrl
             ? [
                 {
@@ -49,7 +52,7 @@ function Header({ draft, decided }: { draft: WordDraftView; decided: boolean }) 
 function Flags({ flags }: { flags: string[] }) {
   if (flags.length === 0) return null;
   return (
-    <section aria-labelledby="word-draft-flags" className="mb-6 rounded-lg border border-gold/60 bg-gold/10 px-5 py-4">
+    <section aria-labelledby="word-draft-flags" className="mb-6 rounded-lg border border-navy bg-gold/10 px-5 py-4">
       <h2 id="word-draft-flags" className="font-[family-name:var(--font-display)] text-xl text-navy">
         Check before posting
       </h2>

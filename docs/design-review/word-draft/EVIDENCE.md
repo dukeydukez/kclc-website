@@ -1,12 +1,26 @@
 # The Word This Week: evidence pack, round 1
 
-Captured December 15, 2026 on branch `feat/word-this-week` (local, not pushed), from HEAD 12d91d9 plus the preview pages in this commit. Status: **not yet reviewed**. The maker doesn’t judge or approve; the Design Office does.
+Captured December 15, 2026 on branch `feat/word-this-week` (local, not pushed). Round 1 previews at 23a28d8; pre-review fixes and re-captured renders in the commit after it. Status: **not yet reviewed**. The maker doesn’t judge or approve; the Design Office does.
+
+## Pre-review fixes
+House rule: no stranded words go into a review round. Before any reviewer saw the pack, three defects measured in the first capture were fixed. Nothing else in the design changed.
+
+| Defect (first capture) | Fix | Now |
+|---|---|---|
+| Emails at 375: one word alone on the last line of the heading and of several paragraphs (“2026)”, “you.”, “transcript.”, “drafted”, “through.”) | In `word-drafts/email.ts` only: each heading, paragraph and flag is escaped first, then its last two words are joined with `&nbsp;`. The shared `templates.ts` and the other portal emails are unchanged; the plain-text versions are unchanged. | 0 issues in all three emails at 375 and 600 |
+| “60:1-3” in the fixture flag broke at its hyphen in the emails | Flag rephrased: “Confirm the scripture reference matches the KJV wording: the quotes from Isaiah 60 (verses 1 to 3) and Matthew 5:15.” | No hyphen in the flags |
+| Flags box border 1.33:1 against its fill (gold at 60%) | Border is now the navy token, as the plan-progress outline was | 15.30:1 on the pale gold fill, 16.13:1 on the off-white page |
+| At 768 and 1440, “Watch the service” sat 12 px below the date and preacher (the link is a 44 px touch target, the other parts weren’t) | When there’s a video link, the date and preacher parts take the same 44 px height with centred text (`WordDraftReview.tsx` only; the shared `MetaLine` is unchanged) | All three parts’ text boxes measure top 184, bottom 203 at 1440 (236 / 255 at 768) |
+
+Side effect at 375, where the link wraps to its own line: the date and preacher line is now 44 px tall, as the link’s line already was, so the meta block is a little taller than in the first capture.
+
+Left as it is, on purpose: “manifestation.” alone on the last line of a list item in the Preview at 375. That’s the post’s own text drawn by the forum renderer (content, not layout); the thread page would wrap it the same way.
 
 ## Piece
 Four screens and three emails in the KCLC staff portal, all in the existing design system (no new components, colours or type).
 
 1. **“Ready for your OK” email.** Sent to the reviewer when the Mac job’s draft reaches the portal. Gold-rule frame with the Kingsway band, the post title as the heading, one line (“This week’s Word is drafted and ready for you.”), a short summary, the preacher, any flags under “Worth a look:”, and a gold **Review and post** button.
-2. **Review page** `/portal/forum/drafts/[id]` (admin at two-step sign-in only). Eyebrow “The Word This Week”, heading “Review this week’s post”, a meta line (service date, preacher, Watch the service). Then, only when the job raised any, a pale gold **Check before posting** box listing the flags. Then the editable Title and Message beside a live **Preview** (side by side from 1024 px, stacked below that), then **Post to the forum** and **Skip this week**, and the footnote “Posting puts this in General under your name.” Skip asks once more, inline: “Skip this week? Nothing goes to the forum, and this draft can’t be posted later.” with **Yes, skip this week** and **Keep the draft**.
+2. **Review page** `/portal/forum/drafts/[id]` (admin at two-step sign-in only). Eyebrow “The Word This Week”, heading “Review this week’s post”, a meta line (service date, preacher, Watch the service). Then, only when the job raised any, a pale gold **Check before posting** box with a navy border, listing the flags. Then the editable Title and Message beside a live **Preview** (side by side from 1024 px, stacked below that), then **Post to the forum** and **Skip this week**, and the footnote “Posting puts this in General under your name.” Skip asks once more, inline: “Skip this week? Nothing goes to the forum, and this draft can’t be posted later.” with **Yes, skip this week** and **Keep the draft**.
 3. **Decided states** of the same page: heading “This week’s post” with an **Already posted** badge and **Open the thread**, or a **Skipped** badge and “Nothing goes to the forum for this week.” Nothing to press.
 4. **Forum list**: a secondary **Drafts waiting (N)** button beside New thread, for an admin at two-step sign-in, only while a draft waits. It opens the newest waiting draft.
 5. **“Still waiting” email**: the Tuesday 9 AM (Toronto) reminder, same body as the first email with the line “This draft is still waiting for your OK.”
@@ -62,7 +76,7 @@ Both new pages call `notFound()` in production; `preview.test.ts` covers every p
 
 **Fixtures** (`src/app/portal/preview/forum/drafts/fixtures.ts`): the real December 13, 2026 portal post (`kclc/sermon-notes/2026-12-13-year-of-establishment/portal-post.md`, 7,412 characters), copied word for word. It contains no em dashes, so nothing was replaced. Its straight apostrophes were made curly (’), because the repo’s copy test (`src/test/apostrophes.test.ts`) fails on straight apostrophes anywhere under `src/app/portal`. Its straight double quotes are unchanged. Title “The Word This Week: Illuminate (December 13, 2026)”, the message title taken from that folder’s `the-word-this-week.md`. Two invented flags:
 - “Check the spelling of a name heard in the sermon: “Pastor Dennis” (last week’s preacher) came from the transcript.”
-- “Confirm the scripture reference matches the KJV wording: Isaiah 60:1-3 and Matthew 5:15 are quoted in full.”
+- “Confirm the scripture reference matches the KJV wording: the quotes from Isaiah 60 (verses 1 to 3) and Matthew 5:15.” (Rephrased before review; see Pre-review fixes.)
 
 The email summary and the failure reason (“The service video had no captions yet, so there was no transcript to draft from.”) are also invented.
 
@@ -78,7 +92,7 @@ All from `scripts/design-review-word-draft.cjs` against `next dev` (Next.js dev 
 | Meta line, “Watch the service” link | 9.72:1 | burgundy on off-white | 4.5:1 |
 | Flags heading “Check before posting” | 15.30:1 | navy on pale gold `#f4efda` | 3:1 |
 | Flag text | 14.79:1 | dark text on pale gold | 4.5:1 |
-| Flags box border (non-text) | 1.33:1 | gold 60% on pale gold | see open items |
+| Flags box border (non-text) | 15.30:1 on its fill, 16.13:1 on the page | navy on pale gold; navy on off-white | 3:1 |
 | Field label “Title” | 17.65:1 | navy on white | 4.5:1 |
 | Title and Message text | 17.06:1 | dark text on white | 4.5:1 |
 | Preview eyebrow | 9.72:1 | burgundy on off-white | 4.5:1 |
@@ -102,12 +116,10 @@ All from `scripts/design-review-word-draft.cjs` against `next dev` (Next.js dev 
 | Email button “Review and post” | 9.50:1 | navy on gold | 4.5:1 |
 
 ### Stranded words and overflow (shared `checkInPage`)
-- Review page: 0 issues at 768 and 1440 in every state. At 375, 1 in the waiting and flags states (and with the skip question open): “manifestation.” alone on the last line of a list item inside the Preview (“The reality of darkness is the context of manifestation.”). That text is the post itself, rendered by the forum renderer.
+- Review page: 0 issues at 768 and 1440 in every state, and 0 in the posted and skipped states at 375. At 375, 1 in the waiting and flags states (and with the skip question open): “manifestation.” alone on the last line of a list item inside the Preview (“The reality of darkness is the context of manifestation.”). That is content, not layout: the post’s own text, drawn by the forum renderer. Left as it is.
 - Forum list with Drafts waiting: 0 at 375 and 1440.
-- Emails: 0 at 600. At 375:
-  - Ready: heading ends with “2026)” alone; “you.” alone (“This week’s Word is drafted and ready for you.”); “transcript.” alone in the first flag; and “60:1-3” breaks at its hyphen across two lines in the second flag (“Isaiah 60:1-” / “3”).
-  - Still waiting: the same heading, “transcript.” and “60:1-3” hyphen break.
-  - Failed: heading ends with “drafted” alone; “through.” alone.
+- Emails: 0 issues in all three at 375 and at 600 (after the pre-review fixes; the first capture had 9 at 375). The invented summary still contains “Isaiah 60:1-3”; it didn’t break at either width.
+- Meta line baseline: the date, preacher and “Watch the service” text boxes share one top and bottom at 768 and 1440 (`report.json`, `metaLine`).
 - No page scrolls sideways at any width.
 
 ### Keyboard (Tab from the top of the flags state at 375)
@@ -130,6 +142,8 @@ The flags list has no Tab stop (plain text). Focus renders: `tab-focus-title-375
 ### Mobile Core Web Vitals (production build)
 **Method.** 375 × 812, 4x CPU slowdown, 150 ms RTT, 1.6 Mbps down, 3 runs each. The preview pages call `notFound()` in production, and the proxy sends any portal page without a session (and without Supabase settings) to sign-in. So, for this run only: the two gates were lifted on disk and the proxy was given an early pass-through for exactly these two paths. Then `npx next build --webpack` and `next start -p 3124`. After measuring, `git checkout src/proxy.ts` and the two page files were restored from copies; `git status` showed none of them changed, and `npx next build --webpack` ran clean again. None of the patch is in any commit. INP is the slowest of the measured interactions (Event Timing, the same data `web-vitals` uses); TBT is long tasks after first paint.
 
+Measured at 23a28d8, before the pre-review fixes. Those fixes change two Tailwind classes on the review page and the email HTML only (no script), and CWV wasn’t re-run for them.
+
 | Page | LCP | CLS | TBT | INP |
 |---|---|---|---|---|
 | Review, flags state (open Skip, Keep the draft, type in Title) | 1,016 to 1,032 ms | 0 | 69 to 82 ms | 64 to 80 ms |
@@ -143,7 +157,7 @@ LCP equals first paint on every run. The preview pages render the shell without 
 - At 375 the Title field shows “The Word This Week: Illuminate (Decemb” and clips the rest; the full title shows in the Preview.
 - The Message field is 14 rows and shows raw markdown.
 - Motion: none added.
-- Tests: full suite 3,085 passing (258 files); `npx tsc --noEmit -p .` clean; eslint clean on the new and changed source files. The capture script fails the repo’s `no-require-imports` lint rule, as the earlier `design-review-*.cjs` scripts do.
+- Tests: full suite 3,087 passing (258 files) after the pre-review fixes; `npx tsc --noEmit -p .` clean; eslint clean on the new and changed source files. The capture script fails the repo’s `no-require-imports` lint rule, as the earlier `design-review-*.cjs` scripts do.
 
 ## Facts sources
 - Who reviews, the email address, the publish rules, the anti-goals and the timing (Monday 10:00 to Tuesday 23:00 job, Tuesday 9 AM reminder): `docs/superpowers/specs/2026-12-15-word-this-week-design.md` and `docs/superpowers/plans/2026-12-15-word-this-week.md`; reminder clock in `src/lib/portal/word-drafts/schedule.ts` and `vercel.json`.
@@ -155,7 +169,5 @@ LCP equals first paint on every run. The preview pages render the shell without 
 - **Design Office review** has not run. Nothing here is approved.
 - **Real-phone check**: not done. Dwayne opening a real email on his iPhone and following the button.
 - **Live thread render**: not captured; the posted state links to the real forum route, which a preview fixture id can’t open. The Preview panel uses the same renderer.
-- **Stranded words in the emails at 375** and the **“60:1-3” hyphen break** (listed above) are unchanged; the email builders weren’t touched in this task.
-- **Flags box border** measures 1.33:1 against its own fill. The box is set apart by its tint and position, not by the border alone.
 - **Post text apostrophes**: the hand-written December 14 post used straight apostrophes; the fixture shows them curly (see Fixtures). The review page doesn’t convert them, so a real draft shows whatever the Mac job writes; this pack didn’t check the job’s output.
 - **Forum preview change**: `?drafts=1` was added to the existing forum preview so the Drafts waiting button could be captured.

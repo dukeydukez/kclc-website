@@ -35,6 +35,14 @@ afterEach(() => {
 });
 
 describe("WordDraftReview", () => {
+  it("gives every meta part the video link's height, so they share one baseline", () => {
+    render(<WordDraftReview draft={draft()} />);
+    for (const text of ["December 13, 2026", "Pastor Patrick"]) expect(screen.getByText(text).className).toMatch(/\binline-flex min-h-11 items-center\b/);
+    cleanup();
+    render(<WordDraftReview draft={draft({ videoUrl: null })} />);
+    expect(screen.getByText("Pastor Patrick").className).not.toContain("min-h-11");
+  });
+
   it("shows the header, the flags, the editable fields, the preview and both buttons", () => {
     render(<WordDraftReview draft={draft()} />);
     expect(screen.getByText(/December 13, 2026/)).toBeTruthy();

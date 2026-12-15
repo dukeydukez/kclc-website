@@ -107,6 +107,16 @@ async function evidence() {
         await page.screenshot({ path: path.join(OUT, `review-${state}-${w}-viewport.png`) });
         report.checks[`review-${state}-${w}`] = await page.evaluate(checkInPage);
         if (w === 375) report.contrast[`review-${state}`] = await page.evaluate(measure, PAGE_TARGETS);
+        // Text baselines of the meta line's parts (bottom of each part's glyph box), to check they line up.
+        report.metaLine = report.metaLine || {};
+        report.metaLine[`${state}-${w}`] = await page.evaluate(() => [...document.querySelectorAll("[data-meta-text]")].map((el) => {
+          // The first visible text node only: a link's sr-only suffix sits in a 1px box elsewhere.
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          let node; while ((node = walker.nextNode()) && !node.textContent.trim());
+          const r = document.createRange(); r.selectNodeContents(node);
+          const first = [...r.getClientRects()].find((q) => q.width > 2);
+          return { text: node.textContent.trim().slice(0, 30), top: Math.round(first.top), bottom: Math.round(first.bottom) };
+        }));
         await page.close();
       }
     }
