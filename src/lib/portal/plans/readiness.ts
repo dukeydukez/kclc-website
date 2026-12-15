@@ -5,7 +5,7 @@
 // itself is optional (its branch question unanswered): half a line is unfinished.
 // A completely blank line or card is ignored, and dropped from the snapshot.
 import type { BudgetLine, EventCard, PlanContent } from "./content";
-import { BUDGET_LINE_FIELDS, EVENT_CARD_FIELDS, PLAN_SECTIONS, QUESTION_PARTS, visibleQuestions, type ItemField, type Question } from "./questions";
+import { BUDGET_LINE_FIELDS, EVENT_CARD_FIELDS, PLAN_SECTIONS, QUESTION_PARTS, visibleQuestions, type ItemField, type PlanSection, type Question } from "./questions";
 
 export type MissingAnswer = {
   section: number;
@@ -84,6 +84,18 @@ function hasItems(q: Question, c: PlanContent): boolean {
   if (q.kind === "budgetLines") return filled(c.budgetLines).length > 0;
   if (q.kind === "eventCards") return filled(c.eventCards).length > 0;
   return false;
+}
+
+/** Anything typed, chosen or ticked, however deep in a group or list. */
+function hasAnswer(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasAnswer);
+  if (value && typeof value === "object") return Object.values(value).some(hasAnswer);
+  return answered(value);
+}
+
+/** Whether anything in the section's showing questions has been answered. */
+export function sectionHasAnswers(section: PlanSection, c: PlanContent): boolean {
+  return visibleQuestions(section, c).some((q) => hasAnswer(answerOf(c, q.id)));
 }
 
 /** Whether the plan can be submitted, and what's still to answer, in Patrick's order. */

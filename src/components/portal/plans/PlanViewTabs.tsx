@@ -1,6 +1,7 @@
 // The two views of a plan for its writers, once it has been submitted: the
 // draft they edit and the snapshot reviewers read.
 import Link from "next/link";
+import { RING } from "../ui";
 
 const planHref = (ministryId: string) => `/portal/plans/${ministryId}`;
 
@@ -10,7 +11,7 @@ export function PlanViewTabs({ ministryId, current }: { ministryId: string; curr
     <Link
       href={href}
       aria-current={on ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
+      className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold ${RING} focus-visible:outline-navy ${
         on ? "border-navy text-navy" : "border-transparent text-subtext hover:text-navy"
       }`}
     >

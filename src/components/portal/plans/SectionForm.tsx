@@ -57,7 +57,7 @@ export function SectionForm({
     <section aria-labelledby={`section-${section.number}-title`} className="flex flex-col gap-6">
       <header>
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">Section {section.number}</p>
-        <h2 id={`section-${section.number}-title`} tabIndex={-1} className="font-[family-name:var(--font-display)] text-2xl text-balance text-navy">
+        <h2 id={`section-${section.number}-title`} tabIndex={-1} className="font-[family-name:var(--font-display)] text-2xl focus:outline-none text-balance text-navy">
           {section.title}
         </h2>
         {section.intro ? <p className="mt-1 max-w-[56ch] text-sm text-subtext">{section.intro}</p> : null}

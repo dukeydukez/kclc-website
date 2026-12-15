@@ -180,6 +180,37 @@ describe("PlanEditor", () => {
     expect(sectionButton("Ministry Purpose & 2027 Outcomes").textContent).toContain("7 to answer");
   });
 
+  it("reads Optional, not Done, for a section with nothing required until something is typed in it", () => {
+    render(<PlanEditor plan={plan()} />);
+    expect(sectionButton("Budget & Stewardship").textContent).toContain("Optional");
+    expect(sectionButton("Major Events & Initiatives").textContent).toContain("Optional");
+    expect(within(nav()).queryByText("Done")).toBeNull();
+    cleanup();
+    render(<PlanEditor plan={plan({ content: { spending: "No" } })} />);
+    expect(sectionButton("Budget & Stewardship").textContent).toContain("Done");
+    expect(sectionButton("Major Events & Initiatives").textContent).toContain("Optional");
+  });
+
+  it("shows one plain-words status pill in the header", () => {
+    render(<PlanEditor plan={plan({ round: "initial", reviewState: "revising" })} />);
+    expect(screen.getByText("Revising initial plan")).toBeTruthy();
+    expect(screen.queryByText("Initial")).toBeNull();
+  });
+
+  it("offers Reload inside the conflict notice, which reloads the page and keeps the device copy", async () => {
+    vi.useFakeTimers();
+    savePlanDraft.mockResolvedValue({ ok: false, error: "x", conflict: true });
+    const reload = vi.fn();
+    render(<PlanEditor plan={plan()} reload={reload} />);
+    fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Ada" } });
+    await act(async () => {
+      vi.advanceTimersByTime(1_500);
+    });
+    fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Reload" }));
+    expect(reload).toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem(draftKey("u1", M)) ?? "{}").content).toEqual({ leader: "Ada" });
+  });
+
   it("shows the Conflict line when a save is refused as stale", async () => {
     vi.useFakeTimers();
     savePlanDraft.mockResolvedValue({ ok: false, error: "x", conflict: true });
@@ -260,7 +291,7 @@ describe("PlanEditor", () => {
     rerender(<PlanEditor plan={{ ...first, revision: 3, reviewState: "with_reviewers", viewer: { ...lead, canSubmit: false } }} />);
     const button = () => screen.getByRole("button", { name: "Submit Revised plan" }) as HTMLButtonElement;
     expect(button().disabled).toBe(true);
-    expect(screen.getByText("With reviewers")).toBeTruthy();
+    expect(screen.getByText("Initial plan with reviewers")).toBeTruthy();
     vi.useFakeTimers();
     savePlanDraft.mockResolvedValue({ ok: true, revision: 4, savedAt: "2026-12-21T16:00:00Z" });
     fireEvent.change(screen.getByLabelText("Ministry leader"), { target: { value: "Grace Ellis" } });
@@ -269,7 +300,7 @@ describe("PlanEditor", () => {
       vi.advanceTimersByTime(1_500);
     });
     expect(button().disabled).toBe(false);
-    expect(screen.getByText("Revising")).toBeTruthy();
+    expect(screen.getByText("Revising initial plan")).toBeTruthy();
   });
 
   it("saves pending changes before submitting, then submits at the revision the save returned", async () => {

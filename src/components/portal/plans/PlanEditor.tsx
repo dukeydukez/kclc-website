@@ -12,10 +12,10 @@ import type { PlanDetail } from "@/lib/portal/plans/detail";
 import { GENERIC } from "@/lib/portal/calendar/errors";
 import { CONFLICT } from "@/lib/portal/plans/errors";
 import { PLAN_SECTIONS, type SectionKey } from "@/lib/portal/plans/questions";
-import { type MissingAnswer, readiness } from "@/lib/portal/plans/readiness";
-import { planReviewStateLabel, planStatusLabel } from "@/lib/portal/plans/statuses";
+import { type MissingAnswer, readiness, sectionHasAnswers } from "@/lib/portal/plans/readiness";
+import { planLabel } from "@/lib/portal/plans/view";
 import { INPUT, PRIMARY, SECONDARY } from "../admin/format";
-import { Alert, Badge, pageClass } from "../ui";
+import { Alert, Badge, RING, pageClass } from "../ui";
 import { fieldDomId } from "./fields/controls";
 import { PlanViewTabs } from "./PlanViewTabs";
 import { SectionForm } from "./SectionForm";
@@ -37,7 +37,9 @@ function focusById(id: string, section: SectionKey) {
   target?.scrollIntoView?.({ block: "center" });
 }
 
-const sectionStatus = (open: number) => (open === 0 ? "Done" : `${open} to answer`);
+/** Open answers in words; a section with none reads Optional until something in it is answered. */
+const sectionStatus = (open: number, answered: boolean) => (open > 0 ? `${open} to answer` : answered ? "Done" : "Optional");
+const reloadPage = () => window.location.reload();
 
 /** Same answers, whatever the key order; keys holding `undefined` count as absent, as they do once saved. */
 function sameAnswers(a: unknown, b: unknown): boolean {
@@ -55,8 +57,22 @@ function sameAnswers(a: unknown, b: unknown): boolean {
 }
 
 /** A refusal's own copy (Final, too long, not yours); the connection line when the save never got an answer. */
-function SaveLine({ state, error }: { state: AutosaveState; error?: string }) {
-  if (state === "conflict") return <Alert>{CONFLICT}</Alert>;
+/**
+ * Reload re-reads the saved plan. Nothing typed is lost: every change is on this
+ * device, and the reloaded editor offers it back against the newer save.
+ */
+function SaveLine({ state, error, onReload }: { state: AutosaveState; error?: string; onReload: () => void }) {
+  if (state === "conflict")
+    return (
+      <Alert>
+        <span className="flex flex-col items-start gap-3">
+          <span>{CONFLICT}</span>
+          <button type="button" className={PRIMARY} onClick={onReload}>
+            Reload
+          </button>
+        </span>
+      </Alert>
+    );
   if (state === "error") return <Alert>{error && error !== GENERIC ? error : NOT_SAVED}</Alert>;
   return (
     <p role="status" className="min-h-5 text-sm text-subtext">
@@ -68,10 +84,12 @@ function SaveLine({ state, error }: { state: AutosaveState; error?: string }) {
 function SectionNav({
   active,
   openBySection,
+  content,
   onPick,
 }: {
   active: SectionKey;
   openBySection: ReadonlyMap<number, number>;
+  content: PlanContent;
   onPick: (key: SectionKey) => void;
 }) {
   return (
@@ -83,7 +101,7 @@ function SectionNav({
         <select id="plan-section" className={`${INPUT} mt-1 w-full`} value={active} onChange={(e) => onPick(e.target.value as SectionKey)}>
           {PLAN_SECTIONS.map((s) => (
             <option key={s.key} value={s.key}>
-              {`${s.number}. ${s.title} (${sectionStatus(openBySection.get(s.number) ?? 0)})`}
+              {`${s.number}. ${s.title} (${sectionStatus(openBySection.get(s.number) ?? 0, sectionHasAnswers(s, content))})`}
             </option>
           ))}
         </select>
@@ -92,6 +110,7 @@ function SectionNav({
         <ol className="flex flex-col gap-1">
           {PLAN_SECTIONS.map((s) => {
             const open = openBySection.get(s.number) ?? 0;
+            const status = sectionStatus(open, sectionHasAnswers(s, content));
             const current = s.key === active;
             return (
               <li key={s.key}>
@@ -99,14 +118,14 @@ function SectionNav({
                   type="button"
                   aria-current={current ? "step" : undefined}
                   onClick={() => onPick(s.key)}
-                  className={`flex min-h-11 w-full flex-col items-start rounded px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
+                  className={`flex min-h-11 w-full flex-col items-start rounded px-3 py-2 text-left text-sm ${RING} focus-visible:outline-navy ${
                     current ? "bg-navy text-white" : "text-darktext hover:bg-offwhite"
                   }`}
                 >
                   <span className="font-semibold">
                     {s.number}. {s.title}
                   </span>
-                  <span className={current ? "text-white" : open === 0 ? "text-navy" : "text-burgundy"}>{sectionStatus(open)}</span>
+                  <span className={current ? "text-white" : open > 0 ? "text-burgundy" : status === "Done" ? "text-navy" : "text-subtext"}>{status}</span>
                 </button>
               </li>
             );
@@ -123,11 +142,14 @@ export function PlanEditor({
   entering = false,
   save = savePlanDraft,
   submit: submitDraft = submitPlan,
+  reload = reloadPage,
 }: {
   plan: PlanDetail;
   entering?: boolean;
   save?: SaveDraft;
   submit?: typeof submitPlan;
+  /** Re-reads the saved plan after a conflict. */
+  reload?: () => void;
 }) {
   const [content, setContent] = useState<PlanContent>(plan.content);
   // Bumped on restore, so list fields start over from the restored answers.
@@ -250,11 +272,10 @@ export function PlanEditor({
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">2027 ministry plan</p>
         <h1 className="font-[family-name:var(--font-display)] text-3xl text-balance text-navy">{plan.name}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="neutral">{planStatusLabel(plan.round)}</Badge>
-          <Badge tone="neutral">{planReviewStateLabel(reviewState)}</Badge>
+          <Badge tone="neutral">{planLabel(plan.round, reviewState)}</Badge>
         </div>
         {plan.dates.lines.length > 0 ? <p className="text-sm text-subtext">{plan.dates.lines.join(" · ")}</p> : null}
-        <SaveLine state={autosave.state} error={autosave.error} />
+        <SaveLine state={autosave.state} error={autosave.error} onReload={reload} />
       </header>
 
       {plan.latestSnapshot && !entering ? (
@@ -299,7 +320,7 @@ export function PlanEditor({
       ) : null}
 
       <div className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
-        <SectionNav active={active} openBySection={openBySection} onPick={pick} />
+        <SectionNav active={active} openBySection={openBySection} content={content} onPick={pick} />
         <div className="flex min-w-0 flex-col gap-6">
           <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7">
             <SectionForm key={`${formKey}-${section.key}`} section={section} content={content} onAnswer={onAnswer} />

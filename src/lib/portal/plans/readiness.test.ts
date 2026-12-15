@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PlanContent } from "./content";
 import { fullPlan } from "./fixtures/fullPlan";
-import { pruneHidden, readiness } from "./readiness";
+import { PLAN_SECTIONS } from "./questions";
+import { pruneHidden, readiness, sectionHasAnswers } from "./readiness";
 
 const missingIds = (c: PlanContent) => readiness(c).missing.map((m) => m.questionId);
 
@@ -249,5 +250,21 @@ describe("pruneHidden", () => {
 
   it("keeps everything when every branch is open", () => {
     expect(pruneHidden(fullPlan)).toEqual(fullPlan);
+  });
+});
+
+describe("sectionHasAnswers", () => {
+  const section = (n: number) => PLAN_SECTIONS.find((s) => s.number === n)!;
+
+  it("is false for a blank plan and for groups and lists with nothing typed in them", () => {
+    expect(PLAN_SECTIONS.some((s) => sectionHasAnswers(s, {}))).toBe(false);
+    const empty = { goal1: { goal: " ", measure: "" }, budgetLines: [{ item: "", month: null, note: "", costCents: null, source: "" }] } as unknown as PlanContent;
+    expect(PLAN_SECTIONS.some((s) => sectionHasAnswers(s, empty))).toBe(false);
+  });
+
+  it("is true once anything in the section is typed, chosen or ticked", () => {
+    expect(sectionHasAnswers(section(1), { leader: "Grace" })).toBe(true);
+    expect(sectionHasAnswers(section(2), { leader: "Grace" })).toBe(false);
+    expect(PLAN_SECTIONS.every((s) => sectionHasAnswers(s, fullPlan))).toBe(true);
   });
 });
