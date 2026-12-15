@@ -1,0 +1,44 @@
+// What the Mac job posts to the draft door. Untrusted: the route validates it with this.
+import { z } from "zod";
+import { TITLE_MAX, TITLE_MIN } from "../forum/schema";
+
+export const BODY_MAX = 9000;
+const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
+
+const serviceDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.")
+  .refine((value) => {
+    const [y, m, d] = value.split("-").map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d));
+    return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+  }, "Not a real calendar date.");
+
+const youtubeUrl = z.string().refine((value) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && YOUTUBE_HOSTS.has(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}, "Use an https YouTube link.");
+
+export const wordDraftInput = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("draft"),
+    serviceDate,
+    title: z.string().trim().min(TITLE_MIN).max(TITLE_MAX),
+    body: z.string().trim().min(1).max(BODY_MAX),
+    summary: z.string().max(600),
+    flags: z.array(z.string().max(300)).max(20),
+    videoUrl: youtubeUrl,
+    preacher: z.string().max(120),
+  }),
+  z.object({
+    kind: z.literal("failed"),
+    serviceDate,
+    reason: z.string().max(500),
+  }),
+]);
+
+export type WordDraftInput = z.infer<typeof wordDraftInput>;

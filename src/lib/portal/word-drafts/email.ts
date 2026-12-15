@@ -1,0 +1,74 @@
+import { escapeHtml } from "@/lib/announcements/emails";
+import { button, layout, type PortalEmail } from "../email/templates";
+
+export type WordDraftNotice = {
+  id: string;
+  title: string;
+  summary: string;
+  flags: readonly string[];
+  preacher: string;
+  serviceDate: string;
+};
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+export const wordDraftPath = (id: string) => "/portal/forum/drafts/" + id;
+
+/** "2026-12-13" to "December 13, 2026", read as plain parts so no time zone can shift the day. */
+function formatServiceDate(value: string): string {
+  const [y, m, d] = value.split("-").map(Number);
+  return `${MONTHS[m - 1]} ${d}, ${y}`;
+}
+
+const subjectSafe = (value: string) => value.replace(/[\r\n\p{Zl}\p{Zp}\u0085]+/gu, " ").trim().slice(0, 120);
+
+function draftContent(lead: string, d: WordDraftNotice, siteUrl: string, subject: string): PortalEmail {
+  const url = siteUrl.replace(/\/+$/, "") + wordDraftPath(d.id);
+  const flagsHtml = d.flags.length
+    ? `<p><strong>Worth a look:</strong></p><ul>${d.flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`
+    : "";
+  const html = layout(
+    escapeHtml(d.title),
+    `<p>${escapeHtml(lead)}</p>
+<p>${escapeHtml(d.summary)}</p>
+<p><strong>Preacher:</strong> ${escapeHtml(d.preacher)}</p>
+${flagsHtml}
+${button(url, "Review and post")}`,
+  );
+  const text = [
+    d.title,
+    "",
+    lead,
+    "",
+    d.summary,
+    "",
+    `Preacher: ${d.preacher}`,
+    ...(d.flags.length ? ["", "Worth a look:", ...d.flags.map((f) => `- ${f}`)] : []),
+    "",
+    `Review and post: ${url}`,
+  ].join("\n");
+  return { subject: subjectSafe(subject), html, text };
+}
+
+export function wordDraftEmail(d: WordDraftNotice, siteUrl: string): PortalEmail {
+  return draftContent("This week’s Word is drafted and ready for you.", d, siteUrl, `Ready for your OK: ${d.title}`);
+}
+
+export function wordDraftReminderEmail(d: WordDraftNotice, siteUrl: string): PortalEmail {
+  return draftContent("This draft is still waiting for your OK.", d, siteUrl, `Still waiting: ${d.title}`);
+}
+
+export function wordDraftFailedEmail(n: { serviceDate: string; reason: string }, _siteUrl: string): PortalEmail {
+  const when = formatServiceDate(n.serviceDate);
+  const html = layout(
+    "This week’s Word didn’t get drafted",
+    `<p>The draft for ${escapeHtml(when)} didn’t come through.</p>
+<p><strong>Reason:</strong> ${escapeHtml(n.reason)}</p>
+<p>Please check the Mac job.</p>`,
+  );
+  const text = `The draft for ${when} didn’t come through.\n\nReason: ${n.reason}\n\nPlease check the Mac job.`;
+  return { subject: subjectSafe(`This week’s Word didn’t get drafted (${when})`), html, text };
+}

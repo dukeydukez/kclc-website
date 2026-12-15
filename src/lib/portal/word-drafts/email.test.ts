@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { wordDraftEmail, wordDraftFailedEmail, wordDraftPath, wordDraftReminderEmail } from "./email";
+
+const d = {
+  id: "abc-123",
+  title: "The Word This Week: Illuminate (December 13, 2026)",
+  summary: "Walk in the light <b>today</b>.",
+  flags: ["Check the verse", "Name spelling <i>"],
+  preacher: "Pastor Example",
+  serviceDate: "2026-12-13",
+};
+const site = "https://kclc.example/";
+const url = "https://kclc.example/portal/forum/drafts/abc-123";
+
+describe("word draft emails", () => {
+  it("builds the path", () => {
+    expect(wordDraftPath("abc")).toBe("/portal/forum/drafts/abc");
+  });
+  it("draft email", () => {
+    const e = wordDraftEmail(d, site);
+    expect(e.subject).toBe(`Ready for your OK: ${d.title}`);
+    expect(e.html).toContain(`href="${url}"`);
+    expect(e.html).toContain("Review and post");
+    expect(e.html).toContain("<li>Check the verse</li>");
+    expect(e.html).toContain("Name spelling &lt;i&gt;");
+    expect(e.html).toContain("&lt;b&gt;today&lt;/b&gt;");
+    expect(e.html).not.toContain("<b>today</b>");
+    expect(e.text).toContain(url);
+    expect(e.text).toContain("- Check the verse");
+  });
+  it("omits the flag list when none", () => {
+    const e = wordDraftEmail({ ...d, flags: [] }, site);
+    expect(e.html).not.toContain("<li>");
+  });
+  it("reminder email", () => {
+    const e = wordDraftReminderEmail(d, site);
+    expect(e.subject).toBe(`Still waiting: ${d.title}`);
+    expect(e.html).toContain("still waiting");
+    expect(e.html).toContain(url);
+  });
+  it("failed email", () => {
+    const e = wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "No <transcript>" }, site);
+    expect(e.subject).toBe("This week’s Word didn’t get drafted (December 13, 2026)");
+    expect(e.html).toContain("No &lt;transcript&gt;");
+    expect(e.html).toContain("Mac job");
+    expect(e.text).toContain("No <transcript>");
+  });
+  it("uses no em dashes", () => {
+    for (const e of [wordDraftEmail(d, site), wordDraftReminderEmail(d, site), wordDraftFailedEmail({ serviceDate: "2026-12-13", reason: "x" }, site)]) {
+      expect(e.subject + e.html + e.text).not.toContain("—");
+    }
+  });
+});
