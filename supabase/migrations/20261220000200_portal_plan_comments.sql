@@ -11,6 +11,10 @@
 --   * section 0 is the whole plan; 1 to 10 are the plan's sections. Replies go
 --     one level deep and share their parent's ministry and section. A comment
 --     may point at a snapshot of the same ministry's plan.
+--   * Comments go only on a plan that exists for a ministry that writes one
+--     (55000 'ministry does not write a plan').
+--   * Offboarding is never blocked: deleting a profile leaves its comments with
+--     author_id and resolved_by null, as the forum does.
 --   * A Final plan takes no comments and no resolving until it is reopened.
 --   * `authenticated` gets select and a column-limited insert (no id,
 --     created_at, resolved_at or resolved_by). No update or delete: resolving
@@ -31,10 +35,10 @@ create table public.plan_comments (
   kind public.plan_comment_kind not null default 'comment',
   discussed_on date,
   body text not null check (char_length(body) between 1 and 4000),
-  author_id uuid not null default auth.uid() references public.profiles (id),
+  author_id uuid default auth.uid() references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
   resolved_at timestamptz,
-  resolved_by uuid,
+  resolved_by uuid references public.profiles (id) on delete set null,
   constraint plan_comments_discussed_on_offline_only
     check ((kind = 'offline_note') = (discussed_on is not null))
 );
@@ -57,8 +61,10 @@ declare
   caller uuid := (select auth.uid());
   reviewer boolean;
   parent public.plan_comments;
-  plan_status public.plan_status;
+  plan public.ministry_plans;
+  writes boolean;
 begin
+  -- Definer trigger: current_user is the owner here, so API calls are told apart by auth.uid().
   if caller is not null then
     reviewer := portal.can_review_plan(new.ministry_id);
     if not ((reviewer or portal.is_member(new.ministry_id)) and portal.mfa_satisfied())
@@ -88,9 +94,13 @@ begin
     raise exception 'snapshot belongs to another plan' using errcode = '23514';
   end if;
 
-  select p.status into plan_status from public.ministry_plans p
+  select * into plan from public.ministry_plans p
    where p.ministry_id = new.ministry_id for share;
-  if plan_status = 'final' then
+  select m.writes_plan into writes from public.ministries m where m.id = new.ministry_id;
+  if plan.ministry_id is null or writes is not true then
+    raise exception 'ministry does not write a plan' using errcode = '55000';
+  end if;
+  if plan.status = 'final' then
     raise exception 'plan is final' using errcode = '55000';
   end if;
 
@@ -122,9 +132,10 @@ begin
   select * into target from public.plan_comments where id = p_comment for update;
   if target.id is null
      or not portal.mfa_satisfied()
-     or not (portal.is_lead(target.ministry_id)
-             or (target.author_id = caller
-                 and (portal.can_review_plan(target.ministry_id) or portal.is_member(target.ministry_id)))) then
+     or not coalesce(portal.is_lead(target.ministry_id)
+                     or (target.author_id = caller
+                         and (portal.can_review_plan(target.ministry_id) or portal.is_member(target.ministry_id))),
+                     false) then
     raise exception 'you cannot change this comment' using errcode = '42501';
   end if;
 

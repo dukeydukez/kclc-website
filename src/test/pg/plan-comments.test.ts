@@ -140,7 +140,8 @@ describe("writing and reading comments", () => {
     expect(error.code).toBe("42501");
     error = await caught(comment(qo, { ministry: youth, section: 3, parent: root }));
     expect(error.code).toBe("42501");
-    expect(await db.query("select 1 from public.plan_comments")).toMatchObject({ rows: [{}, {}] });
+    const { rows: all } = await db.query<{ id: string }>("select id from public.plan_comments order by created_at, id");
+    expect(all.map((r) => r.id).sort()).toEqual([root, reply].sort());
   });
 
   it("leadership and approvers read every ministry's comments; anon and pending people read none", async () => {
@@ -169,13 +170,13 @@ describe("writing and reading comments", () => {
 
   it("an approver past their two-factor date at aal1 can neither read nor write", async () => {
     const { youth, member, pastor } = await setup();
-    await comment(await asUser(db, member), { ministry: youth });
+    const own = await comment(await asUser(db, member), { ministry: youth });
     await db.query("update public.profiles set mfa_required_from = '2020-01-01' where id = $1", [pastor]);
     const q1 = await asUser(db, pastor);
     expect(await q1("select 1 from public.plan_comments")).toHaveLength(0);
     expect((await caught(comment(q1, { ministry: youth }))).code).toBe("42501");
     const q2 = await asUser(db, pastor, { aal: "aal2" });
-    expect(await q2("select 1 from public.plan_comments")).toHaveLength(1);
+    expect(await q2("select id from public.plan_comments")).toEqual([{ id: own }]);
     await comment(q2, { ministry: youth });
   });
 
@@ -263,6 +264,33 @@ describe("offline notes", () => {
     expect(error.code).toBe("23514");
     error = await caught(comment(qp, { ministry: youth, kind: "comment", discussedOn: "2026-12-10" }));
     expect(error.code).toBe("23514");
+  });
+});
+
+describe("ministries that don't write a plan", () => {
+  it("comments, replies and offline notes are refused (55000); outsiders still get 42501", async () => {
+    const { youth, member, pastor, outsider } = await setup();
+    const root = await comment(await asUser(db, pastor), { ministry: youth });
+    await db.query("update public.ministries set writes_plan = false where id = $1", [youth]);
+    for (const [id, extra] of [
+      [pastor, {}],
+      [member, { parent: root }],
+      [pastor, { kind: "offline_note", discussedOn: "2026-12-10" }],
+    ] as const) {
+      const error = await caught(comment(await asUser(db, id), { ministry: youth, ...extra }));
+      expect(error.code).toBe("55000");
+      expect(error.message).toBe("ministry does not write a plan");
+    }
+    const error = await caught(comment(await asUser(db, outsider), { ministry: youth }));
+    expect(error.code).toBe("42501");
+  });
+
+  it("a ministry with no plan row takes no comments (55000)", async () => {
+    const { youth, pastor } = await setup();
+    await db.query("delete from public.ministry_plans where ministry_id = $1", [youth]);
+    const error = await caught(comment(await asUser(db, pastor), { ministry: youth }));
+    expect(error.code).toBe("55000");
+    expect(error.message).toBe("ministry does not write a plan");
   });
 });
 
@@ -394,6 +422,20 @@ describe("integrity", () => {
     const reply = (await service<{ id: string }>(INSERT_AS, [youth, 1, "x", root, "comment", pastor]))[0].id;
     const error = await caught(service(INSERT_AS, [youth, 1, "x", reply, "comment", pastor]));
     expect(error.code).toBe("23514");
+  });
+
+  it("deleting a profile that authored and resolved comments succeeds; the comments survive", async () => {
+    const { youth, lead, member, pastor } = await setup();
+    const root = await comment(await asUser(db, pastor), { ministry: youth });
+    await (await asUser(db, pastor))(RESOLVE, [root, true]);
+    const mine = await comment(await asUser(db, lead), { ministry: youth });
+    await (await asService(db))("delete from public.profiles where id = $1", [pastor]);
+    expect(await row(root)).toEqual({ id: root, author_id: null, resolved_at: expect.any(String), resolved_by: null });
+    expect((await row(mine)).author_id).toBe(lead);
+    // An authorless comment is still resolvable by the lead, and nobody else gains access.
+    expect((await caught((await asUser(db, member))(RESOLVE, [root, false]))).code).toBe("42501");
+    await (await asUser(db, lead))(RESOLVE, [root, false]);
+    expect((await row(root)).resolved_at).toBeNull();
   });
 
   it("deleting a comment removes its replies; deleting a snapshot keeps the comment", async () => {

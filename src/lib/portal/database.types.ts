@@ -1096,7 +1096,7 @@ export type Database = {
       }
       plan_comments: {
         Row: {
-          author_id: string
+          author_id: string | null
           body: string
           created_at: string
           discussed_on: string | null
@@ -1111,7 +1111,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          author_id?: string
+          author_id?: string | null
           body: string
           created_at?: string
           discussed_on?: string | null
@@ -1125,7 +1125,7 @@ export type Database = {
           snapshot_id?: string | null
         }
         Update: {
-          author_id?: string
+          author_id?: string | null
           body?: string
           created_at?: string
           discussed_on?: string | null
@@ -1158,6 +1158,13 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "plan_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_comments_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
