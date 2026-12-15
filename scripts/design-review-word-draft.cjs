@@ -99,7 +99,9 @@ async function open(browser, w, url, h) {
   await page.addStyleTag({ content: HIDE_DEV });
   await page.evaluate(() => document.fonts.ready);
   // Wait for hydration (React has attached its props to a button), so a key press reaches React.
-  await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => Object.keys(b).some((k) => k.startsWith("__reactProps"))), null, { timeout: 30000 }).catch(() => {});
+  // Wait for hydration: the shell's clock renders only after mount, so its <time> is the signal
+  // (round 2's empty sidebar clock at 1440 was a shot taken before this point).
+  await page.waitForSelector("time", { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(800);
   return page;
 }
@@ -155,13 +157,23 @@ async function evidence() {
       await page.close();
     }
 
-    // The skip question, opened from the keyboard at 375: focus (and its ring) should land on "Keep the draft".
+    // The skip question, opened from the keyboard: focus (and its ring) should land on "Keep the draft",
+    // and the posting footnote should be gone while it's open.
+    page = await open(browser, 1440, `${P}/forum/drafts?state=flags`);
+    await page.getByRole("button", { name: "Skip this week" }).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    await page.locator("[data-word-actions]").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(OUT, "skip-confirm-1440-viewport.png") });
+    report.skipFootnote1440 = await page.getByText("Posting puts this in General").count();
+    await page.close();
     page = await open(browser, 375, `${P}/forum/drafts?state=flags`);
     await page.getByRole("button", { name: "Skip this week" }).focus();
     await page.keyboard.press("Enter");
     await page.waitForTimeout(300);
     report.skipFocus = await page.evaluate(focusLabel);
     report.skipFocusVisible = await page.evaluate(() => document.activeElement.matches(":focus-visible"));
+    report.skipFootnote375 = await page.getByText("Posting puts this in General").count();
     const group = page.locator("[aria-labelledby=word-draft-skip-q]");
     await page.screenshot({ path: path.join(OUT, "skip-confirm-375-viewport.png") });
     await group.screenshot({ path: path.join(OUT, "skip-confirm-375.png") });
@@ -175,43 +187,93 @@ async function evidence() {
     await flagsBox.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(OUT, "show-me-before-375.png") });
     report.showMe = { buttons: await page.getByRole("button", { name: /^Show me/ }).evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))) };
-    // Press until the mark appears. In dev, the file watcher can refresh the page while the
+    // Press until the quote box appears. In dev, the file watcher can refresh the page while the
     // capture writes its PNGs, which drops the highlight; let it settle and press again.
     for (let tries = 0; tries < 5; tries++) {
       if (tries) await page.waitForTimeout(2500);
       await page.getByRole("button", { name: /^Show me/ }).first().focus();
       await page.keyboard.press("Enter");
-      if (await page.waitForSelector("mark[data-flag-mark]", { timeout: 4000 }).catch(() => null)) break;
+      if (await page.waitForSelector("[data-flag-quote]", { timeout: 4000 }).catch(() => null)) break;
       report.showMeRetries = tries + 1;
     }
     // The page scrolls smoothly (globals.css), so give it time to arrive.
     await page.waitForTimeout(2000);
-    report.showMeMarksBeforeShot = await page.evaluate(() => document.querySelectorAll("mark[data-flag-mark]").length);
     await page.screenshot({ path: path.join(OUT, "show-me-after-375.png") });
-    report.showMe.focus = await page.evaluate(() => ({ tag: document.activeElement.tagName.toLowerCase(), text: document.activeElement.textContent }));
-    report.showMe.marks = await page.evaluate(() => [...document.querySelectorAll("mark[data-flag-mark]")].map((m) => m.textContent));
+    report.showMe.focus = await page.evaluate(focusLabel);
+    report.showMe.boxes = await page.evaluate(() => [...document.querySelectorAll("[data-flag-quote]")].map((m) => ({ label: m.getAttribute("aria-label"), text: m.textContent, marks: m.querySelectorAll("mark").length })));
     report.contrast["show-me"] = await page.evaluate(measure, [
-      { label: "Highlighted quote text on the mark", sel: "mark[data-flag-mark]" },
-      { label: "Mark border (navy, non-text, 3:1) against the gold tint", sel: "mark[data-flag-mark]", border: true },
-      { label: "Mark border (navy, non-text, 3:1) against the Preview card", sel: "mark[data-flag-mark]", border: true, outside: true },
+      { label: "Highlighted quote text on the mark", sel: "[data-flag-quote] mark" },
+      { label: "Mark border (navy, non-text, 3:1) against the gold tint", sel: "[data-flag-quote] mark", border: true },
+      { label: "Mark border (navy, non-text, 3:1) against the Preview card", sel: "[data-flag-quote] mark", border: true, outside: true },
+      { label: "Button 'Back to the checks'", sel: "[data-flag-back]" },
     ]);
-    await page.getByRole("button", { name: /^Show me/ }).nth(1).click();
+    // The way back: Tab to "Back to the checks", Enter, and focus returns to the next flag's Show me.
+    await page.keyboard.press("Tab");
+    report.showMe.tabAfterQuote = await page.evaluate(focusLabel);
+    await page.screenshot({ path: path.join(OUT, "show-me-back-focus-375.png") });
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(1500);
+    report.showMe.afterBack = await page.evaluate(focusLabel);
+    await page.screenshot({ path: path.join(OUT, "show-me-returned-375.png") });
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("[data-flag-quote]", { timeout: 4000 }).catch(() => null);
     await page.waitForTimeout(2000);
     await page.screenshot({ path: path.join(OUT, "show-me-after-second-375.png") });
+    report.showMe.secondFocus = await page.evaluate(focusLabel);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(1500);
+    report.showMe.afterLastBack = await page.evaluate(focusLabel);
     await page.close();
 
-    // The Edit the text disclosure, open, at 375.
+    // The Edit the text disclosure at 375: closed, opened by tap (fields scroll into view above the bar),
+    // the 2-row Title, a 120-character title, and opened from the keyboard (focus on Title), then Tab to Post.
     page = await open(browser, 375, `${P}/forum/drafts?state=flags`);
-    const toggle = page.getByRole("button", { name: "Edit the text" });
+    const toggle = page.locator("[aria-controls=word-draft-edit]");
     await toggle.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(OUT, "edit-closed-375-viewport.png") });
     await toggle.click();
-    await page.waitForTimeout(300);
-    report.editExpanded = await toggle.getAttribute("aria-expanded");
-    await toggle.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    report.edit = { expanded: await toggle.getAttribute("aria-expanded"), label: (await toggle.textContent()).trim(), focusAfterTap: await page.evaluate(focusLabel) };
+    report.edit.layout = await page.evaluate(() => {
+      const r = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
+      return { title: r("#word-draft-title"), message: r("#word-draft-body"), bar: r("[data-word-actions]"), viewport: window.innerHeight };
+    });
     await page.screenshot({ path: path.join(OUT, "edit-open-375-viewport.png") });
     await page.screenshot({ path: path.join(OUT, "edit-open-375-full.png"), fullPage: true });
     report.checks["edit-open-375"] = await page.evaluate(checkInPage);
+    const titleControl = page.locator("#word-draft-title").locator("xpath=..");
+    await titleControl.screenshot({ path: path.join(OUT, "edit-open-375-title.png") });
+    report.edit.titleHeight = await page.locator("#word-draft-title").evaluate((e) => Math.round(e.getBoundingClientRect().height));
+    const LONG = "The Word This Week: When the Light Comes Back On, Arise and Shine Where God Has Planted You Each Day (December 13, 2026)";
+    await page.locator("#word-draft-title").fill(LONG);
+    await page.waitForTimeout(300);
+    report.edit.longTitle = { length: LONG.length, height: await page.locator("#word-draft-title").evaluate((e) => Math.round(e.getBoundingClientRect().height)), scrolls: await page.locator("#word-draft-title").evaluate((e) => e.scrollHeight > e.clientHeight) };
+    await titleControl.screenshot({ path: path.join(OUT, "edit-open-375-title-120.png") });
+    await page.close();
+
+    page = await open(browser, 375, `${P}/forum/drafts?state=flags`);
+    await page.locator("[aria-controls=word-draft-edit]").focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(1500);
+    report.edit.focusAfterKey = await page.evaluate(focusLabel);
+    await page.screenshot({ path: path.join(OUT, "edit-open-375-keyboard.png") });
+    // Tab from the open Title to Post: each focused control should sit clear of the bar.
+    report.edit.tabToPost = [];
+    for (let i = 1; i <= 6; i++) {
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(500);
+      const stop = await page.evaluate(() => {
+        const a = document.activeElement.getBoundingClientRect();
+        const bar = document.querySelector("[data-word-actions]").getBoundingClientRect();
+        const inBar = document.querySelector("[data-word-actions]").contains(document.activeElement);
+        return { top: Math.round(a.top), bottom: Math.round(a.bottom), barTop: Math.round(bar.top), clearOfBar: inBar || a.bottom <= bar.top };
+      });
+      const label = await page.evaluate(focusLabel);
+      report.edit.tabToPost.push({ label, ...stop });
+      await page.screenshot({ path: path.join(OUT, `edit-open-375-tab-${i}.png`) });
+      if (label && label.includes("Post to the forum")) break;
+    }
     await page.close();
 
     // The sticky action bar mid-page at 375 and 768 (above the tab bar), and the sticky actions at 1440.
@@ -278,7 +340,7 @@ async function evidence() {
   fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
   const issues = Object.fromEntries(Object.entries(report.checks).map(([k, v]) => [k, v.length]));
   const flagged = Object.entries(report.checks).filter(([, v]) => v.length);
-  process.stdout.write(JSON.stringify({ issues, flagged, tab: report.tab, skipFocus: report.skipFocus, skipFocusVisible: report.skipFocusVisible, showMe: report.showMe, editExpanded: report.editExpanded, sticky: report.sticky, subjects: report.emailSubjects }, null, 1) + "\n");
+  process.stdout.write(JSON.stringify({ issues, flagged, tab: report.tab, skipFocus: report.skipFocus, skipFocusVisible: report.skipFocusVisible, showMe: report.showMe, edit: report.edit, skipFootnote: [report.skipFootnote375, report.skipFootnote1440], sticky: report.sticky, subjects: report.emailSubjects }, null, 1) + "\n");
 }
 
 // --- Mobile Core Web Vitals on a production build -------------------------------------------

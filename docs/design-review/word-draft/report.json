@@ -130,13 +130,7 @@
         "weight": "400"
       },
       "Button 'Show me'": "not found",
-      "Button 'Edit the text'": {
-        "ratio": 17.65,
-        "fg": "#131537",
-        "bg": "#ffffff",
-        "size": "14px",
-        "weight": "600"
-      },
+      "Button 'Edit the text'": "not found",
       "Action bar top border (silver, decorative)": {
         "ratio": 1.61,
         "fg": "#cccccc",
@@ -289,13 +283,7 @@
         "size": "14px",
         "weight": "600"
       },
-      "Button 'Edit the text'": {
-        "ratio": 17.65,
-        "fg": "#131537",
-        "bg": "#ffffff",
-        "size": "14px",
-        "weight": "600"
-      },
+      "Button 'Edit the text'": "not found",
       "Action bar top border (silver, decorative)": {
         "ratio": 1.61,
         "fg": "#cccccc",
@@ -534,21 +522,28 @@
         "fg": "#1a1a2e",
         "bg": "#f8eabc",
         "size": "16px",
-        "weight": "700"
+        "weight": "400"
       },
       "Mark border (navy, non-text, 3:1) against the gold tint": {
         "ratio": 14.69,
         "fg": "#131537",
         "bg": "#f8eabc",
         "size": "16px",
-        "weight": "700"
+        "weight": "400"
       },
       "Mark border (navy, non-text, 3:1) against the Preview card": {
         "ratio": 17.65,
         "fg": "#131537",
         "bg": "#ffffff",
         "size": "16px",
-        "weight": "700"
+        "weight": "400"
+      },
+      "Button 'Back to the checks'": {
+        "ratio": 10.63,
+        "fg": "#6b2640",
+        "bg": "#ffffff",
+        "size": "14px",
+        "weight": "600"
       }
     },
     "forum": {
@@ -797,9 +792,9 @@
       "a: Account",
       "a: ← All threads",
       "a: Watch the service (opens in a new tab)",
-      "button: Show me: Respond: Pastor Dennis, last week",
-      "button: Show me: Arise, shine; for thy light is come",
-      "button: Edit the text",
+      "button#word-draft-show-0: Show me: Respond: Pastor Dennis, last week",
+      "button#word-draft-show-1: Show me: Arise, shine; for thy light is come",
+      "button: ▸Edit the text",
       "button: Post to the forum",
       "button#word-draft-skip: Skip this week",
       "a: Home",
@@ -829,8 +824,8 @@
       "button: Sign out",
       "a: ← All threads",
       "a: Watch the service (opens in a new tab)",
-      "button: Show me: Respond: Pastor Dennis, last week",
-      "button: Show me: Arise, shine; for thy light is come",
+      "button#word-draft-show-0: Show me: Respond: Pastor Dennis, last week",
+      "button#word-draft-show-1: Show me: Arise, shine; for thy light is come",
       "textarea#word-draft-title: Title",
       "textarea#word-draft-body: Message",
       "summary: ▸Formatting help",
@@ -1052,23 +1047,77 @@
       }
     ]
   },
+  "skipFootnote1440": 0,
   "skipFocusVisible": true,
+  "skipFootnote375": 0,
   "showMe": {
     "buttons": [
       "Show me: Respond: Pastor Dennis, last week",
       "Show me: Arise, shine; for thy light is come"
     ],
-    "focus": {
-      "tag": "mark",
-      "text": "R"
+    "focus": "span: Flagged quote: Respond: Pastor Dennis, last week",
+    "boxes": [
+      {
+        "label": "Flagged quote: Respond: Pastor Dennis, last week",
+        "text": "Respond: Pastor Dennis, last week",
+        "marks": 1
+      }
+    ],
+    "tabAfterQuote": "button: Back to the checks",
+    "afterBack": "button#word-draft-show-1: Show me: Arise, shine; for thy light is come",
+    "secondFocus": "span: Flagged quote: Arise, shine; for thy light is come",
+    "afterLastBack": "section#word-draft-flags-box: Check before postingCheck the spelling of a name h"
+  },
+  "edit": {
+    "expanded": "true",
+    "label": "▸Hide the text",
+    "focusAfterTap": "button: ▸Hide the text",
+    "layout": {
+      "title": {
+        "top": 128,
+        "bottom": 194
+      },
+      "message": {
+        "top": 285,
+        "bottom": 639
+      },
+      "bar": {
+        "top": 658,
+        "bottom": 755
+      },
+      "viewport": 812
     },
-    "marks": [
-      "R",
-      "espond: Pastor Dennis, last week"
+    "titleHeight": 66,
+    "longTitle": {
+      "length": 120,
+      "height": 114,
+      "scrolls": false
+    },
+    "focusAfterKey": "textarea#word-draft-title: Title",
+    "tabToPost": [
+      {
+        "label": "textarea#word-draft-body: Message",
+        "top": 285,
+        "bottom": 639,
+        "barTop": 658,
+        "clearOfBar": true
+      },
+      {
+        "label": "summary: ▸Formatting help",
+        "top": 598,
+        "bottom": 642,
+        "barTop": 658,
+        "clearOfBar": true
+      },
+      {
+        "label": "button: Post to the forum",
+        "top": 671,
+        "bottom": 715,
+        "barTop": 658,
+        "clearOfBar": true
+      }
     ]
   },
-  "showMeMarksBeforeShot": 2,
-  "editExpanded": "true",
   "sticky": {
     "375": {
       "barTop": 658,
@@ -1083,8 +1132,8 @@
       "tabBarTop": 843
     },
     "1440": {
-      "barTop": 24,
-      "barBottom": 96,
+      "barTop": 714,
+      "barBottom": 786,
       "viewport": 900,
       "tabBarTop": null
     }

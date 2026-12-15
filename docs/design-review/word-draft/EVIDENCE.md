@@ -1,6 +1,21 @@
-# The Word This Week: evidence pack, round 2
+# The Word This Week: evidence pack, round 3
 
-Captured December 15, 2026 on branch `feat/word-this-week` (local, not pushed). Round 1 previews at 23a28d8, pre-review fixes at 7bf8b6c. Round 2 code at b4b0adf and cf43141; every render in this folder was recaptured after cf43141. Status: **not yet reviewed**. The maker doesn’t judge or approve; the Design Office does.
+Captured December 15, 2026 on branch `feat/word-this-week` (local, not pushed). Round 1 previews at 23a28d8, pre-review fixes at 7bf8b6c. Round 2 code at b4b0adf and cf43141. Round 3 code at 5bf555d; every render in this folder was recaptured after it. Status: **not yet reviewed**. The maker doesn’t judge or approve; the Design Office does.
+
+## Round 3: changes per reviewer
+Round 2 came back REVISE from all three seats (Murray, Canon, Screen-motion): Idea, Ownable, Copy and Surprise 4 each, Craft 3 each; every gate and BLOCK question passed. The notes came to the maker as one list of nine Craft items, not split by seat, so each row below names the whole panel.
+
+| Note (seat) | Change | Where to see it |
+|---|---|---|
+| 1. On a phone, Edit the text gives no sign it opened, and the fields open behind the sticky bar (all three) | The button carries the same ▸ marker as Formatting help, turned down when open, and its label becomes **Hide the text**. Opening scrolls the fields panel to the top of the screen, under the header. Focus moves to Title only when it was opened from the keyboard; a tap leaves focus on the button. Measured at 375 × 812: Title 128 to 194, Message 285 to 639, bar from 658. | `edit-closed-375-viewport.png`, `edit-open-375-viewport.png`, `edit-open-375-keyboard.png` (focus on Title) |
+| 2. Prove the 2-row Title at 375 (all three) | Title wraps “The Word This Week: Illuminate (December 13, 2026)” over 2 rows, 66 px tall. A 120-character title grows the field to 114 px (4 rows) with nothing scrolled out of sight; the field grows with its text where the browser supports `field-sizing`, and keeps 2 rows where it doesn’t. | `edit-open-375-title.png`, `edit-open-375-title-120.png` |
+| 3. The thread shows “Keisha Campbell-Richards” while the page promises “under your name” and “by you” (all three) | No fixture change was needed: the thread’s `author_id` was already the viewing admin, and Keisha Campbell-Richards is that admin’s name in every preview. The forum always prints the author’s name, never “you”, so the posted thread reads as it will for the admin who presses Post. A new test pins it (`fixtures.test.ts`: the word thread’s author id and name equal the preview admin’s). | `thread-word-posted-{375,1440}-{viewport,full}.png` |
+| 4. Hide “Posting puts this in General under your name.” while the skip question is open (all three) | Hidden at every width while the question is open (0 footnotes counted at 375 and 1440). | `skip-confirm-375-viewport.png`, `skip-confirm-375.png`, `skip-confirm-1440-viewport.png` |
+| 5. Show me lands focus on a one-letter mark “R” (all three) | The quote’s marks sit in one focusable box (`tabindex=-1`, named “Flagged quote: …” with the full quote) and focus goes to it. The bold “R” stays bold inside it. One box, one border, measured as 1 mark for the first quote. | `show-me-after-375.png`, `show-me-after-second-375.png` |
+| 6. A way back after the quote (all three) | **Back to the checks** follows the highlighted quote. It returns focus to the next flag’s Show me, or to the flags box after the last flag. Measured: Tab from the quote reaches it; Enter lands on the second Show me; from the second quote it lands on the flags box. | `show-me-back-focus-375.png`, `show-me-returned-375.png` |
+| 7. Empty sidebar clock in review-skipped-1440-viewport (all three) | **Capture timing, not a hydration bug.** The clock renders only after mount. A probe loaded the skipped, flags and posted states and saw the clock appear about 1.3 s in every time, with no hydration warning in the console. The round 2 shot was taken before that. The capture now waits for the clock’s `<time>` element before every shot; no product code changed for this. | `review-skipped-1440-viewport.png` and every other 1440 render |
+| 8. At 1440 the sticky actions float over an empty form column about 900 px wide (all three) | The fields and the actions now travel together in one sticky column beside the Preview, so Post and Skip sit right under the fields wherever the page is scrolled (actions measured 714 to 786 of 900). Message is capped to the window height from 1024 px so the column always fits. | `sticky-actions-1440.png`, `review-*-1440-viewport.png`, `tab-focus-title-1440.png` |
+| 9. Tab from an open Title field to Post at 375 with the bar present; the focused field must stay above the bar (all three) | The first capture showed Formatting help under the bar after Tab (top 670, bar 658): the browser doesn’t scroll a control that’s still inside the window, and the shell only clears its own tab bar. Now, below 1024 px, a focused field in the panel is lifted 16 px clear of the actions bar, never pushing its top under the header. Measured from Title: Message 285 to 639, Formatting help 598 to 642, Post in the bar; every stop clear. | `edit-open-375-tab-1.png` (Message), `edit-open-375-tab-2.png` (Formatting help), `edit-open-375-tab-3.png` (Post) |
 
 ## Round 2: changes per reviewer
 Round 1 came back REVISE (Murray I3 O4 C3 S3 C3, Idea-as-verb and Hook-with-payoff gates failed; Canon I4 O4 C3 S3 C2; Screen-motion I4 O4 C3 S4 C3; no BLOCK failures). What changed, by the note it answers:
@@ -126,6 +141,7 @@ All from `scripts/design-review-word-draft.cjs` against `next dev` (Next.js dev 
 | Preview title / body / link (now on white) | 17.65:1 / 17.06:1 / 10.63:1 | navy, dark text, burgundy on white | 3:1 / 4.5:1 / 4.5:1 |
 | **Highlighted quote text** (round 2) | 14.20:1 | dark text on the gold tint `#f8eabc` | 4.5:1 |
 | **Mark border** (round 2, non-text) | 14.69:1 on the tint, 17.65:1 on the card | navy | 3:1 |
+| **Back to the checks** (round 3) | 10.63:1 | burgundy on white | 4.5:1 |
 | Buttons “Post to the forum” / “Skip this week” | 17.65:1 | white on navy / navy on white | 4.5:1 |
 | Action bar top border (decorative, not a control) | 1.61:1 | silver on white | none claimed |
 | Footnote “Posting puts this…” (now on the white bar) | 7.30:1 | grey on white | 4.5:1 |
@@ -158,7 +174,9 @@ All from `scripts/design-review-word-draft.cjs` against `next dev` (Next.js dev 
 
 **1440, flags state** (`tab.1440`): the sidebar (15 stops), ← All threads, Watch the service, the two Show me buttons, Title, Message, Formatting help, Post to the forum, Skip this week, then out.
 
-Focus renders: `tab-focus-post-375.png`, `tab-focus-post-1440.png`, `tab-focus-title-1440.png`. Skip opened with Enter: focus on `button#word-draft-skip-no` “Keep the draft”, `:focus-visible` true, ring visible in `skip-confirm-375-viewport.png`. Show me with Enter: focus on the first mark (`report.json` `showMe`), page scrolled so the quote is mid-screen above the bar.
+Focus renders: `tab-focus-post-375.png`, `tab-focus-post-1440.png`, `tab-focus-title-1440.png`. Skip opened with Enter: focus on `button#word-draft-skip-no` “Keep the draft”, `:focus-visible` true, ring visible in `skip-confirm-375-viewport.png`. Show me with Enter: focus on the quote’s box (round 3; `report.json` `showMe`), page scrolled so the quote is mid-screen above the bar, then Tab to Back to the checks.
+
+**375, fields open, Tab from Title** (round 3, `report.json` `edit.tabToPost`): Message (285 to 639) and Formatting help (598 to 642) both end above the bar’s top at 658; the next stop is Post to the forum, inside the bar.
 
 Capture note: in `next dev`, the file watcher sometimes refreshed the page while the script wrote PNGs, which drops a highlight. The script waits and presses Show me again until the mark is there (this run: no retry recorded in `report.json`). In a direct test, one press highlighted every time.
 
@@ -181,7 +199,7 @@ LCP equals first paint on every run. The preview pages render the shell without 
 - Page length (flags state): 6,447 CSS px at 375 (6,975 in round 1), 4,406 at 1440. Post and Skip are on screen at every scroll position below 1024 px, and from the end of the fields at 1440.
 - Title is a 2-row textarea; at 375 the whole title shows once Edit the text is open.
 - Motion: the page’s existing smooth scroll carries Show me to the quote (it follows the reduced-motion rule already in `globals.css`). Nothing else animates.
-- Tests: full suite 3,120 passing (259 files) after cf43141; `npx tsc --noEmit -p .` clean; eslint clean on the changed source files. The capture script fails the repo’s `no-require-imports` rule, as the earlier `design-review-*.cjs` scripts do.
+- Tests: full suite 3,130 passing (259 files) after 5bf555d (3,120 after cf43141); `npx tsc --noEmit -p .` clean; eslint clean on the changed source files. The capture script fails the repo’s `no-require-imports` rule, as the earlier `design-review-*.cjs` scripts do.
 
 ## Facts sources
 - Who reviews, the email address, the publish rules, the anti-goals and the timing (Monday 10:00 to Tuesday 23:00 job, Tuesday 9 AM reminder): `docs/superpowers/specs/2026-12-15-word-this-week-design.md` and `docs/superpowers/plans/2026-12-15-word-this-week.md`; reminder clock in `src/lib/portal/word-drafts/schedule.ts` and `vercel.json`.
@@ -190,8 +208,9 @@ LCP equals first paint on every run. The preview pages render the shell without 
 - Post text: the December 13, 2026 portal post named above. No photos, no new claims; preview names in the forum list are the existing invented cast.
 
 ## Open items
-- **Design Office review** of round 2 has not run. Nothing here is approved.
-- **Real-phone check** (for Dwayne at go-live): open a real email on his iPhone, follow the button, try Show me, Edit the text and the sticky bar with his thumb, and check the bar against the iPhone home indicator.
-- **Inbox check** (for Dwayne at go-live): the three emails in his real mail apps, including dark mode; this pack only emulates `prefers-color-scheme`.
+- **Design Office review** of round 3 has not run. Nothing here is approved.
+- **Real-phone check** (go-live item for Dwayne, per the ruling; not part of this pack): open a real email on his iPhone, follow the button, try Show me, Edit the text and the sticky bar with his thumb, and check the bar against the iPhone home indicator.
+- **Inbox check** (go-live item for Dwayne, per the ruling; not part of this pack): the three emails in his real mail apps, including dark mode; this pack only emulates `prefers-color-scheme`.
 - **Mac job output**: flags with quotes depend on the job writing `{ text, quote }` with text copied from its own draft. This pack uses fixtures; the job’s real output wasn’t checked.
+- **Round 3 CWV**: not re-measured. The round 2 production numbers above predate 5bf555d; round 3 added the Back button, the focus nudge and the sticky column, all client-side and small.
 - **Preview changes outside the new pages**: `?drafts=1` on the forum preview (round 1) and `?state=word` on the thread preview (round 2).
