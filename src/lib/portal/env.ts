@@ -82,10 +82,12 @@ export function digestAlertEmail(): string | null {
   return envEmail("PORTAL_DIGEST_ALERT_EMAIL");
 }
 
-/** WORD_DRAFT_SECRET (the Word This Week draft door), trimmed, or null when unset or too short. Never the CRON_SECRET. */
+/** WORD_DRAFT_SECRET (the Word This Week draft door), trimmed, or null when unset, too short or equal to CRON_SECRET. */
 export function wordDraftSecret(): string | null {
   const value = clean(process.env.WORD_DRAFT_SECRET);
-  return value && value.length >= CRON_SECRET_MIN_LENGTH ? value : null;
+  if (!value || value.length < CRON_SECRET_MIN_LENGTH) return null;
+  // One shared value must never open both doors.
+  return value === clean(process.env.CRON_SECRET) ? null : value;
 }
 
 /** Who reviews each week's Word This Week draft (WORD_DRAFT_REVIEWER_EMAIL), or null when unset. */

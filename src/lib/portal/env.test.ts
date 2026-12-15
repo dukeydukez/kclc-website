@@ -111,6 +111,18 @@ describe("digest switches", () => {
     expect(wordDraftSecret()).toBe("b".repeat(32));
   });
 
+  it("wordDraftSecret is null for whitespace only, and when it equals CRON_SECRET", async () => {
+    const { wordDraftSecret } = await import("./env");
+    vi.stubEnv("CRON_SECRET", "");
+    vi.stubEnv("WORD_DRAFT_SECRET", " ".repeat(40));
+    expect(wordDraftSecret()).toBeNull();
+    vi.stubEnv("CRON_SECRET", ` ${"k".repeat(40)}`);
+    vi.stubEnv("WORD_DRAFT_SECRET", `${"k".repeat(40)} `);
+    expect(wordDraftSecret()).toBeNull();
+    vi.stubEnv("WORD_DRAFT_SECRET", "e".repeat(32));
+    expect(wordDraftSecret()).toBe("e".repeat(32));
+  });
+
   it("wordDraftReviewerEmail is a valid email or null, with no default", async () => {
     const { wordDraftReviewerEmail } = await import("./env");
     vi.stubEnv("WORD_DRAFT_REVIEWER_EMAIL", "");

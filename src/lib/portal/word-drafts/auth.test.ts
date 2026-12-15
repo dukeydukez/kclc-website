@@ -34,4 +34,18 @@ describe("isWordDraftAuthorized", () => {
     vi.stubEnv("WORD_DRAFT_SECRET", "s".repeat(31));
     expect(isWordDraftAuthorized(req(`Bearer ${"s".repeat(31)}`))).toBe(false);
   });
+
+  it("fails when WORD_DRAFT_SECRET equals CRON_SECRET, so one value never opens both doors", () => {
+    vi.stubEnv("WORD_DRAFT_SECRET", SECRET);
+    vi.stubEnv("CRON_SECRET", ` ${SECRET} `);
+    expect(isWordDraftAuthorized(req(`Bearer ${SECRET}`))).toBe(false);
+  });
+
+  it("accepts exactly 32 characters, rejects lowercase bearer and a very long header", () => {
+    const exact = "e".repeat(32);
+    vi.stubEnv("WORD_DRAFT_SECRET", exact);
+    expect(isWordDraftAuthorized(req(`Bearer ${exact}`))).toBe(true);
+    expect(isWordDraftAuthorized(req(`bearer ${exact}`))).toBe(false);
+    expect(isWordDraftAuthorized(req(`Bearer ${"e".repeat(100_000)}`))).toBe(false);
+  });
 });
