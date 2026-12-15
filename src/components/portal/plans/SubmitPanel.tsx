@@ -83,10 +83,10 @@ export function SubmitPanel({
                       ›
                     </span>
                     <span>
-                      {section.number}. {section.title} · {answers.length} to answer
+                      {section.number}. {section.title} <span className="whitespace-nowrap">· {answers.length} to answer</span>
                     </span>
                   </summary>
-                  <ul className="mb-2 ml-5 flex flex-col border-l border-silver pl-3">
+                  <ul className="mb-2 flex flex-col border-b border-silver/70 pb-2">
                     {answers.map((m) => (
                       <li key={m.questionId}>
                         <a
