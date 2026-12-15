@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PROPOSE_EVENT_ENABLED } from "@/lib/portal/home/links";
 import type { HomeData, HomePost } from "@/lib/portal/home/select";
+import { DRAFT_LABEL } from "@/lib/portal/plans/view";
 import { Badge, ButtonLink, Card, EmptyState, pageClass } from "../ui";
 import { OnlineNow } from "./OnlineNow";
 import { ThemeCard } from "./ThemeCard";
@@ -102,7 +103,7 @@ function PlanCard({ card }: { card: NonNullable<HomeData["plan"]> }) {
             <Link href={p.href} className={`inline-flex min-h-11 items-center font-semibold ${LINK}`}>
               {p.name}
             </Link>
-            <Badge tone={p.label === "Final" ? "navy" : "neutral"}>{p.label}</Badge>
+            <Badge tone={p.label === "Final" ? "navy" : p.label === DRAFT_LABEL ? "gold" : "neutral"}>{p.label}</Badge>
           </li>
         ))}
       </ul>

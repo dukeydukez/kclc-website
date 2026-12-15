@@ -5,13 +5,13 @@
 import Link from "next/link";
 import { formatDay } from "@/lib/portal/files/view";
 import { formatDollars } from "@/lib/portal/plans/money";
-import { type PlanBoard as Board, type PlanBoardRow, openCommentsLabel, planPath } from "@/lib/portal/plans/view";
+import { DRAFT_LABEL, type PlanBoard as Board, type PlanBoardRow, openCommentsLabel, planPath } from "@/lib/portal/plans/view";
 import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, EmptyState, RING, pageClass } from "../ui";
 
 const LINK = `inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 hover:text-burgundy ${RING} focus-visible:outline-navy`;
 
-/** Sections done in the working draft: a navy bar on a pale navy track, and the same count in words. */
+/** Sections done: a navy bar in a navy-outlined track, and the same count in words (semibold until the plan is complete). */
 function PlanProgress({ name, done, total }: { name: string; done: number; total: number }) {
   const words = `${done} of ${total} sections done`;
   return (
@@ -23,16 +23,23 @@ function PlanProgress({ name, done, total }: { name: string; done: number; total
         aria-valuemax={total}
         aria-valuenow={done}
         aria-valuetext={words}
-        className="h-2 overflow-hidden rounded-full bg-navy/10"
+        className="h-2.5 overflow-hidden rounded-full bg-navy/10 ring-1 ring-inset ring-navy"
       >
         <div className="h-full rounded-full bg-navy" style={{ width: `${(done / total) * 100}%` }} />
       </div>
       {/* The bar already says this to a screen reader. */}
-      <p aria-hidden="true" className="mt-1 text-sm text-darktext">
+      <p aria-hidden="true" className={`mt-1 text-sm ${done < total ? "font-semibold text-navy" : "text-darktext"}`}>
         {words}
       </p>
     </div>
   );
+}
+
+/** Final is navy and gold; a saved but unsubmitted draft gets the pale gold pill so it reads apart from Not started. */
+function pillTone(row: PlanBoardRow): "final" | "gold" | "neutral" {
+  if (row.round === "final") return "final";
+  if (row.label === DRAFT_LABEL) return "gold";
+  return "neutral";
 }
 
 function submittedLine(row: PlanBoardRow): string {
@@ -48,7 +55,7 @@ function PlanItem({ row }: { row: PlanBoardRow }) {
       {/* The pill comes first so it sits on its own row above the name on phones; from sm it moves to the right. */}
       <div className="flex flex-col items-start gap-y-1 sm:flex-row-reverse sm:justify-between sm:gap-x-4">
         <span className="flex flex-wrap gap-2 sm:pt-2.5">
-          <Badge tone={row.round === "final" ? "final" : "neutral"}>{row.label}</Badge>
+          <Badge tone={pillTone(row)}>{row.label}</Badge>
           {row.late ? <Badge tone="burgundy">Late</Badge> : null}
         </span>
         <h3 id={headingId} className="font-[family-name:var(--font-display)] text-xl text-balance text-navy">
@@ -57,7 +64,7 @@ function PlanItem({ row }: { row: PlanBoardRow }) {
           </Link>
         </h3>
       </div>
-      {row.progress ? <PlanProgress name={row.name} done={row.progress.done} total={row.progress.total} /> : null}
+      <PlanProgress name={row.name} done={row.progress.done} total={row.progress.total} />
       <p className="mt-1 text-sm text-pretty text-subtext">{submittedLine(row)}</p>
       <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-darktext">
         <span>{openCommentsLabel(row.openComments)}</span>

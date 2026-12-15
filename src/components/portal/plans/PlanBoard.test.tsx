@@ -151,9 +151,38 @@ describe("PlanBoard progress", () => {
     expect(screen.getByText("Draft in progress")).toBeTruthy();
   });
 
-  it("has no bar once a plan is Final", () => {
-    render(<PlanBoard board={board({ rows: [row({ round: "final", label: "Final", progress: null })] })} />);
-    expect(screen.queryByRole("progressbar")).toBeNull();
+  it("shows a Final plan as a full bar, with the count in regular weight", () => {
+    render(<PlanBoard board={board({ rows: [row({ round: "final", label: "Final", progress: { done: 10, total: 10 } })] })} />);
+    const bar = screen.getByRole("progressbar", { name: "Youth plan progress" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("10");
+    expect(screen.getByText("10 of 10 sections done").className).not.toMatch(/font-semibold/);
+  });
+
+  it("sets an unfinished count in semibold navy", () => {
+    render(<PlanBoard board={board({ rows: [row({ progress: { done: 4, total: 10 } })] })} />);
+    const words = screen.getByText("4 of 10 sections done");
+    expect(words.className).toMatch(/font-semibold/);
+    expect(words.className).toMatch(/text-navy/);
+  });
+
+  it("gives Draft in progress its own gold pill, apart from Not started", () => {
+    render(
+      <PlanBoard
+        board={board({
+          rows: [
+            row({ ministryId: "a", name: "Media", round: "not_started", label: "Draft in progress", lastSubmittedAt: null, draftSavedAt: "2026-12-15T14:30:00Z" }),
+            row({ ministryId: "b", name: "Prayer", round: "not_started", label: "Not started", lastSubmittedAt: null, draftSavedAt: null }),
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText("Draft in progress").className).toMatch(/bg-gold/);
+    expect(screen.getByText("Not started").className).not.toMatch(/bg-gold/);
+  });
+
+  it("outlines the track so the empty part shows against the card", () => {
+    render(<PlanBoard board={board({ rows: [row({ progress: { done: 0, total: 10 } })] })} />);
+    expect(screen.getByRole("progressbar").className).toMatch(/ring-navy/);
   });
 });
 

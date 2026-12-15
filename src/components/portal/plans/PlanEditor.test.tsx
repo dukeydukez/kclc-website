@@ -399,4 +399,9 @@ describe("PlanEditor", () => {
     expect((screen.getByRole("button", { name: "Submit revised plan" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByText("Your ministry lead submits the plan.")).toBeNull();
   });
+
+  it("shows a saved, unsubmitted draft with the gold Draft in progress pill", () => {
+    render(<PlanEditor plan={plan()} />);
+    expect(screen.getByText("Draft in progress").className).toMatch(/bg-gold/);
+  });
 });

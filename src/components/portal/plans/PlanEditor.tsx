@@ -13,7 +13,7 @@ import { GENERIC } from "@/lib/portal/calendar/errors";
 import { CONFLICT } from "@/lib/portal/plans/errors";
 import { PLAN_SECTIONS, type SectionKey } from "@/lib/portal/plans/questions";
 import { type MissingAnswer, readiness, sectionHasAnswers } from "@/lib/portal/plans/readiness";
-import { planLabel } from "@/lib/portal/plans/view";
+import { DRAFT_LABEL, planLabel } from "@/lib/portal/plans/view";
 import { INPUT, PRIMARY, SECONDARY } from "../admin/format";
 import { Alert, Badge, RING, pageClass } from "../ui";
 import { fieldDomId } from "./fields/controls";
@@ -209,6 +209,7 @@ export function PlanEditor({
   }, [ready]);
   const section = PLAN_SECTIONS.find((s) => s.key === active) ?? PLAN_SECTIONS[0];
   const reviewState = plan.reviewState === "with_reviewers" && savedSinceSubmit ? "revising" : plan.reviewState;
+  const label = planLabel(plan.round, reviewState, Boolean(plan.draftSavedAt) || savedSinceSubmit);
   // The viewer flags without their "not with reviewers" clause, so a save after a submit re-enables Submit.
   const submitter = entering ? plan.viewer.canEnter : plan.viewer.canEdit && plan.viewer.submitsPlan;
   const canSubmit = (entering ? plan.viewer.canSubmitAsEntry : plan.viewer.canSubmit) || (submitter && reviewState !== "with_reviewers");
@@ -272,7 +273,7 @@ export function PlanEditor({
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">2027 ministry plan</p>
         <h1 className="font-[family-name:var(--font-display)] text-3xl text-balance text-navy">{plan.name}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="neutral">{planLabel(plan.round, reviewState, Boolean(plan.draftSavedAt) || savedSinceSubmit)}</Badge>
+          <Badge tone={label === DRAFT_LABEL ? "gold" : "neutral"}>{label}</Badge>
         </div>
         {plan.dates.lines.length > 0 ? <p className="text-sm text-subtext">{plan.dates.lines.join(" · ")}</p> : null}
         <SaveLine state={autosave.state} error={autosave.error} onReload={reload} />

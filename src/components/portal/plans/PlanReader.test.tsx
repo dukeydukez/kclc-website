@@ -237,4 +237,9 @@ describe("PlanReader", () => {
     render(<PlanReader plan={plan()} />);
     expect(screen.queryByRole("link", { name: "Enter from Word form" })).toBeNull();
   });
+
+  it("shows a saved, unsubmitted draft with the gold Draft in progress pill", () => {
+    render(<PlanReader plan={plan({ round: "not_started", reviewState: "draft", draftSavedAt: "2026-12-20T15:00:00Z", latestSnapshot: null })} />);
+    expect(screen.getByText("Draft in progress").className).toMatch(/bg-gold/);
+  });
 });

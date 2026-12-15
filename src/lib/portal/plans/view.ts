@@ -30,7 +30,8 @@ export type PlanBoardRow = {
   /** Initial is due and passed, and the plan is still Not started. */
   late: boolean;
   /** Sections done in the working draft, out of all ten; null once Final. */
-  progress: { done: number; total: number } | null;
+  /** Sections done; a Final plan counts as complete. */
+  progress: { done: number; total: number };
   /** When the draft was last saved; null if nobody has saved it. */
   draftSavedAt: string | null;
   /** The viewer may enter this plan from its Word form (canEnterPlan). */
@@ -100,6 +101,9 @@ export function nextPlanDateLine(row: PlanDatesRow | null, now: Date): string {
   return (dated.find((d) => d.date >= today) ?? dated[dated.length - 1]).line;
 }
 
+/** A saved draft before the first submit. Pills show it in pale gold so it reads apart from Not started. */
+export const DRAFT_LABEL = "Draft in progress";
+
 /**
  * Round and review state as one plain phrase: "Not started", "Initial plan with
  * reviewers", "Revising initial plan", "Revised plan with reviewers", "Reworking
@@ -107,7 +111,7 @@ export function nextPlanDateLine(row: PlanDatesRow | null, now: Date): string {
  * Before the first submit, a saved draft reads "Draft in progress".
  */
 export function planLabel(round: PlanStatus, state: PlanReviewState, draftSaved = false): string {
-  if (round === "not_started") return draftSaved ? "Draft in progress" : planStatusLabel(round);
+  if (round === "not_started") return draftSaved ? DRAFT_LABEL : planStatusLabel(round);
   if (round === "final") return planStatusLabel(round);
   const name = planStatusLabel(round).toLowerCase();
   if (state === "with_reviewers") return `${planStatusLabel(round)} plan with reviewers`;
@@ -153,7 +157,7 @@ export function buildPlanBoard(raw: PlanBoardRaw, now: Date): PlanBoard {
           openComments: openCommentCount(raw.comments.filter((c) => c.ministry_id === m.id)),
           budgetCents: snapshot ? budgetTotalCents(snapshot) : null,
           late: isLate(plan.status, initialDue, now),
-          progress: plan.status === "final" ? null : { done: sectionsDone(plan.content ?? {}), total: PLAN_SECTIONS.length },
+          progress: { done: plan.status === "final" ? PLAN_SECTIONS.length : sectionsDone(plan.content ?? {}), total: PLAN_SECTIONS.length },
           draftSavedAt: plan.draft_saved_at ?? null,
           canEnter: canEnterPlan({ adminAal2: raw.entryRoute === true, member: memberOf.has(m.id), writesPlan: true, round: plan.status }),
         },

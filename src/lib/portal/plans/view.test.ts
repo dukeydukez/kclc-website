@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DRAFT_LABEL,
   type PlanBoardRaw,
   buildPlanBoard,
   canEnterPlan,
@@ -18,6 +19,7 @@ describe("planLabel", () => {
     expect(planLabel("not_started", "draft")).toBe("Not started");
     // A saved draft that hasn't been submitted is work in progress, not untouched.
     expect(planLabel("not_started", "draft", true)).toBe("Draft in progress");
+    expect(planLabel("not_started", "draft", true)).toBe(DRAFT_LABEL);
     expect(planLabel("initial", "revising", true)).toBe("Revising initial plan");
     expect(planLabel("initial", "with_reviewers")).toBe("Initial plan with reviewers");
     expect(planLabel("initial", "revising")).toBe("Revising initial plan");
@@ -209,8 +211,8 @@ describe("buildPlanBoard progress", () => {
     expect(media.draftSavedAt).toBe("2026-12-15T14:30:00Z");
     expect(youth.label).toBe("Not started");
     expect(youth.progress).toEqual({ done: 0, total: 10 });
-    // A Final plan is locked: no bar.
-    expect(worship.progress).toBeNull();
+    // A Final plan is locked and complete: a full bar.
+    expect(worship.progress).toEqual({ done: 10, total: 10 });
   });
 });
 

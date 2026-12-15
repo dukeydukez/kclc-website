@@ -187,6 +187,20 @@ describe("HomeView", () => {
     expect(within(card).getByText("Not started")).toBeTruthy();
   });
 
+  it("gives a Draft in progress plan the gold pill on the Home card", () => {
+    const plan = {
+      dateLine: "Initial plans due January 11, 2027",
+      plans: [
+        { ministryId: "m1", name: "Media", label: "Draft in progress", href: "/portal/plans/m1" },
+        { ministryId: "m2", name: "Prayer", label: "Not started", href: "/portal/plans/m2" },
+      ],
+    };
+    render(<HomeView data={{ ...base, plan }} />);
+    const card = screen.getByRole("region", { name: "2027 plan" });
+    expect(within(card).getByText("Draft in progress").className).toMatch(/bg-gold/);
+    expect(within(card).getByText("Not started").className).not.toMatch(/bg-gold/);
+  });
+
   it("has no 2027 plan card when there's no plan", () => {
     render(<HomeView data={base} />);
     expect(screen.queryByRole("region", { name: "2027 plan" })).toBeNull();
