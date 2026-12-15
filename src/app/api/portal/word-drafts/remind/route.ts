@@ -34,6 +34,7 @@ export async function GET(request: Request): Promise<Response> {
 
     const siteUrl = portalEnv().siteUrl;
     let sent = 0;
+    let claimFailed = false;
     for (const { id } of waiting.data ?? []) {
       // Claim first: only the run whose update returns the row may send, so overlapping runs never double-send.
       const claimed = await db
@@ -43,7 +44,11 @@ export async function GET(request: Request): Promise<Response> {
         .eq("status", "draft")
         .is("reminded_at", null)
         .select("id, title, summary, flags, preacher, service_date");
-      if (claimed.error) throw claimed.error;
+      if (claimed.error) {
+        logPortalFailure("word draft reminder claim", claimed.error);
+        claimFailed = true;
+        continue;
+      }
       const draft = claimed.data?.[0];
       if (!draft) continue;
       try {
@@ -62,6 +67,7 @@ export async function GET(request: Request): Promise<Response> {
         logPortalFailure("word draft reminder", err);
       }
     }
+    if (claimFailed) return reply({ error: "failed", sent }, 500);
     return reply({ sent });
   } catch (err) {
     logPortalFailure("word draft reminder", err);

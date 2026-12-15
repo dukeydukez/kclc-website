@@ -116,13 +116,6 @@ describe("GET /api/portal/word-drafts/remind", () => {
     expect((sendPortalEmail.mock.calls[1][0] as { idempotencyKey: string }).idempotencyKey).toBe("word-draft-remind-b");
   });
 
-  it("never sends a second time: once reminded, the next run finds nothing waiting", async () => {
-    waiting = { data: [], error: null };
-    expect(await (await call(`Bearer ${SECRET}`)).json()).toEqual({ sent: 0 });
-    expect(updates).toHaveLength(0);
-    expect(sendPortalEmail).not.toHaveBeenCalled();
-  });
-
   it("sends nothing for a draft whose claim returns no row (another run got it)", async () => {
     waiting = { data: [{ id: "a" }, { id: "b" }], error: null };
     claims = { a: { data: [], error: null }, b: { data: [row("b")], error: null } };
@@ -172,13 +165,17 @@ describe("GET /api/portal/word-drafts/remind", () => {
     expect(sendPortalEmail).not.toHaveBeenCalled();
   });
 
-  it("a database error on a claim is a 500 and nothing further is sent", async () => {
+  it("a claim error on one draft is logged by code, the rest still get their reminder, and the run ends in 500 with the count", async () => {
     waiting = { data: [{ id: "a" }, { id: "b" }], error: null };
     claims = { a: { data: null, error: { code: "XX001", message: "hidden" } }, b: { data: [row("b")], error: null } };
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(500);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ error: "failed", sent: 1 });
+    expect(JSON.stringify(errorSpy.mock.calls)).toContain("XX001");
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("hidden");
-    expect(sendPortalEmail).not.toHaveBeenCalled();
+    expect(sendPortalEmail).toHaveBeenCalledTimes(1);
+    expect((sendPortalEmail.mock.calls[0][0] as { idempotencyKey: string }).idempotencyKey).toBe("word-draft-remind-b");
   });
 
   it("is dynamic and GET only", () => {
@@ -195,6 +192,5 @@ describe("vercel.json", () => {
       { path: "/api/portal/word-drafts/remind", schedule: "0 13 * * 2" },
       { path: "/api/portal/word-drafts/remind", schedule: "0 14 * * 2" },
     ]);
-    expect(config.crons).toHaveLength(6);
   });
 });

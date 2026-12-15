@@ -13,6 +13,16 @@ const site = "https://kclc.example/";
 const url = "https://kclc.example/portal/forum/drafts/abc-123";
 
 describe("word draft emails", () => {
+  it("leaves out the Preacher line when preacher is empty, in both formats", () => {
+    for (const build of [wordDraftEmail, wordDraftReminderEmail]) {
+      const e = build({ ...d, preacher: "" }, site);
+      expect(e.html).not.toContain("Preacher");
+      expect(e.text).not.toContain("Preacher");
+      const full = build(d, site);
+      expect(full.html).toContain("Preacher:");
+      expect(full.text).toContain("Preacher: Pastor Example");
+    }
+  });
   it("builds the path", () => {
     expect(wordDraftPath("abc")).toBe("/portal/forum/drafts/abc");
   });

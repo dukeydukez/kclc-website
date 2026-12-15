@@ -43,11 +43,12 @@ function draftContent(lead: string, d: WordDraftNotice, siteUrl: string, subject
   const flagsHtml = d.flags.length
     ? `<p><strong>Worth a look:</strong></p><ul>${d.flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`
     : "";
+  const preacherHtml = d.preacher ? `<p><strong>Preacher:</strong> ${escapeHtml(d.preacher)}</p>` : "";
   const html = layout(
     escapeHtml(d.title),
     `<p>${escapeHtml(lead)}</p>
 <p>${escapeHtml(d.summary)}</p>
-<p><strong>Preacher:</strong> ${escapeHtml(d.preacher)}</p>
+${preacherHtml}
 ${flagsHtml}
 ${button(url, "Review and post")}`,
   );
@@ -57,8 +58,7 @@ ${button(url, "Review and post")}`,
     lead,
     "",
     d.summary,
-    "",
-    `Preacher: ${d.preacher}`,
+    ...(d.preacher ? ["", `Preacher: ${d.preacher}`] : []),
     ...(d.flags.length ? ["", "Worth a look:", ...d.flags.map((f) => `- ${f}`)] : []),
     "",
     `Review and post: ${url}`,
