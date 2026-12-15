@@ -20,7 +20,7 @@ import { fieldDomId } from "./fields/controls";
 import { PlanViewTabs } from "./PlanViewTabs";
 import { SectionForm } from "./SectionForm";
 import { SubmitPanel } from "./SubmitPanel";
-import { type AutosaveState, type DeviceCopy, clearDeviceCopy, readDeviceCopy, useAutosave } from "./useAutosave";
+import { type AutosaveState, type DeviceCopy, type SaveDraft, clearDeviceCopy, readDeviceCopy, useAutosave } from "./useAutosave";
 
 export const RESTORE_OFFER = "Restore what you typed on this device?";
 export const STALE_HEADING = "Someone saved this plan after you.";
@@ -117,7 +117,18 @@ function SectionNav({
   );
 }
 
-export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; entering?: boolean }) {
+/** `save` and `submit` default to the server actions; the dev preview passes stubs so it never calls the server. */
+export function PlanEditor({
+  plan,
+  entering = false,
+  save = savePlanDraft,
+  submit: submitDraft = submitPlan,
+}: {
+  plan: PlanDetail;
+  entering?: boolean;
+  save?: SaveDraft;
+  submit?: typeof submitPlan;
+}) {
   const [content, setContent] = useState<PlanContent>(plan.content);
   // Bumped on restore, so list fields start over from the restored answers.
   const [formKey, setFormKey] = useState(0);
@@ -140,7 +151,7 @@ export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; enter
     ministryId: plan.ministryId,
     revision: plan.revision,
     content,
-    save: savePlanDraft,
+    save,
     onSaved: () => setSavedSinceSubmit(true),
   });
 
@@ -219,7 +230,7 @@ export function PlanEditor({ plan, entering = false }: { plan: PlanDetail; enter
     try {
       const saved = await autosave.flush();
       if (!saved.ok) return; // The save line already says why.
-      const out = await submitPlan({ ministryId: plan.ministryId, revision: saved.revision });
+      const out = await submitDraft({ ministryId: plan.ministryId, revision: saved.revision });
       if (!out.ok && "conflict" in out && out.conflict) autosave.markConflict();
       else if (!out.ok) setSubmitError(out.error);
       else {
