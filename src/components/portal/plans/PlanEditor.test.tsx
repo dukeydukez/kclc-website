@@ -25,7 +25,7 @@ const plan = (over: Partial<PlanDetail> = {}): PlanDetail => ({
   content: {},
   latestSnapshot: null,
   comments: [],
-  viewer: { id: "u1", canEdit: true, canSubmit: true, canReview: false, canFinalize: false, canReopen: false, leadIds: ["u1"] },
+  viewer: { id: "u1", canEdit: true, canSubmit: true, canEnter: false, needsSecondSignIn: false, canReview: false, canFinalize: false, canReopen: false, leadIds: ["u1"] },
   dates: { set: false, lines: [] },
   ...over,
 } as PlanDetail);
@@ -184,7 +184,29 @@ describe("PlanEditor", () => {
   });
 
   it("shows members who aren’t leads the lead-only hint", () => {
-    render(<PlanEditor plan={plan({ viewer: { id: "u9", canEdit: true, canSubmit: false, canReview: false, canFinalize: false, canReopen: false, leadIds: ["u1"] } })} />);
+    render(<PlanEditor plan={plan({ viewer: { id: "u9", canEdit: true, canSubmit: false, canEnter: false, needsSecondSignIn: false, canReview: false, canFinalize: false, canReopen: false, leadIds: ["u1"] } })} />);
     expect(screen.getByText("Your ministry lead submits the plan.")).toBeTruthy();
+  });
+
+  describe("an admin entering the plan from its Word form", () => {
+    const entering = { id: "a1", canEdit: true, canSubmit: true, canEnter: true, needsSecondSignIn: false, canReview: true, canFinalize: false, canReopen: false, leadIds: ["u1"] };
+    const BANNER = "You’re entering this plan for Youth from their Word form.";
+
+    it("shows the banner and the submit button, not the lead-only hint", () => {
+      render(<PlanEditor plan={plan({ viewer: entering })} />);
+      expect(screen.getByText(BANNER)).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Submit Initial plan" })).toBeTruthy();
+      expect(screen.queryByText("Your ministry lead submits the plan.")).toBeNull();
+    });
+
+    it("keeps the button, disabled, while the plan is with reviewers", () => {
+      render(<PlanEditor plan={plan({ round: "initial", reviewState: "with_reviewers", viewer: { ...entering, canSubmit: false } })} />);
+      expect((screen.getByRole("button", { name: "Submit Revised plan" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("shows no banner to the ministry's own members", () => {
+      render(<PlanEditor plan={plan()} />);
+      expect(screen.queryByText(BANNER)).toBeNull();
+    });
   });
 });

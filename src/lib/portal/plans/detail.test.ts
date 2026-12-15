@@ -7,6 +7,9 @@ type Result = { data?: unknown; error: { code?: string } | null };
 let results: Record<string, Result> = {};
 let role = "staff";
 let approver = false;
+let aal2 = false;
+let aalCalls = 0;
+let aalFails = false;
 let signedIn = true;
 const OPS = ["select", "eq", "in", "is", "not", "order", "limit"];
 
@@ -23,10 +26,14 @@ vi.mock("@/lib/portal/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: signedIn ? { id: "u1" } : null }, error: null }) },
     from: (table: string) => builder(table),
     schema: () => ({
-      rpc: async (name: string) =>
-        name === "can_approve_plans"
-          ? { data: approver, error: null }
-          : { data: [{ status: "approved", church_role: role }], error: null },
+      rpc: async (name: string) => {
+        if (name === "can_approve_plans") return { data: approver, error: null };
+        if (name === "session_aal2") {
+          aalCalls += 1;
+          return aalFails ? { data: null, error: { code: "57014" } } : { data: aal2, error: null };
+        }
+        return { data: [{ status: "approved", church_role: role }], error: null };
+      },
     }),
   }),
 }));
@@ -36,7 +43,15 @@ const { loadPlanDetail } = await import("./detail");
 const M = "22222222-2222-4222-8222-222222222222";
 const SNAP = "33333333-3333-4333-8333-333333333333";
 
-const snapshot = { id: SNAP, number: 1, round: "initial", submitted_at: "2026-12-20T15:00:00Z", content: { leader: "Ada" } };
+const snapshot = {
+  id: SNAP,
+  number: 1,
+  round: "initial",
+  submitted_at: "2026-12-20T15:00:00Z",
+  content: { leader: "Ada" },
+  submitted_by: "u2",
+  entered_for_ministry: false,
+};
 
 function seed({
   status = "initial",
@@ -68,6 +83,9 @@ beforeEach(() => {
   results = {};
   role = "staff";
   approver = false;
+  aal2 = false;
+  aalCalls = 0;
+  aalFails = false;
   signedIn = true;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -108,7 +126,15 @@ describe("loadPlanDetail", () => {
       revision: 4,
       draftSavedAt: "2026-12-20T14:00:00Z",
       content: { leader: "Ada", serves: "Teens" },
-      latestSnapshot: { id: SNAP, number: 1, round: "initial", submittedAt: "2026-12-20T15:00:00Z", content: { leader: "Ada" } },
+      latestSnapshot: {
+        id: SNAP,
+        number: 1,
+        round: "initial",
+        submittedAt: "2026-12-20T15:00:00Z",
+        content: { leader: "Ada" },
+        enteredForMinistry: false,
+        submittedByName: "Former staff",
+      },
       dates: { set: true, lines: ["Initial plans due January 11, 2027"] },
     });
     expect(out.data.viewer.leadIds).toEqual(["u2"]);
@@ -194,5 +220,75 @@ describe("loadPlanDetail", () => {
     seed({ members: [lead] });
     results.ministries = { data: [{ id: M, name: "Pastor", writes_plan: false }], error: null };
     expect(await viewer()).toMatchObject({ canEdit: false, canSubmit: false });
+  });
+
+  it("names the submitter and says when an admin entered the plan for the ministry", async () => {
+    seed({ members: [otherLead] });
+    results.plan_snapshots = { data: [{ ...snapshot, submitted_by: "a1", entered_for_ministry: true }], error: null };
+    results.profiles = { data: [{ id: "a1", full_name: "Grace Admin" }], error: null };
+    const out = await loadPlanDetail(M);
+    if (out.kind !== "ok") throw new Error(out.kind);
+    expect(out.data.latestSnapshot).toMatchObject({ enteredForMinistry: true, submittedByName: "Grace Admin" });
+  });
+
+  describe("admins entering a plan from its Word form", () => {
+    it("an admin at aal2 outside the ministry can enter, edit and submit", async () => {
+      role = "admin";
+      aal2 = true;
+      seed({ members: [otherLead], status: "not_started", reviewState: "draft", withSnapshot: false });
+      expect(await viewer()).toMatchObject({ canEnter: true, canEdit: true, canSubmit: true, needsSecondSignIn: false });
+    });
+
+    it("a super admin at aal2 can enter too", async () => {
+      role = "super_admin";
+      aal2 = true;
+      seed({ members: [otherLead], reviewState: "revising" });
+      expect(await viewer()).toMatchObject({ canEnter: true, canSubmit: true });
+    });
+
+    it("follows the lead's state rules: no submit while with reviewers, nothing on a Final plan or a non-planning ministry", async () => {
+      role = "admin";
+      aal2 = true;
+      seed({ members: [otherLead], reviewState: "with_reviewers" });
+      expect(await viewer()).toMatchObject({ canEnter: true, canEdit: true, canSubmit: false });
+      seed({ members: [otherLead], status: "final", reviewState: "draft" });
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false, canSubmit: false, needsSecondSignIn: false });
+      seed({ members: [otherLead] });
+      results.ministries = { data: [{ id: M, name: "Pastor", writes_plan: false }], error: null };
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false, needsSecondSignIn: false });
+    });
+
+    it("an admin at aal1 reads the plan and is asked to finish two-step sign-in", async () => {
+      role = "admin";
+      seed({ members: [otherLead], reviewState: "draft" });
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false, canSubmit: false, needsSecondSignIn: true });
+    });
+
+    it("a failed aal check counts as aal1", async () => {
+      role = "admin";
+      aal2 = true;
+      aalFails = true;
+      seed({ members: [otherLead], reviewState: "draft" });
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false, needsSecondSignIn: true });
+    });
+
+    it("an admin who is a team member writes as a member, and submits through the admin route at aal2", async () => {
+      role = "admin";
+      aal2 = true;
+      seed({ members: [team, otherLead], reviewState: "draft" });
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: true, canSubmit: true, needsSecondSignIn: false });
+      aal2 = false;
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: true, canSubmit: false, needsSecondSignIn: false });
+    });
+
+    it("leadership and staff never enter, and only admins trigger the aal check", async () => {
+      role = "leadership";
+      aal2 = true;
+      seed({ members: [otherLead], reviewState: "draft" });
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false, needsSecondSignIn: false });
+      role = "staff";
+      expect(await viewer()).toMatchObject({ canEnter: false, canEdit: false });
+      expect(aalCalls).toBe(0);
+    });
   });
 });

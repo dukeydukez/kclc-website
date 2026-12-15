@@ -1,8 +1,9 @@
 "use server";
 
 // Plan writes, made as the signed-in person so the plan RPCs and the comment
-// guard decide (20261220000100 and 20261220000200). The admin client is never
-// used here. Each action validates first, then refuses a signed-out caller.
+// guard decide (20261220000100, 20261220000200 and 20261220000300, which lets
+// an admin at aal2 save and submit a ministry's plan from its Word form). The
+// admin client is never used here. Each action validates first, then refuses a signed-out caller.
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import type { ActionResult } from "../auth/schema";

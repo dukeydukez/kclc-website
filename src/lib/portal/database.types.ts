@@ -26,6 +26,8 @@
 //   plan_comments, the plan_comment_kind enum and resolve_plan_comment.
 //   `authenticated` inserts only ministry_id, section, parent_id, snapshot_id,
 //   kind, discussed_on, body and author_id; it never updates or deletes.
+// - Plan entry (20261220000300) hand-added until the next regenerate:
+//   plan_snapshots.entered_for_ministry.
 
 export type Json =
   | string
@@ -1208,6 +1210,7 @@ export type Database = {
         Row: {
           content: Json
           content_version: number
+          entered_for_ministry: boolean
           id: string
           ministry_id: string
           number: number
@@ -1219,6 +1222,7 @@ export type Database = {
         Insert: {
           content: Json
           content_version: number
+          entered_for_ministry?: boolean
           id?: string
           ministry_id: string
           number: number
@@ -1229,6 +1233,7 @@ export type Database = {
         Update: {
           content?: Json
           content_version?: number
+          entered_for_ministry?: boolean
           id?: string
           ministry_id?: string
           number?: number

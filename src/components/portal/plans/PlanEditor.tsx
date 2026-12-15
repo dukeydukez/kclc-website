@@ -1,6 +1,7 @@
 "use client";
 
-// The 2027 plan editor for a ministry's members. It owns the answers once it
+// The 2027 plan editor for a ministry's members, and for an admin entering a
+// ministry's plan from its Word form (a banner says so). It owns the answers once it
 // mounts: a save only hands back the new revision, and a server re-render
 // (after submit) never replaces what's being typed. Each section's status is
 // spelled out in words, never shown by colour alone.
@@ -23,6 +24,7 @@ export const RESTORE_OFFER = "Restore what you typed on this device?";
 export const STALE_HEADING = "Someone saved this plan after you.";
 export const STALE_BODY = "Your device has a copy of what you typed. Restoring it replaces their changes.";
 export const NOT_SAVED = "Not saved. Check your connection; your text is kept on this device.";
+export const enteringBanner = (ministry: string) => `You’re entering this plan for ${ministry} from their Word form.`;
 
 const headingId = (key: SectionKey) => `section-${PLAN_SECTIONS.find((s) => s.key === key)?.number}-title`;
 
@@ -141,6 +143,8 @@ export function PlanEditor({ plan }: { plan: PlanDetail }) {
   }, [ready]);
   const section = PLAN_SECTIONS.find((s) => s.key === active) ?? PLAN_SECTIONS[0];
   const isLead = plan.viewer.leadIds.includes(plan.viewer.id);
+  // An admin entering the plan submits it, even while the button waits on reviewers.
+  const submitter = isLead || plan.viewer.canEnter || plan.viewer.canSubmit;
 
   const onAnswer = (questionId: string, value: unknown) => setContent((c) => ({ ...c, [questionId]: value }));
 
@@ -200,6 +204,12 @@ export function PlanEditor({ plan }: { plan: PlanDetail }) {
         <SaveLine state={autosave.state} />
       </header>
 
+      {plan.viewer.canEnter ? (
+        <p role="note" className="mb-6 rounded-lg border border-gold/60 bg-gold/10 px-4 py-3 text-sm font-semibold text-pretty text-navy">
+          {enteringBanner(plan.name)}
+        </p>
+      ) : null}
+
       {offer && staleOffer ? (
         <div role="region" aria-labelledby="restore-stale" className="mb-6 flex flex-col gap-3 rounded-lg border border-burgundy/30 bg-burgundy/5 px-4 py-3">
           <div>
@@ -244,7 +254,7 @@ export function PlanEditor({ plan }: { plan: PlanDetail }) {
           </div>
           <SubmitPanel
             round={plan.round}
-            isLead={isLead}
+            submitter={submitter}
             canSubmit={plan.viewer.canSubmit && autosave.state !== "conflict"}
             missing={ready.missing}
             pending={pending}

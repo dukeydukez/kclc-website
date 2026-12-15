@@ -11,7 +11,7 @@ const missing: MissingAnswer[] = [
 
 const base = {
   round: "not_started" as const,
-  isLead: true,
+  submitter: true,
   canSubmit: true,
   missing: [] as MissingAnswer[],
   pending: false,
@@ -45,7 +45,7 @@ describe("SubmitPanel", () => {
   });
 
   it("shows members who aren’t leads the lead-only hint instead of the button", () => {
-    render(<SubmitPanel {...base} isLead={false} canSubmit={false} />);
+    render(<SubmitPanel {...base} submitter={false} canSubmit={false} />);
     expect(screen.getByText("Your ministry lead submits the plan.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Submit/ })).toBeNull();
   });
@@ -55,5 +55,11 @@ describe("SubmitPanel", () => {
     render(<SubmitPanel {...base} onSubmit={onSubmit} />);
     fireEvent.click(screen.getByRole("button", { name: "Submit Initial plan" }));
     expect(onSubmit).toHaveBeenCalled();
+  });
+
+  it("shows an admin entering the plan the button, not the lead-only hint", () => {
+    render(<SubmitPanel {...base} submitter canSubmit />);
+    expect(screen.getByRole("button", { name: "Submit Initial plan" })).toBeTruthy();
+    expect(screen.queryByText("Your ministry lead submits the plan.")).toBeNull();
   });
 });

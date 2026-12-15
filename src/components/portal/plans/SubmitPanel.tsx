@@ -1,8 +1,9 @@
 "use client";
 
 // The submit panel: what's still to answer, as links that jump to each
-// question, and the submit button for the ministry lead. Other members see
-// who submits instead of a button.
+// question, and the submit button for whoever submits: the ministry lead, or
+// an admin entering the plan from its Word form. Other members see who submits
+// instead of a button.
 import type { PlanStatus } from "@/lib/portal/database.aliases";
 import type { MissingAnswer } from "@/lib/portal/plans/readiness";
 import { Alert, buttonClass } from "../ui";
@@ -15,7 +16,7 @@ export const submitLabel = (round: PlanStatus) => (round === "not_started" ? "Su
 
 export function SubmitPanel({
   round,
-  isLead,
+  submitter,
   canSubmit,
   missing,
   pending,
@@ -25,7 +26,8 @@ export function SubmitPanel({
   onSubmit,
 }: {
   round: PlanStatus;
-  isLead: boolean;
+  /** The viewer submits this plan: its lead, or an admin entering it. */
+  submitter: boolean;
   canSubmit: boolean;
   missing: readonly MissingAnswer[];
   pending: boolean;
@@ -61,7 +63,7 @@ export function SubmitPanel({
         </div>
       ) : null}
       <div className="mt-4 flex flex-col gap-2">
-        {isLead ? (
+        {submitter ? (
           <button type="button" className={buttonClass("primary")} disabled={pending || !canSubmit || missing.length > 0} onClick={onSubmit}>
             {submitLabel(round)}
           </button>
