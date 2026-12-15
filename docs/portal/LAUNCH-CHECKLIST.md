@@ -42,6 +42,8 @@ Phase 1 merges to the live site around December 26, 2026, for an unannounced pil
 - [ ] Lighthouse mobile on sign-in. Local baseline below; rerun on the Vercel preview.
 - [ ] Apple Calendar and Google Calendar subscribe to the .ics feed.
 - [ ] A real-phone check of every screen (Design Office).
+- [ ] Signed-in Core Web Vitals on /portal, /portal/search and /portal/changes after deploy (Dwayne).
+- [ ] Real-phone daylight check of the What’s new nav dot and page (Dwayne).
 - [ ] On the Vercel preview, check the portal CSP in the browser console: sign-in with Turnstile, authenticator setup and a file upload all work with no blocked requests. Church Center's script is blocked on portal pages by design.
 
 ### Known residual risk: session cookies readable by JavaScript
@@ -86,6 +88,7 @@ Notes on these numbers:
 ## Every release
 
 - [ ] Staff-visible change? Add an entry to `src/lib/portal/changes/entries.ts` in the same commit, `at` set to the push time, no credit line.
+- [ ] Release order: `supabase db push` first, confirm the portal_section enum has `changes`, then push main.
 
 ## 7. Phase 2
 
