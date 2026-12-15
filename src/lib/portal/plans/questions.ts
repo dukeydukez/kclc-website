@@ -2,18 +2,25 @@
 // and branch is transcribed from docs/portal/plans/2027-planning-template.md
 // (straight apostrophes there become curly ones here). The departures are the
 // decisions in the plan's Global Constraints: Q1, Q2, Q8 and Q83 aren't asked,
-// Q56–Q58 are budget lines, Q61 is event cards, and the review frequencies are
-// the builder's. A question's id is its key in PlanContent (content.ts).
+// Q56–Q58 are budget lines and Q61 is event cards. Spec §16 then matches the
+// questions to Patrick's Word form, which admins type in: what the Word form
+// doesn't ask is optional, and the fields it adds use its wording. A question's
+// id is its key in PlanContent (content.ts).
 import {
   eventsApply,
+  eventsShown,
   FUNDING_SOURCES,
+  QUARTER_STATUSES,
   REVIEW_FREQUENCIES,
   SAFEGUARDING_CHOICES,
   safeguardingApplies,
+  safeguardingShown,
   SPENDING_CHOICES,
   spendingApplies,
+  spendingShown,
   SUPPORT_TEAMS,
   volunteersApply,
+  volunteersShown,
   YES_NO,
   YES_NO_UNSURE,
   type BudgetLine,
@@ -73,6 +80,8 @@ export type QuestionPart = {
   required: boolean;
   /** How the missing list names this part when its label alone is ambiguous. */
   missingLabel?: string;
+  /** This part's own choices, when its question's choices are for another part. */
+  choices?: readonly string[];
 };
 
 /** One field on a budget line or an event card. */
@@ -115,10 +124,10 @@ const MONTHS = [
 ] as const;
 
 const QUARTERS = [
-  ["quarter1", "Q1 Jan–Mar: major milestones and dates", "Q1 support teams"],
-  ["quarter2", "Q2 Apr–Jun: major milestones and dates", "Q2 support teams"],
-  ["quarter3", "Q3 Jul–Sep: major milestones and dates", "Q3 support teams"],
-  ["quarter4", "Q4 Oct–Dec: major milestones and dates", "Q4 support teams"],
+  ["quarter1", "Q1 Jan–Mar: major milestones and dates", "Q1 support teams", "Q1 status"],
+  ["quarter2", "Q2 Apr–Jun: major milestones and dates", "Q2 support teams", "Q2 status"],
+  ["quarter3", "Q3 Jul–Sep: major milestones and dates", "Q3 support teams", "Q3 status"],
+  ["quarter4", "Q4 Oct–Dec: major milestones and dates", "Q4 support teams", "Q4 status"],
 ] as const;
 
 const MEASURES = [
@@ -135,16 +144,17 @@ export const QUESTION_PARTS: Readonly<Record<string, readonly QuestionPart[]>> =
       [
         { key: "goal", label: `Goal ${n}`, kind: "long", required: true },
         { key: "measure", label: `How will Goal ${n} be measured?`, kind: "long", required: true },
-        { key: "targetDate", label: "Target date", kind: "date", required: true, missingLabel: `Goal ${n} target date` },
+        { key: "targetDate", label: "Target date", kind: "text", required: true, missingLabel: `Goal ${n} target date` },
       ],
     ]),
   ),
   ...Object.fromEntries(
-    QUARTERS.map(([id, milestones, support]) => [
+    QUARTERS.map(([id, milestones, support, status]) => [
       id,
       [
         { key: "milestones", label: milestones, kind: "long", required: true },
         { key: "support", label: support, kind: "multi", required: false },
+        { key: "status", label: status, kind: "choice", required: false, choices: QUARTER_STATUSES },
       ],
     ]),
   ),
@@ -160,34 +170,42 @@ export const QUESTION_PARTS: Readonly<Record<string, readonly QuestionPart[]>> =
   ),
 };
 
-/** A budget line (Q56–Q58). Item, cost and source are needed; month and note are optional. */
+/** A budget line (Q56–Q58). Item, cost and source are needed; the rest are optional. */
 export const BUDGET_LINE_FIELDS: readonly ItemField<keyof BudgetLine & string>[] = [
   { key: "item", label: "Item/initiative", kind: "text", required: true },
   { key: "month", label: "Linked month", kind: "month", required: false },
   { key: "note", label: "Linked date/activity", kind: "text", required: false },
   { key: "costCents", label: "Estimated cost", kind: "money", required: true },
   { key: "source", label: "Funding source", kind: "choice", required: true },
+  { key: "lowerCost", label: "Lower-cost alternative", kind: "text", required: false },
 ];
 
-/** An event card: Patrick's 13 companion-form fields. Only the name and date are needed. */
+type DeliveryRow = "approvals" | "venue" | "volunteers" | "media" | "budget" | "followUp";
+
+/** A delivery row of the event card, then the Word form's responsible person and due date for it. */
+const deliveryRow = (key: DeliveryRow, label: string): ItemField<keyof EventCard & string>[] => [
+  { key, label, kind: "long", required: false },
+  { key: `${key}Owner`, label: `${label}: responsible person`, kind: "text", required: false },
+  { key: `${key}Due`, label: `${label}: due date`, kind: "text", required: false },
+];
+
+/**
+ * An event card: Patrick's 13 companion-form fields, with the Word form's
+ * responsible person and due date after each delivery row. Only the name and
+ * date are needed; the date is free text, as the ministry wrote it.
+ */
 export const EVENT_CARD_FIELDS: readonly ItemField<keyof EventCard & string>[] = [
   { key: "name", label: "Event/activity name", kind: "text", required: true },
   { key: "theme", label: "Linked theme/priority", kind: "text", required: false },
   { key: "purpose", label: "Purpose and audience", kind: "long", required: false },
-  {
-    key: "date",
-    label: "Date/time/location",
-    kind: "date",
-    required: true,
-    help: "Pick the date. Put the time and place under Venue/facilities/equipment.",
-  },
+  { key: "date", label: "Proposed date, time and location", kind: "text", required: true },
   { key: "owner", label: "Owner/support teams", kind: "text", required: false },
-  { key: "approvals", label: "Approvals", kind: "long", required: false },
-  { key: "venue", label: "Venue/facilities/equipment", kind: "long", required: false },
-  { key: "volunteers", label: "Volunteers/safeguarding", kind: "long", required: false },
-  { key: "media", label: "Media/communications", kind: "long", required: false },
-  { key: "budget", label: "Budget/funding", kind: "long", required: false },
-  { key: "followUp", label: "Guest follow-up", kind: "long", required: false },
+  ...deliveryRow("approvals", "Approvals"),
+  ...deliveryRow("venue", "Venue/facilities/equipment"),
+  ...deliveryRow("volunteers", "Volunteers/safeguarding"),
+  ...deliveryRow("media", "Media/communications"),
+  ...deliveryRow("budget", "Budget/funding"),
+  ...deliveryRow("followUp", "Guest follow-up"),
   { key: "measures", label: "Success measures", kind: "long", required: false },
   { key: "risks", label: "Risks/contingencies/decisions", kind: "long", required: false },
 ];
@@ -201,8 +219,9 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
       text("leader", "Ministry leader", yes),
       text("deputy", "Deputy/alternate leader", no),
       text("email", "Contact email", yes),
-      text("phone", "Contact phone", yes),
+      text("phone", "Contact phone", no),
       { id: "datePrepared", label: "Date prepared", kind: "date", required: yes },
+      text("version", "Version", no),
     ],
   },
   {
@@ -247,28 +266,33 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
     key: "people",
     title: "People, Capacity & Volunteer Needs",
     questions: [
+      // In the order of the Word form's people table, each row ending with its owner.
       long("capacity", "Describe your current ministry/team capacity", yes),
+      long("training", "What other training or development does the ministry team need?", no),
+      text("leadOwner", "Ministry lead: owner (name)", no),
       text("volunteerCount", "Number of current volunteers", yes),
-      { id: "volunteersNeeded", label: "Are additional volunteers needed in 2027?", kind: "choice", choices: YES_NO_UNSURE, required: yes },
+      { id: "volunteersNeeded", label: "Are additional volunteers needed in 2027?", kind: "choice", choices: YES_NO_UNSURE, required: no },
       {
         ...long("volunteerNeeds", "Describe additional volunteer/recruitment/training needs", { when: volunteersApply }),
-        showWhen: volunteersApply,
+        showWhen: volunteersShown,
       },
-      long("training", "What other training or development does the ministry team need?", no),
+      text("volunteersOwner", "Volunteers: owner (name)", no),
       {
         id: "safeguarding",
         label: "Do ministry activities involve children/families requiring safeguarding arrangements?",
         kind: "choice",
         choices: SAFEGUARDING_CHOICES,
-        required: yes,
+        required: no,
       },
       {
         ...long("safeguardingProcess", "Describe the current safeguarding process and support required", {
           when: safeguardingApplies,
         }),
-        showWhen: safeguardingApplies,
+        showWhen: safeguardingShown,
       },
+      { ...text("safeguardsOwner", "Children and family safeguards: owner (name)", no), showWhen: safeguardingShown },
       long("coordination", "Cross-ministry coordination needs", no),
+      text("coordinationOwner", "Cross-ministry coordination: owner (name)", no),
     ],
   },
   {
@@ -276,7 +300,7 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
     key: "budget",
     title: "Budget & Stewardship",
     questions: [
-      { id: "spending", label: "Does your ministry anticipate any spending in 2027?", kind: "choice", choices: SPENDING_CHOICES, required: yes },
+      { id: "spending", label: "Does your ministry anticipate any spending in 2027?", kind: "choice", choices: SPENDING_CHOICES, required: no },
       {
         id: "budgetLines",
         label: "Proposed budget items",
@@ -284,9 +308,9 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
         kind: "budgetLines",
         choices: FUNDING_SOURCES,
         required: { when: spendingApplies },
-        showWhen: spendingApplies,
+        showWhen: spendingShown,
       },
-      { ...long("alternatives", "Lower-cost alternatives or cost-management opportunities", no), showWhen: spendingApplies },
+      { ...long("alternatives", "Lower-cost alternatives or cost-management opportunities", no), showWhen: spendingShown },
     ],
   },
   {
@@ -294,14 +318,14 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
     key: "events",
     title: "Major Events & Initiatives",
     questions: [
-      { id: "events", label: "Are you proposing any major events or initiatives in 2027?", kind: "choice", choices: YES_NO, required: yes },
+      { id: "events", label: "Are you proposing any major events or initiatives in 2027?", kind: "choice", choices: YES_NO, required: no },
       {
         id: "eventCards",
         label: "List proposed major events/initiatives",
         help: "Add one card for each major event or initiative. Only the name and date are needed to submit.",
         kind: "eventCards",
         required: { when: eventsApply },
-        showWhen: eventsApply,
+        showWhen: eventsShown,
       },
     ],
   },
@@ -331,17 +355,17 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
         required: required ? yes : no,
       })),
       text("otherIndicator", "Other indicator or milestone", no),
-      long("risks", "What could prevent the ministry from successfully delivering this plan?", yes),
+      long("risks", "What could prevent the ministry from successfully delivering this plan?", no),
       long("decisionsNeeded", "What decisions or approvals are needed from leadership?", no),
       long("supportNeeded", "What support is required from Operations or other ministries?", no),
       long("anythingElse", "Anything else leadership should know when reviewing this plan?", no),
       text("leaderName", "Ministry leader full name", yes),
-      { id: "confirmed", label: "I confirm this plan is complete to the best of my knowledge", kind: "confirm", required: yes },
+      { id: "confirmed", label: "I confirm this plan is complete to the best of my knowledge", kind: "confirm", required: no },
     ],
   },
 ];
 
-/** The section's questions that apply, given the answers so far (Patrick's branches). */
+/** The section's questions that apply: everything but what an explicit No hides (Patrick's branches). */
 export function visibleQuestions(section: PlanSection, c: PlanContent): Question[] {
   return section.questions.filter((q) => q.showWhen?.(c) ?? true);
 }

@@ -1,5 +1,5 @@
-// Test fixture: a plan with every question answered and every branch open
-// (volunteers, safeguarding, spending and events all Yes).
+// Test fixture: a plan with every question and Word form field answered and
+// every branch open (volunteers, safeguarding, spending and events all Yes).
 import type { PlanContent } from "../content";
 
 const month = (theme: string) => `${theme}: one Sunday feature, led by the team lead, date to confirm.`;
@@ -10,6 +10,7 @@ export const fullPlan: PlanContent = {
   email: "grace@example.org",
   phone: "416-555-0100",
   datePrepared: "2027-01-04",
+  version: "Draft 1",
 
   serves: "We serve families with young children and help them grow in faith together.",
   growth: "Monthly family devotion nights.",
@@ -19,8 +20,8 @@ export const fullPlan: PlanContent = {
   impact: "Two community outreach days.",
   impactMeasure: "New families who return within a month.",
 
-  goal1: { goal: "Launch devotion nights", measure: "Ten nights held", targetDate: "2027-12-15" },
-  goal2: { goal: "Train six new volunteers", measure: "Six trained", targetDate: "2027-06-30" },
+  goal1: { goal: "Launch devotion nights", measure: "Ten nights held", targetDate: "December 15, 2027" },
+  goal2: { goal: "Train six new volunteers", measure: "Six trained", targetDate: "End of June" },
   goal3: { goal: "Two outreach days", measure: "Two held", targetDate: "2027-09-30" },
 
   january: month("Consecration"),
@@ -38,23 +39,27 @@ export const fullPlan: PlanContent = {
   crossMinistrySupport: "Media for photos at outreach days.",
   pastoralInput: "Devotion night topics.",
 
-  quarter1: { milestones: "Plan devotion nights by Feb 1.", support: ["Media"] },
-  quarter2: { milestones: "Volunteer training in May.", support: ["Administration"] },
+  quarter1: { milestones: "Plan devotion nights by Feb 1.", support: ["Media"], status: "Approved" },
+  quarter2: { milestones: "Volunteer training in May.", support: ["Administration"], status: "Proposed" },
   quarter3: { milestones: "Outreach day in August.", support: ["Operations", "Events"] },
   quarter4: { milestones: "Year review in December.", support: ["No additional support required"] },
 
   capacity: "Four leaders, stretched in the summer.",
+  training: "First aid refresh.",
+  leadOwner: "Grace Ellis",
   volunteerCount: "about 12",
   volunteersNeeded: "Yes",
   volunteerNeeds: "Six more, trained by May.",
-  training: "First aid refresh.",
+  volunteersOwner: "Marcus Bell",
   safeguarding: "Yes",
   safeguardingProcess: "Two adults in every room, checks renewed yearly.",
+  safeguardsOwner: "Grace Ellis",
   coordination: "Share the hall calendar with Events.",
+  coordinationOwner: "Marcus Bell",
 
   spending: "Yes",
   budgetLines: [
-    { item: "Outreach supplies", month: 8, note: "Outreach day", costCents: 120050, source: "KCLC budget" },
+    { item: "Outreach supplies", month: 8, note: "Outreach day", costCents: 120050, source: "KCLC budget", lowerCost: "Reuse last year’s banners" },
     { item: "Training lunch", month: null, note: "", costCents: 15000, source: "Fundraising" },
   ],
   alternatives: "Borrow tables from the youth team.",
@@ -65,14 +70,26 @@ export const fullPlan: PlanContent = {
       name: "Summer outreach day",
       theme: "Manifest Impact",
       purpose: "Meet families in the neighbourhood.",
-      date: "2027-08-14",
+      date: "Saturday, August 14, 11 a.m., church parking lot",
       owner: "Grace Ellis, Events",
       approvals: "Pastor",
+      approvalsOwner: "Grace Ellis",
+      approvalsDue: "May 1",
       venue: "Church parking lot, tents",
+      venueOwner: "Marcus Bell",
+      venueDue: "June 1",
       volunteers: "Eight volunteers, safeguarding lead on site",
+      volunteersOwner: "Marcus Bell",
+      volunteersDue: "July 1",
       media: "Social posts two weeks before",
+      mediaOwner: "Media team",
+      mediaDue: "30 days out",
       budget: "$1,200.50 from the KCLC budget",
+      budgetOwner: "Grace Ellis",
+      budgetDue: "April 15",
       followUp: "Cards collected, calls within a week",
+      followUpOwner: "Grace Ellis",
+      followUpDue: "August 21",
       measures: "Thirty families attend",
       risks: "Rain date the next Saturday",
     },
@@ -87,7 +104,7 @@ export const fullPlan: PlanContent = {
 
   participation: { target: "40 families a month", frequency: "Monthly", owner: "Grace Ellis" },
   milestone: { target: "Devotion nights launched", frequency: "Quarterly", owner: "Marcus Bell" },
-  resources: { target: "Stay within budget", frequency: "Quarterly", owner: "Grace Ellis" },
+  resources: { target: "Stay within budget", frequency: "Every two months", owner: "Grace Ellis" },
   otherIndicator: "Volunteer retention",
   risks: "Volunteer burnout in the summer.",
   decisionsNeeded: "Approval for the outreach day.",

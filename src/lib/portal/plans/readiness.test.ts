@@ -14,7 +14,6 @@ describe("readiness", () => {
     expect(result.missing.map((m) => m.questionId)).toEqual([
       "leader",
       "email",
-      "phone",
       "datePrepared",
       "serves",
       "growth",
@@ -44,10 +43,6 @@ describe("readiness", () => {
       "quarter4.milestones",
       "capacity",
       "volunteerCount",
-      "volunteersNeeded",
-      "safeguarding",
-      "spending",
-      "events",
       "welcome",
       "welcomeMeasure",
       "belong",
@@ -56,11 +51,9 @@ describe("readiness", () => {
       "growMeasure",
       ...measure("participation"),
       ...measure("milestone"),
-      "risks",
       "leaderName",
-      "confirmed",
     ]);
-    expect(new Set(result.missing.map((m) => m.section))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+    expect(new Set(result.missing.map((m) => m.section))).toEqual(new Set([1, 2, 3, 4, 5, 6, 9, 10]));
   });
 
   it("labels each missing item in words, with its section", () => {
@@ -90,9 +83,38 @@ describe("readiness", () => {
     expect(missingIds({ volunteerCount: "  " })).toContain("volunteerCount");
   });
 
-  it("needs the declaration ticked, not just present", () => {
-    expect(missingIds({ confirmed: false })).toContain("confirmed");
-    expect(missingIds({ confirmed: true })).not.toContain("confirmed");
+  it("finds a plan filled in exactly from the Word form ready: no risks, confirm box, phone or branch answers", () => {
+    const {
+      risks: _risks,
+      confirmed: _confirmed,
+      phone: _phone,
+      volunteersNeeded: _v,
+      safeguarding: _s,
+      spending: _sp,
+      events: _e,
+      ...wordForm
+    } = fullPlan;
+    expect(readiness(wordForm)).toEqual({ ready: true, missing: [] });
+  });
+
+  it("doesn’t need the follow-ups while their branch question is unanswered", () => {
+    const { volunteersNeeded: _v, safeguarding: _s, spending: _sp, events: _e, ...rest } = fullPlan;
+    const blank = { ...rest, volunteerNeeds: "", safeguardingProcess: "", budgetLines: [], alternatives: "", eventCards: [] };
+    expect(readiness(blank)).toEqual({ ready: true, missing: [] });
+  });
+
+  it("still needs item, cost and source on a budget line typed while spending is unanswered", () => {
+    const { spending: _sp, ...rest } = fullPlan;
+    expect(missingIds({ ...rest, budgetLines: [{ item: "Banners" }] })).toEqual(["budgetLines.0.costCents", "budgetLines.0.source"]);
+  });
+
+  it("still needs a name and date on an event card typed while events is unanswered", () => {
+    const { events: _e, ...rest } = fullPlan;
+    expect(missingIds({ ...rest, eventCards: [{ purpose: "Fun" }] })).toEqual(["eventCards.0.name", "eventCards.0.date"]);
+  });
+
+  it("accepts any text as an event’s date, time and location", () => {
+    expect(readiness({ ...fullPlan, eventCards: [{ name: "Picnic", date: "TBD in May" }] }).ready).toBe(true);
   });
 
   it("requires no budget-line answers when spending is No", () => {
@@ -147,9 +169,9 @@ describe("readiness", () => {
 
   it("requires at least one event card, each with a name and a date, when events is Yes", () => {
     expect(missingIds({ ...fullPlan, eventCards: [] })).toEqual(["eventCards"]);
-    expect(readiness({ ...fullPlan, eventCards: [{ purpose: "Fun" }, { name: "Picnic", date: "2027-07-01" }] }).missing).toEqual([
+    expect(readiness({ ...fullPlan, eventCards: [{ purpose: "Fun" }, { name: "Picnic", date: "July 1, after service, the hall" }] }).missing).toEqual([
       { section: 8, questionId: "eventCards.0.name", label: "Event 1: Event/activity name" },
-      { section: 8, questionId: "eventCards.0.date", label: "Event 1: Date/time/location" },
+      { section: 8, questionId: "eventCards.0.date", label: "Event 1: Proposed date, time and location" },
     ]);
   });
 
@@ -179,6 +201,18 @@ describe("pruneHidden", () => {
     expect(draft).toEqual(copy);
     expect(pruned).not.toHaveProperty("eventCards");
     expect(pruned).not.toHaveProperty("volunteerNeeds");
+  });
+
+  it("keeps the budget lines while spending is unanswered, and drops them only for an explicit No", () => {
+    const { spending: _sp, ...unanswered } = fullPlan;
+    expect(pruneHidden(unanswered)).toEqual(unanswered);
+    expect(pruneHidden({ ...unanswered, spending: "No" })).not.toHaveProperty("budgetLines");
+  });
+
+  it("drops the safeguards owner with the safeguarding process when safeguarding is No", () => {
+    const pruned = pruneHidden({ ...fullPlan, safeguarding: "No" });
+    expect(pruned).not.toHaveProperty("safeguardingProcess");
+    expect(pruned).not.toHaveProperty("safeguardsOwner");
   });
 
   it("keeps everything when every branch is open", () => {

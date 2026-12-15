@@ -1,7 +1,7 @@
 "use client";
 
 // Q56–Q58 as budget lines: item, linked month, linked date or activity, cost in
-// dollars and funding source. The total (Q57) is worked out as the lead types.
+// dollars, funding source and the Word form's lower-cost alternative. The total (Q57) is worked out as the lead types.
 import { useRef, useState } from "react";
 import { FUNDING_SOURCES, budgetTotalCents, type BudgetLine } from "@/lib/portal/plans/content";
 import { formatDollars, parseDollars } from "@/lib/portal/plans/money";
@@ -121,6 +121,7 @@ export function BudgetLinesField({
               choices={SOURCE_CHOICES}
               onChange={(v) => setLine(i, { source: v === "" ? undefined : (v as BudgetLine["source"]) })}
             />
+            <TextControl id={fieldDomId(`${base}.lowerCost`)} label={fieldLabel("lowerCost")} value={line.lowerCost} onChange={(v) => setLine(i, { lowerCost: v })} />
             <div className="flex items-end">
               <button type="button" className={SECONDARY} onClick={() => remove(i)}>
                 Remove budget line {i + 1}

@@ -17,7 +17,7 @@ export function PartsField({
   questionId: string;
   label: string;
   value: Group | undefined;
-  /** The choices for a part that picks from a list (support teams, review frequency). */
+  /** The choices for a part that picks from a list (support teams, review frequency), unless the part has its own. */
   choices?: readonly string[];
   onChange: (v: Group) => void;
 }) {
@@ -32,7 +32,7 @@ export function PartsField({
         if (part.kind === "long") return <LongControl key={part.key} id={id} label={part.label} value={text} onChange={(v) => set(part.key, v)} />;
         if (part.kind === "date") return <DateControl key={part.key} id={id} label={part.label} value={text} onChange={(v) => set(part.key, v)} />;
         if (part.kind === "choice")
-          return <ChoiceControl key={part.key} id={id} label={part.label} value={text} choices={choices} onChange={(v) => set(part.key, v)} />;
+          return <ChoiceControl key={part.key} id={id} label={part.label} value={text} choices={part.choices ?? choices} onChange={(v) => set(part.key, v)} />;
         if (part.kind === "multi")
           return (
             <MultiControl

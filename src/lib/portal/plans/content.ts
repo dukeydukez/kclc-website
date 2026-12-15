@@ -27,16 +27,21 @@ export const FUNDING_SOURCES = [
   "To be confirmed",
   "Other",
 ] as const; // Q58, one per budget line
-// Q69, Q72, Q75: Patrick gives no choices, so these are the builder's ruling.
-export const REVIEW_FREQUENCIES = ["Weekly", "Monthly", "Quarterly", "Twice a year", "Yearly"] as const;
+// Q69, Q72, Q75: the review frequencies on Patrick's Word form (spec §16).
+export const REVIEW_FREQUENCIES = ["Monthly", "Quarterly", "Every two months"] as const;
+// The Word form's Status for each quarter of the delivery calendar (spec §16).
+export const QUARTER_STATUSES = ["Proposed", "Approved"] as const;
 
 const text = z.string();
 /** An ISO date (`2027-01-11`), or blank while a draft is half written. */
 const isoDate = z.union([z.iso.date(), z.literal("")]);
 const cents = z.number().int().min(0).max(MAX_CENTS);
 
-const goalSchema = z.object({ goal: text, measure: text, targetDate: isoDate }).partial();
-const quarterSchema = z.object({ milestones: text, support: z.array(z.enum(SUPPORT_TEAMS)) }).partial();
+// The target date is free text, written as the ministry wrote it ("end of summer").
+const goalSchema = z.object({ goal: text, measure: text, targetDate: text }).partial();
+const quarterSchema = z
+  .object({ milestones: text, support: z.array(z.enum(SUPPORT_TEAMS)), status: z.enum(QUARTER_STATUSES) })
+  .partial();
 const measureSchema = z.object({ target: text, frequency: z.enum(REVIEW_FREQUENCIES), owner: text }).partial();
 
 /** Q56–Q58 as a list: the total (Q57) is computed, and each line has its own source (Q58). */
@@ -47,23 +52,41 @@ const budgetLineSchema = z
     note: text,
     costCents: cents,
     source: z.enum(FUNDING_SOURCES),
+    // The Word form’s lower-cost alternative.
+    lowerCost: text,
   })
   .partial();
 
-/** Q61 as cards: Patrick's 13 companion-form fields. */
+/**
+ * Q61 as cards: Patrick's 13 companion-form fields, plus the Word form's
+ * responsible person and due date on each delivery row. The date is free text
+ * ("Proposed date, time and location", as the ministry wrote it).
+ */
 const eventCardSchema = z
   .object({
     name: text,
     theme: text,
     purpose: text,
-    date: isoDate,
+    date: text,
     owner: text,
     approvals: text,
+    approvalsOwner: text,
+    approvalsDue: text,
     venue: text,
+    venueOwner: text,
+    venueDue: text,
     volunteers: text,
+    volunteersOwner: text,
+    volunteersDue: text,
     media: text,
+    mediaOwner: text,
+    mediaDue: text,
     budget: text,
+    budgetOwner: text,
+    budgetDue: text,
     followUp: text,
+    followUpOwner: text,
+    followUpDue: text,
     measures: text,
     risks: text,
   })
@@ -71,12 +94,13 @@ const eventCardSchema = z
 
 export const planContentSchema = z
   .object({
-    // 1. Ministry Profile & Leadership (Q3–Q7; Q1, Q2 and Q8 aren't asked)
+    // 1. Ministry Profile & Leadership (Q3–Q7; Q1 and Q2 aren't asked; Q8 is the Word form's Version)
     leader: text,
     deputy: text,
     email: text,
     phone: text,
     datePrepared: isoDate,
+    version: text,
     // 2. Ministry Purpose & 2027 Outcomes (Q9–Q15)
     serves: text,
     growth: text,
@@ -110,14 +134,19 @@ export const planContentSchema = z
     quarter3: quarterSchema,
     quarter4: quarterSchema,
     // 6. People, Capacity & Volunteer Needs (Q47–Q54)
+    // The *Owner keys are the Word form's owner on each row of the people table.
     capacity: text,
+    training: text,
+    leadOwner: text,
     volunteerCount: text, // Patrick types Q48 Number/Text: leads write "8–10" or "about 12"
     volunteersNeeded: z.enum(YES_NO_UNSURE),
     volunteerNeeds: text,
-    training: text,
+    volunteersOwner: text,
     safeguarding: z.enum(SAFEGUARDING_CHOICES),
     safeguardingProcess: text,
+    safeguardsOwner: text,
     coordination: text,
+    coordinationOwner: text,
     // 7. Budget & Stewardship (Q55–Q59)
     spending: z.enum(SPENDING_CHOICES),
     budgetLines: z.array(budgetLineSchema),
@@ -153,18 +182,29 @@ export type Measure = z.infer<typeof measureSchema>;
 export type BudgetLine = z.infer<typeof budgetLineSchema>;
 export type EventCard = z.infer<typeof eventCardSchema>;
 
-// Patrick's branches. A branch question stays hidden until it's answered.
-/** Q49 Yes/Unsure → Q50. */
+// Patrick's branches (spec §16). The Word form doesn't ask the four branch
+// questions, so each follow-up shows unless its branch is answered No, and is
+// required only when the branch is answered as below.
+/** Q49 Yes/Unsure → Q50 required. */
 export const volunteersApply = (c: PlanContent) => c.volunteersNeeded === "Yes" || c.volunteersNeeded === "Unsure";
-/** Q52 Yes/To be confirmed → Q53. */
+/** Q52 Yes/To be confirmed → Q53 required. */
 export const safeguardingApplies = (c: PlanContent) => c.safeguarding === "Yes" || c.safeguarding === "To be confirmed";
-/** Q55 Yes/TBD → Q56–Q59; No → Section 8. */
+/** Q55 Yes/TBD → Q56–Q58 required. */
 export const spendingApplies = (c: PlanContent) => c.spending === "Yes" || c.spending === "TBD";
-/** Q60 Yes → Q61 (event cards); No → Section 9. */
+/** Q60 Yes → Q61 (event cards) required. */
 export const eventsApply = (c: PlanContent) => c.events === "Yes";
+
+/** Q49 not No → Q50 shows. */
+export const volunteersShown = (c: PlanContent) => c.volunteersNeeded !== "No";
+/** Q52 not No → Q53 and the safeguards owner show. */
+export const safeguardingShown = (c: PlanContent) => c.safeguarding !== "No";
+/** Q55 not No → Q56–Q59 show; No → Section 8. */
+export const spendingShown = (c: PlanContent) => c.spending !== "No";
+/** Q60 not No → Q61 shows; No → Section 9. */
+export const eventsShown = (c: PlanContent) => c.events !== "No";
 
 /** Q57, computed: the sum of the budget lines, or 0 when the budget lines are hidden. */
 export function budgetTotalCents(c: PlanContent): number {
-  if (!spendingApplies(c)) return 0;
+  if (!spendingShown(c)) return 0;
   return (c.budgetLines ?? []).reduce((sum, line) => sum + (line.costCents ?? 0), 0);
 }

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { planContentSchema } from "./content";
-import { EVENT_CARD_FIELDS, PLAN_SECTIONS, QUESTION_PARTS, visibleQuestions } from "./questions";
+import { BUDGET_LINE_FIELDS, EVENT_CARD_FIELDS, PLAN_SECTIONS, QUESTION_PARTS, visibleQuestions } from "./questions";
 
 // Patrick's template uses straight apostrophes; UI copy uses curly ones.
 const straight = (s: string) => s.replace(/’/g, "'");
@@ -12,6 +12,17 @@ const templateLines = new Set(
     .map((line) => straight(line.trim())),
 );
 const allQuestions = PLAN_SECTIONS.flatMap((s) => s.questions);
+
+// Fields Patrick's December 14 Word form asks that the template doesn't (spec §16).
+// Their labels use the Word form's wording; they're checked one by one below.
+const WORD_FORM_QUESTIONS: Record<string, string> = {
+  version: "Version",
+  leadOwner: "Ministry lead: owner (name)",
+  volunteersOwner: "Volunteers: owner (name)",
+  safeguardsOwner: "Children and family safeguards: owner (name)",
+  coordinationOwner: "Cross-ministry coordination: owner (name)",
+};
+const DELIVERY_ROWS = ["approvals", "venue", "volunteers", "media", "budget", "followUp"] as const;
 
 describe("PLAN_SECTIONS", () => {
   it("has Patrick’s ten sections, numbered 1 to 10, in his order and with his headings", () => {
@@ -34,21 +45,72 @@ describe("PLAN_SECTIONS", () => {
   });
 
   it("takes every question label from a line of Patrick’s template", () => {
-    for (const q of allQuestions) {
+    for (const q of allQuestions.filter((q) => !(q.id in WORD_FORM_QUESTIONS))) {
       expect(templateLines, q.id).toContain(straight(q.label));
+    }
+  });
+
+  it("asks the Word form’s extra questions, all optional, in the Word form’s wording", () => {
+    for (const [id, label] of Object.entries(WORD_FORM_QUESTIONS)) {
+      const q = allQuestions.find((x) => x.id === id);
+      expect(q?.label, id).toBe(label);
+      expect(q?.required, id).toBe("no");
+    }
+  });
+
+  it("doesn’t require what the Word form doesn’t ask: phone, risks (Q78), the confirm box (Q84) and the four branch questions", () => {
+    for (const id of ["phone", "risks", "confirmed", "volunteersNeeded", "safeguarding", "spending", "events"]) {
+      expect(allQuestions.find((q) => q.id === id)?.required, id).toBe("no");
     }
   });
 
   it("takes every part label of goals, quarters and measures from the template", () => {
     for (const [id, parts] of Object.entries(QUESTION_PARTS)) {
-      for (const part of parts) expect(templateLines, `${id}.${part.key}`).toContain(straight(part.label));
+      for (const part of parts.filter((p) => p.key !== "status")) expect(templateLines, `${id}.${part.key}`).toContain(straight(part.label));
     }
   });
 
-  it("takes the event card fields from Patrick’s companion form, 13 of them", () => {
-    expect(EVENT_CARD_FIELDS).toHaveLength(13);
-    for (const field of EVENT_CARD_FIELDS) expect(templateLines, field.key).toContain(field.label);
-    expect(EVENT_CARD_FIELDS.find((f) => f.key === "date")?.kind).toBe("date");
+  it("gives each quarter an optional Status of Proposed or Approved", () => {
+    for (const n of [1, 2, 3, 4]) {
+      const status = QUESTION_PARTS[`quarter${n}`].find((p) => p.key === "status");
+      expect(status).toEqual({ key: "status", label: `Q${n} status`, kind: "choice", required: false, choices: ["Proposed", "Approved"] });
+    }
+  });
+
+  it("takes goal target dates as free text, as the ministry wrote them", () => {
+    expect(QUESTION_PARTS.goal1.find((p) => p.key === "targetDate")?.kind).toBe("text");
+  });
+
+  it("adds an optional lower-cost alternative to each budget line", () => {
+    expect(BUDGET_LINE_FIELDS.find((f) => f.key === "lowerCost")).toEqual({
+      key: "lowerCost",
+      label: "Lower-cost alternative",
+      kind: "text",
+      required: false,
+    });
+  });
+
+  it("takes the event card fields from Patrick’s companion form, 13 of them, plus the Word form’s owner and due date per delivery row", () => {
+    const wordForm = new Set(["date", ...DELIVERY_ROWS.flatMap((r) => [`${r}Owner`, `${r}Due`])]);
+    expect(EVENT_CARD_FIELDS.filter((f) => !wordForm.has(f.key) || f.key === "date")).toHaveLength(13);
+    for (const field of EVENT_CARD_FIELDS.filter((f) => !wordForm.has(f.key))) expect(templateLines, field.key).toContain(field.label);
+    expect(EVENT_CARD_FIELDS.find((f) => f.key === "date")).toEqual({
+      key: "date",
+      label: "Proposed date, time and location",
+      kind: "text",
+      required: true,
+    });
+    for (const row of DELIVERY_ROWS) {
+      const label = EVENT_CARD_FIELDS.find((f) => f.key === row)?.label;
+      expect(EVENT_CARD_FIELDS.find((f) => f.key === `${row}Owner`)).toEqual({
+        key: `${row}Owner`,
+        label: `${label}: responsible person`,
+        kind: "text",
+        required: false,
+      });
+      expect(EVENT_CARD_FIELDS.find((f) => f.key === `${row}Due`)).toEqual({ key: `${row}Due`, label: `${label}: due date`, kind: "text", required: false });
+    }
+    expect(EVENT_CARD_FIELDS.filter((f) => f.required).map((f) => f.key)).toEqual(["name", "date"]);
   });
 
   it("doesn’t ask ministry (Q1), other name (Q2), stage (Q8) or submission date (Q83)", () => {
@@ -113,10 +175,10 @@ describe("PLAN_SECTIONS", () => {
     ]);
   });
 
-  it("offers the builder’s review frequencies on the measures", () => {
+  it("offers the Word form’s review frequencies on the measures", () => {
     const measures = allQuestions.filter((q) => q.kind === "measures");
     expect(measures).toHaveLength(3);
-    for (const q of measures) expect(q.choices).toEqual(["Weekly", "Monthly", "Quarterly", "Twice a year", "Yearly"]);
+    for (const q of measures) expect(q.choices).toEqual(["Monthly", "Quarterly", "Every two months"]);
   });
 });
 
@@ -151,8 +213,13 @@ describe("visibleQuestions", () => {
     expect(ids(visibleQuestions(events, { events: "No" }))).toEqual(["events"]);
   });
 
-  it("hides branch questions until the branch question is answered", () => {
-    expect(ids(visibleQuestions(budget, {}))).toEqual(["spending"]);
-    expect(ids(visibleQuestions(events, {}))).toEqual(["events"]);
+  it("shows the follow-ups while a branch question is unanswered, since the Word form doesn’t ask it", () => {
+    expect(ids(visibleQuestions(budget, {}))).toEqual(["spending", "budgetLines", "alternatives"]);
+    expect(ids(visibleQuestions(events, {}))).toEqual(["events", "eventCards"]);
+    expect(ids(visibleQuestions(people, {}))).toEqual(expect.arrayContaining(["volunteerNeeds", "safeguardingProcess", "safeguardsOwner"]));
+  });
+
+  it("hides the safeguards owner when safeguarding is No", () => {
+    expect(ids(visibleQuestions(people, { safeguarding: "No" }))).not.toContain("safeguardsOwner");
   });
 });

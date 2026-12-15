@@ -1,7 +1,8 @@
 "use client";
 
-// Q61 as event cards: Patrick's 13 companion-form fields. Only the name and
-// date are needed to submit; the rest are there for leads who know them.
+// Q61 as event cards: Patrick's 13 companion-form fields, with the Word form's
+// responsible person and due date on each delivery row. Only the name and date
+// are needed to submit; the rest are there for leads who know them.
 import { useRef, useState } from "react";
 import type { EventCard } from "@/lib/portal/plans/content";
 import { EVENT_CARD_FIELDS } from "@/lib/portal/plans/questions";

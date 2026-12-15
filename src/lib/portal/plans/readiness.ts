@@ -1,6 +1,8 @@
 // What a lead must answer before submitting, and what a submitted snapshot keeps.
 // Submit needs exactly Patrick's "Yes" questions, plus his "Conditional" ones
-// when their branch applies. Hidden questions are never needed.
+// when their branch applies. Hidden questions are never needed. A budget line or
+// event card that has been started needs its required fields even when the list
+// itself is optional (its branch question unanswered): half a line is unfinished.
 import type { PlanContent } from "./content";
 import { BUDGET_LINE_FIELDS, EVENT_CARD_FIELDS, PLAN_SECTIONS, QUESTION_PARTS, visibleQuestions, type ItemField, type Question } from "./questions";
 
@@ -32,7 +34,7 @@ function answerOf(c: PlanContent, id: string): unknown {
   return (c as Record<string, unknown>)[id];
 }
 
-/** Each listed item (budget line or event card) needs its required fields. */
+/** Each listed item (budget line or event card) needs its required fields; an empty list is missing. */
 function missingInItems<K extends string>(
   q: Question,
   items: readonly Partial<Record<K, unknown>>[] | undefined,
@@ -61,19 +63,24 @@ function missingFor(q: Question, c: PlanContent): { questionId: string; label: s
   return answered(value) ? [] : [{ questionId: q.id, label: q.label }];
 }
 
+/** A budget-line or event-card list with at least one item in it. */
+function hasItems(q: Question, c: PlanContent): boolean {
+  return (q.kind === "budgetLines" || q.kind === "eventCards") && answered(answerOf(c, q.id));
+}
+
 /** Whether the plan can be submitted, and what's still to answer, in Patrick's order. */
 export function readiness(c: PlanContent): Readiness {
   const missing = PLAN_SECTIONS.flatMap((section) =>
     visibleQuestions(section, c)
-      .filter((q) => isRequired(q, c))
+      .filter((q) => isRequired(q, c) || hasItems(q, c))
       .flatMap((q) => missingFor(q, c).map((m) => ({ section: section.number, ...m }))),
   );
   return { ready: missing.length === 0, missing };
 }
 
 /**
- * A copy of the plan without the answers a branch hides (spending No drops the
- * budget lines, and so on). Used for the snapshot at submit; the draft itself
+ * A copy of the plan without the answers an explicit No hides (spending No drops
+ * the budget lines, and so on; an unanswered branch question hides nothing). Used for the snapshot at submit; the draft itself
  * keeps every answer in case the lead switches the branch back.
  */
 export function pruneHidden(c: PlanContent): PlanContent {

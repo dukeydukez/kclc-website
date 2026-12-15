@@ -35,9 +35,47 @@ describe("planContentSchema", () => {
     expect(planContentSchema.safeParse({ budgetLines: [{ source: "Bake sale" }] }).success).toBe(false);
   });
 
-  it("refuses an event date that isn’t an ISO date", () => {
-    expect(planContentSchema.safeParse({ eventCards: [{ name: "Picnic", date: "June 5" }] }).success).toBe(false);
-    expect(planContentSchema.safeParse({ eventCards: [{ name: "Picnic", date: "2027-06-05" }] }).success).toBe(true);
+  it("takes an event’s date, time and location as free text", () => {
+    expect(planContentSchema.parse({ eventCards: [{ name: "Picnic", date: "TBD in May" }] })).toEqual({
+      eventCards: [{ name: "Picnic", date: "TBD in May" }],
+    });
+  });
+
+  it("keeps every field the Word form adds", () => {
+    const content: PlanContent = {
+      version: "Draft 1",
+      goal1: { goal: "Grow", measure: "Count", targetDate: "End of summer" },
+      quarter1: { milestones: "Kickoff", support: ["Media"], status: "Approved" },
+      leadOwner: "Grace",
+      volunteersOwner: "Marcus",
+      safeguardsOwner: "Ada",
+      coordinationOwner: "Lee",
+      budgetLines: [{ item: "Banners", lowerCost: "Reuse last year’s" }],
+      eventCards: [
+        {
+          name: "Picnic",
+          approvalsOwner: "A",
+          approvalsDue: "March 1",
+          venueOwner: "B",
+          venueDue: "April",
+          volunteersOwner: "C",
+          volunteersDue: "May 1",
+          mediaOwner: "D",
+          mediaDue: "60 days out",
+          budgetOwner: "E",
+          budgetDue: "Feb",
+          followUpOwner: "F",
+          followUpDue: "A week after",
+        },
+      ],
+      participation: { target: "40", frequency: "Every two months", owner: "Grace" },
+    };
+    expect(planContentSchema.parse(content)).toEqual(content);
+  });
+
+  it("refuses a quarter status or review frequency that isn’t on the Word form", () => {
+    expect(planContentSchema.safeParse({ quarter1: { status: "Done" } }).success).toBe(false);
+    expect(planContentSchema.safeParse({ participation: { frequency: "Weekly" } }).success).toBe(false);
   });
 });
 
@@ -55,6 +93,10 @@ describe("budgetTotalCents", () => {
 
   it("ignores hidden lines when spending is No", () => {
     expect(budgetTotalCents({ spending: "No", budgetLines: lines })).toBe(0);
+  });
+
+  it("sums the lines while spending is unanswered, since they show", () => {
+    expect(budgetTotalCents({ budgetLines: lines })).toBe(122550);
   });
 
   it("is zero with no lines", () => {
