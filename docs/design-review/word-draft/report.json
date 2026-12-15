@@ -1,0 +1,644 @@
+{
+  "checks": {
+    "review-waiting-375": [
+      {
+        "where": "last line",
+        "word": "manifestation.",
+        "el": "li",
+        "text": "The reality of darkness is the context of manifestation."
+      }
+    ],
+    "review-waiting-768": [],
+    "review-waiting-1440": [],
+    "review-flags-375": [
+      {
+        "where": "last line",
+        "word": "manifestation.",
+        "el": "li",
+        "text": "The reality of darkness is the context of manifestation."
+      }
+    ],
+    "review-flags-768": [],
+    "review-flags-1440": [],
+    "review-posted-375": [],
+    "review-posted-768": [],
+    "review-posted-1440": [],
+    "review-skipped-375": [],
+    "review-skipped-768": [],
+    "review-skipped-1440": [],
+    "skip-confirm-375": [
+      {
+        "where": "last line",
+        "word": "manifestation.",
+        "el": "li",
+        "text": "The reality of darkness is the context of manifestation."
+      }
+    ],
+    "forum-375": [],
+    "forum-1440": [],
+    "email-ready-375": [
+      {
+        "where": "last line",
+        "word": "2026)",
+        "el": "h1",
+        "text": "The Word This Week: Illuminate (December 13, 2026)"
+      },
+      {
+        "where": "last line",
+        "word": "you.",
+        "el": "p",
+        "text": "This week’s Word is drafted and ready for you."
+      },
+      {
+        "where": "last line",
+        "word": "transcript.",
+        "el": "li",
+        "text": "Check the spelling of a name heard in the sermon: “Pastor Dennis” (last week’s preacher) c"
+      },
+      {
+        "where": "HYPHEN BREAK",
+        "word": "60:1-3",
+        "el": "li",
+        "text": "Confirm the scripture reference matches the KJV wording: Isaiah 60:1-3 and Matthew 5:15 ar"
+      }
+    ],
+    "email-ready-600": [],
+    "email-waiting-375": [
+      {
+        "where": "last line",
+        "word": "2026)",
+        "el": "h1",
+        "text": "The Word This Week: Illuminate (December 13, 2026)"
+      },
+      {
+        "where": "last line",
+        "word": "transcript.",
+        "el": "li",
+        "text": "Check the spelling of a name heard in the sermon: “Pastor Dennis” (last week’s preacher) c"
+      },
+      {
+        "where": "HYPHEN BREAK",
+        "word": "60:1-3",
+        "el": "li",
+        "text": "Confirm the scripture reference matches the KJV wording: Isaiah 60:1-3 and Matthew 5:15 ar"
+      }
+    ],
+    "email-waiting-600": [],
+    "email-failed-375": [
+      {
+        "where": "last line",
+        "word": "drafted",
+        "el": "h1",
+        "text": "This week’s Word didn’t get drafted"
+      },
+      {
+        "where": "last line",
+        "word": "through.",
+        "el": "p",
+        "text": "The draft for December 13, 2026 didn’t come through."
+      }
+    ],
+    "email-failed-600": []
+  },
+  "contrast": {
+    "review-waiting": {
+      "Back link 'All threads'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Eyebrow 'The Word This Week'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "12px",
+        "weight": "600"
+      },
+      "Page heading": {
+        "ratio": 16.13,
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "size": "30px",
+        "weight": "400"
+      },
+      "Meta line (preacher, subtext)": "not found",
+      "Link 'Watch the service'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "16px",
+        "weight": "600"
+      },
+      "Flags heading 'Check before posting'": "not found",
+      "Flag text": "not found",
+      "Flags box border (non-text, 3:1)": "not found",
+      "Field label 'Title'": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Title input text": {
+        "ratio": 17.06,
+        "fg": "#1a1a2e",
+        "bg": "#ffffff",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Message textarea text": {
+        "ratio": 17.06,
+        "fg": "#1a1a2e",
+        "bg": "#ffffff",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Preview eyebrow": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "12px",
+        "weight": "600"
+      },
+      "Preview title": {
+        "ratio": 16.13,
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "size": "24px",
+        "weight": "400"
+      },
+      "Preview body text": {
+        "ratio": 15.6,
+        "fg": "#1a1a2e",
+        "bg": "#f5f5f0",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Preview body link": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "16px",
+        "weight": "600"
+      },
+      "Button 'Post to the forum'": {
+        "ratio": 17.65,
+        "fg": "#ffffff",
+        "bg": "#131537",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Button 'Skip this week'": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Footnote 'Posting puts this…'": {
+        "ratio": 6.67,
+        "fg": "#555566",
+        "bg": "#f5f5f0",
+        "size": "14px",
+        "weight": "400"
+      },
+      "Badge 'Already posted'": "not found",
+      "Link 'Open the thread'": "not found",
+      "Badge 'Skipped'": "not found",
+      "Skipped line": "not found",
+      "Skip question": "not found",
+      "Button 'Yes, skip this week'": "not found",
+      "Button 'Keep the draft'": "not found"
+    },
+    "review-flags": {
+      "Back link 'All threads'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Eyebrow 'The Word This Week'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "12px",
+        "weight": "600"
+      },
+      "Page heading": {
+        "ratio": 16.13,
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "size": "30px",
+        "weight": "400"
+      },
+      "Meta line (preacher, subtext)": "not found",
+      "Link 'Watch the service'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "16px",
+        "weight": "600"
+      },
+      "Flags heading 'Check before posting'": {
+        "ratio": 15.3,
+        "fg": "#131537",
+        "bg": "#f4efda",
+        "size": "20px",
+        "weight": "400"
+      },
+      "Flag text": {
+        "ratio": 14.79,
+        "fg": "#1a1a2e",
+        "bg": "#f4efda",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Flags box border (non-text, 3:1)": {
+        "ratio": 1.33,
+        "fg": "#edce6a",
+        "bg": "#f4efda",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Field label 'Title'": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Title input text": {
+        "ratio": 17.06,
+        "fg": "#1a1a2e",
+        "bg": "#ffffff",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Message textarea text": {
+        "ratio": 17.06,
+        "fg": "#1a1a2e",
+        "bg": "#ffffff",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Preview eyebrow": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "12px",
+        "weight": "600"
+      },
+      "Preview title": {
+        "ratio": 16.13,
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "size": "24px",
+        "weight": "400"
+      },
+      "Preview body text": {
+        "ratio": 15.6,
+        "fg": "#1a1a2e",
+        "bg": "#f5f5f0",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Preview body link": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "16px",
+        "weight": "600"
+      },
+      "Button 'Post to the forum'": {
+        "ratio": 17.65,
+        "fg": "#ffffff",
+        "bg": "#131537",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Button 'Skip this week'": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Footnote 'Posting puts this…'": {
+        "ratio": 6.67,
+        "fg": "#555566",
+        "bg": "#f5f5f0",
+        "size": "14px",
+        "weight": "400"
+      },
+      "Badge 'Already posted'": "not found",
+      "Link 'Open the thread'": "not found",
+      "Badge 'Skipped'": "not found",
+      "Skipped line": "not found",
+      "Skip question": "not found",
+      "Button 'Yes, skip this week'": "not found",
+      "Button 'Keep the draft'": "not found"
+    },
+    "review-posted": {
+      "Back link 'All threads'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Eyebrow 'The Word This Week'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "12px",
+        "weight": "600"
+      },
+      "Page heading": {
+        "ratio": 16.13,
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "size": "30px",
+        "weight": "400"
+      },
+      "Meta line (preacher, subtext)": "not found",
+      "Link 'Watch the service'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "16px",
+        "weight": "600"
+      },
+      "Flags heading 'Check before posting'": "not found",
+      "Flag text": "not found",
+      "Flags box border (non-text, 3:1)": "not found",
+      "Field label 'Title'": "not found",
+      "Title input text": "not found",
+      "Message textarea text": "not found",
+      "Preview eyebrow": "not found",
+      "Preview title": "not found",
+      "Preview body text": "not found",
+      "Preview body link": "not found",
+      "Button 'Post to the forum'": "not found",
+      "Button 'Skip this week'": "not found",
+      "Footnote 'Posting puts this…'": "not found",
+      "Badge 'Already posted'": {
+        "ratio": 17.65,
+        "fg": "#ffffff",
+        "bg": "#131537",
+        "size": "12px",
+        "weight": "600"
+      },
+      "Link 'Open the thread'": {
+        "ratio": 10.63,
+        "fg": "#6b2640",
+        "bg": "#ffffff",
+        "size": "16px",
+        "weight": "600"
+      },
+      "Badge 'Skipped'": "not found",
+      "Skipped line": "not found",
+      "Skip question": "not found",
+      "Button 'Yes, skip this week'": "not found",
+      "Button 'Keep the draft'": "not found"
+    },
+    "review-skipped": {
+      "Back link 'All threads'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Eyebrow 'The Word This Week'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "12px",
+        "weight": "600"
+      },
+      "Page heading": {
+        "ratio": 16.13,
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "size": "30px",
+        "weight": "400"
+      },
+      "Meta line (preacher, subtext)": "not found",
+      "Link 'Watch the service'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "16px",
+        "weight": "600"
+      },
+      "Flags heading 'Check before posting'": "not found",
+      "Flag text": "not found",
+      "Flags box border (non-text, 3:1)": "not found",
+      "Field label 'Title'": "not found",
+      "Title input text": "not found",
+      "Message textarea text": "not found",
+      "Preview eyebrow": "not found",
+      "Preview title": "not found",
+      "Preview body text": "not found",
+      "Preview body link": "not found",
+      "Button 'Post to the forum'": "not found",
+      "Button 'Skip this week'": "not found",
+      "Footnote 'Posting puts this…'": "not found",
+      "Badge 'Already posted'": "not found",
+      "Link 'Open the thread'": "not found",
+      "Badge 'Skipped'": {
+        "ratio": 6.67,
+        "fg": "#555566",
+        "bg": "#f5f5f0",
+        "size": "12px",
+        "weight": "600"
+      },
+      "Skipped line": {
+        "ratio": 7.3,
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Skip question": "not found",
+      "Button 'Yes, skip this week'": "not found",
+      "Button 'Keep the draft'": "not found"
+    },
+    "skip-confirm": {
+      "Skip question": {
+        "ratio": 16.13,
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "size": "16px",
+        "weight": "600"
+      },
+      "Button 'Yes, skip this week'": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Button 'Keep the draft'": {
+        "ratio": 9.72,
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "size": "14px",
+        "weight": "600"
+      }
+    },
+    "forum": {
+      "Link 'Drafts waiting (1)'": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "14px",
+        "weight": "600"
+      },
+      "Link 'New thread'": {
+        "ratio": 17.65,
+        "fg": "#ffffff",
+        "bg": "#131537",
+        "size": "14px",
+        "weight": "600"
+      }
+    },
+    "email-ready": {
+      "Band 'Kingsway'": {
+        "ratio": 17.65,
+        "fg": "#ffffff",
+        "bg": "#131537",
+        "size": "20px",
+        "weight": "400"
+      },
+      "Band 'STAFF PORTAL'": {
+        "ratio": 9.5,
+        "fg": "#e8b820",
+        "bg": "#131537",
+        "size": "11px",
+        "weight": "700"
+      },
+      "Heading": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "24px",
+        "weight": "400"
+      },
+      "Body text": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Button label": {
+        "ratio": 9.5,
+        "fg": "#131537",
+        "bg": "#e8b820",
+        "size": "16px",
+        "weight": "700"
+      }
+    },
+    "email-waiting": {
+      "Band 'Kingsway'": {
+        "ratio": 17.65,
+        "fg": "#ffffff",
+        "bg": "#131537",
+        "size": "20px",
+        "weight": "400"
+      },
+      "Band 'STAFF PORTAL'": {
+        "ratio": 9.5,
+        "fg": "#e8b820",
+        "bg": "#131537",
+        "size": "11px",
+        "weight": "700"
+      },
+      "Heading": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "24px",
+        "weight": "400"
+      },
+      "Body text": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Button label": {
+        "ratio": 9.5,
+        "fg": "#131537",
+        "bg": "#e8b820",
+        "size": "16px",
+        "weight": "700"
+      }
+    },
+    "email-failed": {
+      "Band 'Kingsway'": {
+        "ratio": 17.65,
+        "fg": "#ffffff",
+        "bg": "#131537",
+        "size": "20px",
+        "weight": "400"
+      },
+      "Band 'STAFF PORTAL'": {
+        "ratio": 9.5,
+        "fg": "#e8b820",
+        "bg": "#131537",
+        "size": "11px",
+        "weight": "700"
+      },
+      "Heading": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "24px",
+        "weight": "400"
+      },
+      "Body text": {
+        "ratio": 17.65,
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "size": "16px",
+        "weight": "400"
+      },
+      "Button label": "not found"
+    }
+  },
+  "tab": [
+    "a: Skip to content",
+    "a: KingswayStaff Portal Beta",
+    "a: Account",
+    "a: ← All threads",
+    "a: Watch the service (opens in a new tab)",
+    "input#word-draft-title: Title",
+    "textarea#word-draft-body: Message",
+    "summary: ▸Formatting help",
+    "a: Watch the service on YouTube",
+    "button: Post to the forum",
+    "button#word-draft-skip: Skip this week",
+    "a: Home",
+    "a: Updates",
+    "a: Calendar",
+    "a: Files",
+    "button: More",
+    null,
+    "a: Skip to content"
+  ],
+  "skipFocus": "button#word-draft-skip-yes: Yes, skip this week",
+  "emailSubjects": {
+    "ready": "Ready for your OK: The Word This Week: Illuminate (December 13, 2026)",
+    "waiting": "Still waiting: The Word This Week: Illuminate (December 13, 2026)",
+    "failed": "This week’s Word didn’t get drafted (December 13, 2026)"
+  },
+  "forumLink": {
+    "href": "/portal/preview/forum/drafts?state=flags"
+  }
+}

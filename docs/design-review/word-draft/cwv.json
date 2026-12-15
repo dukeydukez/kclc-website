@@ -1,0 +1,92 @@
+[
+  {
+    "page": "review (flags): open the skip question, back out, type in the title",
+    "run": 1,
+    "lcp": 1032,
+    "cls": 0,
+    "tbt": 82,
+    "fcp": 1032,
+    "clsAfter": 0,
+    "inp": 80
+  },
+  {
+    "page": "review (flags): open the skip question, back out, type in the title",
+    "run": 2,
+    "lcp": 1016,
+    "cls": 0,
+    "tbt": 80,
+    "fcp": 1016,
+    "clsAfter": 0,
+    "inp": 72
+  },
+  {
+    "page": "review (flags): open the skip question, back out, type in the title",
+    "run": 3,
+    "lcp": 1020,
+    "cls": 0,
+    "tbt": 69,
+    "fcp": 1020,
+    "clsAfter": 0,
+    "inp": 64
+  },
+  {
+    "page": "review (posted)",
+    "run": 1,
+    "lcp": 988,
+    "cls": 0,
+    "tbt": 137,
+    "fcp": 988,
+    "clsAfter": 0,
+    "inp": null
+  },
+  {
+    "page": "review (posted)",
+    "run": 2,
+    "lcp": 996,
+    "cls": 0,
+    "tbt": 122,
+    "fcp": 996,
+    "clsAfter": 0,
+    "inp": null
+  },
+  {
+    "page": "review (posted)",
+    "run": 3,
+    "lcp": 988,
+    "cls": 0,
+    "tbt": 120,
+    "fcp": 988,
+    "clsAfter": 0,
+    "inp": null
+  },
+  {
+    "page": "email preview page",
+    "run": 1,
+    "lcp": 984,
+    "cls": 0,
+    "tbt": 121,
+    "fcp": 984,
+    "clsAfter": 0,
+    "inp": null
+  },
+  {
+    "page": "email preview page",
+    "run": 2,
+    "lcp": 988,
+    "cls": 0,
+    "tbt": 122,
+    "fcp": 988,
+    "clsAfter": 0,
+    "inp": null
+  },
+  {
+    "page": "email preview page",
+    "run": 3,
+    "lcp": 992,
+    "cls": 0,
+    "tbt": 125,
+    "fcp": 992,
+    "clsAfter": 0,
+    "inp": null
+  }
+]
