@@ -67,7 +67,7 @@ export function EventDetailView({ detail, editHref }: { detail: EventDetail; edi
         </Card>
 
         {detail.addToCalendar ? (
-          <AddToCalendar googleUrl={detail.addToCalendar.googleUrl} icsHref={detail.addToCalendar.icsHref} repeats={detail.repeat !== null} />
+          <AddToCalendar googleUrl={detail.addToCalendar.googleUrl} icsHref={detail.addToCalendar.icsHref} repeats={detail.repeat !== null} proposed={detail.status === "proposed"} />
         ) : null}
 
         {detail.canApprove || detail.canDecline || detail.canEdit || detail.canDelete ? (

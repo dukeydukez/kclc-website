@@ -41,6 +41,17 @@ describe("repeatRule", () => {
     expect(repeatRule(copy({ recurrence: "weekly", recurrenceUntil: "2027-06-30" }))).toBe("FREQ=WEEKLY;UNTIL=20270701T035959Z");
   });
 
+  it("takes the UNTIL offset from the end date, not the start (EDT start, EST end)", () => {
+    // December 1, 2027 11:59:59 PM EST is December 2 04:59:59 UTC.
+    expect(repeatRule(copy({ recurrence: "weekly", recurrenceUntil: "2027-12-01" }))).toBe("FREQ=WEEKLY;UNTIL=20271202T045959Z");
+  });
+
+  it("repeats a monthly event on the 31st as plain FREQ=MONTHLY, which skips short months as the portal does", () => {
+    const ics = buildEventIcs(copy({ recurrence: "monthly", startsAt: new Date("2027-01-31T23:00:00Z"), endsAt: new Date("2027-02-01T01:00:00Z") }), STAMP);
+    expect(ics).toContain("DTSTART;TZID=America/Toronto:20270131T180000\r\n");
+    expect(ics).toContain("RRULE:FREQ=MONTHLY\r\n");
+  });
+
   it("uses a date UNTIL for an all-day series", () => {
     expect(repeatRule(copy({ allDay: true, recurrence: "weekly", recurrenceUntil: "2027-06-30" }))).toBe("FREQ=WEEKLY;UNTIL=20270630");
   });
@@ -125,6 +136,13 @@ describe("googleCalendarUrl", () => {
     const details = p.get("details") ?? "";
     expect(details.length).toBeLessThanOrEqual(GOOGLE_DETAILS_MAX);
     expect(details).toContain("https://kclcministries.org/portal/calendar/e1");
+  });
+
+  it("never splits an emoji when it cuts long notes", () => {
+    const details = params(googleCalendarUrl(copy({ url: null, notes: "🙏".repeat(800) }))).get("details") ?? "";
+    expect(details).not.toContain("\uFFFD");
+    expect(details.endsWith("🙏…")).toBe(true);
+    expect(details.length).toBeLessThanOrEqual(GOOGLE_DETAILS_MAX);
   });
 });
 

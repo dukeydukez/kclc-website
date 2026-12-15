@@ -63,11 +63,17 @@ const YOUTH_WORSHIP = row(7, "Youth worship night: Consecrated and Called", "202
   notes: "Joint night with the young adults. We’d like the media team for live audio and two cameras.",
 });
 
+const WORSHIP_REHEARSAL = row(4, "Worship team rehearsal", "2027-03-04T00:00:00Z", "2027-03-04T02:00:00Z", {
+  ministry_id: WORSHIP,
+  recurrence: "weekly",
+  recurrence_until: "2027-04-29",
+});
+
 const EVENTS: CalendarEventRow[] = [
   row(1, "Sunday service", "2027-01-03T15:45:00Z", "2027-01-03T18:00:00Z", { recurrence: "weekly", recurrence_until: "2027-12-26", priority: "growth" }),
   row(2, "Tuesday prayer meeting", "2027-01-06T00:00:00Z", "2027-01-06T01:30:00Z", { recurrence: "weekly", recurrence_until: "2027-12-28", location_id: ONLINE }),
   row(3, "Youth Night", "2027-01-09T00:00:00Z", "2027-01-09T02:30:00Z", { recurrence: "weekly", recurrence_until: "2027-06-25", ministry_id: YOUTH }),
-  row(4, "Worship team rehearsal", "2027-03-04T00:00:00Z", "2027-03-04T02:00:00Z", { ministry_id: WORSHIP, recurrence: "weekly", recurrence_until: "2027-04-29" }),
+  WORSHIP_REHEARSAL,
   row(5, "Food bank sorting", "2027-03-06T15:00:00Z", "2027-03-06T18:00:00Z", { ministry_id: OUTREACH, location_id: HALL, priority: "impact" }),
   row(6, "Kingsway CARES grocery drive", "2027-03-06T19:00:00Z", "2027-03-06T21:00:00Z", { ministry_id: OUTREACH, location_id: HALL, status: "proposed", priority: "impact" }),
   YOUTH_WORSHIP,
@@ -95,10 +101,12 @@ export function previewQueue(): QueueEntry[] {
   return buildQueue(EVENTS, lookupsOf(MINISTRIES, LOCATIONS), PREVIEW_NOW);
 }
 
-export function previewDetail(): EventDetail {
+/** The proposed youth night by default; `repeating` is the confirmed weekly rehearsal. */
+export function previewDetail(kind: "proposed" | "repeating" = "proposed"): EventDetail {
+  const chosen = kind === "repeating" ? WORSHIP_REHEARSAL : YOUTH_WORSHIP;
   const raw: DetailRaw = {
-    row: { ...YOUTH_WORSHIP, created_by: id(900) },
-    others: EVENTS.filter((e) => e.id !== YOUTH_WORSHIP.id),
+    row: { ...chosen, created_by: id(900) },
+    others: EVENTS.filter((e) => e.id !== chosen.id),
     ownerName: "Jordan Clarke",
     ministries: MINISTRIES,
     locations: LOCATIONS,

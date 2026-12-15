@@ -1,0 +1,185 @@
+{
+  "checks": {
+    "event-375": [],
+    "home-375": [],
+    "event-768": [],
+    "home-768": [],
+    "event-1440": [],
+    "home-1440": [],
+    "repeating-375": [],
+    "repeating-1440": []
+  },
+  "contrast": {
+    "event-375": [
+      {
+        "label": "card button",
+        "text": "Google Calendar (opens in a new tab)",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 17.65
+      },
+      {
+        "label": "card button",
+        "text": "Apple or Outlook (downloads a calendar f",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 17.65
+      },
+      {
+        "label": "card button",
+        "text": "calendar link on your account page",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 10.63
+      },
+      {
+        "label": "card note",
+        "text": "This event isn’t approved yet. If it’s d",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 17.65
+      },
+      {
+        "label": "card note",
+        "text": "This is a one-time copy. If the event ch",
+        "size": "14px",
+        "weight": "400",
+        "ratio": 7.3
+      },
+      {
+        "label": "clock",
+        "text": "8:15 AM",
+        "size": "14px",
+        "weight": "400",
+        "ratio": 6.93
+      }
+    ],
+    "event-768": [
+      {
+        "label": "card button",
+        "text": "Google Calendar (opens in a new tab)",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 17.65
+      },
+      {
+        "label": "card button",
+        "text": "Apple or Outlook (downloads a calendar f",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 17.65
+      },
+      {
+        "label": "card button",
+        "text": "calendar link on your account page",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 10.63
+      },
+      {
+        "label": "card note",
+        "text": "This event isn’t approved yet. If it’s d",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 17.65
+      },
+      {
+        "label": "card note",
+        "text": "This is a one-time copy. If the event ch",
+        "size": "14px",
+        "weight": "400",
+        "ratio": 7.3
+      },
+      {
+        "label": "clock",
+        "text": "8:15 AM",
+        "size": "14px",
+        "weight": "400",
+        "ratio": 6.93
+      }
+    ],
+    "event-1440": [
+      {
+        "label": "card button",
+        "text": "Google Calendar (opens in a new tab)",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 17.65
+      },
+      {
+        "label": "card button",
+        "text": "Apple or Outlook (downloads a calendar f",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 17.65
+      },
+      {
+        "label": "card button",
+        "text": "calendar link on your account page",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 10.63
+      },
+      {
+        "label": "card note",
+        "text": "This event isn’t approved yet. If it’s d",
+        "size": "14px",
+        "weight": "600",
+        "ratio": 17.65
+      },
+      {
+        "label": "card note",
+        "text": "This is a one-time copy. If the event ch",
+        "size": "14px",
+        "weight": "400",
+        "ratio": 7.3
+      },
+      {
+        "label": "clock",
+        "text": "Tuesday, December 158:16 AM",
+        "size": "16px",
+        "weight": "400",
+        "ratio": 8.99
+      },
+      {
+        "label": "clock",
+        "text": "Tuesday, December 15",
+        "size": "12px",
+        "weight": "600",
+        "ratio": 8.99
+      },
+      {
+        "label": "clock",
+        "text": "8:16 AM",
+        "size": "24px",
+        "weight": "400",
+        "ratio": 17.65
+      }
+    ]
+  },
+  "keyboard": [
+    "Google Calendar (opens in a new tab)",
+    "Apple or Outlook (downloads a calendar file)",
+    "calendar link on your account page"
+  ],
+  "cls": {
+    "home-375": 0.0005,
+    "event-375": 0,
+    "home-1440": 0.0002,
+    "event-1440": 0
+  },
+  "repeating": {
+    "375": {
+      "text": "Worship team rehearsal",
+      "dates": "20270303T190000/20270303T210000",
+      "ctz": "America/Toronto",
+      "recur": "RRULE:FREQ=WEEKLY;UNTIL=20270430T035959Z"
+    },
+    "1440": {
+      "text": "Worship team rehearsal",
+      "dates": "20270303T190000/20270303T210000",
+      "ctz": "America/Toronto",
+      "recur": "RRULE:FREQ=WEEKLY;UNTIL=20270430T035959Z"
+    }
+  }
+}

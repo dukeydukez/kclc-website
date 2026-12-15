@@ -31,10 +31,19 @@ describe("EventDetailView", () => {
     expect(google.getAttribute("href")).toBe(detail.addToCalendar?.googleUrl);
     expect(google.getAttribute("target")).toBe("_blank");
     expect(google.getAttribute("rel")).toBe("noopener noreferrer");
-    const file = screen.getByRole("link", { name: "Apple or Outlook" });
+    const file = screen.getByRole("link", { name: "Apple or Outlook (downloads a calendar file)" });
     expect(file.getAttribute("href")).toBe(`/portal/calendar/${detail.id}/ics`);
     expect(file.hasAttribute("download")).toBe(true);
     expect(screen.getByRole("link", { name: "calendar link on your account page" }).getAttribute("href")).toBe("/portal/account#calendar-link");
+  });
+
+  it("warns that a proposed event may still be declined, and says nothing once it's confirmed", () => {
+    const warning = "This event isn’t approved yet. If it’s declined, delete it from your calendar.";
+    render(<EventDetailView detail={{ ...previewDetail(), status: "proposed" }} editHref="/portal/calendar/x/edit" />);
+    expect(screen.getByText(warning)).toBeTruthy();
+    cleanup();
+    render(<EventDetailView detail={{ ...previewDetail(), status: "confirmed" }} editHref="/portal/calendar/x/edit" />);
+    expect(screen.queryByText(warning)).toBeNull();
   });
 
   it("says a repeating event is added as the whole series", () => {

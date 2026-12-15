@@ -36,4 +36,24 @@ describe("PortalClock", () => {
     });
     expect(screen.getByText("8:00 AM")).toBeTruthy();
   });
+
+  it("catches up when a background tab comes back", () => {
+    render(<PortalClock look="bar" />);
+    vi.setSystemTime(new Date("2026-12-15T15:10:05Z")); // timers paused in the background
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(screen.getByText("10:10 AM")).toBeTruthy();
+  });
+
+  it("stops its timer when it goes away", () => {
+    const { unmount } = render(<PortalClock look="bar" />);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("keeps its space before it mounts, so nothing shifts", () => {
+    const { container } = render(<PortalClock look="sidebar" />);
+    expect(container.firstElementChild?.className).toContain("h-14");
+  });
 });

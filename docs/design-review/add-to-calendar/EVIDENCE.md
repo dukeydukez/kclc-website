@@ -1,0 +1,76 @@
+# Add to calendar and the portal clock: evidence pack, round 2
+
+Captured December 15, 2026 on branch `feat/portal-add-to-calendar` (b488b0a plus the round 1 fixes, local, not pushed). Status: round 1 came back REVISE from every reviewer; this pack is for the re-review. The maker doesn't judge or approve.
+
+## Piece
+Two small additions inside the KCLC staff portal. This isn't a campaign.
+
+1. **Add to your calendar** card on every event page (below Details, above Actions). There are two secondary buttons, **Google Calendar** (opens Google's create-event page prefilled, in a new tab) and **Apple or Outlook** (downloads a one-event `.ics` file). A help line follows: "This is a one-time copy. If the event changes, your calendar won’t. To keep every staff event current, use the calendar link on your account page." A proposed event also shows, in semibold navy above it: "This event isn’t approved yet. If it’s declined, delete it from your calendar." The link goes to `/portal/account#calendar-link`, the existing private subscription feed. A repeating event adds the sentence "This adds every date in the series." Declined events get no card.
+2. **Portal clock**, in Toronto time. In the desktop sidebar it sits under the Kingsway wordmark: the date as an eyebrow (12 px, semibold, tracked caps, white/70), then the time in Georgia display at 24 px, white, tabular numerals. In the phone top bar the time alone (14 px regular, white/60, so it reads as information, not a link) sits left of Account. It turns over exactly on the minute, refreshes when a tab comes back into view, isn't an ARIA live region, and renders nothing until mounted (no server/browser mismatch).
+
+Two What’s New entries announce them: "Add an event to your own calendar" and "See the time at a glance".
+
+## One-page brief
+About 60 approved KCLC staff use the portal, mostly on phones. Dwayne asked for both on December 15, 2026: "I want to be able to add a single calendar event to my personal calendar" and "add a clock somewhere so someone can see the time".
+
+**Insight chain, add to calendar:**
+- Staff live in their own phone calendar, not the portal. Why does that matter?
+- Because an event they can't see on their phone at 6 pm doesn't exist for them, and they miss it or text someone to ask. Why not just the subscription feed?
+- Because the feed is all-or-nothing and takes setup. Most people want *this one* rehearsal or meeting, now, in one tap. Why tell them about the feed anyway?
+- Because a one-time copy goes stale when an event moves, and the people who rely on it most are the ones who'd be caught out. The help line names the trade-off and points to the fix.
+
+**Insight chain, clock:**
+- Staff plan by the church's clock: services, rehearsals, deadlines in Toronto time. Why show it in the portal?
+- Because the portal is where they check what's next, and "what's next" means nothing without "what time is it now". Why Toronto, not device time?
+- Because the calendar shows Toronto times. A clock that agrees with the calendar is the one that helps, and staff are in Toronto anyway.
+
+**Audience feeling:** "That's in my calendar now," and on any screen, "I know where I am in the day."
+**Action:** tap a button; glance at the clock.
+**Constraints:** KCLC tokens only (navy, burgundy, gold, white); Georgia display, Carlito/Calibri body; tap targets at least 44 px; no `transition-all`; Canadian English, no em dashes; curly apostrophes in UI; staff only (RLS decides what each person can download).
+
+## Idea
+**Put the church's schedule into the day each staff member already runs by.**
+
+## Touchpoints
+| Where | What staff see | Job |
+|---|---|---|
+| Event page card | Google Calendar, Apple or Outlook, help line | Copy this one event into their own calendar |
+| Account page feed (existing) | Private subscription link | Keep every event current; the card points here |
+| Sidebar and top bar clock | Toronto date and time | Know where they are in the church's day |
+| What’s New | Two entries | Tell staff both exist |
+
+## Renders (all in this folder; 2x device scale)
+- Event page: `event-375-full.png`, `event-768-full.png`, `event-1440-full.png`; with the card in view: `event-{375,768,1440}-viewport-card.png`.
+- Card close-ups: `card-375.png`, `card-768.png`, `card-1440.png`.
+- Clock in context (Home): `home-{375,768,1440}-viewport.png`; close-ups: `clock-{375,768,1440}-closeup.png`.
+- Keyboard focus on the first card button (card shot taken while focused): `focus-375-google.png`, `focus-1440-google.png`.
+- Repeating event (weekly worship team rehearsal, `?kind=repeating`): `repeating-{375,1440}-full.png`, `repeating-card-{375,1440}.png`.
+
+Preview note: the preview Home is pinned to Monday, January 4, 2027 for its content, while the clock reads the real time (Tuesday, December 15). Live, both read today. The red "N" bubble at the bottom left is the Next.js dev indicator, not part of the portal.
+
+## Measurements (`report.json`)
+- **Contrast (WCAG):** button labels 17.65:1, account link 10.63:1, proposed warning 17.65:1, help line 7.3:1 (14 px regular), sidebar date eyebrow 8.99:1 (12 px semibold on navy), sidebar time 17.65:1 (24 px), phone bar time 6.93:1 (14 px regular, white/60 on navy; AA needs 4.5:1).
+- **Stranded words and overflow** (shared checker from `design-review-whats-new.cjs`): 0 issues on the event page and Home at 375, 768 and 1440, and on the repeating event at 375 and 1440.
+- **Layout shift (CLS, browser layout-shift entries, dev server):** Home 0.0005 at 375 and 0.0002 at 1440; event page 0 at both. Round 1 found 0.045 on Home at 375: before the web font loaded, the wider fallback font wrapped "Staff Portal  Beta" onto two lines next to the reserved clock box, and the header jumped from 84 to 68 px. Fix: that line is now `whitespace-nowrap`. Frame-by-frame traces show nothing moves when the clock mounts (the clock box keeps its size before mount).
+- **Repeating event, Google link:** `recur=RRULE:FREQ=WEEKLY;UNTIL=20270430T035959Z` with `ctz=America/Toronto`, `dates=20270303T190000/20270303T210000`. UNTIL is the last second of April 29 in Toronto (EDT), as RFC 5545 requires for a time-zoned start.
+- **Keyboard:** Tab reaches "Google Calendar (opens in a new tab)", then "Apple or Outlook (downloads a calendar file)", then the account-page link, in reading order. The focus ring is the portal's standard navy outline; see the focus shots.
+- **Tap targets:** both buttons use the shared `buttonClass` (min-height 44 px).
+- **Motion:** none added. The clock swaps text once a minute with no animation.
+- **Captions:** no video.
+- **Not measured:** LCP and INP. The dev server doesn't give production numbers, and the change adds no images, fonts or scripts beyond one small client component, so no production Lighthouse run was done. No real-phone photo either: captures are Chrome at 2x device scale, not a handset.
+- **Dev console:** four `PortalEnvError` logs (What’s New unread, shell admin, plans and "me" checks) because the preview has no Supabase environment, plus Vercel Analytics blocked by the local CSP. Both predate this branch; none is a hydration error from the clock.
+
+## Round 1 defects and what changed
+| Defect | Fix |
+|---|---|
+| Proposed events could be copied with no warning | Semibold navy line on proposed events |
+| Help copy long and passive | Rewritten: "This is a one-time copy. If the event changes, your calendar won’t." |
+| Download button didn't say it downloads | Screen-reader text "(downloads a calendar file)" |
+| Bar time looked like a link | Dropped to white/60, regular weight |
+| Clock could shift the header | Box keeps size before mount; wordmark line no longer wraps (CLS above) |
+| No repeating-event proof | Preview fixture and shots, Google `recur` captured |
+| Clock missing at 768/1440; focus ring not shown at 375 | Recaptured |
+| Idea not one sentence | Rewritten above |
+
+## Facts and consent
+No claims, numbers or photos. Event content is the existing preview fixture (fictional). No people's likeness is added.

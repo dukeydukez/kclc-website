@@ -1,6 +1,12 @@
 // "Add to calendar" for one event: a one-time copy in someone's own Google,
 // Apple or Outlook calendar. Unlike the private feed, the copy does not update
 // when the event changes. A repeating event is added as the whole series.
+//
+// Two known differences from the portal's own expansion (occurrences.ts): a
+// calendar applies DTEND - DTSTART as elapsed time, so a repeat spanning a
+// daylight-saving change lasts an hour more or less than the portal shows; and
+// Outlook may move a monthly repeat on the 29th to 31st to the end of shorter
+// months, where the portal (and RFC 5545, Google, Apple) skip those months.
 import { buildSingleEventIcs, torontoDateStamp, torontoWallStamp, utcIcsStamp } from "./ics";
 import type { EventRecurrence, EventStatus } from "./types";
 import type { CalendarEventRow } from "./view";
@@ -90,10 +96,19 @@ function googleDetails(c: CalendarCopy): string | null {
   const link = c.url ? `${PORTAL_LINK_LABEL}${c.url}` : "";
   const notes = c.notes?.trim() ?? "";
   if (!notes) return link || null;
-  if (!link) return notes.slice(0, GOOGLE_DETAILS_MAX);
-  const room = GOOGLE_DETAILS_MAX - link.length - 2;
-  const cut = notes.length > room ? `${notes.slice(0, Math.max(0, room - 1)).trimEnd()}…` : notes;
-  return `${cut}\n\n${link}`;
+  if (!link) return clip(notes, GOOGLE_DETAILS_MAX);
+  return `${clip(notes, GOOGLE_DETAILS_MAX - link.length - 2)}\n\n${link}`;
+}
+
+/** Cuts to `max` UTF-16 units with an ellipsis, never splitting a character. */
+function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  let out = "";
+  for (const ch of text) {
+    if (out.length + ch.length > max - 1) break;
+    out += ch;
+  }
+  return `${out.trimEnd()}…`;
 }
 
 /** Google Calendar's "create event" link, prefilled. */

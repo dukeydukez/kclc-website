@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { clockReading, msUntilNextMinute } from "@/lib/portal/shell/clock";
 
 /**
- * Toronto time, turning over on the minute. Renders nothing until it mounts so
+ * Toronto time, turning over on the minute. Shows no time until it mounts so
  * the server's time never mismatches the browser's. Not a live region: a
  * screen reader shouldn't announce every minute.
  */
@@ -31,20 +31,28 @@ export function PortalClock({ look }: { look: "sidebar" | "bar" }) {
     };
   }, []);
 
-  if (!now) return null;
-  const { time, date } = clockReading(now);
+  const reading = now ? clockReading(now) : null;
 
+  // The box keeps its size before mount, so the nav and Account link never shift.
   if (look === "bar") {
     return (
-      <time dateTime={now.toISOString()} className="text-sm font-semibold tabular-nums text-white/80">
-        {time}
-      </time>
+      <span className="inline-block min-w-[4.5rem] text-right">
+        {now && reading ? (
+          <time dateTime={now.toISOString()} className="text-sm tabular-nums text-white/60">
+            {reading.time}
+          </time>
+        ) : null}
+      </span>
     );
   }
   return (
-    <time dateTime={now.toISOString()} className="mt-4 block text-white/70">
-      <span className="block text-xs font-semibold uppercase tracking-label">{date}</span>
-      <span className="mt-0.5 block font-[family-name:var(--font-display)] text-2xl tabular-nums text-white">{time}</span>
-    </time>
+    <div className="mt-4 h-14">
+      {now && reading ? (
+        <time dateTime={now.toISOString()} className="block text-white/70">
+          <span className="block text-xs font-semibold uppercase tracking-label">{reading.date}</span>
+          <span className="mt-0.5 block font-[family-name:var(--font-display)] text-2xl tabular-nums text-white">{reading.time}</span>
+        </time>
+      ) : null}
+    </div>
   );
 }

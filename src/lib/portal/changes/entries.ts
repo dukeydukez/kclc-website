@@ -30,14 +30,14 @@ export const RELEASED: readonly PortalChange[] = [
     // Set to the time this went live, before the deploy, so no stale visit can predate it.
     at: "2026-12-15T07:56:00-05:00",
     title: "Add an event to your own calendar",
-    body: "Open any event and choose Google Calendar or Apple or Outlook to copy it into your own calendar. A repeating event comes with all its dates.",
+    body: "Open any event and tap Google Calendar, or Apple or Outlook, to copy it into your own calendar. A repeating event comes with all its dates.",
     href: "/portal/calendar",
   },
   {
     // Same go-live minute as Add to calendar; listed second.
     at: "2026-12-15T07:56:00-05:00",
     title: "See the time at a glance",
-    body: "The portal now shows the date and time in Toronto, at the top of the menu on a computer and in the top bar on a phone.",
+    body: "The portal now shows Toronto time: the date and time at the top of the menu on a computer, and the time in the top bar on a phone.",
   },
   {
     // Set to the time this went live, before the deploy, so no stale visit can predate it.
@@ -118,7 +118,6 @@ export const RELEASED: readonly PortalChange[] = [
   },
 ];
 
-/** Every listed change, newest first. The 2027 plan entry leads once plans are open to staff. */
 /** Newest first; ties keep table order (Array.prototype.sort is stable). */
 const newestFirst = (list: readonly PortalChange[]): PortalChange[] =>
   [...list].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());

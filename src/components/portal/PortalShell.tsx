@@ -61,7 +61,7 @@ function Wordmark() {
       <Image src="/logo-shield.png" alt="" width={40} height={40} className="h-10 w-10" />
       <span className="leading-tight">
         <span className="block font-[family-name:var(--font-display)] text-lg text-white">Kingsway</span>
-        <span className="block text-tab font-semibold uppercase tracking-eyebrow text-gold">
+        <span className="block whitespace-nowrap text-tab font-semibold uppercase tracking-eyebrow text-gold">
           Staff Portal
           <BetaBadge tone="navy" />
         </span>
