@@ -60,8 +60,15 @@ describe("CHANGES", () => {
     for (const c of CHANGES) if (c.asked !== undefined) expect(c.asked).toBe(true);
   });
 
-  it("puts the What’s new page entry first, without a link", () => {
-    expect(CHANGES[0].title).toBe("One page for every portal change");
-    expect(CHANGES[0].href).toBeUndefined();
+  it("lists the What’s new page entry without a link", () => {
+    const entry = CHANGES.find((c) => c.title === "One page for every portal change");
+    expect(entry).toBeDefined();
+    expect(entry?.href).toBeUndefined();
+  });
+
+  it("puts the online status entry first, linking to Account", () => {
+    expect(CHANGES[0].title).toBe("Choose whether you show as online");
+    expect(CHANGES[0].href).toBe("/portal/account");
+    expect(CHANGES[0].asked).toBeUndefined();
   });
 });

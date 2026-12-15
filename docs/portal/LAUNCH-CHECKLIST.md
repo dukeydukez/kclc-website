@@ -90,6 +90,14 @@ Notes on these numbers:
 - [ ] Staff-visible change? Add an entry to `src/lib/portal/changes/entries.ts` in the same commit, `at` set to the push time, no credit line.
 - [ ] Release order: `supabase db push` first, confirm the portal_section enum has `changes`, then push main.
 
+### Online now release
+
+- [ ] `supabase db push` first: migration `20261219000100_portal_online_presence.sql` (adds `show_online` and the presence policies). Then push main.
+- [ ] Supabase dashboard, Realtime settings: "Allow public access" OFF. Dwayne approves the change.
+- [ ] After release, sign in as a non-admin on a second browser. DevTools > Network > WS shows no `presence_state` frame on `realtime:portal:online`. An admin sees that person's dot.
+- [ ] Check the Supabase plan's concurrent Realtime connection limit against the number of staff who could have the portal open at once.
+- [ ] `show_online` was hand-added to `database.types.ts`. If `npm run gen:types` runs at release, keep the known hand-restores (`admin_set_avatar` and `set_own_avatar` `p_path` and `Returns`, `avatar_path_owner` `Returns`, `log_admin_event` `p_target_id`), or discard the regenerated file.
+
 ## 7. Phase 2
 
 Phase 2 (forum, plan tracker, weekly digest, public events, offboarding) is built on `feat/staff-portal-phase-2`. Nothing in it touches a hosted Supabase project until the push gate below.

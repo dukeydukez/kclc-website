@@ -12,6 +12,13 @@ export type PortalChange = { at: string; title: string; body: string; href?: str
 export const CHANGES: readonly PortalChange[] = [
   {
     // Set to the time this went live, before the deploy, so no stale visit can predate it.
+    at: "2026-12-14T19:44:00-05:00",
+    title: "Choose whether you show as online",
+    body: "Admins can now see who has the portal open. If you’d rather not show, turn off Show me as online in Account.",
+    href: "/portal/account",
+  },
+  {
+    // Set to the time this went live, before the deploy, so no stale visit can predate it.
     at: "2026-12-14T19:00:00-05:00",
     title: "One page for every portal change",
     body: "This page lists every change to the portal by date. Tap Ask for a feature to start a new thread in Ideas.",
