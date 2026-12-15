@@ -88,11 +88,11 @@ export type WhatsNewState = "overflow" | "items" | "caught-up" | "portal";
 const whatsNewFor = (state: WhatsNewState): NonNullable<HomeRaw["whatsNew"]> =>
   state === "caught-up" ? { items: [], more: 0 } : state === "portal" ? { items: [], more: 0, latestChange: FULL.whatsNew!.latestChange } : state === "items" ? { ...FULL.whatsNew!, more: 0, moreBySection: undefined } : FULL.whatsNew!;
 
-/** A writer in Youth and Prayer, for the "2027 plan" card (shown only once plans open to staff). */
+/** A writer in Youth and Prayer (Prayer has a saved draft), for the "2027 plan" card (shown only once plans open to staff). */
 const PLAN_CARD: Pick<HomeRaw, "myPlans" | "planDates"> = {
   myPlans: [
     { ministryId: "10000000-0000-4000-8000-000000000001", name: "Youth", round: "initial", reviewState: "revising" },
-    { ministryId: "10000000-0000-4000-8000-000000000005", name: "Prayer", round: "not_started", reviewState: "draft" },
+    { ministryId: "10000000-0000-4000-8000-000000000005", name: "Prayer", round: "not_started", reviewState: "draft", draftSaved: true },
   ],
   planDates: { initial_due: "2027-01-11", revised_due: "2027-02-01", board_signoff: "2027-03-07" },
 };

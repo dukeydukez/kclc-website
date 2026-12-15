@@ -2,16 +2,44 @@
   "checks": {
     "board-375": [],
     "board-768": [],
-    "board-1440": []
+    "board-1440": [],
+    "home-375": [],
+    "plan-page-375": [],
+    "whats-new-375": [],
+    "home-1440": [],
+    "plan-page-1440": [],
+    "whats-new-1440": []
   },
   "contrast": {
     "fillOnTrack": 14.07,
-    "trackOnCard": 1.25,
-    "words": 17.06
+    "trackFillOnCard": 1.25,
+    "trackOutlineOnCard": 17.65,
+    "countUnfinished": {
+      "text": "0 of 10 sections done",
+      "weight": "600",
+      "ratio": 17.65
+    },
+    "countComplete": {
+      "text": "10 of 10 sections done",
+      "weight": "400",
+      "ratio": 17.06
+    },
+    "pill Draft in progress": 10.99,
+    "pill Not started": 6.67,
+    "pill Late": 8.48,
+    "pill Final": 17.65,
+    "submittedLine": {
+      "text": "Last submitted February 1, 2027",
+      "ratio": 7.3
+    }
   },
   "bars": [
     {
       "label": "Youth plan progress",
+      "text": "10 of 10 sections done"
+    },
+    {
+      "label": "Worship plan progress",
       "text": "10 of 10 sections done"
     },
     {
@@ -30,5 +58,47 @@
       "label": "Hospitality and Welcome plan progress",
       "text": "10 of 10 sections done"
     }
+  ],
+  "tab": [
+    "a: Skip to content",
+    "a: KingswayStaff Portal Beta",
+    "a: Home",
+    "a: Updates",
+    "a: Calendar",
+    "a: Files",
+    "a: Forum",
+    "a: Plans",
+    "a: Directory",
+    "a: Admin",
+    "a: What’s new",
+    "a: ",
+    "a: ",
+    "a: ",
+    "a: My account",
+    "button: Sign out",
+    "a: Youth",
+    "a: Enter from Word form: Youth",
+    "a: Worship",
+    "a: Outreach",
+    "a: Enter from Word form: Outreach",
+    "a: Children",
+    "a: Enter from Word form: Children",
+    "a: Prayer",
+    "a: Enter from Word form: Prayer",
+    "a: Hospitality and Welcome",
+    "a: Enter from Word form: Hospitality and Welcome",
+    "body: Skip to contentKingswayStaff Portal BetaTuesday, D",
+    "a: Skip to content",
+    "a: KingswayStaff Portal Beta",
+    "a: Home",
+    "a: Updates",
+    "a: Calendar",
+    "a: Files",
+    "a: Forum",
+    "a: Plans",
+    "a: Directory",
+    "a: Admin",
+    "a: What’s new",
+    "a: "
   ]
 }
