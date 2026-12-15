@@ -1,0 +1,667 @@
+{
+  "flags": [
+    {
+      "screen": "account-switch-on",
+      "width": 375,
+      "where": "HYPHEN BREAK",
+      "word": "keisha.campbell-richards@example.test",
+      "el": "p.mb-4",
+      "text": "Signed in as keisha.campbell-richards@example.test. To change your email, speak with the c"
+    }
+  ],
+  "structure": {
+    "home-online-3-375": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": null,
+      "faceCount": 3,
+      "faces": [
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 1,
+      "moreText": [],
+      "pageOverflowX": 0
+    },
+    "home-online-8-375": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": {
+        "label": "+N",
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "px": 14,
+        "ratio": 16.13
+      },
+      "faceCount": 6,
+      "faces": [
+        {
+          "name": "Bo Chen",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Chloé Dubois",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Keisha Campbell-Richards",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 2,
+      "moreText": [
+        "+2and 2 more"
+      ],
+      "pageOverflowX": 0
+    },
+    "home-online-none-375": {
+      "rowSections": 0,
+      "pageOverflowX": 0
+    },
+    "account-375": {
+      "sectionHeading": "Online status",
+      "headingLines": 1,
+      "labelLines": 1,
+      "helpText": "Admins see a green dot when you have the portal open.",
+      "helpLines": 2,
+      "pageOverflowX": 0
+    },
+    "home-online-3-768": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": null,
+      "faceCount": 3,
+      "faces": [
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 1,
+      "moreText": [],
+      "pageOverflowX": 0
+    },
+    "home-online-8-768": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": {
+        "label": "+N",
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "px": 14,
+        "ratio": 16.13
+      },
+      "faceCount": 6,
+      "faces": [
+        {
+          "name": "Bo Chen",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Chloé Dubois",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Keisha Campbell-Richards",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 2,
+      "moreText": [
+        "+2and 2 more"
+      ],
+      "pageOverflowX": 0
+    },
+    "home-online-none-768": {
+      "rowSections": 0,
+      "pageOverflowX": 0
+    },
+    "account-768": {
+      "sectionHeading": "Online status",
+      "headingLines": 1,
+      "labelLines": 1,
+      "helpText": "Admins see a green dot when you have the portal open.",
+      "helpLines": 1,
+      "pageOverflowX": 0
+    },
+    "home-online-3-1440": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": null,
+      "faceCount": 3,
+      "faces": [
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 1,
+      "moreText": [],
+      "pageOverflowX": 0
+    },
+    "home-online-8-1440": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": {
+        "label": "+N",
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "px": 14,
+        "ratio": 16.13
+      },
+      "faceCount": 6,
+      "faces": [
+        {
+          "name": "Bo Chen",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Chloé Dubois",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Keisha Campbell-Richards",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 2,
+      "moreText": [
+        "+2and 2 more"
+      ],
+      "pageOverflowX": 0
+    },
+    "home-online-none-1440": {
+      "rowSections": 0,
+      "pageOverflowX": 0
+    },
+    "account-1440": {
+      "sectionHeading": "Online status",
+      "headingLines": 1,
+      "labelLines": 1,
+      "helpText": "Admins see a green dot when you have the portal open.",
+      "helpLines": 1,
+      "pageOverflowX": 0
+    }
+  },
+  "notes": {
+    "dottedAvatarsOnDirectory": 4,
+    "synthetic_md": {
+      "n": 1,
+      "dotHex": "#1f7a3d",
+      "ringHex": "#ffffff",
+      "ringSpreadPx": 2,
+      "sizePx": 12,
+      "card": "#ffffff",
+      "cardFrom": "li.flex",
+      "dotVsRing": 5.37,
+      "dotVsCard": 5.37,
+      "ringVsCard": 1,
+      "faceFill": "#1a1d4a",
+      "dotVsFace": 2.96,
+      "faceIsPhoto": false
+    },
+    "synthetic_sm": {
+      "n": 5,
+      "dotHex": "#1f7a3d",
+      "ringHex": "#ffffff",
+      "ringSpreadPx": 2,
+      "sizePx": 10,
+      "card": "#ffffff",
+      "cardFrom": "div",
+      "dotVsRing": 5.37,
+      "dotVsCard": 5.37,
+      "ringVsCard": 1,
+      "faceFill": "#1a1d4a",
+      "dotVsFace": 2.96,
+      "faceIsPhoto": false
+    },
+    "keyboard": {
+      "home": [
+        {
+          "order": 1,
+          "tag": "a",
+          "role": null,
+          "name": "Bo Chen",
+          "href": "/portal/directory#person-p-bo",
+          "checked": null,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(19, 21, 55)",
+          "outlineOffset": "2px",
+          "box": {
+            "w": 44,
+            "h": 44
+          },
+          "visibleRing": true
+        },
+        {
+          "order": 2,
+          "tag": "a",
+          "role": null,
+          "name": "Chloé Dubois",
+          "href": "/portal/directory#person-p-chloe",
+          "checked": null,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(19, 21, 55)",
+          "outlineOffset": "2px",
+          "box": {
+            "w": 44,
+            "h": 44
+          },
+          "visibleRing": true
+        },
+        {
+          "order": 3,
+          "tag": "a",
+          "role": null,
+          "name": "Grace Adeyemi-Williamson",
+          "href": "/portal/directory#person-p-grace",
+          "checked": null,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(19, 21, 55)",
+          "outlineOffset": "2px",
+          "box": {
+            "w": 44,
+            "h": 44
+          },
+          "visibleRing": true
+        },
+        {
+          "order": 4,
+          "tag": "a",
+          "role": null,
+          "name": "Jordan Clarke",
+          "href": "/portal/directory#person-p-jordan",
+          "checked": null,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(19, 21, 55)",
+          "outlineOffset": "2px",
+          "box": {
+            "w": 44,
+            "h": 44
+          },
+          "visibleRing": true
+        },
+        {
+          "order": 5,
+          "tag": "a",
+          "role": null,
+          "name": "Keisha Campbell-Richards",
+          "href": "/portal/directory#person-p-keisha",
+          "checked": null,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(19, 21, 55)",
+          "outlineOffset": "2px",
+          "box": {
+            "w": 44,
+            "h": 44
+          },
+          "visibleRing": true
+        },
+        {
+          "order": 6,
+          "tag": "a",
+          "role": null,
+          "name": "Marcus Reid",
+          "href": "/portal/directory#person-p-marcus",
+          "checked": null,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(19, 21, 55)",
+          "outlineOffset": "2px",
+          "box": {
+            "w": 44,
+            "h": 44
+          },
+          "visibleRing": true
+        }
+      ],
+      "account": [
+        {
+          "n": 1,
+          "tag": "a",
+          "role": null,
+          "name": "Skip to content"
+        },
+        {
+          "n": 2,
+          "tag": "a",
+          "role": null,
+          "name": "KingswayStaff Portal Beta"
+        },
+        {
+          "n": 3,
+          "tag": "a",
+          "role": null,
+          "name": "Home"
+        },
+        {
+          "n": 4,
+          "tag": "a",
+          "role": null,
+          "name": "Updates"
+        },
+        {
+          "n": 5,
+          "tag": "a",
+          "role": null,
+          "name": "Calendar"
+        },
+        {
+          "n": 6,
+          "tag": "a",
+          "role": null,
+          "name": "Files"
+        },
+        {
+          "n": 7,
+          "tag": "a",
+          "role": null,
+          "name": "Forum"
+        },
+        {
+          "n": 8,
+          "tag": "a",
+          "role": null,
+          "name": "Plans"
+        },
+        {
+          "n": 9,
+          "tag": "a",
+          "role": null,
+          "name": "Directory"
+        },
+        {
+          "n": 10,
+          "tag": "a",
+          "role": null,
+          "name": "Admin"
+        },
+        {
+          "n": 11,
+          "tag": "a",
+          "role": null,
+          "name": "What’s new"
+        },
+        {
+          "n": 12,
+          "tag": "a",
+          "role": null,
+          "name": "Kingsway on Instagram (opens in a new tab)"
+        },
+        {
+          "n": 13,
+          "tag": "a",
+          "role": null,
+          "name": "Kingsway on Facebook (opens in a new tab)"
+        },
+        {
+          "n": 14,
+          "tag": "a",
+          "role": null,
+          "name": "Kingsway on YouTube (opens in a new tab)"
+        },
+        {
+          "n": 15,
+          "tag": "a",
+          "role": null,
+          "name": "My account"
+        },
+        {
+          "n": 16,
+          "tag": "button",
+          "role": null,
+          "name": "Sign out"
+        },
+        {
+          "n": 17,
+          "tag": "button",
+          "role": null,
+          "name": "Replace picture"
+        },
+        {
+          "n": 18,
+          "tag": "button",
+          "role": null,
+          "name": "Remove picture"
+        },
+        {
+          "n": 19,
+          "tag": "input",
+          "role": null,
+          "name": ""
+        },
+        {
+          "n": 20,
+          "tag": "input",
+          "role": null,
+          "name": ""
+        },
+        {
+          "n": 21,
+          "tag": "input",
+          "role": null,
+          "name": ""
+        },
+        {
+          "n": 22,
+          "tag": "input",
+          "role": null,
+          "name": ""
+        },
+        {
+          "n": 23,
+          "tag": "input",
+          "role": null,
+          "name": ""
+        },
+        {
+          "n": 24,
+          "tag": "input",
+          "role": null,
+          "name": ""
+        },
+        {
+          "n": 25,
+          "tag": "input",
+          "role": null,
+          "name": ""
+        },
+        {
+          "n": 26,
+          "tag": "button",
+          "role": null,
+          "name": "Save profile"
+        },
+        {
+          "n": 27,
+          "tag": "button",
+          "role": "switch",
+          "name": "Show me as online"
+        }
+      ],
+      "homeStopsBeforeFirstFace": null,
+      "accountSwitch": {
+        "tag": "button",
+        "role": "switch",
+        "name": "Show me as online",
+        "href": null,
+        "checked": "true",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(19, 21, 55)",
+        "outlineOffset": "2px",
+        "box": {
+          "w": 48,
+          "h": 44
+        },
+        "visibleRing": true,
+        "stopNumber": 27,
+        "afterSpace": "false",
+        "afterSecondSpace": "true"
+      }
+    }
+  },
+  "shots": [
+    "home-online-3-375.png",
+    "home-online-3-375-viewport-with-tabbar.png",
+    "home-online-8-375.png",
+    "home-online-8-375-viewport-with-tabbar.png",
+    "home-online-none-375.png",
+    "home-online-none-375-viewport-with-tabbar.png",
+    "directory-online-375.png",
+    "directory-online-375-viewport-with-tabbar.png",
+    "account-switch-on-375.png",
+    "account-switch-on-375-viewport-with-tabbar.png",
+    "home-online-3-768.png",
+    "home-online-8-768.png",
+    "home-online-none-768.png",
+    "directory-online-768.png",
+    "account-switch-on-768.png",
+    "home-online-3-1440.png",
+    "home-online-8-1440.png",
+    "home-online-none-1440.png",
+    "directory-online-1440.png",
+    "account-switch-on-1440.png",
+    "dot-closeup-lg-4x.png",
+    "dot-closeup-md-4x.png",
+    "dot-closeup-sm-4x.png",
+    "home-row-closeup-4x.png",
+    "switch-on-closeup-375.png",
+    "switch-off-closeup-375.png",
+    "switch-on-closeup-1440.png",
+    "switch-off-closeup-1440.png",
+    "focus-home-face-1-1440.png",
+    "focus-home-face-6-1440.png",
+    "focus-account-switch-1440.png"
+  ]
+}

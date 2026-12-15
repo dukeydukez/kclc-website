@@ -1,0 +1,645 @@
+{
+  "dot": {
+    "directory-375": [
+      {
+        "n": 1,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": "#1a1d4a",
+        "dotVsFace": 2.96,
+        "faceIsPhoto": false
+      },
+      {
+        "n": 2,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      },
+      {
+        "n": 3,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      },
+      {
+        "n": 4,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      }
+    ],
+    "directory-768": [
+      {
+        "n": 1,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": "#1a1d4a",
+        "dotVsFace": 2.96,
+        "faceIsPhoto": false
+      },
+      {
+        "n": 2,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      },
+      {
+        "n": 3,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      },
+      {
+        "n": 4,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      }
+    ],
+    "directory-1440": [
+      {
+        "n": 1,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": "#1a1d4a",
+        "dotVsFace": 2.96,
+        "faceIsPhoto": false
+      },
+      {
+        "n": 2,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      },
+      {
+        "n": 3,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      },
+      {
+        "n": 4,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      }
+    ],
+    "directory-lg-4x-context": [
+      {
+        "n": 1,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": "#1a1d4a",
+        "dotVsFace": 2.96,
+        "faceIsPhoto": false
+      },
+      {
+        "n": 2,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      },
+      {
+        "n": 3,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      },
+      {
+        "n": 4,
+        "dotHex": "#1f7a3d",
+        "ringHex": "#ffffff",
+        "ringSpreadPx": 2,
+        "sizePx": 12,
+        "card": "#ffffff",
+        "cardFrom": "li.flex",
+        "dotVsRing": 5.37,
+        "dotVsCard": 5.37,
+        "ringVsCard": 1,
+        "faceFill": null,
+        "dotVsFace": null,
+        "faceIsPhoto": true
+      }
+    ]
+  },
+  "row": {
+    "home-online-3-375": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": null,
+      "faceCount": 3,
+      "faces": [
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 1,
+      "moreText": [],
+      "pageOverflowX": 0
+    },
+    "home-online-8-375": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": {
+        "label": "+N",
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "px": 14,
+        "ratio": 16.13
+      },
+      "faceCount": 6,
+      "faces": [
+        {
+          "name": "Bo Chen",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Chloé Dubois",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Keisha Campbell-Richards",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 2,
+      "moreText": [
+        "+2and 2 more"
+      ],
+      "pageOverflowX": 0
+    },
+    "home-online-none-375": {
+      "rowSections": 0,
+      "pageOverflowX": 0
+    },
+    "home-online-3-768": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": null,
+      "faceCount": 3,
+      "faces": [
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 1,
+      "moreText": [],
+      "pageOverflowX": 0
+    },
+    "home-online-8-768": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": {
+        "label": "+N",
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "px": 14,
+        "ratio": 16.13
+      },
+      "faceCount": 6,
+      "faces": [
+        {
+          "name": "Bo Chen",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Chloé Dubois",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Keisha Campbell-Richards",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 2,
+      "moreText": [
+        "+2and 2 more"
+      ],
+      "pageOverflowX": 0
+    },
+    "home-online-none-768": {
+      "rowSections": 0,
+      "pageOverflowX": 0
+    },
+    "home-online-3-1440": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": null,
+      "faceCount": 3,
+      "faces": [
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 1,
+      "moreText": [],
+      "pageOverflowX": 0
+    },
+    "home-online-8-1440": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": {
+        "label": "+N",
+        "fg": "#131537",
+        "bg": "#f5f5f0",
+        "px": 14,
+        "ratio": 16.13
+      },
+      "faceCount": 6,
+      "faces": [
+        {
+          "name": "Bo Chen",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Chloé Dubois",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Grace Adeyemi-Williamson",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Jordan Clarke",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Keisha Campbell-Richards",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "name": "Marcus Reid",
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "rows": 2,
+      "moreText": [
+        "+2and 2 more"
+      ],
+      "pageOverflowX": 0
+    },
+    "home-online-none-1440": {
+      "rowSections": 0,
+      "pageOverflowX": 0
+    }
+  },
+  "switch": {
+    "on-375": {
+      "checked": "true",
+      "track": "#131537",
+      "thumb": "#ffffff",
+      "surface": "#ffffff",
+      "surfaceFrom": "section.mb-6",
+      "trackVsSurface": 17.65,
+      "thumbVsTrack": 17.65,
+      "label": {
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "px": 16,
+        "ratio": 17.65
+      },
+      "help": {
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3
+      },
+      "box": {
+        "w": 48,
+        "h": 44
+      },
+      "trackBox": {
+        "w": 48,
+        "h": 28
+      }
+    },
+    "off-375": {
+      "checked": "false",
+      "track": "#7c7d8f",
+      "thumb": "#ffffff",
+      "surface": "#ffffff",
+      "surfaceFrom": "section.mb-6",
+      "trackVsSurface": 4.05,
+      "thumbVsTrack": 4.05,
+      "label": {
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "px": 16,
+        "ratio": 17.65
+      },
+      "help": {
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3
+      },
+      "box": {
+        "w": 48,
+        "h": 44
+      },
+      "trackBox": {
+        "w": 48,
+        "h": 28
+      }
+    },
+    "on-1440": {
+      "checked": "true",
+      "track": "#131537",
+      "thumb": "#ffffff",
+      "surface": "#ffffff",
+      "surfaceFrom": "section.mb-6",
+      "trackVsSurface": 17.65,
+      "thumbVsTrack": 17.65,
+      "label": {
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "px": 16,
+        "ratio": 17.65
+      },
+      "help": {
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3
+      },
+      "box": {
+        "w": 48,
+        "h": 44
+      },
+      "trackBox": {
+        "w": 48,
+        "h": 28
+      }
+    },
+    "off-1440": {
+      "checked": "false",
+      "track": "#7c7d8f",
+      "thumb": "#ffffff",
+      "surface": "#ffffff",
+      "surfaceFrom": "section.mb-6",
+      "trackVsSurface": 4.05,
+      "thumbVsTrack": 4.05,
+      "label": {
+        "fg": "#131537",
+        "bg": "#ffffff",
+        "px": 16,
+        "ratio": 17.65
+      },
+      "help": {
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3
+      },
+      "box": {
+        "w": 48,
+        "h": 44
+      },
+      "trackBox": {
+        "w": 48,
+        "h": 28
+      }
+    }
+  }
+}
