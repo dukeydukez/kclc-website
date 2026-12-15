@@ -260,26 +260,41 @@
         "ratio": 9.72
       },
       "more": null,
+      "ul": 343,
+      "liRight": 156,
+      "viewport": 375,
       "faceCount": 3,
       "faces": [
         {
           "name": "Grace Adeyemi-Williamson",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Grace",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Jordan Clarke",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Jordan",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Marcus Reid",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Marcus",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         }
       ],
       "rows": 1,
-      "moreText": [],
+      "moreText": null,
       "pageOverflowX": 0
     },
     "home-online-8-375": {
@@ -298,47 +313,125 @@
         "px": 14,
         "ratio": 16.13
       },
+      "moreBox": {
+        "w": 44,
+        "h": 44,
+        "name": "See all 8 people online",
+        "href": "/portal/directory?online=1"
+      },
+      "ul": 343,
+      "liRight": 348,
+      "viewport": 375,
       "faceCount": 6,
       "faces": [
         {
           "name": "Bo Chen",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Bo",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Chloé Dubois",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Chloé",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Grace Adeyemi-Williamson",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Grace",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Jordan Clarke",
           "w": 44,
-          "h": 44
-        },
-        {
-          "name": "Keisha Campbell-Richards",
-          "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Jordan",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Marcus Reid",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Marcus",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        },
+        {
+          "name": "Odette Fraser",
+          "w": 44,
+          "h": 58,
+          "label": "Odette",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         }
       ],
-      "rows": 2,
-      "moreText": [
-        "+2and 2 more"
-      ],
+      "rows": 1,
+      "moreText": "+2",
       "pageOverflowX": 0
     },
     "home-online-none-375": {
       "rowSections": 0,
+      "pageOverflowX": 0
+    },
+    "home-online-longname-375": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": null,
+      "ul": 343,
+      "liRight": 156,
+      "viewport": 375,
+      "faceCount": 3,
+      "faces": [
+        {
+          "name": "Bo Chen",
+          "w": 44,
+          "h": 58,
+          "label": "Bo",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        },
+        {
+          "name": "Chloé Dubois",
+          "w": 44,
+          "h": 58,
+          "label": "Chloé",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        },
+        {
+          "name": "Oluwaseun Adebayo-Clarke",
+          "w": 44,
+          "h": 58,
+          "label": "Oluwaseun",
+          "labelTruncated": true,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        }
+      ],
+      "rows": 1,
+      "moreText": null,
       "pageOverflowX": 0
     },
     "home-online-3-768": {
@@ -351,26 +444,41 @@
         "ratio": 9.72
       },
       "more": null,
+      "ul": 720,
+      "liRight": 164,
+      "viewport": 768,
       "faceCount": 3,
       "faces": [
         {
           "name": "Grace Adeyemi-Williamson",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Grace",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Jordan Clarke",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Jordan",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Marcus Reid",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Marcus",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         }
       ],
       "rows": 1,
-      "moreText": [],
+      "moreText": null,
       "pageOverflowX": 0
     },
     "home-online-8-768": {
@@ -389,47 +497,125 @@
         "px": 14,
         "ratio": 16.13
       },
+      "moreBox": {
+        "w": 44,
+        "h": 44,
+        "name": "See all 8 people online",
+        "href": "/portal/directory?online=1"
+      },
+      "ul": 720,
+      "liRight": 356,
+      "viewport": 768,
       "faceCount": 6,
       "faces": [
         {
           "name": "Bo Chen",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Bo",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Chloé Dubois",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Chloé",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Grace Adeyemi-Williamson",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Grace",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Jordan Clarke",
           "w": 44,
-          "h": 44
-        },
-        {
-          "name": "Keisha Campbell-Richards",
-          "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Jordan",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Marcus Reid",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Marcus",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        },
+        {
+          "name": "Odette Fraser",
+          "w": 44,
+          "h": 58,
+          "label": "Odette",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         }
       ],
-      "rows": 2,
-      "moreText": [
-        "+2and 2 more"
-      ],
+      "rows": 1,
+      "moreText": "+2",
       "pageOverflowX": 0
     },
     "home-online-none-768": {
       "rowSections": 0,
+      "pageOverflowX": 0
+    },
+    "home-online-longname-768": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": null,
+      "ul": 720,
+      "liRight": 164,
+      "viewport": 768,
+      "faceCount": 3,
+      "faces": [
+        {
+          "name": "Bo Chen",
+          "w": 44,
+          "h": 58,
+          "label": "Bo",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        },
+        {
+          "name": "Chloé Dubois",
+          "w": 44,
+          "h": 58,
+          "label": "Chloé",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        },
+        {
+          "name": "Oluwaseun Adebayo-Clarke",
+          "w": 44,
+          "h": 58,
+          "label": "Oluwaseun",
+          "labelTruncated": true,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        }
+      ],
+      "rows": 1,
+      "moreText": null,
       "pageOverflowX": 0
     },
     "home-online-3-1440": {
@@ -442,26 +628,41 @@
         "ratio": 9.72
       },
       "more": null,
+      "ul": 1072,
+      "liRight": 452,
+      "viewport": 1440,
       "faceCount": 3,
       "faces": [
         {
           "name": "Grace Adeyemi-Williamson",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Grace",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Jordan Clarke",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Jordan",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Marcus Reid",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Marcus",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         }
       ],
       "rows": 1,
-      "moreText": [],
+      "moreText": null,
       "pageOverflowX": 0
     },
     "home-online-8-1440": {
@@ -480,47 +681,125 @@
         "px": 14,
         "ratio": 16.13
       },
+      "moreBox": {
+        "w": 44,
+        "h": 44,
+        "name": "See all 8 people online",
+        "href": "/portal/directory?online=1"
+      },
+      "ul": 1072,
+      "liRight": 644,
+      "viewport": 1440,
       "faceCount": 6,
       "faces": [
         {
           "name": "Bo Chen",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Bo",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Chloé Dubois",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Chloé",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Grace Adeyemi-Williamson",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Grace",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Jordan Clarke",
           "w": 44,
-          "h": 44
-        },
-        {
-          "name": "Keisha Campbell-Richards",
-          "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Jordan",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         },
         {
           "name": "Marcus Reid",
           "w": 44,
-          "h": 44
+          "h": 58,
+          "label": "Marcus",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        },
+        {
+          "name": "Odette Fraser",
+          "w": 44,
+          "h": 58,
+          "label": "Odette",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
         }
       ],
-      "rows": 2,
-      "moreText": [
-        "+2and 2 more"
-      ],
+      "rows": 1,
+      "moreText": "+2",
       "pageOverflowX": 0
     },
     "home-online-none-1440": {
       "rowSections": 0,
+      "pageOverflowX": 0
+    },
+    "home-online-longname-1440": {
+      "rowSections": 1,
+      "heading": {
+        "label": "h2 Online now",
+        "fg": "#6b2640",
+        "bg": "#f5f5f0",
+        "px": 12,
+        "ratio": 9.72
+      },
+      "more": null,
+      "ul": 1072,
+      "liRight": 452,
+      "viewport": 1440,
+      "faceCount": 3,
+      "faces": [
+        {
+          "name": "Bo Chen",
+          "w": 44,
+          "h": 58,
+          "label": "Bo",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        },
+        {
+          "name": "Chloé Dubois",
+          "w": 44,
+          "h": 58,
+          "label": "Chloé",
+          "labelTruncated": false,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        },
+        {
+          "name": "Oluwaseun Adebayo-Clarke",
+          "w": 44,
+          "h": 58,
+          "label": "Oluwaseun",
+          "labelTruncated": true,
+          "labelPx": 12,
+          "labelContrast": 6.67
+        }
+      ],
+      "rows": 1,
+      "moreText": null,
       "pageOverflowX": 0
     }
   },
@@ -583,6 +862,73 @@
         "h": 28
       }
     },
+    "saved-on-375": {
+      "checked": "true",
+      "disabled": false,
+      "buttonOpacity": "1",
+      "live": {
+        "text": "Saved. Admins can see you’re online.",
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3,
+        "lines": 1
+      },
+      "alert": null,
+      "liveBox": 20
+    },
+    "saved-off-375": {
+      "checked": "false",
+      "disabled": false,
+      "buttonOpacity": "1",
+      "live": {
+        "text": "Saved. You’re hidden from admins.",
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3,
+        "lines": 1
+      },
+      "alert": null,
+      "liveBox": 20
+    },
+    "error-375": {
+      "checked": "true",
+      "disabled": false,
+      "buttonOpacity": "1",
+      "live": {
+        "text": "",
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3,
+        "lines": 1
+      },
+      "alert": {
+        "text": "Something went wrong. Please try again.",
+        "fg": "#6b2640",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 10.63,
+        "lines": 2
+      },
+      "liveBox": 20
+    },
+    "pending-375": {
+      "checked": "true",
+      "disabled": true,
+      "buttonOpacity": "0.6",
+      "live": {
+        "text": "",
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3,
+        "lines": 1
+      },
+      "alert": null,
+      "liveBox": 20
+    },
     "on-1440": {
       "checked": "true",
       "track": "#131537",
@@ -640,6 +986,167 @@
         "w": 48,
         "h": 28
       }
+    },
+    "saved-on-1440": {
+      "checked": "true",
+      "disabled": false,
+      "buttonOpacity": "1",
+      "live": {
+        "text": "Saved. Admins can see you’re online.",
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3,
+        "lines": 1
+      },
+      "alert": null,
+      "liveBox": 20
+    },
+    "saved-off-1440": {
+      "checked": "false",
+      "disabled": false,
+      "buttonOpacity": "1",
+      "live": {
+        "text": "Saved. You’re hidden from admins.",
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3,
+        "lines": 1
+      },
+      "alert": null,
+      "liveBox": 20
+    },
+    "error-1440": {
+      "checked": "true",
+      "disabled": false,
+      "buttonOpacity": "1",
+      "live": {
+        "text": "",
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3,
+        "lines": 1
+      },
+      "alert": {
+        "text": "Something went wrong. Please try again.",
+        "fg": "#6b2640",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 10.63,
+        "lines": 2
+      },
+      "liveBox": 20
+    },
+    "pending-1440": {
+      "checked": "true",
+      "disabled": true,
+      "buttonOpacity": "0.6",
+      "live": {
+        "text": "",
+        "fg": "#555566",
+        "bg": "#ffffff",
+        "px": 14,
+        "ratio": 7.3,
+        "lines": 1
+      },
+      "alert": null,
+      "liveBox": 20
     }
+  },
+  "testAvatars": [
+    {
+      "size": "lg",
+      "image": "light",
+      "dotPx": 12,
+      "imageUnderDot": "#f0efe5",
+      "dotVsRing": 5.37,
+      "ringVsImage": 1.16,
+      "dotVsImage": 4.64
+    },
+    {
+      "size": "lg",
+      "image": "dark",
+      "dotPx": 12,
+      "imageUnderDot": "#1a1d4a",
+      "dotVsRing": 5.37,
+      "ringVsImage": 15.93,
+      "dotVsImage": 2.96
+    },
+    {
+      "size": "lg",
+      "image": "busy",
+      "dotPx": 12,
+      "imageUnderDot": "#9e7f48",
+      "dotVsRing": 5.37,
+      "ringVsImage": 3.77,
+      "dotVsImage": 1.43
+    },
+    {
+      "size": "md",
+      "image": "light",
+      "dotPx": 12,
+      "imageUnderDot": "#f0efe7",
+      "dotVsRing": 5.37,
+      "ringVsImage": 1.16,
+      "dotVsImage": 4.65
+    },
+    {
+      "size": "md",
+      "image": "dark",
+      "dotPx": 12,
+      "imageUnderDot": "#1a1d4a",
+      "dotVsRing": 5.37,
+      "ringVsImage": 15.93,
+      "dotVsImage": 2.97
+    },
+    {
+      "size": "md",
+      "image": "busy",
+      "dotPx": 12,
+      "imageUnderDot": "#9a8e5d",
+      "dotVsRing": 5.37,
+      "ringVsImage": 3.28,
+      "dotVsImage": 1.64
+    },
+    {
+      "size": "sm",
+      "image": "light",
+      "dotPx": 10,
+      "imageUnderDot": "#f0efe7",
+      "dotVsRing": 5.37,
+      "ringVsImage": 1.16,
+      "dotVsImage": 4.65
+    },
+    {
+      "size": "sm",
+      "image": "dark",
+      "dotPx": 10,
+      "imageUnderDot": "#1a1d4a",
+      "dotVsRing": 5.37,
+      "ringVsImage": 15.94,
+      "dotVsImage": 2.97
+    },
+    {
+      "size": "sm",
+      "image": "busy",
+      "dotPx": 10,
+      "imageUnderDot": "#9a8f5c",
+      "dotVsRing": 5.37,
+      "ringVsImage": 3.25,
+      "dotVsImage": 1.65
+    }
+  ],
+  "lightInitialsOutline": {
+    "text": "CD",
+    "edge": "#7c7d8f",
+    "borderPx": "1px",
+    "fill": "#f5f5f0",
+    "page": "#f5f5f0",
+    "pageFrom": "div.min-h-screen",
+    "edgeVsPage": 3.7,
+    "edgeVsWhite": 4.05,
+    "fillVsPage": 1
   }
 }

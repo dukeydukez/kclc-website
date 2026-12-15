@@ -4,6 +4,12 @@
 // size; measured contrast of the dot and the switch states; the stranded-word and overflow check;
 // and a keyboard tab-through of the Home faces and the switch. Sibling of design-review-changes.cjs;
 // the checker is lifted from design-review-whats-new.cjs so every pack applies the same rules.
+// Round 2 adds: first names and the +N link on Home, the admin Online now filter in the Directory,
+// the saved and error lines on the switch, a thumb frame-step (motion on) and a no-travel check
+// (reduced motion), focus shots at 375 and 1440, the dot on three generated non-person test avatars,
+// and the light initials avatar outline against the page background.
+// In the dev preview the ?online= param fakes who is online, so the Directory filter is ?onlineonly=1 here
+// (the real route reads ?online=1).
 //   BASE=http://localhost:3127 node scripts/design-review-online.cjs
 const { chromium } = require("playwright-core");
 const fs = require("node:fs");
@@ -24,13 +30,21 @@ const WIDTHS = [375, 768, 1440];
 const P = "/portal/preview";
 // Real fixture ids from src/app/portal/preview/directory/fixtures.ts (the viewer is p-keisha).
 const THREE = "p-marcus,p-jordan,p-grace";
-const EIGHT = "p-keisha,p-marcus,p-odette,p-bo,p-chloe,p-jordan,p-grace,p-sam";
+// Eight people other than the viewer (p-keisha is dropped by the preview, as the live hook drops the viewer): 6 faces and "+2".
+const EIGHT = "p-keisha,p-marcus,p-odette,p-bo,p-chloe,p-jordan,p-grace,p-sam,p-oluwaseun";
 const SCREENS = [
   { name: "home-online-3", url: `${P}?online=${THREE}` },
   { name: "home-online-8", url: `${P}?online=${EIGHT}` },
   { name: "home-online-none", url: P },
+  // A long first name in the row: "Oluwaseun" has to truncate inside 44px, not wrap or push the row.
+  { name: "home-online-longname", url: `${P}?online=p-oluwaseun,p-bo,p-chloe` },
   { name: "directory-online", url: `${P}/directory?online=${THREE},p-bo` },
+  { name: "directory-online-filter", url: `${P}/directory?online=${THREE},p-bo&onlineonly=1` },
+  { name: "directory-online-empty", url: `${P}/directory?online=p-nobody&onlineonly=1` },
   { name: "account-switch-on", url: `${P}/account` },
+  { name: "account-switch-saved-on", url: `${P}/account?onlinestate=saved` },
+  { name: "account-switch-saved-off", url: `${P}/account?online=off&onlinestate=saved` },
+  { name: "account-switch-error", url: `${P}/account?onlinestate=error` },
 ];
 
 // Runs in the page, so colours come from the real cascade.
@@ -75,20 +89,38 @@ function measureSwitch() {
   return { checked: btn.getAttribute("aria-checked"), track: hex(t), thumb: hex(th), surface: hex(s.c), surfaceFrom: s.tag, trackVsSurface: ratio(t, s.c), thumbVsTrack: ratio(th, t), label: label && txt(label), help: help && txt(help), box: (({ width, height }) => ({ w: Math.round(width), h: Math.round(height) }))(btn.getBoundingClientRect()), trackBox: (({ width, height }) => ({ w: Math.round(width), h: Math.round(height) }))(track.getBoundingClientRect()) };
 }
 
+// The saved line (aria-live region) and the error alert next to the switch.
+function measureLine() {
+  const { toRgb, ratio, surface, hex } = window.__helpers();
+  const live = document.querySelector('section:has(#online) [aria-live="polite"]');
+  const alert = document.querySelector('section:has(#online) [role="alert"]');
+  const btn = document.querySelector('button[role="switch"]');
+  const txt = (el) => { if (!el) return null; const c = toRgb(getComputedStyle(el).color); const sf = surface(el); const lh = parseFloat(getComputedStyle(el).lineHeight); return { text: el.textContent.trim(), fg: hex(c), bg: hex(sf.c), px: parseFloat(getComputedStyle(el).fontSize), ratio: ratio(c, sf.c), lines: Math.round(el.getBoundingClientRect().height / lh) }; };
+  return { checked: btn.getAttribute("aria-checked"), disabled: btn.disabled, buttonOpacity: getComputedStyle(btn).opacity, live: txt(live), alert: txt(alert), liveBox: live && (({ height }) => Math.round(height))(live.getBoundingClientRect()) };
+}
+
 // Home row text: heading and "+N" against the page.
 function measureRow() {
   const { toRgb, ratio, surface, hex } = window.__helpers();
   const sec = document.querySelector('section[aria-labelledby="online-now-heading"]'); if (!sec) return null;
   const txt = (label, el) => { if (!el) return null; const c = toRgb(getComputedStyle(el).color); const sf = surface(el); return { label, fg: hex(c), bg: hex(sf.c), px: parseFloat(getComputedStyle(el).fontSize), ratio: ratio(c, sf.c) }; };
-  const faces = [...sec.querySelectorAll("li a")].map((a) => { const r = a.getBoundingClientRect(); return { name: a.getAttribute("aria-label"), w: Math.round(r.width), h: Math.round(r.height) }; });
+  const all = [...sec.querySelectorAll("li a")];
+  const faces = all.filter((a) => !/^See all/.test(a.getAttribute("aria-label"))).map((a) => { const r = a.getBoundingClientRect(); const nm = a.querySelector("span[aria-hidden=true].truncate"); return { name: a.getAttribute("aria-label"), w: Math.round(r.width), h: Math.round(r.height), label: nm && nm.textContent, labelTruncated: nm ? nm.scrollWidth > nm.clientWidth : null, labelPx: nm && parseFloat(getComputedStyle(nm).fontSize), labelContrast: nm && (() => { const c = toRgb(getComputedStyle(nm).color); return ratio(c, surface(nm).c); })() }; });
+  const moreLink = all.find((a) => /^See all/.test(a.getAttribute("aria-label")));
+  const moreBox = moreLink && (({ width, height }) => ({ w: Math.round(width), h: Math.round(height), name: moreLink.getAttribute("aria-label"), href: moreLink.getAttribute("href") }))(moreLink.getBoundingClientRect());
   const rowTop = Math.min(...[...sec.querySelectorAll("li")].map((l) => Math.round(l.getBoundingClientRect().top)));
-  const rowTops = [...new Set([...sec.querySelectorAll("li:has(a)")].map((l) => Math.round(l.getBoundingClientRect().top)))];
+  const rowTops = [...new Set([...sec.querySelectorAll("li")].map((l) => Math.round(l.getBoundingClientRect().top)))];
   void rowTop;
-  return { heading: txt("h2 Online now", sec.querySelector("h2")), more: txt("+N", [...sec.querySelectorAll("li")].find((l) => l.textContent.trim().startsWith("+"))), faceCount: faces.length, faces, rows: rowTops.length, moreText: [...sec.querySelectorAll("li")].map((l) => l.textContent.trim()).filter((t) => /^\+|and/.test(t)) };
+  return { heading: txt("h2 Online now", sec.querySelector("h2")), more: txt("+N", moreLink && moreLink.querySelector("span")), moreBox, ul: (({ width }) => Math.round(width))(sec.querySelector("ul").getBoundingClientRect()), liRight: Math.round(Math.max(...[...sec.querySelectorAll("li")].map((l) => l.getBoundingClientRect().right))), viewport: document.documentElement.clientWidth, faceCount: faces.length, faces, rows: rowTops.length, moreText: moreLink ? moreLink.textContent.trim() : null };
 }
 
 async function setup(page, url) {
-  await page.goto(BASE + url, { waitUntil: "load" });
+  // next dev now and then answers 500 ("Manifest file is empty") while it is still writing a route's manifest; retry.
+  for (let i = 0; i < 6; i++) {
+    const res = await page.goto(BASE + url, { waitUntil: "load" });
+    if (res && res.status() < 500) break;
+    await page.waitForTimeout(1500);
+  }
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   await page.evaluate(`window.__helpers = (${helpers.toString()})`);
@@ -167,6 +199,14 @@ async function switchPass(browser, shots) {
     await page.waitForTimeout(500);
     out[`off-${width}`] = await page.evaluate(measureSwitch);
     await sect.screenshot({ path: path.join(OUT, `switch-off-closeup-${width}.png`) }); shots.push(`switch-off-closeup-${width}.png`);
+    // Frozen states: saved line (on, off), error, pending (preview-only ?onlinestate=).
+    for (const [key, qs] of [["saved-on", "onlinestate=saved"], ["saved-off", "online=off&onlinestate=saved"], ["error", "onlinestate=error"], ["pending", "onlinestate=pending"]]) {
+      await setup(page, `${P}/account?${qs}`);
+      const s2 = page.locator("section:has(#online)");
+      await s2.scrollIntoViewIfNeeded();
+      out[`${key}-${width}`] = await page.evaluate(measureLine);
+      await s2.screenshot({ path: path.join(OUT, `switch-${key}-closeup-${width}.png`) }); shots.push(`switch-${key}-closeup-${width}.png`);
+    }
     await ctx.close();
   }
   return out;
@@ -212,6 +252,154 @@ async function keyboardPass(browser, shots) {
   return log;
 }
 
+
+// Thumb motion. Motion ON: click, pause the transition's animations, step them to 0, 100 and 200 ms and
+// shoot each frame, logging the easing and the thumb's transform. Motion OFF (reduced): the thumb must
+// land at once with no transform animation.
+async function motionPass(browser, shots) {
+  const out = {};
+  for (const [mode, reduce] of [["motion-on", "no-preference"], ["reduced", "reduce"]]) {
+    const ctx = await browser.newContext({ viewport: { width: 768, height: 700 }, deviceScaleFactor: 3, reducedMotion: reduce, bypassCSP: true });
+    const page = await ctx.newPage();
+    await setup(page, `${P}/account`);
+    const sect = page.locator("section:has(#online)");
+    await sect.scrollIntoViewIfNeeded();
+    const info = await page.evaluate(() => {
+      const btn = document.querySelector('button[role="switch"]');
+      const thumb = btn.querySelector("span > span");
+      const before = getComputedStyle(thumb).transform;
+      btn.click();
+      return new Promise((resolve) => requestAnimationFrame(() => {
+        const anims = thumb.getAnimations().map((a) => ({ type: a.constructor.name, prop: a.transitionProperty, easing: a.effect.getTiming().easing, duration: a.effect.getTiming().duration }));
+        window.__thumbAnims = thumb.getAnimations();
+        window.__thumbAnims.forEach((a) => a.pause());
+        resolve({ before, animations: anims, cssEase: getComputedStyle(thumb).transitionTimingFunction, cssProp: getComputedStyle(thumb).transitionProperty, cssDuration: getComputedStyle(thumb).transitionDuration });
+      }));
+    });
+    out[mode] = { ...info, frames: [] };
+    const frames = reduce === "reduce" ? [0] : [0, 70, 140];
+    for (const t of frames) {
+      const r = await page.evaluate((t) => { window.__thumbAnims.forEach((a) => { a.currentTime = t; }); const th = document.querySelector('button[role="switch"] span > span'); return { t, translate: getComputedStyle(th).translate, x: Math.round(th.getBoundingClientRect().x * 10) / 10 }; }, t);
+      out[mode].frames.push(r);
+      const f = reduce === "reduce" ? `motion-reduced-after-click.png` : `motion-frame-${frames.indexOf(t) + 1}-${t}ms.png`;
+      const b = await page.locator('button[role="switch"]').boundingBox();
+      await page.screenshot({ path: path.join(OUT, f), clip: { x: b.x - 24, y: b.y - 10, width: b.width + 48, height: b.height + 20 } }); shots.push(f);
+    }
+    await ctx.close();
+  }
+  return out;
+}
+
+// Focus rings at 375 and 1440: Home face, +N link, Directory toggle, the switch.
+async function focusPass(browser, shots) {
+  const out = {};
+  const probe = (el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return { outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, outlineColor: cs.outlineColor, outlineOffset: cs.outlineOffset, box: { w: Math.round(r.width), h: Math.round(r.height) } }; };
+  const targets = [
+    ["home-face", `${P}?online=${EIGHT}`, 'section[aria-labelledby="online-now-heading"] li a'],
+    ["home-more", `${P}?online=${EIGHT}`, 'a[href="/portal/directory?online=1"]'],
+    ["directory-toggle", `${P}/directory?online=${THREE}`, 'input[type="checkbox"]'],
+    ["account-switch", `${P}/account`, 'button[role="switch"]'],
+  ];
+  for (const width of [375, 1440]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce", bypassCSP: true });
+    const page = await ctx.newPage();
+    for (const [key, url, sel] of targets) {
+      await setup(page, url);
+      await page.keyboard.press("Tab"); // keyboard modality, so :focus-visible applies
+      const el = page.locator(sel).first();
+      await el.scrollIntoViewIfNeeded();
+      await el.focus();
+      const p = await el.evaluate(probe);
+      const f = `focus-${key}-${width}.png`;
+      const b = await el.boundingBox();
+      const padX = key === "account-switch" || key === "directory-toggle" ? 200 : 60;
+      await page.screenshot({ path: path.join(OUT, f), clip: { x: Math.max(0, b.x - padX), y: Math.max(0, b.y - 24), width: Math.min(width - Math.max(0, b.x - padX), b.width + padX * 2), height: b.height + 48 } }); shots.push(f);
+      out[`${key}-${width}`] = { ...p, visibleRing: p.outlineStyle !== "none" && parseFloat(p.outlineWidth) >= 2 };
+    }
+    await ctx.close();
+  }
+  return out;
+}
+
+// Generated non-person test avatars (no photos of people): a light flat, a dark flat and a busy pattern.
+const TEST_AVATARS = {
+  light: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#F2EEDD"/><circle cx="30" cy="30" r="20" fill="#FFFFFF"/><circle cx="70" cy="76" r="22" fill="#EFEFEA"/></svg>',
+  dark: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#0B0C22"/><circle cx="30" cy="30" r="22" fill="#131537"/><circle cx="76" cy="80" r="26" fill="#1A1D4A"/></svg>',
+  busy: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="6" height="12" fill="#E8B820"/><rect x="6" width="6" height="12" fill="#6B2640"/></pattern></defs><rect width="96" height="96" fill="url(#p)"/><circle cx="72" cy="72" r="18" fill="#1F7A3D" opacity=".55"/><circle cx="68" cy="80" r="14" fill="#FFFFFF" opacity=".5"/></svg>',
+};
+
+// The dot at lg, md and sm over each test image. The app mounts a dotted avatar only at lg (Directory);
+// lg uses that real markup with the image swapped in, md and sm reuse it with Avatar.tsx's size tokens.
+async function testAvatarPass(browser, shots) {
+  const dir = path.join(OUT, "test-avatars");
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [k, svg] of Object.entries(TEST_AVATARS)) fs.writeFileSync(path.join(dir, `${k}.svg`), svg);
+  const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 }, deviceScaleFactor: 4, reducedMotion: "reduce", bypassCSP: true });
+  const page = await ctx.newPage();
+  await setup(page, `${P}/directory?online=${THREE}`);
+  const result = await page.evaluate(async (avatars) => {
+    const { toRgb, ratio, hex } = window.__helpers();
+    const host = document.querySelector("span.relative.inline-flex:has(span.bg-online)");
+    const sizes = { lg: ["h-16 w-16", "h-3 w-3", 64], md: ["h-10 w-10", "h-3 w-3", 40], sm: ["h-8 w-8", "h-2.5 w-2.5", 32] };
+    const card = document.createElement("div");
+    card.id = "avatar-grid"; card.style.cssText = "position:fixed;left:20px;top:20px;z-index:99999;padding:16px;background:#fff;display:grid;grid-template-columns:repeat(3,auto);gap:14px 28px;align-items:center;justify-items:start";
+    const rows = [];
+    for (const [size, [box, dot, px]] of Object.entries(sizes)) {
+      for (const [k, svg] of Object.entries(avatars)) {
+        const url = "data:image/svg+xml," + encodeURIComponent(svg);
+        const clone = host.cloneNode(true);
+        const img = document.createElement("img");
+        img.src = url; img.alt = ""; img.width = px; img.height = px; img.className = `${box} shrink-0 rounded-full object-cover`;
+        clone.replaceChild(img, clone.firstElementChild);
+        const d = clone.querySelector("span.bg-online"); d.className = d.className.replace(/h-\d+(\.\d+)? w-\d+(\.\d+)?/, dot);
+        card.appendChild(clone);
+        await img.decode();
+        rows.push({ size, k, px, img, d });
+      }
+    }
+    document.body.appendChild(card);
+    const out = [];
+    for (const r of rows) {
+      // Sample the image under the dot and its 2px ring, by fraction of the rendered box, from a 96px render of the source.
+      const cv = document.createElement("canvas"); cv.width = 96; cv.height = 96;
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      const src = new Image(); src.src = r.img.src; src.width = 96; src.height = 96; await src.decode();
+      g.drawImage(src, 0, 0, 96, 96);
+      const dr = r.d.getBoundingClientRect(), ir = r.img.getBoundingClientRect();
+      const fx = (dr.left - 2 - ir.left) / ir.width, fy = (dr.top - 2 - ir.top) / ir.height;
+      const fw = (dr.width + 4) / ir.width, fh = (dr.height + 4) / ir.height;
+      const x0 = Math.max(0, Math.floor(fx * 96)), y0 = Math.max(0, Math.floor(fy * 96));
+      const w = Math.max(1, Math.min(96 - x0, Math.ceil(fw * 96))), h = Math.max(1, Math.min(96 - y0, Math.ceil(fh * 96)));
+      const d = g.getImageData(x0, y0, w, h).data; let R = 0, G = 0, B = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
+      const avg = { r: R / n, g: G / n, b: B / n, a: 1 };
+      const dot = toRgb(getComputedStyle(r.d).backgroundColor); const ring = { r: 255, g: 255, b: 255, a: 1 };
+      out.push({ size: r.size, image: r.k, dotPx: Math.round(dr.width), imageUnderDot: hex(avg), dotVsRing: ratio(dot, ring), ringVsImage: ratio(ring, avg), dotVsImage: ratio(dot, avg) });
+    }
+    return out;
+  }, TEST_AVATARS);
+  const f = "dot-test-avatars-4x.png";
+  await page.locator("#avatar-grid").screenshot({ path: path.join(OUT, f) }); shots.push(f);
+  await ctx.close();
+  return result;
+}
+
+// The light (off-white) initials circle's edge against the Home page background #F5F5F0 (the md face sits on the page there).
+async function outlinePass(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", bypassCSP: true });
+  const page = await ctx.newPage();
+  await setup(page, `${P}?online=${EIGHT}`);
+  const r = await page.evaluate(() => {
+    const { toRgb, ratio, surface, hex } = window.__helpers();
+    const c = document.querySelector('section[aria-labelledby="online-now-heading"] .bg-offwhite');
+    if (!c) return null;
+    const cs = getComputedStyle(c); const edge = toRgb(cs.borderTopColor); const fill = toRgb(cs.backgroundColor); const s = surface(c.parentElement);
+    return { text: c.textContent.trim(), edge: hex(edge), borderPx: cs.borderTopWidth, fill: hex(fill), page: hex(s.c), pageFrom: s.tag, edgeVsPage: ratio(edge, s.c), edgeVsWhite: ratio(edge, { r: 255, g: 255, b: 255, a: 1 }), fillVsPage: ratio(fill, s.c) };
+  });
+  await ctx.close();
+  return r;
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" });
@@ -248,6 +436,10 @@ async function keyboardPass(browser, shots) {
     contrast.dot["directory-lg-4x-context"] = lg;
     contrast.switch = await switchPass(browser, shots);
     notes.keyboard = await keyboardPass(browser, shots);
+    notes.motion = await motionPass(browser, shots);
+    notes.focus = await focusPass(browser, shots);
+    contrast.testAvatars = await testAvatarPass(browser, shots);
+    contrast.lightInitialsOutline = await outlinePass(browser);
   } finally { await browser.close(); }
   fs.writeFileSync(path.join(OUT, "widow-check.json"), JSON.stringify({ flags, structure, notes, shots }, null, 2));
   fs.writeFileSync(path.join(OUT, "contrast.json"), JSON.stringify(contrast, null, 2));

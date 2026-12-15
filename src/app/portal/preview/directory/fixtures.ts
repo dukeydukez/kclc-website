@@ -32,6 +32,8 @@ export function previewDirectory(empty = false): DirectoryData {
       { id: "p-jordan", fullName: "Jordan Clarke", roleTitle: "Media Lead", showEmail: false, showPhone: true, phone: "705-555-0199", avatarUrl: PREVIEW_AVATARS.weave },
       { id: "p-grace", fullName: "Grace Adeyemi-Williamson", roleTitle: "Children’s Ministry Coordinator and Curriculum Lead", showEmail: false, showPhone: false, avatarUrl: PREVIEW_AVATARS.dots },
       { id: "p-sam", fullName: "Samuel Osei", roleTitle: "Worship Leader", showEmail: false, showPhone: true, phone: "647-555-0110" },
+      // A long first name, so the Home row's truncated label gets looked at.
+      { id: "p-oluwaseun", fullName: "Oluwaseun Adebayo-Clarke", roleTitle: "Hospitality Volunteer", showEmail: false, showPhone: false },
     ],
     [
       { profileId: PREVIEW_VIEWER, role: "lead", ...M.youth },

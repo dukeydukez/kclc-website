@@ -1,12 +1,12 @@
-# Online now: visual evidence pack, round 1
+# Online now: visual evidence pack, round 2 (round 1 pack re-captured)
 
-Captured December 14, 2026 on branch `feat/portal-online-now` (local, not pushed). Status: not yet reviewed by the Design Office. The maker doesn't judge or approve. Spec: `docs/superpowers/specs/2026-12-14-portal-online-now-design.md`.
+Re-captured December 14, 2026 for Design Office round 2 on branch `feat/portal-online-now` (local, not pushed). Status: not yet reviewed by the Design Office. The maker doesn't judge or approve. Spec: `docs/superpowers/specs/2026-12-14-portal-online-now-design.md`.
 
 ## Piece
 A small status feature inside the staff portal, not a campaign. Only admins and super admins see who has the portal open.
-1. **Directory dot**: a green dot (token `--color-online: #1F7A3D`, 2 px white ring) at the bottom right of a person's avatar, plus visually-hidden text "Online".
-2. **Home "Online now" row**: up to 6 faces and "+N", each linking to the person in the Directory. Hidden when nobody else is online. The faces carry no dot, because everyone in the row is online by definition.
-3. **Account switch**: "Show me as online", on by default, help text "Admins see a green dot when you have the portal open." Everyone sees it.
+1. **Directory dot**: a green dot (token `--color-online: #1F7A3D`, 2 px white ring) at the bottom right of a person's avatar, plus visually-hidden text "Online". The Directory also has an admin-only "Online now" filter (`?online=1`).
+2. **Home "Online now" row**: up to 6 faces with first names under them and a "+N" link to the filtered Directory. Hidden when nobody else is online. The faces carry no dot, because everyone in the row is online by definition.
+3. **Account switch**: "Show me as online", on by default, help text "Admins can see when you’re in the portal. A tab left open in the background still counts for up to 10 minutes." A polite line confirms each save. Everyone sees it.
 
 ## One-page brief
 About 60 approved KCLC staff use the portal, mostly on phones. A few people (admins) coordinate work and want to know whether a colleague is around before they message or call.
@@ -27,7 +27,7 @@ About 60 approved KCLC staff use the portal, mostly on phones. A few people (adm
 **Constraints:** KCLC tokens only; Georgia display, Carlito/Calibri body; tap targets at least 44 px; no `transition-all`; Canadian English, no em dashes. No "last seen", no history, nothing stored (spec non-goals).
 
 ## Idea
-**Admins see who's here, and every staff member holds the switch.**
+**Let every staff member choose whether admins can see they’re here.**
 
 | Touchpoint | How it carries the idea | Render |
 |---|---|---|
@@ -113,10 +113,87 @@ Account, 1440. The switch is Tab stop 27: 15 shell links (skip link, logo, 9 nav
 - Off-state track (#7c7d8f) is clearly grey, not disabled-looking, and the thumb is on the left. On-state is navy with the thumb right.
 - The focus ring on a Home face (`focus-home-face-6-1440.png`) is a full circle, not clipped, and clear of the neighbouring face.
 
+## Round 2 changes
+Reviewers: Murray (Idea and Campaign head), Canon (standards, Q numbers), Screen-motion (defect numbers). Each r1 defect, in order.
+
+**Murray r1**
+
+| # | Defect | Round 2 |
+|---|---|---|
+| 1 | Idea is two ideas | Fixed. Idea line above is now "Let every staff member choose whether admins can see they’re here." |
+| 2 | Help text promises only a dot | Fixed. Help text is now exactly "Admins can see when you’re in the portal. A tab left open in the background still counts for up to 10 minutes." (the owner’s ruling replaced Murray’s longer wording, and it also answers Canon #12). |
+| 3 | What’s new link lands at the top | Fixed. href is `/portal/account#online`; the section id `online` already existed (`AccountScreen` Section id="online"). Entries test updated. |
+| 4 | Save shows nothing | Fixed. A polite live line (`aria-live="polite"`, always mounted) says "Saved. Admins can see you’re online." or "Saved. You’re hidden from admins." Errors keep `role="alert"`. See `switch-saved-on-closeup-*`, `switch-saved-off-closeup-*`, `switch-error-closeup-*`. |
+| 5 | "+2" is a dead end | Fixed. "+N" is a 44 x 44 link to `/portal/directory?online=1`, named "See all 8 people online" (the real total; measured in `home-online-8-*`). |
+| 6 | No Directory filter | Fixed, with one difference. An admin-only "Online now" checkbox in the filter bar, driven by `?online=1`, hidden when `useOnline()` is null (non-admins also ignore the param). It filters; it does not reorder, because a filtered list has nothing to put first. Empty state: "Nobody else is online right now." |
+| 7 | Viewer in own row | Stands, with proof. The live hook never puts the viewer in the set (`onlineIds(state, me.id)`), and the dev preview now drops `p-keisha` the same way. In the 8-online render I added a ninth fixture person so eight *other* people are online: 6 faces, "+2", name "See all 8 people online". |
+| 8 | Preview routes 500 | Fixed in cceb78e (`PreviewOnline` client wrapper). Every capture here came from the branch itself, no scratch copy. |
+
+**Canon r1** (Q fails 12, 22, 29, then defects 1 to 9)
+
+| # | Defect | Round 2 |
+|---|---|---|
+| Q12 / 1 | Help line narrower than the behaviour | Fixed (Murray 2). The 10-minute background grace is stated. |
+| Q22 / 2 | Dot not checked on real photos or a phone | Part fixed. No real photos of people were used (consent). Three generated non-person images (light, dark, busy) carry the dot at lg with the real markup; md and sm synthetic. See measurements. |
+| Q29 | Real-phone check | Not done. On Dwayne’s release checklist. |
+| 3 | Home faces carry no names | Fixed. First name under each face (12 px, subtext, truncates); the link keeps the full name as its accessible name. |
+| 4 | Viewer in own row | Stands, with proof (Murray 7). |
+| 5 | "+N" order arbitrary | Stated in the spec: name order, and the "+N" link opens the full filtered list, so nobody is unreachable. |
+| 6 | Switch below the first 375 screen | Fixed by the deep link (Murray 3). The section did not move. |
+| 7 | No switch feedback | Fixed (Murray 4). |
+| 8 | Preview routes 500 | Fixed in cceb78e (Murray 8). |
+| 9 | `rows: 2` vs one line | Explained. The old measure counted distinct tops of the `li` items that contained links, and the plain-text "+N" item wasn’t one of them in some runs. The measure now counts all `li` tops: 1 row at 375, 768 and 1440, matching the screenshots. |
+
+**Screen-motion r1**
+
+| # | Defect | Round 2 |
+|---|---|---|
+| 1 | Easing off-token | Fixed. Thumb uses `ease-standard`. Measured `cubic-bezier(0.25, 0.1, 0.25, 1)` on the CSSTransition, 200 ms, property family transform (translate) only. Still `motion-reduce:transition-none`. |
+| 2 | No motion evidence | Fixed. `motion-frame-1-0ms`, `-2-70ms`, `-3-140ms` with reduced motion off (thumb x 686, 673.9, 667.2, settling at 666) and `motion-reduced-after-click.png` with reduced motion on (no animation, thumb already at 666). Frames are produced by pausing the transition and stepping `currentTime`, so they are exact. |
+| 3 | No Core Web Vitals; 500 routes | Routes fixed. Core Web Vitals stay on the release checklist. |
+| 4 | Faces carry no name; "+N" plain | Fixed (Murray 5, Canon 3). |
+| 5 | Viewer in row | See Murray 7. |
+| 6 | Light initials outline unmeasured | Measured on Home (md face on the page): edge #7c7d8f vs page #f5f5f0 is 3.70:1 (4.05:1 on white). Passes 3:1. The off-white fill vs the page is 1.00:1, which is why the edge exists. |
+| 7 | Dot vs navy face 2.96:1 | Stated here: dot vs navy #1a1d4a is 2.96:1, rescued by the white ring (ring vs navy 15.93:1; dot vs ring 5.37:1). Same result on the dark test image. |
+| 8 | Below the fold; pending and error not rendered | Below the fold: deep link. Pending (`opacity-60`, disabled) and error rendered: `switch-pending-closeup-*`, `switch-error-closeup-*`. Preview-only `?onlinestate=saved|error|pending` and `?online=off` freeze those states; nothing on production paths reads them. |
+| 9 | md and sm synthetic | Still synthetic. The app mounts a dotted avatar only at lg. md and sm reuse the real lg markup with Avatar.tsx’s size tokens. |
+| 10 | globals.css says 5.5:1 | Fixed to 5.37:1. |
+| 11 | Focus only at 1440 | Fixed. `focus-home-face-*`, `focus-home-more-*`, `focus-directory-toggle-*`, `focus-account-switch-*` at 375 and 1440. All show a 2 px navy ring (the Directory checkbox shows 3 px at 375 and 2 px at 1440, both measured). |
+
+## Round 2 measurements
+
+| Check | Result |
+|---|---|
+| Home row at 375, 6 faces and "+2" | One line. Right edge of the last item 348 px in a 343 px content box starting at 16 px, so it ends 27 px inside the viewport. No page overflow at 375, 768 or 1440. |
+| Face item size | 44 x 58 px (face 40 px plus the name). "+N" 44 x 44. |
+| First-name text | 12 px, #555566-family subtext, 6.67:1 on the page. Truncates with an ellipsis: "Oluwaseun" shows as "Oluwa..." (`home-online-longname-*`); Bo, Chloé, Grace, Jordan, Marcus and Odette show whole. |
+| Saved line | 14 px, 7.30:1, one line at 375 and 1440, 20 px tall, always reserved so the card doesn’t jump. |
+| Error line | 14 px, 10.63:1, two lines at 375 and 1440. |
+| Help text | 3 lines at 375 (it was 2), 7.30:1. |
+| Switch tap target | 48 x 44. |
+| Dot vs ring, all sizes | 5.37:1. |
+| Test avatars, dot vs image under it, ring vs image under it | lg light 4.64 / 1.16; lg dark 2.96 / 15.93; lg busy 1.43 / 3.77; md busy 1.64 / 3.28; sm busy 1.65 / 3.25 (md and sm light and dark match lg). On light the dot separates by itself; on dark and busy the ring does. Averaged over the pixels under the dot, so a single gold stripe is locally lower than the average: look at `dot-test-avatars-4x.png`. |
+
+## Renders
+New this round, on top of the round 1 names (all re-captured): `home-online-longname-*`, `directory-online-filter-*` (admin filter on), `directory-online-empty-*`, `account-switch-{saved-on,saved-off,error}-*` (full pages at 375, 768, 1440), `switch-{saved-on,saved-off,error,pending}-closeup-{375,1440}`, `motion-frame-{1-0ms,2-70ms,3-140ms}.png`, `motion-reduced-after-click.png`, `focus-{home-face,home-more,directory-toggle,account-switch}-{375,1440}.png`, `dot-test-avatars-4x.png`, and `test-avatars/{light,dark,busy}.svg` (generated shapes, no people). In the preview, `?online=` fakes who is online, so the Directory filter is `?onlineonly=1` there; the real route reads `?online=1`.
+
+Server: `npx next dev --webpack -p 3127`, port free before start, curl 200 on /portal/preview, /portal/preview?online=..., /portal/preview/directory, /portal/preview/directory?online=p-marcus&onlineonly=1 and /portal/preview/account?onlinestate=saved. Stopped after capture. Reproduce: `BASE=http://localhost:3127 node scripts/design-review-online.cjs` (76 shots plus `widow-check.json`, `contrast.json`). The script retries a route that answers 500 "Manifest file is empty", a dev-server race that shows up on the first load of a page.
+
+## Stranded-word and overflow check, round 2
+Same rules as before, now 11 screens x 3 widths = 33 runs including the new copy (help text, both saved lines, error, first names, "+N", the filter label and the empty state). Four flags, all the same pre-existing fixture email ("keisha.campbell-richards@example.test" breaking at a hyphen in the Profile card) on the four Account screens at 375. Zero flags on any new copy. No horizontal overflow anywhere.
+
+## Maker’s notes (every new screenshot looked at)
+- Home row at 375 is tight but clean: six faces, names under them, "+2" at the right with 27 px to the screen edge. Names are small (12 px) and quiet.
+- The Directory toggle shares a line with the Ministry select at 375. It fits, but the select got narrower. The "Online now" label is bold and a bit heavy next to the plain "Ministry" label above it. Not broken; a reviewer may want it stacked under the select at 375.
+- With the filter on and nobody online, the page says "Showing 0 people." above the empty state. Both are true and slightly redundant.
+- Help text is now 3 lines at 375, so the switch row is taller. The saved line sits under the help text, not next to the switch, so the eye has to travel down. In the off state the track is grey and the thumb left; reads correctly.
+- The error state leaves a 20 px empty reserved gap under the help text (the always-mounted live line). Invisible, slightly loose.
+- Light initials face (Chloé "CD") on the Home page has a visible thin grey edge; it holds.
+- Frame-step: the thumb is clearly mid-travel at 70 ms and nearly home at 140 ms. With reduced motion on, it is already at rest after the click.
+- The md and sm rows of `dot-test-avatars-4x.png` are synthetic (the app mounts lg only). My first grid stretched the md and sm cells and floated the dot off the face; I fixed the grid before measuring.
+
 ## Known gaps
-- **The committed preview routes return 500.** `src/app/portal/preview/page.tsx` and `src/app/portal/preview/directory/page.tsx` are server components that render `<OnlineContext.Provider>`, but `OnlineContext` comes from a `"use client"` module, so on the server `.Provider` is undefined ("Element type is invalid", digest in the dev log). On branch `feat/portal-online-now` as committed (HEAD 2e82ca1), `/portal/preview` and `/portal/preview/directory` give 500; `/portal/preview/account` gives 200. I was told not to edit `src/`, so I captured from a scratch copy of the branch (`git archive HEAD`, in the session scratchpad, not the repo) with one preview-only change: a 6-line client component `PreviewOnline` that wraps the provider, used in those two pages. Every component rendered (Avatar, OnlineNow, DirectoryScreen, ShowOnlineSwitch) is the branch's own, unmodified. The fix belongs in the branch: wrap the provider in a client component in both preview pages.
-- **sm and md dotted avatars are synthetic.** The app mounts a dotted avatar only at size lg (Directory). The Home row uses md without a dot. The md and sm crops clone the real lg markup and swap in the Avatar size tokens (`h-10 w-10` and dot `h-3 w-3`; `h-8 w-8` and dot `h-2.5 w-2.5`) on a white card. The contrast numbers for them come from the same cascade.
-- **Dot vs page background** is computed from hex values, not measured in the page (see the note under the table).
-- **No real-phone check and no signed-in Core Web Vitals.** Parked to the pre-launch check, as in the other packs.
-- **Nothing here touches Realtime.** The online set is faked with `?online=`. The live presence behaviour (join, untrack after 10 minutes hidden, RLS) isn't covered by these renders.
-- The 375 full-page shots hide fixed bars; the `-viewport-with-tabbar` shots show them.
+- Real-phone check and Core Web Vitals are on the release checklist for Dwayne. They are not done here.
+- Live Realtime is not in these renders: the online set is faked with `?online=`. Join, untrack after 10 minutes hidden, the failed re-read and RLS are covered by the unit and Postgres tests, not by pictures.
+- md and sm dotted avatars are synthetic (the app only mounts lg). The test avatars are generated shapes, not photos of people; no real photo was checked.
+- The Directory filter state lives in the page, not the address bar: ticking the box doesn’t change the URL, so a refresh drops it. `?online=1` still opens it on.
