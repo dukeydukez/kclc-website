@@ -11,9 +11,15 @@
     "whats-new-1440": []
   },
   "contrast": {
-    "fillOnTrack": 14.07,
-    "trackFillOnCard": 1.25,
-    "trackOutlineOnCard": 17.65,
+    "litSegmentOnCard": 17.65,
+    "litSegmentOnEmptyFill": 14.07,
+    "emptyOutlineOnCard": 17.65,
+    "emptyFillOnCard": 1.25,
+    "segment": {
+      "width": 29,
+      "height": 10,
+      "gap": 2
+    },
     "countUnfinished": {
       "text": "0 of 10 sections done",
       "weight": "600",

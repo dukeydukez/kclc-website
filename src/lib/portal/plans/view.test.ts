@@ -132,7 +132,7 @@ describe("buildPlanBoard", () => {
       openComments: 1,
       budgetCents: 125050,
       late: false,
-      progress: { done: 0, total: 10 },
+      progress: { done: 0, total: 10, sections: Array(10).fill(false) },
       draftSavedAt: null,
       canEnter: false,
     });
@@ -207,12 +207,12 @@ describe("buildPlanBoard progress", () => {
   it("shows a saved draft as in progress, with the sections done", () => {
     const [media, youth, worship] = buildPlanBoard(base, new Date("2026-12-15T15:00:00Z")).rows;
     expect(media.label).toBe("Draft in progress");
-    expect(media.progress).toEqual({ done: 1, total: 10 });
+    expect(media.progress).toEqual({ done: 1, total: 10, sections: [true, ...Array(9).fill(false)] });
     expect(media.draftSavedAt).toBe("2026-12-15T14:30:00Z");
     expect(youth.label).toBe("Not started");
-    expect(youth.progress).toEqual({ done: 0, total: 10 });
+    expect(youth.progress).toEqual({ done: 0, total: 10, sections: Array(10).fill(false) });
     // A Final plan is locked and complete: a full bar.
-    expect(worship.progress).toEqual({ done: 10, total: 10 });
+    expect(worship.progress).toEqual({ done: 10, total: 10, sections: Array(10).fill(true) });
   });
 });
 

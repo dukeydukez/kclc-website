@@ -23,7 +23,7 @@ const row = (over: Partial<PlanBoardRow> = {}): PlanBoardRow => ({
   openComments: 3,
   budgetCents: 125050,
   late: false,
-  progress: { done: 4, total: 10 },
+  progress: progressOf([1, 2, 3, 4]),
   draftSavedAt: null,
   canEnter: false,
   ...over,
@@ -36,6 +36,12 @@ const board = (over: Partial<Board> = {}): Board => ({
 });
 
 afterEach(cleanup);
+
+/** Progress with these section numbers done, out of ten. */
+function progressOf(done: number[]) {
+  const sections = Array.from({ length: 10 }, (_, i) => done.includes(i + 1));
+  return { done: done.length, total: 10, sections };
+}
 
 describe("PlansScreen", () => {
   it("is headed 2027 ministry plans", () => {
@@ -141,7 +147,7 @@ describe("PlanBoard progress", () => {
   afterEach(cleanup);
 
   it("shows how many sections are done as a bar and in words", () => {
-    render(<PlanBoard board={board({ rows: [row({ round: "not_started", reviewState: "draft", label: "Draft in progress", lastSubmittedAt: null, progress: { done: 1, total: 10 }, draftSavedAt: "2026-12-15T14:30:00Z" })] })} />);
+    render(<PlanBoard board={board({ rows: [row({ round: "not_started", reviewState: "draft", label: "Draft in progress", lastSubmittedAt: null, progress: progressOf([1]), draftSavedAt: "2026-12-15T14:30:00Z" })] })} />);
     const bar = screen.getByRole("progressbar", { name: "Youth plan progress" });
     expect(bar.getAttribute("aria-valuenow")).toBe("1");
     expect(bar.getAttribute("aria-valuemax")).toBe("10");
@@ -152,14 +158,14 @@ describe("PlanBoard progress", () => {
   });
 
   it("shows a Final plan as a full bar, with the count in regular weight", () => {
-    render(<PlanBoard board={board({ rows: [row({ round: "final", label: "Final", progress: { done: 10, total: 10 } })] })} />);
+    render(<PlanBoard board={board({ rows: [row({ round: "final", label: "Final", progress: progressOf([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) })] })} />);
     const bar = screen.getByRole("progressbar", { name: "Youth plan progress" });
     expect(bar.getAttribute("aria-valuenow")).toBe("10");
     expect(screen.getByText("10 of 10 sections done").className).not.toMatch(/font-semibold/);
   });
 
   it("sets an unfinished count in semibold navy", () => {
-    render(<PlanBoard board={board({ rows: [row({ progress: { done: 4, total: 10 } })] })} />);
+    render(<PlanBoard board={board({ rows: [row({ progress: progressOf([1, 2, 3, 4]) })] })} />);
     const words = screen.getByText("4 of 10 sections done");
     expect(words.className).toMatch(/font-semibold/);
     expect(words.className).toMatch(/text-navy/);
@@ -180,9 +186,14 @@ describe("PlanBoard progress", () => {
     expect(screen.getByText("Not started").className).not.toMatch(/bg-gold/);
   });
 
-  it("outlines the track so the empty part shows against the card", () => {
-    render(<PlanBoard board={board({ rows: [row({ progress: { done: 0, total: 10 } })] })} />);
-    expect(screen.getByRole("progressbar").className).toMatch(/ring-navy/);
+  it("draws one segment per section, lit only for the sections that are done", () => {
+    render(<PlanBoard board={board({ rows: [row({ progress: progressOf([1, 3]) })] })} />);
+    const segments = [...screen.getByRole("progressbar").children];
+    expect(segments).toHaveLength(10);
+    expect(segments.map((s) => s.getAttribute("data-done"))).toEqual(["true", "false", "true", ...Array(7).fill("false")]);
+    // Empty segments keep a navy outline so they show against the white card.
+    expect(segments[1].className).toMatch(/ring-navy/);
+    expect(segments[0].className).toMatch(/bg-navy/);
   });
 });
 

@@ -128,9 +128,9 @@ describe("loadPlanBoard", () => {
     expect(out.kind).toBe("ok");
     if (out.kind !== "ok") return;
     const byId = Object.fromEntries(out.data.rows.map((r) => [r.ministryId, r]));
-    expect(byId.m1.progress).toEqual({ done: 1, total: 10 });
+    expect(byId.m1.progress).toEqual({ done: 1, total: 10, sections: [true, ...Array(9).fill(false)] });
     expect(byId.m1.label).toBe("Draft in progress");
-    expect(byId.m2.progress).toEqual({ done: 0, total: 10 });
+    expect(byId.m2.progress).toEqual({ done: 0, total: 10, sections: Array(10).fill(false) });
     expect(byId.m3.label).toBe("Not started");
   });
 

@@ -6,7 +6,7 @@ import type { PlanCommentKind, PlanReviewState, PlanStatus } from "../database.a
 import { formatDay } from "../files/view";
 import { type PlanContent, budgetTotalCents } from "./content";
 import { PLAN_SECTIONS } from "./questions";
-import { sectionsDone } from "./readiness";
+import { sectionStatus } from "./readiness";
 import { planStatusLabel } from "./statuses";
 
 export const planPath = (ministryId: string) => `/portal/plans/${ministryId}`;
@@ -31,7 +31,7 @@ export type PlanBoardRow = {
   late: boolean;
   /** Sections done in the working draft, out of all ten; null once Final. */
   /** Sections done; a Final plan counts as complete. */
-  progress: { done: number; total: number };
+  progress: { done: number; total: number; sections: readonly boolean[] };
   /** When the draft was last saved; null if nobody has saved it. */
   draftSavedAt: string | null;
   /** The viewer may enter this plan from its Word form (canEnterPlan). */
@@ -102,6 +102,11 @@ export function nextPlanDateLine(row: PlanDatesRow | null, now: Date): string {
 }
 
 /** A saved draft before the first submit. Pills show it in pale gold so it reads apart from Not started. */
+/** Done/total and which sections, from one done flag per section. */
+function progressOf(sections: boolean[]): PlanBoardRow["progress"] {
+  return { done: sections.filter(Boolean).length, total: sections.length, sections };
+}
+
 export const DRAFT_LABEL = "Draft in progress";
 
 /**
@@ -157,7 +162,7 @@ export function buildPlanBoard(raw: PlanBoardRaw, now: Date): PlanBoard {
           openComments: openCommentCount(raw.comments.filter((c) => c.ministry_id === m.id)),
           budgetCents: snapshot ? budgetTotalCents(snapshot) : null,
           late: isLate(plan.status, initialDue, now),
-          progress: { done: plan.status === "final" ? PLAN_SECTIONS.length : sectionsDone(plan.content ?? {}), total: PLAN_SECTIONS.length },
+          progress: progressOf(plan.status === "final" ? PLAN_SECTIONS.map(() => true) : sectionStatus(plan.content ?? {})),
           draftSavedAt: plan.draft_saved_at ?? null,
           canEnter: canEnterPlan({ adminAal2: raw.entryRoute === true, member: memberOf.has(m.id), writesPlan: true, round: plan.status }),
         },

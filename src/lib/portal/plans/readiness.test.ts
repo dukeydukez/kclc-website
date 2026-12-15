@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PlanContent } from "./content";
 import { fullPlan } from "./fixtures/fullPlan";
 import { PLAN_SECTIONS } from "./questions";
-import { pruneHidden, readiness, sectionHasAnswers, sectionsDone } from "./readiness";
+import { pruneHidden, readiness, sectionHasAnswers, sectionStatus, sectionsDone } from "./readiness";
 
 const missingIds = (c: PlanContent) => readiness(c).missing.map((m) => m.questionId);
 
@@ -276,5 +276,13 @@ describe("sectionsDone", () => {
     expect(sectionsDone({ leader: "Grace" })).toBe(0);
     expect(sectionsDone({ leader: "Grace", email: "media@kclcministries.org", datePrepared: "2026-12-15" })).toBe(1);
     expect(sectionsDone(fullPlan)).toBe(PLAN_SECTIONS.length);
+  });
+});
+
+describe("sectionStatus", () => {
+  it("says which sections are done, in Patrick's order", () => {
+    expect(sectionStatus({})).toEqual(Array(10).fill(false));
+    expect(sectionStatus({ leader: "Grace", email: "media@kclcministries.org", datePrepared: "2026-12-15" })).toEqual([true, ...Array(9).fill(false)]);
+    expect(sectionStatus(fullPlan)).toEqual(Array(10).fill(true));
   });
 });

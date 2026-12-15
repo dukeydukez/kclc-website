@@ -1,4 +1,4 @@
-// Evidence for the Design Office: the plan board's progress bars, the
+// Evidence for the Design Office: the plan board's segmented progress bars (one per section), the
 // "Draft in progress" label, at 375, 768 and 1440, with contrast and the
 // shared stranded-word checker. Run against `next dev` (preview pages are dev-only).
 const { chromium } = require(process.cwd() + "/node_modules/playwright-core");
@@ -21,12 +21,16 @@ function measure() {
   const bar = document.querySelector("[role=progressbar]");
   const card = bar.closest("li");
   const cardBg = css(card).backgroundColor;
+  const lit = document.querySelector("[role=progressbar] [data-done=true]");
+  const empty = document.querySelector("[role=progressbar] [data-done=false]");
   // Tailwind stacks several shadows; the ring is the one with a spread, the rest are transparent.
-  const ringColour = (css(bar).boxShadow.match(/rgba?\([^)]+\)(?= 0px 0px 0px 1px)/) || [])[0];
+  const ringColour = (css(empty).boxShadow.match(/rgba?\([^)]+\)(?= 0px 0px 0px 1px)/) || [])[0];
   const out = {
-    fillOnTrack: ratio(css(bar.firstElementChild).backgroundColor, css(bar).backgroundColor),
-    trackFillOnCard: ratio(css(bar).backgroundColor, cardBg),
-    trackOutlineOnCard: ringColour ? ratio(ringColour, cardBg) : null,
+    litSegmentOnCard: ratio(css(lit).backgroundColor, cardBg),
+    litSegmentOnEmptyFill: ratio(css(lit).backgroundColor, css(empty).backgroundColor),
+    emptyOutlineOnCard: ringColour ? ratio(ringColour, cardBg) : null,
+    emptyFillOnCard: ratio(css(empty).backgroundColor, cardBg),
+    segment: { width: Math.round(lit.getBoundingClientRect().width), height: Math.round(lit.getBoundingClientRect().height), gap: parseFloat(css(bar).columnGap) },
   };
   for (const [key, t] of [["countUnfinished", "Prayer"], ["countComplete", "Worship"]]) {
     const w = rowWith(t)?.querySelector("[role=progressbar]")?.nextElementSibling;

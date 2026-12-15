@@ -28,7 +28,7 @@ export const PLANS_CHANGE: PortalChange = {
 export const PLANS_PROGRESS_CHANGE: PortalChange = {
   at: "2026-12-15T09:47:00-05:00",
   title: "See how far each plan has come",
-  body: "The Plans page now shows a bar for each ministry with how many of the 10 sections are done. A plan you’ve saved but not submitted shows as Draft in progress.",
+  body: "The Plans page now shows each ministry’s 10 sections as a bar, with each section filled in once it’s done. A plan you’ve saved but not submitted shows as Draft in progress.",
   href: "/portal/plans",
 };
 

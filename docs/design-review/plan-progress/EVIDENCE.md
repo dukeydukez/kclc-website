@@ -1,6 +1,13 @@
-# Plan board progress: evidence pack, round 2
+# Plan board progress: evidence pack, round 3
 
 Round 1 captured December 15, 2026 at 581a4ec. Round 2 fixes are at 7524664 and the renders at 9535f73, on branch `feat/portal-plan-progress` (local, not pushed). Status: not yet reviewed. The maker doesn't judge or approve.
+
+## Round 3: segmented bar (Murray's Surprise fix, chosen by Dwayne)
+Dwayne chose Murray's route to Surprise 4 over a waiver (December 15, 2026). The single bar is now **10 segments, one per section of Patrick's form**, each lit navy when that section is done, with a 2 px gap in the card's white between them. A lead can see *which* sections are left, not only how many: segment 3 lit and segment 2 empty means Section 2 still needs work. Final plans show all 10 lit. The outline, the words, the semibold rule and the single `progressbar` (name and value text unchanged) are kept as they were.
+
+- Data: the board now gets one done/not-done flag per section (still no draft text on the page), computed by the same test Submit uses.
+- What's New copy updated to match: "The Plans page now shows each ministry’s 10 sections as a bar, with each section filled in once it’s done. A plan you’ve saved but not submitted shows as Draft in progress."
+- Every render in this folder is re-captured with the segments.
 
 ## Round 2: what changed, per reviewer
 | Ask | Who | Done |
@@ -31,9 +38,9 @@ Round 1 captured December 15, 2026 at 581a4ec. Round 2 fixes are at 7524664 and 
 A small change to the KCLC staff portal's 2027 Plans board (`/portal/plans`), in the existing design system.
 
 1. **"Draft in progress"** replaces "Not started" in the status pill once a plan has a saved draft but no submission. The same label is used on the plan's own page and on the Home "2027 plan" card.
-2. **A progress bar** on every plan: a navy fill in a navy-outlined pale track (10 px tall, full card width up to 28 rem), with the count in words beneath ("1 of 10 sections done"). Screen readers get one `progressbar` per row, named "{Ministry} plan progress", with the same words as its value text; the visible words are hidden from them to avoid reading twice.
+2. **A segmented progress bar** on every plan: 10 segments, one per section, lit navy when done; empty segments are pale with a navy outline (10 px tall, 2 px gaps, full card width up to 28 rem), with the count in words beneath ("1 of 10 sections done"). Screen readers get one `progressbar` per row, named "{Ministry} plan progress", with the same words as its value text; the visible words are hidden from them to avoid reading twice.
 3. **The line under the bar** now reads "Draft saved December 15, 2026, not submitted yet" for a saved draft (was "Not submitted yet").
-4. **What’s New entry** (shown only while plans are open to staff): "See how far each plan has come. The Plans page now shows a bar for each ministry with how many of the 10 sections are done. A plan you’ve saved but not submitted shows as Draft in progress."
+4. **What’s New entry** (shown only while plans are open to staff): "See how far each plan has come. The Plans page now shows each ministry’s 10 sections as a bar, with each section filled in once it’s done. A plan you’ve saved but not submitted shows as Draft in progress."
 
 A section counts as done when it has at least one answer and nothing Submit needs from it is missing, using the same rules Submit already uses. A Final plan shows a full bar.
 
@@ -70,9 +77,10 @@ Preview note: the preview board is pinned to January 2027, so Children and Praye
 
 | Element | Ratio | Needs |
 |---|---|---|
-| Bar fill on its track | 14.07:1 | 3:1 |
-| Track outline on the card | 17.65:1 | 3:1 |
-| Pale track fill on the card (inside the outline) | 1.25:1 | background only |
+| Lit segment on the card | 17.65:1 | 3:1 |
+| Lit segment next to an empty segment's fill | 14.07:1 | 3:1 |
+| Empty segment outline on the card | 17.65:1 | 3:1 |
+| Empty segment fill on the card (inside the outline) | 1.25:1 | background only |
 | "0 of 10 sections done" (semibold navy) | 17.65:1 | 4.5:1 |
 | "10 of 10 sections done" (regular) | 17.06:1 | 4.5:1 |
 | Pill "Draft in progress" (navy on pale gold) | 10.99:1 | 4.5:1 |
@@ -84,7 +92,8 @@ Preview note: the preview board is pinned to January 2027, so Children and Praye
 - **Stranded words and overflow:** 0 issues on the board at 375, 768 and 1440, and on Home, the plan page and What's New at 375 and 1440.
 - **Screen readers:** six `progressbar` elements (Final included), each named per ministry with value text like "1 of 10 sections done".
 - **Keyboard:** Tab from the top of the board at 1440: skip link, header, nav, then each ministry name and its "Enter from Word form" link in order, then back to the top. The bars never take focus (0 of 40 stops).
-- **Mobile CWV** (production build, 375 px, 4x CPU slowdown, Fast 4G, 3 runs each; preview gates lifted by a temporary patch that was reverted, then rebuilt clean):
+- **Segment size** at 375: 29 × 10 px, 2 px gap.
+- **Mobile CWV** (round 2, single bar; the segments add ten empty divs per row, no script) (production build, 375 px, 4x CPU slowdown, Fast 4G, 3 runs each; preview gates lifted by a temporary patch that was reverted, then rebuilt clean):
 
 | Page | LCP | CLS | INP |
 |---|---|---|---|
@@ -95,7 +104,7 @@ Preview note: the preview board is pinned to January 2027, so Children and Praye
 
 - **Motion:** none. The fill width is set once; no transition.
 - **Performance:** the board query now also reads each plan's draft and saved time (12 rows); counts are computed on the server.
-- **Tests:** 2,931 passing; typecheck and lint clean.
+- **Tests:** 2,932 passing; typecheck and lint clean.
 
 ## Facts and consent
 No claims or photos. Preview names and data are fixtures.

@@ -99,13 +99,18 @@ export function sectionHasAnswers(section: PlanSection, c: PlanContent): boolean
 }
 
 /**
- * How many sections are done: something answered, and nothing Submit needs from
- * that section is missing. A section with no required questions counts once it
- * has an answer, so an untouched plan is always 0.
+ * Which sections are done, in Patrick's order: something answered, and nothing
+ * Submit needs from that section is missing. A section with no required
+ * questions counts once it has an answer, so an untouched plan is all false.
  */
-export function sectionsDone(c: PlanContent): number {
+export function sectionStatus(c: PlanContent): boolean[] {
   const incomplete = new Set(readiness(c).missing.map((m) => m.section));
-  return PLAN_SECTIONS.filter((s) => sectionHasAnswers(s, c) && !incomplete.has(s.number)).length;
+  return PLAN_SECTIONS.map((s) => sectionHasAnswers(s, c) && !incomplete.has(s.number));
+}
+
+/** How many sections are done (see sectionStatus). */
+export function sectionsDone(c: PlanContent): number {
+  return sectionStatus(c).filter(Boolean).length;
 }
 
 /** Whether the plan can be submitted, and what's still to answer, in Patrick's order. */
