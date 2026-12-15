@@ -270,3 +270,33 @@ Server: `npx next dev --webpack -p 3127`, port free before start, curl 200 on /p
 - Full-page shots now have no tab bar or sidebar in them by design; use the viewport shots for the bar.
 - One capture quirk: a dev page sometimes loads without hydrating, so the script reloads it before typing the search. No effect on the app.
 - Still open: real photo, real phone, Core Web Vitals. Label stays "not yet reviewed on device".
+
+## Q22: dot over a real photo (December 14, 2026)
+
+Photo: a consented portrait of Dwayne Holness (grey seamless backdrop, brown jacket, white shirt), placed in one preview avatar for this check only. The image files sit in `docs/design-review/online/photo-check/`, which is excluded from git so his face never ships in the repo or on a served path. Directory card, `lg` avatar (64 px), dot 12 px with a 2 px white ring, at 1x and 2x.
+
+| Measure | 1x | 2x |
+|---|---|---|
+| Dot vs its ring (white) | 5.37:1 | 5.37:1 |
+| Ring vs photo next to it (12 samples, 2-6 px out) | 1.54 to 10.28:1 | 1.54 to 10.74:1 |
+| Dot vs photo next to the ring | 1.54 to 3.49:1 | 1.24 to 3.49:1 |
+
+What it shows: the dot always sits inside its white ring, so the colour right next to it is white at 5.37:1 whatever the photo does. Where the photo is the jacket, the ring stands out at about 10:1. Where it is the light grey backdrop, the ring melts into the backdrop (1.54:1) and the dot reads as a green dot on light grey. At 1x the dot is plainly visible in the card screenshot.
+
+Against the letter of the r2 condition ("ring ≥3:1 against the image") this misses on light backdrops. Against WCAG 1.4.11 (the dot against the colour it touches) it passes. Reviewer to rule.
+
+Side note, not part of this feature: the round avatar crops a tall portrait from the centre, so the top of the head is cut. Staff photos will do the same. A later fix would be `object-position: top` on avatar images.
+
+## Q29: real phone (December 14, 2026)
+
+Device: iPhone (iOS, Safari), Dwayne's own phone, over the office Wi-Fi to the dev preview at 192.168.68.50:3127. Screenshots in `docs/design-review/online/photo-check/` (git-excluded, because Home shows his portrait): `iphone-home.png`, `iphone-directory.png`, `iphone-account-on.png`.
+
+- Home: "Online now" row shows six faces with first names (Bo, Chloé, Grace, Jordan, Marcus, Odette) and an underlined "+2". Fits one line at phone width; nothing truncated.
+- Directory: "Online now" checkbox ticked beside the Ministry menu, "Showing 8 people.", Bo Chen's card with the green dot at the bottom right of the initials circle.
+- Account: "Online status" card, "Show me as online" switch on, help line in full.
+
+Not supplied: an Android device, and the switch in its off state on the phone. Both are recorded here as missing, not assumed.
+
+Follow-up, same evening: on the first phone pass the switch would not turn off. Cause: the Next.js dev server blocks dev connections from a LAN origin unless `allowedDevOrigins` lists it (log: "Blocked cross-origin request … from 192.168.68.50"). This is a dev-server guard only; production builds don't have it. With the address allowed locally (not committed), the switch turned off on the iPhone and showed "Saved. You’re hidden from admins." (`iphone-account-off.png`).
+
+Canon r4 (`docs/design-office/reviews/online-canon-r4.md`): Q22 PASS WITH NOTE, Q29 PASS WITH NOTE, overall SHIP. Shell follow-ups logged, not part of this feature: N6 tab bar into the rounded screen corners (safe-area padding), N7 avatar crops the top of the head (`object-position`).
