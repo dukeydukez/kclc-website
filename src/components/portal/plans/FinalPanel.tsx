@@ -12,17 +12,24 @@ import { Alert, Button } from "../ui";
 
 export const FINAL_CONFIRM = "The Board and the pastor have agreed this plan. Mark it Final? It will be locked.";
 export const NO_REASON = "Say why it’s being reopened.";
+export const FINAL_HEADING = "Pastor’s sign-off";
+export const FINAL_LOCKS = "Marking it Final locks the plan. You can reopen it later.";
+/** "1 comment is still open.", "3 comments are still open." */
+export const stillOpen = (n: number) => (n === 1 ? "1 comment is still open." : `${n} comments are still open.`);
 
 export function FinalPanel({
   ministryId,
   snapshotId,
   canFinalize,
   canReopen,
+  openComments = 0,
 }: {
   ministryId: string;
   snapshotId: string | null;
   canFinalize: boolean;
   canReopen: boolean;
+  /** Unresolved top-level comments on the plan, said before Mark Final. */
+  openComments?: number;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -59,10 +66,14 @@ export function FinalPanel({
   return (
     <section aria-labelledby="plan-final" className="flex flex-col gap-3 rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5">
       <h2 id="plan-final" className="font-[family-name:var(--font-display)] text-xl text-navy">
-        {canReopen ? "Reopen" : "Final"}
+        {FINAL_HEADING}
       </h2>
       {canFinalize && snapshotId ? (
-        <div>
+        <div className="flex flex-col items-start gap-3">
+          <p className="max-w-[56ch] text-sm text-pretty text-darktext">
+            {FINAL_LOCKS}
+            {openComments > 0 ? <span className="font-semibold text-burgundy"> {stillOpen(openComments)}</span> : null}
+          </p>
           <Button disabled={pending} onClick={markFinal}>
             Mark Final
           </Button>

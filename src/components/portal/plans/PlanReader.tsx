@@ -24,9 +24,10 @@ import {
   type Question,
   visibleQuestions,
 } from "@/lib/portal/plans/questions";
-import { planReviewStateLabel, planStatusLabel } from "@/lib/portal/plans/statuses";
+import { planStatusLabel } from "@/lib/portal/plans/statuses";
+import { openCommentCount, planLabel } from "@/lib/portal/plans/view";
 import { formatDay, formatStamp } from "../admin/format";
-import { Badge, Button, EmptyState, pageClass } from "../ui";
+import { Badge, Button, EmptyState, RING, pageClass } from "../ui";
 import { BUDGET_NOTE } from "./fields/BudgetLinesField";
 import { FinalPanel } from "./FinalPanel";
 import { PlanViewTabs } from "./PlanViewTabs";
@@ -37,8 +38,7 @@ export const ENTER_NEEDS_AAL2 = "Finish two-step sign-in to enter this plan from
 export const VIEW_DRAFT = "View current draft";
 export const NOT_SUBMITTED = "This plan hasn’t been submitted yet.";
 
-const LINK =
-  "text-burgundy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+const LINK = `text-burgundy underline underline-offset-4 ${RING} focus-visible:outline-navy`;
 const planHref = (ministryId: string) => `/portal/plans/${ministryId}`;
 const verifyHref = (ministryId: string) => `/portal/security/verify?next=${encodeURIComponent(planHref(ministryId))}`;
 const monthName = (m: number) => new Intl.DateTimeFormat("en-CA", { month: "long", timeZone: "UTC" }).format(Date.UTC(2027, m - 1, 1));
@@ -101,14 +101,26 @@ function Answer({ question, content }: { question: Question; content: PlanConten
     case "quarters":
     case "measures": {
       const parts = (value ?? {}) as Answers;
+      const all = QUESTION_PARTS[question.id] ?? [];
+      // A measure's target shares the question's label: show its value under that heading once.
+      const [first, ...rest] = all;
+      const lead = first && first.label === question.label ? first : null;
+      const rows = lead ? rest : all;
       return (
-        <dl className="flex flex-col gap-2 border-l-2 border-silver pl-3">
-          {(QUESTION_PARTS[question.id] ?? []).map((p) => (
-            <Row key={p.key} label={p.label}>
-              <Text value={parts[p.key]} />
-            </Row>
-          ))}
-        </dl>
+        <div className="flex flex-col gap-2 border-l-2 border-silver pl-3">
+          {lead ? (
+            <p>
+              <Text value={parts[lead.key]} />
+            </p>
+          ) : null}
+          <dl className="flex flex-col gap-2">
+            {rows.map((p) => (
+              <Row key={p.key} label={p.label}>
+                <Text value={parts[p.key]} />
+              </Row>
+            ))}
+          </dl>
+        </div>
       );
     }
     case "budgetLines":
@@ -169,8 +181,7 @@ export function PlanReader({ plan }: { plan: PlanDetail }) {
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">2027 ministry plan</p>
         <h1 className="font-[family-name:var(--font-display)] text-3xl text-balance text-navy">{plan.name}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="neutral">{planStatusLabel(plan.round)}</Badge>
-          {locked ? null : <Badge tone="neutral">{planReviewStateLabel(plan.reviewState)}</Badge>}
+          <Badge tone={locked ? "final" : "neutral"}>{planLabel(plan.round, plan.reviewState)}</Badge>
         </div>
         {plan.dates.lines.length > 0 ? <p className="text-sm text-subtext">{plan.dates.lines.join(" · ")}</p> : null}
         {snapshot ? (
@@ -203,13 +214,15 @@ export function PlanReader({ plan }: { plan: PlanDetail }) {
       ) : null}
 
       {locked ? (
-        <p role="note" className="mb-6 rounded-lg border border-navy/20 bg-offwhite px-4 py-3 text-sm font-semibold text-pretty text-navy">
+        <p role="note" className="mb-6 rounded-lg border-t-2 border-gold bg-navy px-4 py-3 text-sm font-semibold text-pretty text-white">
           {LOCKED}
         </p>
       ) : null}
 
       <div className="flex flex-col gap-6">
-        <FinalPanel ministryId={plan.ministryId} snapshotId={snapshot?.id ?? null} canFinalize={viewer.canFinalize} canReopen={viewer.canReopen} />
+        <FinalPanel ministryId={plan.ministryId} snapshotId={snapshot?.id ?? null} canFinalize={viewer.canFinalize} canReopen={viewer.canReopen}
+          openComments={openCommentCount(plan.comments.map((c) => ({ parent_id: c.parentId, kind: c.kind, resolved_at: c.resolvedAt })))}
+        />
 
         {draftToggle ? (
           <div className="flex flex-wrap items-center gap-3">

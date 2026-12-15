@@ -151,6 +151,33 @@ describe("PlanReader", () => {
     expect(screen.getByRole("button", { name: "Reopen plan" })).toBeTruthy();
   });
 
+  it("shows one plain-words status pill", () => {
+    render(<PlanReader plan={plan({ round: "initial", reviewState: "revising" })} />);
+    expect(screen.getByText("Revising initial plan")).toBeTruthy();
+    expect(screen.queryByText("Revising")).toBeNull();
+  });
+
+  it("gives a Final plan's locked banner the navy block with a gold rule", () => {
+    render(<PlanReader plan={plan({ round: "final" })} />);
+    const banner = screen.getByText("This plan is Final. Ask the pastor if it needs to change.");
+    expect(banner.className).toMatch(/bg-navy/);
+    expect(banner.className).toMatch(/border-gold/);
+  });
+
+  it("tells the approver how many comments are still open", () => {
+    const comments = [comment({ id: "a" }), comment({ id: "b", resolvedAt: "2026-12-22T15:00:00Z" }), comment({ id: "c", section: 2 })];
+    render(<PlanReader plan={plan({ viewer: { ...reviewer, canFinalize: true }, comments })} />);
+    expect(screen.getByText("2 comments are still open.")).toBeTruthy();
+  });
+
+  it("shows a measure's target under its own heading, without repeating the label", () => {
+    render(<PlanReader plan={plan()} />);
+    const tenth = section(/^10\. Reporting/);
+    expect(within(tenth).getAllByText("Budget/resource target")).toHaveLength(1);
+    expect(within(tenth).getByText("Stay within budget")).toBeTruthy();
+    expect(within(tenth).getAllByText("Review frequency").length).toBeGreaterThan(0);
+  });
+
   it("shows Mark Final only to someone who can finalize", () => {
     render(<PlanReader plan={plan()} />);
     expect(screen.queryByRole("button", { name: "Mark Final" })).toBeNull();

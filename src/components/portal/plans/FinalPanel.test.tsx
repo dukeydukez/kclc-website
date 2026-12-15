@@ -40,6 +40,26 @@ describe("FinalPanel", () => {
     expect(await screen.findByText("Plan marked Final.")).toBeTruthy();
   });
 
+  it("is headed Pastor’s sign-off and says Final locks the plan, which can be reopened", () => {
+    render(<FinalPanel ministryId={M} snapshotId={S} canFinalize canReopen={false} openComments={0} />);
+    expect(screen.getByRole("heading", { name: "Pastor’s sign-off" })).toBeTruthy();
+    expect(screen.getByText("Marking it Final locks the plan. You can reopen it later.")).toBeTruthy();
+    expect(screen.queryByText(/still open/)).toBeNull();
+  });
+
+  it("says how many comments are still open", () => {
+    const { rerender } = render(<FinalPanel ministryId={M} snapshotId={S} canFinalize canReopen={false} openComments={1} />);
+    expect(screen.getByText("1 comment is still open.")).toBeTruthy();
+    rerender(<FinalPanel ministryId={M} snapshotId={S} canFinalize canReopen={false} openComments={3} />);
+    expect(screen.getByText("3 comments are still open.")).toBeTruthy();
+  });
+
+  it("keeps the same heading on a Final plan an approver can reopen", () => {
+    render(<FinalPanel ministryId={M} snapshotId={S} canFinalize={false} canReopen openComments={0} />);
+    expect(screen.getByRole("heading", { name: "Pastor’s sign-off" })).toBeTruthy();
+    expect(screen.queryByText(/Marking it Final/)).toBeNull();
+  });
+
   it("shows a refusal from Mark Final", async () => {
     finalizePlan.mockResolvedValue({ ok: false, error: "You can’t change this plan." });
     vi.spyOn(window, "confirm").mockReturnValue(true);
