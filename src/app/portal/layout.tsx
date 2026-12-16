@@ -1,13 +1,17 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { PortalFrame } from "@/components/portal/PortalFrame";
+import { portalInstallMetadata, portalViewport } from "@/lib/portal/app-install";
 import { loadShellViewer } from "@/lib/portal/shell/load";
 
 export const metadata: Metadata = {
   title: "Staff Portal | Kingsway Community Life Centre",
   robots: { index: false, follow: false },
+  ...portalInstallMetadata,
 };
+
+export const viewport: Viewport = portalViewport;
 
 // Access is decided in src/proxy.ts. This layout only chooses the frame:
 // signed-in screens get the shell; the Admin tab needs can_administer() and
