@@ -18,6 +18,12 @@
 // - profiles.show_online has no column SELECT grant either (20261219000200):
 //   read the caller's own value through portal.my_show_online(), which returns
 //   null when the caller has no profile row.
+// - profiles.birth_year and profiles.details_answered_at appear in the types
+//   below but have no column SELECT grant (20261223000100): never select them.
+//   Read them through portal.my_details() (own row), portal.birth_years() and
+//   portal.admin_profile_facts() (both super admin only); the proxy gate reads
+//   details_answered_at through portal.my_access(). preferred_name,
+//   birthday_month and birthday_day are selectable.
 // - Plan documents, comments and entry (20261220000100 to 0300): checked
 //   against a live regenerate on December 15, 2026 and matching. The generator
 //   drops null from set_plan_dates args (null clears a date) and writes plan
@@ -176,14 +182,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_clear_preferred_name: {
+        Args: { p_profile: string }
+        Returns: undefined
+      }
       admin_profile_facts: {
         Args: { p_profile?: string }
         Returns: {
           approved_at: string
+          birth_year: number | null
+          birthday_day: number | null
+          birthday_month: number | null
           created_at: string
+          details_answered_at: string | null
           email_confirmed: boolean
           id: string
           mfa_required_from: string
+          preferred_name: string | null
           requested_ministries: string[]
         }[]
       }
@@ -196,6 +211,13 @@ export type Database = {
         Returns: string[]
       }
       avatar_path_owner: { Args: { name: string }; Returns: string | null }
+      birth_years: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          birth_year: number
+          profile_id: string
+        }[]
+      }
       blackout_label: {
         Args: { ends: string; starts: string }
         Returns: string
@@ -283,10 +305,21 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           church_role: Database["public"]["Enums"]["church_role"]
+          details_answered_at: string | null
           email_announcements: boolean
           email_digest: boolean
           mfa_required_from: string
           status: Database["public"]["Enums"]["account_status"]
+        }[]
+      }
+      my_details: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          birth_year: number | null
+          birthday_day: number | null
+          birthday_month: number | null
+          details_answered_at: string | null
+          preferred_name: string | null
         }[]
       }
       my_show_online: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -373,6 +406,15 @@ export type Database = {
         Args: { p_ministry: string; p_on: boolean }
         Returns: undefined
       }
+      set_my_details: {
+        Args: {
+          p_day: number | null
+          p_month: number | null
+          p_preferred_name: string | null
+          p_year: number | null
+        }
+        Returns: undefined
+      }
       set_own_avatar: { Args: { p_path: string | null }; Returns: string | null }
       set_plan_approver: {
         Args: { p_on: boolean; p_profile: string }
@@ -448,6 +490,7 @@ export type Database = {
       calendar_feeds: {
         Row: {
           created_at: string
+          include_birthdays: boolean
           ministry_ids: string[] | null
           profile_id: string
           token: string
@@ -455,12 +498,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          include_birthdays?: boolean
           ministry_ids?: string[] | null
           profile_id: string
           token?: string
         }
         Update: {
           created_at?: string
+          include_birthdays?: boolean
           ministry_ids?: string[] | null
           profile_id?: string
           token?: string
@@ -1343,8 +1388,12 @@ export type Database = {
           approved_by: string | null
           approves_plans: boolean
           avatar_path: string | null
+          birth_year: number | null
+          birthday_day: number | null
+          birthday_month: number | null
           church_role: Database["public"]["Enums"]["church_role"]
           created_at: string
+          details_answered_at: string | null
           directory_show_email: boolean
           directory_show_phone: boolean
           email: string
@@ -1356,6 +1405,7 @@ export type Database = {
           keep_signed_in_default: boolean
           mfa_required_from: string | null
           phone: string | null
+          preferred_name: string | null
           requested_ministries: string[]
           role_title: string | null
           show_online: boolean
@@ -1368,8 +1418,12 @@ export type Database = {
           approved_by?: string | null
           approves_plans?: boolean
           avatar_path?: string | null
+          birth_year?: number | null
+          birthday_day?: number | null
+          birthday_month?: number | null
           church_role?: Database["public"]["Enums"]["church_role"]
           created_at?: string
+          details_answered_at?: string | null
           directory_show_email?: boolean
           directory_show_phone?: boolean
           email?: string
@@ -1381,6 +1435,7 @@ export type Database = {
           keep_signed_in_default?: boolean
           mfa_required_from?: string | null
           phone?: string | null
+          preferred_name?: string | null
           requested_ministries?: string[]
           role_title?: string | null
           show_online?: boolean
@@ -1392,8 +1447,12 @@ export type Database = {
           approved_by?: string | null
           approves_plans?: boolean
           avatar_path?: string | null
+          birth_year?: number | null
+          birthday_day?: number | null
+          birthday_month?: number | null
           church_role?: Database["public"]["Enums"]["church_role"]
           created_at?: string
+          details_answered_at?: string | null
           directory_show_email?: boolean
           directory_show_phone?: boolean
           email?: string
@@ -1405,6 +1464,7 @@ export type Database = {
           keep_signed_in_default?: boolean
           mfa_required_from?: string | null
           phone?: string | null
+          preferred_name?: string | null
           requested_ministries?: string[]
           role_title?: string | null
           show_online?: boolean

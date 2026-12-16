@@ -12,4 +12,10 @@
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
+// - profiles.birth_year and profiles.details_answered_at appear in the types
+//   below but have no column SELECT grant (20261223000100): never select them.
+//   Read them through portal.my_details() (own row), portal.birth_years() and
+//   portal.admin_profile_facts() (both super admin only); the proxy gate reads
+//   details_answered_at through portal.my_access(). preferred_name,
+//   birthday_month and birthday_day are selectable.
 
