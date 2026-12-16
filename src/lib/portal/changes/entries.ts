@@ -36,7 +36,7 @@ export const PLANS_PROGRESS_CHANGE: PortalChange = {
 export const RELEASED: readonly PortalChange[] = [
   {
     // Set to the minute PORTAL_PUSH_ENABLED went on in production, before that deploy.
-    at: "2026-12-16T15:30:00-05:00",
+    at: "2026-12-16T15:39:00-05:00",
     title: "Get alerts on your phone",
     body: "Turn on alerts to hear when a new update goes up, someone replies in a forum thread you’re in, your event is approved or declined, or your ministry plan gets a comment. Alerts wait overnight and during Sunday service, and never show what was written. On an iPhone, add the portal to your Home Screen first.",
     href: "/portal/account",
