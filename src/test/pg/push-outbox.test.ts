@@ -321,12 +321,23 @@ describe("events", () => {
 
   it("proposed to confirmed, back to proposed, then confirmed again (with a new approved_at) queues two rows per recipient", async () => {
     const e = await event(s1, s2);
-    await db.query("update public.events set status = 'confirmed' where id = $1", [e]);
-    await db.query("update public.events set status = 'proposed' where id = $1", [e]);
-    // The dedupe key carries approved_at in whole seconds; the next decision needs a later second.
-    await db.query("select pg_sleep(1.05)");
-    await db.query("update public.events set status = 'confirmed' where id = $1", [e]);
+    // guard_event stamps approved_at with now(); switch it off so each decision
+    // carries a chosen approved_at, 5 ms apart (the key keeps milliseconds).
+    await db.query("alter table public.events disable trigger guard_event");
+    const decide = (status: string, at: string | null) =>
+      db.query("update public.events set status = $2::event_status, approved_at = $3::timestamptz where id = $1", [
+        e,
+        status,
+        at,
+      ]);
+    await decide("confirmed", "2027-01-04T15:00:00.000Z");
+    await decide("proposed", null);
+    await decide("confirmed", "2027-01-04T15:00:00.005Z");
+    await db.query("alter table public.events enable trigger guard_event");
     const rows = await outbox("ref_id = $1", [e]);
+    expect(new Set(rows.map((r) => r.dedupe_key))).toEqual(
+      new Set([`event:${e}:confirmed:1799074800000`, `event:${e}:confirmed:1799074800005`]),
+    );
     expect(rows.filter((r) => r.profile_id === s1)).toHaveLength(2);
     expect(rows.filter((r) => r.profile_id === s2)).toHaveLength(2);
   });
@@ -539,6 +550,20 @@ describe("drain RPCs", () => {
     expect(rows[0].def.toLowerCase()).toMatch(/for update skip locked/);
   });
 
+  it("every write in claim_push_batch locks its rows with for update skip locked, so a nudge and the sweep can't deadlock", async () => {
+    // PGlite runs one connection, so the locking form is pinned from the source.
+    const { rows } = await db.query<{ def: string }>(
+      "select pg_get_functiondef('portal.claim_push_batch(int, timestamptz)'::regprocedure) as def",
+    );
+    const body = rows[0].def.toLowerCase().replace(/--.*$/gm, "");
+    const updates = body.match(/update public\.push_outbox/g) ?? [];
+    expect(updates).toHaveLength(4);
+    expect((body.match(/for update skip locked/g) ?? []).length).toBe(4);
+    for (const chunk of body.split(/update public\.push_outbox/).slice(1)) {
+      expect(chunk.slice(0, chunk.indexOf(";"))).toMatch(/where o\.id in \(|from picked/);
+    }
+  });
+
   it("rows with send_after in the future aren't claimed", async () => {
     await queue(s1, { sendAfter: new Date(Date.now() + 3_600_000).toISOString() });
     expect(await claim()).toEqual([]);
@@ -713,7 +738,8 @@ describe("drain RPCs", () => {
       const { rows } = await db.query("select status::text, sent_at is not null as sent, last_status from public.push_outbox");
       expect(rows).toEqual([{ status: "sent", sent: true, last_status: 500 }]);
       expect(await sub(d)).toEqual({ failure_count: 0, failed: false, delivered: true });
-      expect(await sub(extra)).toEqual({ failure_count: 1, failed: true, delivered: false });
+      // An ordinary failure is stamped but never counts against the device.
+      expect(await sub(extra)).toEqual({ failure_count: 0, failed: true, delivered: false });
     });
 
     it("retry backs off 2, 4, 8 and 16 minutes, and the fifth attempt goes dead", async () => {
@@ -749,15 +775,25 @@ describe("drain RPCs", () => {
       expect(await sub(d)).toBeUndefined();
     });
 
-    it("failed counts; a fifth device_failed with no success since deletes the subscription", async () => {
+    it("device_failed counts; a fifth device_failed with no success since deletes the subscription", async () => {
       const d = await s1Device();
       for (let i = 1; i <= 5; i++) {
         const id = await queue(s1);
         await claim();
-        await finish([{ id, outcome: "retry", devices: [{ id: d, result: i === 1 ? "failed" : "device_failed", status: 403 }] }]);
+        await finish([{ id, outcome: "retry", devices: [{ id: d, result: "device_failed", status: 403 }] }]);
         if (i < 5) expect((await sub(d)).failure_count).toBe(i);
       }
       expect(await sub(d)).toBeUndefined();
+    });
+
+    it("four ordinary failures then one device_failed leave the device", async () => {
+      const d = await s1Device();
+      for (let i = 1; i <= 5; i++) {
+        const id = await queue(s1);
+        await claim();
+        await finish([{ id, outcome: "retry", devices: [{ id: d, result: i < 5 ? "failed" : "device_failed", status: 500 }] }]);
+      }
+      expect(await sub(d)).toEqual({ failure_count: 1, failed: true, delivered: false });
     });
 
     it("a success between device_failed results starts the count again", async () => {
@@ -930,7 +966,7 @@ describe("catalog grants", () => {
 });
 
 describe("schedule", () => {
-  it("guard: the migration applies in PGlite without pg_cron (warning only)", async () => {
+  it("the migration applies in PGlite without pg_cron (warning only)", async () => {
     const { rows } = await db.query<{ ok: boolean }>("select to_regclass('public.push_outbox') is not null as ok");
     expect(rows[0].ok).toBe(true);
     const sql = await readFile(

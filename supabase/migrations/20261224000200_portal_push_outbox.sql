@@ -161,8 +161,8 @@ create trigger forum_replies_push
 
 -- Only a decision on a proposed event alerts. The approver is left out whether
 -- they acted through the API (auth.uid()) or a trusted writer named them
--- (approved_by). The dedupe key carries approved_at, so an event sent back to
--- proposed and decided again alerts again.
+-- (approved_by). The dedupe key carries approved_at in milliseconds, so an
+-- event sent back to proposed and decided again alerts again.
 create function portal.push_on_event_decision()
 returns trigger
 language plpgsql security definer
@@ -181,7 +181,7 @@ begin
         case when new.status = 'confirmed' then 'approved' else 'declined' end,
         new.id, null,
         'event:' || new.id || ':' || new.status || ':'
-          || extract(epoch from coalesce(new.approved_at, now()))::bigint
+          || (extract(epoch from coalesce(new.approved_at, now())) * 1000)::bigint
       );
     end if;
   exception when others then
@@ -409,40 +409,52 @@ begin
     raise exception 'limit out of range' using errcode = '22023';
   end if;
 
+  -- Every write below locks its rows with for update skip locked, so a nudge
+  -- and the sweep running together skip each other's rows instead of waiting
+  -- on them (no lock-order deadlock between overlapping updates).
+
   -- 1. Reclaim rows a crashed or timed-out drain left in sending.
   update public.push_outbox o
      set status = 'queued'
-   where o.status = 'sending' and o.claimed_at < now() - interval '5 minutes';
+   where o.id in (select x.id from public.push_outbox x
+                   where x.status = 'sending' and x.claimed_at < now() - interval '5 minutes'
+                   for update skip locked);
 
   -- 2. Quiet hours: hold every due row but tests, reclaimed rows included.
   if p_quiet_until is not null then
     update public.push_outbox o
        set send_after = p_quiet_until
-     where o.status = 'queued' and o.send_after <= now() and o.category <> 'test';
+     where o.id in (select x.id from public.push_outbox x
+                     where x.status = 'queued' and x.send_after <= now() and x.category <> 'test'
+                     for update skip locked);
   end if;
 
   -- 3. Skip what can't or shouldn't go: the recipient left, lost the role, has
   --    no device or turned the category off, or the source is gone or removed.
   update public.push_outbox o
      set status = 'skipped'
-   where o.status = 'queued' and o.send_after <= now()
-     and (
-       not exists (select 1 from public.profiles p
-                    where p.id = o.profile_id and p.status = 'approved'
-                      and (o.category <> 'admin_signups' or p.church_role = 'super_admin'))
-       or not exists (select 1 from public.push_subscriptions s where s.profile_id = o.profile_id)
-       or not portal.push_pref_on(o.profile_id, o.category)
-       or (o.category = 'updates'
-           and not exists (select 1 from public.posts x where x.id = o.ref_id))
-       or (o.category = 'forum_replies'
-           and not exists (select 1 from public.forum_replies r
-                             join public.forum_threads t on t.id = r.thread_id
-                            where r.id = o.ref_id and r.removed_at is null and t.removed_at is null))
-       or (o.category = 'event_decisions'
-           and not exists (select 1 from public.events e where e.id = o.ref_id))
-       or (o.category = 'plan_reviews'
-           and not exists (select 1 from public.ministries m where m.id = o.ref_id))
-     );
+   where o.id in (
+     select x.id from public.push_outbox x
+      where x.status = 'queued' and x.send_after <= now()
+        and (
+           not exists (select 1 from public.profiles p
+                        where p.id = x.profile_id and p.status = 'approved'
+                          and (x.category <> 'admin_signups' or p.church_role = 'super_admin'))
+           or not exists (select 1 from public.push_subscriptions s where s.profile_id = x.profile_id)
+           or not portal.push_pref_on(x.profile_id, x.category)
+           or (x.category = 'updates'
+               and not exists (select 1 from public.posts po where po.id = x.ref_id))
+           or (x.category = 'forum_replies'
+               and not exists (select 1 from public.forum_replies r
+                                 join public.forum_threads t on t.id = r.thread_id
+                                where r.id = x.ref_id and r.removed_at is null and t.removed_at is null))
+           or (x.category = 'event_decisions'
+               and not exists (select 1 from public.events e where e.id = x.ref_id))
+           or (x.category = 'plan_reviews'
+               and not exists (select 1 from public.ministries m where m.id = x.ref_id))
+        )
+      for update skip locked
+   );
 
   -- 4. Claim. skip locked: a nudge and the sweep running together never take the same row.
   return query
@@ -479,7 +491,8 @@ $$;
 
 -- p_results: [{ id, outcome: sent | retry | dead,
 --               devices: [{ id, result: delivered | gone | failed | device_failed | config, status }] }]
--- Only rows still in sending are finished. Every device update or delete is
+-- Only rows still in sending are finished. Only device_failed (an FCM 403)
+-- adds to failure_count; failed stamps last_failure_at and nothing more. Every device update or delete is
 -- limited to the outbox row's recipient, so a wrong id can't touch anyone
 -- else's device. config is a server fault and never counts against a device.
 create function portal.finish_push(p_results jsonb)
@@ -554,8 +567,9 @@ begin
              set last_success_at = now(), failure_count = 0
            where s.id = v_sub and s.profile_id = v_profile;
         when 'failed' then
+          -- An ordinary failure (retry, too big) is stamped but never counts against the device.
           update public.push_subscriptions s
-             set failure_count = least(s.failure_count + 1, 32767), last_failure_at = now()
+             set last_failure_at = now()
            where s.id = v_sub and s.profile_id = v_profile;
         when 'device_failed' then
           -- A delivery resets failure_count, so five here means five with no success since.
