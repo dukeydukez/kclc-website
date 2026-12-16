@@ -110,7 +110,7 @@ describe("GET /api/portal/push/drain", () => {
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ claimed: 1, sent: 1, retried: 0, dead: 0, skippedRows: 0, skipped: null });
+    expect(await res.json()).toEqual({ claimed: 1, sent: 1, retried: 0, dead: 0, released: 0, skippedRows: 0, skipped: null });
     expect(names()[0]).toBe("push_due");
   });
 
@@ -126,7 +126,7 @@ describe("GET /api/portal/push/drain", () => {
   it("with the switch off, due rows are skipped and nothing is sent", async () => {
     vi.stubEnv("PORTAL_PUSH_ENABLED", "false");
     const res = await call(`Bearer ${SECRET}`);
-    expect(await res.json()).toEqual({ claimed: 0, sent: 0, retried: 0, dead: 0, skippedRows: 2, skipped: "disabled" });
+    expect(await res.json()).toEqual({ claimed: 0, sent: 0, retried: 0, dead: 0, released: 0, skippedRows: 2, skipped: "disabled" });
     expect(names()).toEqual(["push_due", "skip_due_push"]);
     expect(sendToDevice).not.toHaveBeenCalled();
   });

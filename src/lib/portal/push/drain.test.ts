@@ -90,7 +90,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const ZERO = { claimed: 0, sent: 0, retried: 0, dead: 0, skippedRows: 0, skipped: null };
+const ZERO = { claimed: 0, sent: 0, retried: 0, dead: 0, released: 0, skippedRows: 0, skipped: null };
 
 describe("drainPushOutbox: switches", () => {
   it("switch off: calls skip_due_push and nothing else", async () => {
@@ -250,7 +250,7 @@ describe("drainPushOutbox: limits and failures", () => {
     expect(out).toMatchObject({ claimed: 50, sent: 50 });
   });
 
-  it("stops when the budget runs out: no new claim, unstarted rows go back as retry, counts returned", async () => {
+  it("stops when the budget runs out: no new claim, unstarted rows are released, counts returned", async () => {
     let t = 0;
     const clock = () => t;
     send.mockImplementation(async () => {
@@ -266,12 +266,85 @@ describe("drainPushOutbox: limits and failures", () => {
     expect(calls("claim_push_batch")).toHaveLength(1);
     expect(out.claimed).toBe(50);
     expect(out.sent).toBeGreaterThan(0);
-    expect(out.retried).toBeGreaterThan(0);
-    expect(out.sent + out.retried).toBe(50);
+    expect(out.released).toBeGreaterThan(0);
+    expect(out.retried).toBe(0);
+    expect(out.sent + out.released).toBe(50);
     expect(finished()).toHaveLength(50);
-    expect(finished().filter((r) => (r as { outcome: string }).outcome === "retry")).toEqual(
-      expect.arrayContaining([expect.objectContaining({ devices: [] })]),
-    );
+    const released = finished().filter((r) => (r as { outcome: string }).outcome === "release");
+    expect(released).toHaveLength(out.released);
+    for (const r of released) expect(r).toMatchObject({ devices: [] });
+  });
+
+  it("no device send starts after the cutoff: a half-sent row retries, an unstarted row is released (fake timers)", async () => {
+    vi.useFakeTimers();
+    try {
+      const starts: number[] = [];
+      send.mockImplementation(async () => {
+        starts.push(Date.now());
+        await new Promise((r) => setTimeout(r, 4000));
+        return { result: "delivered" as const, status: 201 };
+      });
+      const ROW_A = uuid(1);
+      const ROW_B = uuid(2);
+      const aDevices = Array.from({ length: 8 }, (_, i) => device(uuid(300 + i), FCM));
+      claims = [
+        {
+          data: [row({ id: ROW_A, subscriptions: aDevices }), row({ id: ROW_B, subscriptions: [device(uuid(400), FCM)] })],
+          error: null,
+        },
+      ];
+      const t0 = Date.now();
+      const pending = drainPushOutbox({ now: AT_1000, budgetMs: 3000, deps: deps() });
+      await vi.advanceTimersByTimeAsync(20_000);
+      const out = await pending;
+
+      // Six sends at t0 (the in-flight cap); at 4 s the cutoff (3 s) has passed, so nothing else starts.
+      expect(starts).toHaveLength(6);
+      expect(starts.every((t) => t - t0 < 3000)).toBe(true);
+      const byId = Object.fromEntries(finished().map((r) => [(r as { id: string }).id, r]));
+      expect(byId[ROW_A]).toMatchObject({ outcome: "retry" });
+      expect((byId[ROW_A] as { devices: unknown[] }).devices).toHaveLength(6);
+      expect(byId[ROW_B]).toEqual({ id: ROW_B, outcome: "release", devices: [] });
+      expect(out).toMatchObject({ claimed: 2, retried: 1, released: 1, sent: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("claims no new batch unless more than the 10 second send limit is left (the first batch always goes)", async () => {
+    let t = 0;
+    const clock = () => t;
+    const full = (start: number) =>
+      Array.from({ length: 50 }, (_, i) => row({ id: uuid(start + i), subscriptions: [device(uuid(7000 + start + i), FCM)] }));
+    // 10.5 s budget, 1 s spent on the first batch: 9.5 s left, under the 10 s send limit.
+    claims = [{ data: full(0), error: null }, { data: full(100), error: null }];
+    send.mockImplementation(async () => ({ result: "delivered" as const, status: 201 }));
+    rpc.mockImplementation(async (name: string, args?: unknown) => {
+      if (name === "finish_push") t += 1000;
+      return defaultRpc(name, args);
+    });
+    await drainPushOutbox({ now: AT_1000, budgetMs: 10_500, deps: deps({ clock }) });
+    expect(calls("claim_push_batch")).toHaveLength(1);
+
+    // With 12 s budget, 11 s is left after the first: a second batch is claimed.
+    t = 0;
+    rpc.mockClear();
+    claims = [{ data: full(200), error: null }, { data: [], error: null }];
+    await drainPushOutbox({ now: AT_1000, budgetMs: 12_000, deps: deps({ clock }) });
+    expect(calls("claim_push_batch")).toHaveLength(2);
+
+    // A budget under the send limit (a nudge's 8 s) still makes its first claim.
+    t = 0;
+    rpc.mockClear();
+    claims = [{ data: [row()], error: null }];
+    await drainPushOutbox({ now: AT_1000, budgetMs: 8000, deps: deps({ clock }) });
+    expect(calls("claim_push_batch")).toHaveLength(1);
+  });
+
+  it("a row whose only devices fail the host check is dead, not released", async () => {
+    claims = [{ data: [row({ subscriptions: [device(DEV1, "https://evil.example/x")] })], error: null }];
+    const out = await drainPushOutbox({ now: AT_1000, deps: deps() });
+    expect(out).toMatchObject({ dead: 1, released: 0 });
   });
 
   it("a claim RPC error returns the counts so far and never throws", async () => {

@@ -6,14 +6,15 @@ import { createPortalAdminClient } from "../supabase/admin";
 import { buildPayload, deliveryOptions, type PushPayload, type PushVariant } from "./payload";
 import { quietUntil } from "./quiet-hours";
 import { subscriptionInputSchema } from "./schema";
-import { sendToDevice, type DeviceTarget, type SendOutcome, type SendResult } from "./send";
+import { SEND_TOTAL_LIMIT_MS, sendToDevice, type DeviceTarget, type SendOutcome, type SendResult } from "./send";
 
 /** One claimed outbox row, as portal.claim_push_batch returns it. */
 type ClaimedRow = Database["portal"]["Functions"]["claim_push_batch"]["Returns"][number];
 
 /** finish_push's device results (migration 20261224000200, preflight ruling F2). */
 type DeviceResult = "delivered" | "gone" | "failed" | "device_failed" | "config";
-type RowOutcome = "sent" | "retry" | "dead";
+/** release: claimed but never sent (time ran out); finish_push requeues it and refunds the attempt. */
+type RowOutcome = "sent" | "retry" | "dead" | "release";
 type FinishedDevice = { id: string; result: DeviceResult; status: number | null };
 type FinishedRow = { id: string; outcome: RowOutcome; devices: FinishedDevice[] };
 
@@ -22,6 +23,8 @@ export type DrainCounts = {
   sent: number;
   retried: number;
   dead: number;
+  /** Claimed, never sent, handed back with the attempt refunded. */
+  released: number;
   skippedRows: number;
   skipped: "disabled" | "config" | null;
 };
@@ -45,7 +48,7 @@ export const MAX_IN_FLIGHT = 6;
 export const CRON_DRAIN_BUDGET_MS = 15_000;
 
 const DEFAULT_DEPS: DrainDeps = { client: createPortalAdminClient, send: sendToDevice, clock: () => Date.now() };
-const ZERO: DrainCounts = { claimed: 0, sent: 0, retried: 0, dead: 0, skippedRows: 0, skipped: null };
+const ZERO: DrainCounts = { claimed: 0, sent: 0, retried: 0, dead: 0, released: 0, skippedRows: 0, skipped: null };
 
 const DEVICE_RESULT: Record<SendResult, DeviceResult> = {
   delivered: "delivered",
@@ -63,12 +66,22 @@ function rowOutcome(results: readonly SendResult[]): RowOutcome {
   return "dead";
 }
 
-/** At most `size` tasks running at once, across every row. */
+const NOT_STARTED = Symbol("not started");
+
+/**
+ * At most `size` tasks running at once, across every row. A task that gets a
+ * slot only after `mayStart()` turns false is never started: it gives the slot
+ * to the next in line and resolves to NOT_STARTED.
+ */
 function semaphore(size: number) {
   let running = 0;
   const waiting: (() => void)[] = [];
-  return async function run<T>(task: () => Promise<T>): Promise<T> {
-    if (running >= size) await new Promise<void>((resolve) => waiting.push(resolve));
+  return async function run<T>(task: () => Promise<T>, mayStart: () => boolean): Promise<T | typeof NOT_STARTED> {
+    while (running >= size) await new Promise<void>((resolve) => waiting.push(resolve));
+    if (!mayStart()) {
+      waiting.shift()?.();
+      return NOT_STARTED;
+    }
     running += 1;
     try {
       return await task();
@@ -114,30 +127,42 @@ function payloadFor(row: ClaimedRow): PushPayload | null {
   }
 }
 
-type Run = <T>(task: () => Promise<T>) => Promise<T>;
+type Run = ReturnType<typeof semaphore>;
+type DeviceDone = { id: string; sent: boolean } & SendOutcome;
 
-async function sendRow(row: ClaimedRow, send: DrainDeps["send"], run: Run): Promise<FinishedRow> {
+/**
+ * One row. Each device send checks the cutoff when it gets a slot, so no send
+ * starts after it. Mapping when the cutoff stops some devices:
+ * - none of the row's sends started: release (requeued, attempt refunded);
+ * - some started: retry, reporting only the devices that ran, so every
+ *   device gets the alert on the next attempt (a device that already took
+ *   it may see it again; the same tag replaces it rather than stacking).
+ */
+async function sendRow(row: ClaimedRow, send: DrainDeps["send"], run: Run, mayStart: () => boolean): Promise<FinishedRow> {
   const payload = payloadFor(row);
   if (!payload) return { id: row.id, outcome: "dead", devices: [] };
   const options = deliveryOptions(row.category);
   const outcomes = await Promise.all(
-    parseDevices(row.subscriptions).map(async (device): Promise<{ id: string } & SendOutcome> => {
-      if (!device.ok) return { id: device.id, result: "config", status: null };
-      const out = await run(() => send(device.target, payload, options));
-      return { id: device.target.id, ...out };
+    parseDevices(row.subscriptions).map(async (device): Promise<DeviceDone | typeof NOT_STARTED> => {
+      if (!device.ok) return { id: device.id, sent: false, result: "config", status: null };
+      const out = await run(() => send(device.target, payload, options), mayStart);
+      return out === NOT_STARTED ? NOT_STARTED : { id: device.target.id, sent: true, ...out };
     }),
   );
+  const done = outcomes.filter((o): o is DeviceDone => o !== NOT_STARTED);
+  const unstarted = outcomes.length - done.length;
+  if (unstarted > 0 && !done.some((o) => o.sent)) return { id: row.id, outcome: "release", devices: [] };
   return {
     id: row.id,
-    outcome: rowOutcome(outcomes.map((o) => o.result)),
-    devices: outcomes.map((o) => ({ id: o.id, result: DEVICE_RESULT[o.result], status: o.status })),
+    outcome: unstarted > 0 ? "retry" : rowOutcome(done.map((o) => o.result)),
+    devices: done.map((o) => ({ id: o.id, result: DEVICE_RESULT[o.result], status: o.status })),
   };
 }
 
 /**
- * Sends a claimed batch with at most six sends in flight. A row is started only
- * while `canStart()` holds; rows left when the budget runs out go back as retry
- * with no device results, so none is stranded in `sending`.
+ * Sends a claimed batch with at most six sends in flight. No send starts once
+ * `canStart()` is false; rows with nothing sent go back as release, so none is
+ * stranded in `sending` and none loses an attempt it never used.
  */
 async function sendBatch(rows: readonly ClaimedRow[], send: DrainDeps["send"], canStart: () => boolean): Promise<FinishedRow[]> {
   const run = semaphore(MAX_IN_FLIGHT);
@@ -147,7 +172,7 @@ async function sendBatch(rows: readonly ClaimedRow[], send: DrainDeps["send"], c
     while (next < rows.length) {
       const index = next++;
       const row = rows[index]!;
-      finished[index] = canStart() ? await sendRow(row, send, run) : { id: row.id, outcome: "retry", devices: [] };
+      finished[index] = canStart() ? await sendRow(row, send, run, canStart) : { id: row.id, outcome: "release", devices: [] };
     }
   };
   await Promise.all(Array.from({ length: Math.min(MAX_IN_FLIGHT, rows.length) }, worker));
@@ -161,6 +186,7 @@ function tally(counts: DrainCounts, rows: readonly FinishedRow[]): DrainCounts {
     sent: counts.sent + rows.filter((r) => r.outcome === "sent").length,
     retried: counts.retried + rows.filter((r) => r.outcome === "retry").length,
     dead: counts.dead + rows.filter((r) => r.outcome === "dead").length,
+    released: counts.released + rows.filter((r) => r.outcome === "release").length,
   };
 }
 
@@ -194,9 +220,15 @@ export async function drainPushOutbox(options: DrainOptions = {}): Promise<Drain
     const start = deps.clock();
     const elapsed = () => deps.clock() - start;
     const withinBudget = () => elapsed() < budgetMs;
+    // A new batch only when a send started now could finish inside the budget
+    // (the first batch always goes: the budget is the caller's choice, and the
+    // per-send cutoff keeps any tail within SEND_TOTAL_LIMIT_MS).
+    const mayClaim = (first: boolean) => withinBudget() && (first || budgetMs - elapsed() > SEND_TOTAL_LIMIT_MS);
     let configLogged = false;
+    let first = true;
 
-    while (withinBudget()) {
+    while (mayClaim(first)) {
+      first = false;
       const quiet = quietUntil(new Date(now.getTime() + elapsed()));
       const claim = await portal.rpc("claim_push_batch", { p_limit: DRAIN_BATCH, p_quiet_until: quiet?.toISOString() ?? null });
       if (claim.error) {

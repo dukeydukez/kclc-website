@@ -489,12 +489,15 @@ begin
 end;
 $$;
 
--- p_results: [{ id, outcome: sent | retry | dead,
+-- p_results: [{ id, outcome: sent | retry | dead | release,
 --               devices: [{ id, result: delivered | gone | failed | device_failed | config, status }] }]
 -- Only rows still in sending are finished. Only device_failed (an FCM 403)
 -- adds to failure_count; failed stamps last_failure_at and nothing more. Every device update or delete is
 -- limited to the outbox row's recipient, so a wrong id can't touch anyone
 -- else's device. config is a server fault and never counts against a device.
+-- release hands back a row the drain claimed but never started (its time ran
+-- out): queued again, the claim's attempt refunded, send_after kept, and its
+-- devices ignored, so a backlog can never kill a row that was never sent.
 create function portal.finish_push(p_results jsonb)
 returns void
 language plpgsql security definer
@@ -524,7 +527,7 @@ begin
     v_id := (v_item ->> 'id')::uuid;
     v_outcome := v_item ->> 'outcome';
     v_devices := coalesce(v_item -> 'devices', '[]'::jsonb);
-    if v_outcome is null or v_outcome not in ('sent', 'retry', 'dead') or jsonb_typeof(v_devices) <> 'array' then
+    if v_outcome is null or v_outcome not in ('sent', 'retry', 'dead', 'release') or jsonb_typeof(v_devices) <> 'array' then
       raise exception 'result not valid' using errcode = '22023';
     end if;
 
@@ -533,6 +536,13 @@ begin
      where o.id = v_id and o.status = 'sending'
      for update;
     if not found then
+      continue;
+    end if;
+
+    if v_outcome = 'release' then
+      update public.push_outbox o
+         set status = 'queued', attempts = greatest(o.attempts - 1, 0)
+       where o.id = v_id;
       continue;
     end if;
 

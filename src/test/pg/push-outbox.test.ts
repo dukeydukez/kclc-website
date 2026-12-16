@@ -766,6 +766,54 @@ describe("drain RPCs", () => {
       expect(gaps).toEqual([2, 4, 8, 16]);
     });
 
+    it("release requeues a claimed row with its attempt refunded, send_after unchanged and no device touched", async () => {
+      const d = await s1Device();
+      const id = await queue(s1);
+      const before = (
+        await db.query<{ send_after: string }>("select send_after::text from public.push_outbox where id = $1", [id])
+      ).rows[0].send_after;
+      expect((await claim()).map((r) => r.id)).toEqual([id]);
+      // Devices on a release are ignored: the row was never sent.
+      await finish([{ id, outcome: "release", devices: [{ id: d, result: "gone", status: 410 }] }]);
+      const { rows } = await db.query<{ status: string; attempts: number; send_after: string; last_status: number | null }>(
+        "select status::text, attempts, send_after::text, last_status from public.push_outbox where id = $1",
+        [id],
+      );
+      expect(rows[0]).toEqual({ status: "queued", attempts: 0, send_after: before, last_status: null });
+      expect(await sub(d)).toEqual({ failure_count: 0, failed: false, delivered: false });
+      // Due again at once, so the next claim takes it.
+      expect((await claim()).map((r) => r.id)).toEqual([id]);
+    });
+
+    it("release never marks a row dead, however often it happens, and never takes attempts below zero", async () => {
+      const id = await queue(s1);
+      for (let i = 0; i < 7; i++) {
+        expect((await claim()).map((r) => r.id)).toEqual([id]);
+        await finish([{ id, outcome: "release", devices: [] }]);
+      }
+      expect((await db.query("select status::text, attempts from public.push_outbox where id = $1", [id])).rows).toEqual([
+        { status: "queued", attempts: 0 },
+      ]);
+      await db.query("update public.push_outbox set status = 'sending', attempts = 0, claimed_at = now() where id = $1", [id]);
+      await finish([{ id, outcome: "release", devices: [] }]);
+      expect((await db.query("select attempts from public.push_outbox where id = $1", [id])).rows).toEqual([{ attempts: 0 }]);
+    });
+
+    it("release after four retries keeps the row alive for its fifth real attempt", async () => {
+      const id = await queue(s1);
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        await db.query("update public.push_outbox set send_after = now() where id = $1 and status = 'queued'", [id]);
+        await claim();
+        await finish([{ id, outcome: "retry", devices: [] }]);
+      }
+      await db.query("update public.push_outbox set send_after = now() where id = $1", [id]);
+      await claim();
+      await finish([{ id, outcome: "release", devices: [] }]);
+      expect((await db.query("select status::text, attempts from public.push_outbox where id = $1", [id])).rows).toEqual([
+        { status: "queued", attempts: 4 },
+      ]);
+    });
+
     it("dead sets dead; gone deletes the subscription", async () => {
       const d = await s1Device();
       const id = await queue(s1);

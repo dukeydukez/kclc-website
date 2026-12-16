@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 
 const after = vi.fn();
 vi.mock("next/server", () => ({ after }));
-const drainPushOutbox = vi.fn(async () => ({ claimed: 0, sent: 0, retried: 0, dead: 0, skippedRows: 0, skipped: null }));
+const drainPushOutbox = vi.fn(async () => ({ claimed: 0, sent: 0, retried: 0, dead: 0, released: 0, skippedRows: 0, skipped: null }));
 vi.mock("./drain", () => ({ drainPushOutbox }));
 
 const { nudgePushDrain } = await import("./nudge");
