@@ -1,6 +1,6 @@
 # Portal alerts and the app-icon badge: design
 
-December 16, 2026. Status: revised after critic review (REVISE, round 1). Dwayne approved the proposal ("everything looks good") and the coordinator set the binding decisions below.
+December 16, 2026. Status: revised after critic review (REVISE, round 1); Dwayne's answers to the three open questions folded in the same day. Dwayne approved the proposal ("everything looks good") and the coordinator set the binding decisions below.
 
 Research: `10_Active_Clients/kclc/research/2026-12-16-portal-push-notifications.md` (architecture in section 8, files in 8.5). Proposal: "KCLC Staff app: alerts and badge numbers" (December 16, 2026).
 
@@ -47,7 +47,8 @@ Staff only learn something happened in the portal when they open it or read an e
 - **"Send me a test" skips quiet hours.** The person just tapped it; holding it until 7 a.m. would look broken. It's limited to three an hour.
 - **A kill switch, `PORTAL_PUSH_ENABLED`,** keeps the UI hidden and the drain from sending until real-device testing passes, the same pattern as `PORTAL_DIGEST_ENABLED`. While it's off, the drain marks due rows `skipped`, so nothing piles up and floods out when it's turned on.
 - **Push endpoints are limited to the four real push services** (Apple, Google FCM, Mozilla, Microsoft WNS), so a staff account can't make the server post to an arbitrary URL.
-- **Device handover, pending Dwayne's answer on shared devices.** Shared (12-hour idle) is the default session mode (`src/lib/portal/access.ts`, `SignInForm.tsx`, `auth/confirm/route.ts`), so idle sign-out must not end alerts or they'd die daily. A device stops alerting only on an explicit Sign out, on suspension or decline, or when someone else turns alerts on from it (saving replaces the previous owner's row).
+- **Idle sign-out keeps alerts (Dwayne, December 16, 2026).** Staff don't share devices as a rule. Shared (12-hour idle) is the default session mode (`src/lib/portal/access.ts`, `SignInForm.tsx`, `auth/confirm/route.ts`), so idle sign-out must not end alerts or they'd die daily. The residual risk stays in the threat map.
+- **Handover never auto-subscribes (coordinator ruling).** When someone else opens the portal on a subscribed device, the previous owner's row is deleted and the device unsubscribes locally; the new person gets "Turn on alerts" and opts in with a tap.
 
 ## Goals
 - A staff member on iPhone (Home Screen app, iOS 16.4+), Android, Mac or Windows can turn alerts on with one tap and receives the six kinds they leave switched on.
@@ -274,7 +275,7 @@ The drain applies it inside the claim. It passes `p_quiet_until` (the result of 
 - **The tap.** The worker registration is awaited on mount and kept in a ref. The button's click handler calls `Notification.requestPermission()` and, when granted, `registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })` straight away in the same handler chain, then saves through `savePushSubscription`. Nothing in this path runs on load.
 - **On every open** with a live subscription on the device, the page calls `touchPushDevice({ endpoint })`, which returns whether the endpoint is saved as the signed-in person's.
   - Saved as theirs: `last_seen_at` is refreshed.
-  - Not saved as theirs (saved for someone else, or not saved at all): the page calls `savePushSubscription` with the existing subscription. That replaces any previous owner's row (device handover) or restores a pruned row. No permission prompt is involved, because the device already granted it.
+  - Not saved as theirs (saved for someone else, or pruned): the page calls `forgetPushDevice({ endpoint })`, which deletes the previous owner's row for that endpoint, then calls `subscription.unsubscribe()` locally and shows "Turn on alerts". The new person opts in with their own tap; nobody is subscribed without one. A pruned row of their own ends the same way, as the `lost` state ("Turn alerts back on").
   - No live subscription but this device opted in before: the `lost` state.
 - **The admin switch** (`admin_signups`) shows only to super admins. **The birthdays switch** says "Alerts you on the morning of a staff birthday. Names show in the portal, never on your lock screen."
 - **Quiet hours line:** the `describeQuietHours()` sentence, for example "Alerts wait from 9 p.m. to 7 a.m., and on Sundays from 9 a.m. to 1 p.m., then arrive together."
@@ -293,20 +294,20 @@ The drain applies it inside the claim. It passes `p_quiet_until` (the result of 
 
 **Database RPCs for `authenticated`** (`set search_path = ''`, approved and `mfa_satisfied()` or 42501, revoke first then grant):
 - `portal.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text, p_device_label text)` (definer): re-checks every format rule (22023), deletes any other person's row with the same endpoint (the browser has one subscription per worker, so the device changed hands), upserts the caller's row, and refuses an 11th device (23514);
-- `portal.forget_push_endpoint(p_endpoint text)` (definer): deletes the caller's row for that endpoint;
+- `portal.forget_push_endpoint(p_endpoint text)` (definer): deletes the row for that endpoint, whoever owns it. Only a browser holding the subscription knows its endpoint (an unguessable capability URL), so presenting it proves the device is in hand; this is what lets a handover remove the previous owner's row;
 - `portal.touch_push_subscription(p_endpoint text) returns boolean` (definer): sets `last_seen_at` on the caller's row and returns true, or returns false when the caller has no row for that endpoint;
 - `portal.set_push_pref(p_category public.push_category, p_on boolean)` (invoker, see Data design);
 - `portal.queue_test_push()` (definer);
 - `portal.my_badge_count()` (definer).
 
 ## Signing out and changing hands
-Shared (12-hour idle) is the default session mode, so the proxy's idle sign-out happens to most staff regularly. It must not end alerts. There's no `ForgetDeviceOnSignIn`. A device stops getting someone's alerts in exactly four ways:
+Shared (12-hour idle) is the default session mode, so the proxy's idle sign-out happens to most staff regularly. It must not end alerts (decided by Dwayne, December 16, 2026: staff don't share devices as a rule). There's no `ForgetDeviceOnSignIn`. A device stops getting someone's alerts in exactly four ways:
 - **Sign out (the button):** `SignOutButton` fills a hidden `push_endpoint` field from `getSubscription()` on mount, and on submit calls `subscription.unsubscribe()` and clears the badge. `signOut(formData)` validates the field (optional, Zod URL), calls `portal.forget_push_endpoint` while the session still exists, then signs out as today.
 - **Suspension, decline or offboarding:** the status trigger deletes every subscription and pending alert at once.
-- **Handover:** when someone else signs in on the device and opens the portal, `touchPushDevice` reports the endpoint isn't theirs, and `savePushSubscription` replaces the previous owner's row (above).
+- **Handover:** when someone else signs in on the device and opens the portal, `touchPushDevice` reports the endpoint isn't theirs; the page calls `forgetPushDevice({ endpoint })`, which deletes the previous owner's row for that endpoint, then calls `subscription.unsubscribe()` locally and shows "Turn on alerts". The new person opts in with their own tap; nobody is subscribed without one.
 - **Turn off or Remove** on My account.
 
-Idle sign-out leaves the subscription in place: the same person signing back in carries on, and a different person signing in takes the device over. Between an idle sign-out and the next sign-in, the device still gets the last person's alerts, which never carry content. This is the default **pending Dwayne's answer** on whether staff share devices (open question a).
+Idle sign-out leaves the subscription in place: the same person signing back in carries on. If a different person signs in, the handover rule ends the previous owner's alerts on that device and leaves it unsubscribed until the new person taps. Between an idle sign-out and the next sign-in, the device still gets the last person's alerts, which never carry content; that residual risk stays in the threat map.
 
 ## Data rules (Gate 1, corex-secure-build)
 **`docs/security/SECURITY-PLAN.md`, section 1:**
@@ -322,7 +323,7 @@ Idle sign-out leaves the subscription in place: the same person signing back in 
 
 | Way in | Risk | Control |
 |---|---|---|
-| Push subscribe action (`savePushSubscription`, `portal.save_push_subscription`) | M | Signed-in approved staff at the required two-step level only (proxy plus RPC). Zod and SQL both check the endpoint is `https` on one of four push-service hosts, so the server can't be pointed at an internal or attacker URL; keys are base64url with fixed lengths; device label is derived on the server from a fixed list. At most 10 devices per person. Saving a known endpoint replaces the old owner's row, so a handed-over device stops alerting the previous person. No raw user agent stored. Residual: after an idle sign-out, the device keeps the last person's content-free alerts until someone signs in or taps Sign out. |
+| Push subscribe action (`savePushSubscription`, `portal.save_push_subscription`) | M | Signed-in approved staff at the required two-step level only (proxy plus RPC). Zod and SQL both check the endpoint is `https` on one of four push-service hosts, so the server can't be pointed at an internal or attacker URL; keys are base64url with fixed lengths; device label is derived on the server from a fixed list. At most 10 devices per person. On handover the previous owner's row is deleted and the device unsubscribed, and the new person must tap to opt in, so a handed-over device stops alerting the previous person and never starts alerting the new one silently. No raw user agent stored. Residual: after an idle sign-out, the device keeps the last person's content-free alerts until someone signs in or taps Sign out. |
 | Push drain route (`/api/portal/push/drain`) and the minute sweep | M | `GET` behind `isCronAuthorized` (`CRON_SECRET`, 32+ characters, the same guard as the digest and storage sweep); Vercel Cron sends it. The route returns counts only, and a cheap "anything due?" check comes first. Claiming uses `for update skip locked`, so a nudge and the sweep running together never double-send. Recipients are re-checked as approved at send time. Payloads come from a fixed wording table and carry no database text; they're encrypted end to end (`aes128gcm`). The VAPID private key is server-only. A non-FCM 403 is treated as a configuration fault and logged, never as a dead device. |
 
 **Section 2 (login rules):** nothing new. Super admins are the only role that receives sign-up alerts.
@@ -335,7 +336,7 @@ Idle sign-out leaves the subscription in place: the same person signing back in 
 **`docs/portal/ACCESS-POLICY-DRAFT.md`:** "Phone alerts are optional and only for approved staff. They never show content on a lock screen. Signing out or being offboarded stops them."
 
 **Env, names only** (file values in `09_Command_Center/.env` per the key-filing rule, and in Vercel; add the names, without values, to `.env.example`):
-- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (a `mailto:` address, never localhost);
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:admin@kclcministries.org`, decided by Dwayne on December 16, 2026; never localhost);
 - `PORTAL_PUSH_ENABLED`;
 - `CRON_SECRET` is reused, not new.
 
@@ -349,7 +350,7 @@ The VAPID pair is generated once and never rotated casually: every subscription 
    - `select has_function_privilege('authenticated', 'portal.claim_push_batch(integer, timestamptz)', 'execute');` is `false`.
 3. Run the end-to-end verifier walk-through **against the hosted database**, from a local `next dev` with the feature on locally and still off in production.
 4. Set the VAPID values and subject in Vercel with `PORTAL_PUSH_ENABLED` unset. Merge and deploy (merging to main deploys, and adds the Vercel Cron entry). Nothing shows, and the sweep marks any due rows `skipped`.
-5. Set `PORTAL_PUSH_ENABLED=true` for Dwayne's test, then run the real-device checks: an iPhone on iOS 18 and one on iOS 26 (Home Screen app), an Android phone, desktop Chrome. Check the lock-screen wording, the badge number, the deep link, "Send me a test", Sign out removing the device, handover to a second account, idle sign-out keeping alerts, the Safari-tab guide, and an alert raised after 21:00 arriving after 07:00 with no nudge.
+5. Set `PORTAL_PUSH_ENABLED=true` for Dwayne's test, then run the real-device checks: an iPhone on iOS 18 and one on iOS 26 (Home Screen app), an Android phone, desktop Chrome. Check the lock-screen wording, the badge number, the deep link, "Send me a test", Sign out removing the device, handover to a second account (the first stops, the second sees "Turn on alerts" and isn't subscribed until a tap), idle sign-out keeping alerts, the Safari-tab guide, and an alert raised after 21:00 arriving after 07:00 with no nudge.
 6. With Dwayne's go-ahead, turn it on in production and record the result in `kclc/LEDGER.md`.
 
 `docs/security/LAUNCH-SIGNOFF.md` (Gate 2) lives on the `docs/launch-signoff` branch, not `main`. Its update for this feature goes there.
@@ -369,6 +370,7 @@ In order, each step independent:
 - `set_push_pref`: the exact `insert ... on conflict (profile_id) do update` statement runs as a staff member, creates the row, then updates one column without touching the others; 22023 for `test`.
 - `save_push_subscription`: refuses `http://`, a non-push host, `https://fcm.googleapis.com.evil.com/`, bad keys and an 11th device; replaces another person's row for the same endpoint.
 - `touch_push_subscription` returns true for the caller's own endpoint and false for another person's or an unknown one.
+- `forget_push_endpoint` called by a second person deletes the first person's row for that endpoint and nothing else.
 - Each source trigger queues the right people: never the actor, never pending or suspended people, never people without a device or with the category off; nothing for a removed thread; sign-ups only to super admins.
 - Events: proposed to confirmed, back to proposed, then confirmed again queues two rows.
 - A failing enqueue doesn't block the source insert.
@@ -391,7 +393,7 @@ In order, each step independent:
 - The route: 401 without auth, 401 with a wrong secret, `{ due: false }` without draining when nothing is due, 200 with counts otherwise; `vercel.json` has the per-minute entry.
 - `security-headers`: `worker-src 'self'` present; the `/portal-sw.js` rule and its exclusion from `PUBLIC_PATHS`.
 - The worker, run in `node:vm` with stubs: shows a notification for good, malformed and empty pushes; two pushes with different link ids get different tags; caps the badge at 99; rejects `https://evil.com`, `//evil.com`, `/portalx` and `/portal-sw.js`; falls back to `openWindow` when `navigate` rejects; has no `fetch` listener and no `caches` use.
-- Components: the opt-in never calls `requestPermission` on mount; the click calls it and then `subscribe`; the guide renders for Safari-tab iPhones; the admin switch hides for non-super-admins; previews never call actions; a device whose endpoint isn't the signed-in person's is saved again on open, without a prompt.
+- Components: the opt-in never calls `requestPermission` on mount; the click calls it and then `subscribe`; the guide renders for Safari-tab iPhones; the admin switch hides for non-super-admins; previews never call actions; a device whose endpoint isn't the signed-in person's is forgotten and unsubscribed on open, then shows "Turn on alerts", and `savePushSubscription` is never called without a click.
 - `markSeen` doesn't call `my_badge_count` when the switch is off.
 - `signOut` forgets the endpoint before signing out.
 - A guard that nothing under `src/lib/portal/email/` or `src/lib/portal/digest/` changed behaviour (their existing suites pass untouched).
@@ -411,7 +413,10 @@ These were open in the first draft and are now decisions with the defaults above
 - plan alerts go to every approved member of the ministry;
 - admin alerts go to super admins only, matching the sign-up email.
 
-## Open questions for Dwayne
-1. **(a) Shared devices and idle sign-out.** Do staff share phones, iPads or a front-desk computer? The default keeps a device's alerts through an idle sign-out (shared mode signs people out after 12 idle hours, every day for most staff) and hands the device over when someone else signs in. If devices are shared, the alternative is to unsubscribe on idle sign-out and accept that alerts need turning back on after each one.
-2. **(b) Confirm the coordinator's picks:** the Sunday quiet window of 9 a.m. to 1 p.m.; the badge counting everything new (updates, calendar, forum); announcement emails unchanged.
-3. **(c) `VAPID_SUBJECT` mailbox.** Which monitored church mailbox push services should use to reach KCLC, written as a `mailto:` address. The research used Dwayne's church address as a placeholder; a shared office mailbox may be better.
+## Answered by Dwayne, December 16, 2026
+No questions remain open.
+1. **Idle sign-out keeps alerts.** Staff don't share devices as a rule. The residual-risk row stays in the threat map.
+2. **Confirmed:** the Sunday quiet window of 9 a.m. to 1 p.m. America/Toronto; the badge counts everything new (updates, calendar, forum); announcement emails are unchanged.
+3. **`VAPID_SUBJECT` = `mailto:admin@kclcministries.org`.**
+
+The coordinator also ruled that handover never auto-subscribes the new person (see "Signing out and changing hands").

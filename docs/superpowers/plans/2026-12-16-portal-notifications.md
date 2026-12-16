@@ -21,6 +21,8 @@
 
 **Revised after the critic review (REVISE, round 1):** no pg_net, Vault or `PUSH_DRAIN_SECRET`; no `ForgetDeviceOnSignIn`; `set_push_pref` RPC; per-item notification tags; event dedupe by decision time; quiet hours inside the claim; a catalog grant test; a Rollback section.
 
+**Dwayne's answers (December 16, 2026), now decisions:** idle sign-out keeps alerts (staff don't share devices as a rule; the residual-risk row stays); Sunday quiet 9 a.m. to 1 p.m. Toronto, badge counts everything new, announcement emails unchanged; `VAPID_SUBJECT` is `mailto:admin@kclcministries.org`. Coordinator ruling: handover never auto-subscribes. The previous owner's row is deleted, the device unsubscribes locally, and the new person taps "Turn on alerts".
+
 ## Global Constraints
 - **Approved staff only.**
   - Every new `authenticated` RPC checks `portal.is_approved()` and `portal.mfa_satisfied()` and raises 42501 otherwise.
@@ -39,7 +41,7 @@
 - **Runtime:** `web-push` only in `server-only` modules on the Node runtime. Pin `"web-push": "4.0.0"` exactly.
 - **Secrets:** env names only in docs and code. Never read `.env` values. `NEXT_PUBLIC_VAPID_PUBLIC_KEY` is the only new browser value and is read as a literal `process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY`. The drain reuses `CRON_SECRET` through `isCronAuthorized`, as the digest and storage-sweep routes do; there's no new route secret.
 - **Feature switch:** everything user-visible stays off unless `PORTAL_PUSH_ENABLED === "true"`. With the switch off, the drain marks due rows `skipped` (`portal.skip_due_push()`) and sends nothing, so no backlog floods out when it's turned on. `pushEnabled()` is read on the server in `src/app/portal/layout.tsx` and passed down.
-- **Signing out:** shared (12-hour idle) is the default session mode (`src/lib/portal/access.ts`, `SignInForm.tsx`, `auth/confirm/route.ts`), so idle sign-out must not end alerts. A device unsubscribes only on a tapped Sign out, on suspension or decline (the status trigger), on handover (another person's save replaces the row), and on Turn off or Remove. This is the default pending Dwayne's answer on shared devices.
+- **Signing out:** shared (12-hour idle) is the default session mode (`src/lib/portal/access.ts`, `SignInForm.tsx`, `auth/confirm/route.ts`), so idle sign-out must not end alerts. A device unsubscribes only on a tapped Sign out, on suspension or decline (the status trigger), on handover (the previous owner's row is deleted and the device unsubscribed; the new person must tap to opt in, never auto-subscribed), and on Turn off or Remove. Decided by Dwayne on December 16, 2026: staff don't share devices as a rule.
 - **SQL:**
   - Refusals raise 42501, bad arguments 22023, broken rules 23514, rate limits 54000.
   - Definer functions use `set search_path = ''`. Revoke from `public, anon, authenticated` first, then grant explicitly. Only six functions are executable by `authenticated`: `save_push_subscription`, `forget_push_endpoint`, `touch_push_subscription`, `queue_test_push`, `my_badge_count` and `set_push_pref`. Everything else these migrations add to `portal`, `queue_birthday_pushes` and the sweep, claim and finish functions included, is `service_role` only, and a catalog test proves it. The three tables get explicit `grant ... to service_role`.
@@ -119,8 +121,8 @@
     - deletes any row with this endpoint owned by someone else;
     - 23514 "remove a device first" when the caller already has 10 rows and this endpoint isn't one of them;
     - `insert ... on conflict (endpoint) do update set p256dh, auth, device_label, last_seen_at = now()`, returning the id.
-  - **`portal.forget_push_endpoint(p_endpoint text) returns void`** (definer, approved and MFA, the caller's own row only; an unknown endpoint is a no-op).
-  - **`portal.touch_push_subscription(p_endpoint text) returns boolean`** (definer, approved and MFA): refreshes `last_seen_at` on the caller's row and returns true, or returns false when the caller has no row for that endpoint (someone else's, or none). The client re-saves on false, which is how a device changes hands.
+  - **`portal.forget_push_endpoint(p_endpoint text) returns void`** (definer, approved and MFA): deletes the row for that endpoint whoever owns it (holding the endpoint proves the device is in hand; this is how a handover removes the previous owner's row). An unknown endpoint is a no-op.
+  - **`portal.touch_push_subscription(p_endpoint text) returns boolean`** (definer, approved and MFA): refreshes `last_seen_at` on the caller's row and returns true, or returns false when the caller has no row for that endpoint (someone else's, or none). On false the client forgets the endpoint, unsubscribes locally and shows "Turn on alerts"; it never re-saves without a tap.
   - **`portal.badge_counts(p_profiles uuid[]) returns table (profile_id uuid, badge int)`** (definer, stable): the spec's three counts per approved profile, using `section_visits.seen_at` or `now() - interval '14 days'`. Non-approved ids return 0. `service_role` only.
   - **`portal.my_badge_count() returns int`** (definer): approved and MFA or 42501, then `badge_counts(array[auth.uid()])`.
   - **`portal.drop_push_on_status_change()`**, after update of `status` on `public.profiles`, for each row: when `new.status in ('suspended','declined')` and `old.status` differs, delete the person's `push_subscriptions`. (Task 3 extends it to the outbox.)
@@ -139,6 +141,7 @@
     - `guard: a direct PostgREST-style upsert of push_prefs as authenticated fails with 42501` (documents why the RPC exists);
     - `refuses test with 22023 and pending people with 42501`.
   - **`touch_push_subscription`:** `returns true for the caller's own endpoint and false for another person's or an unknown one`.
+  - **`forget_push_endpoint`:** `a second person forgetting an endpoint deletes the first person's row for it and no other row`; `an unknown endpoint is a no-op`.
   - **`save_push_subscription`:**
     - `saves an Apple, an FCM, a Mozilla and a WNS endpoint`;
     - `refuses http://, https://example.com/, https://fcm.googleapis.com.evil.com/x, a 1,001-character endpoint, a short p256dh and an auth with "+" with 22023`;
@@ -447,7 +450,7 @@
   - on mount, awaits `navigator.serviceWorker.getRegistration("/portal")` (or `ready`) into a ref, reads `getSubscription()` and `Notification.permission`, and computes the context;
   - `turnOn()` must be called from a click: `Notification.requestPermission().then((p) => p === "granted" ? registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey }) : null)`, then `savePushSubscription(sub.toJSON())`, then `localStorage["kclc-push-opted-in"] = "1"`;
   - `turnOffHere()`: `forgetPushDevice`, then `subscription.unsubscribe()`, then removes the flag;
-  - on mount with a live subscription: `touchPushDevice({ endpoint })`; when it returns `owned: false` (another person's row, or a pruned one), `savePushSubscription(sub.toJSON())` with no prompt. This is the device handover: the save replaces the previous owner's row.
+  - on mount with a live subscription: `touchPushDevice({ endpoint })`; when it returns `owned: false` (another person's row, or a pruned one), `forgetPushDevice({ endpoint })`, then `subscription.unsubscribe()`, then the state becomes `ready` (or `lost` when this person opted in before), so the card and Account section show "Turn on alerts". This is the device handover. `savePushSubscription` is only ever called from `turnOn()`.
 - **`PushOptInCard`:** "Get alerts on your phone", one line of value ("Know when your event is approved or someone replies to you."), the button "Turn on alerts" (or "Turn alerts back on"), and "Not now", which dismisses it for 30 days under `localStorage["kclc-push-card-dismissed-at"]`. For `ios-add-to-home-screen` it shows `AddToHomeScreenGuide` instead. Hidden in every other state.
 - **`PushSettingsSection`:** every state from the spec's table; six switches (the admin switch only when `isSuperAdmin`; the birthdays switch with its spec line); "Send me a test"; the device list with "Remove" and "This device" marked; "Turn off on this device"; the `describeQuietHours()` line; errors with `role="alert"`; switches are real `<button role="switch">` elements or labelled checkboxes; 44 px targets.
 - **`AddToHomeScreenGuide`:** the spec's three steps, an inline Share icon (SVG, `aria-hidden`), ordered-list semantics, and "Alerts need iOS 16.4 or later."
@@ -458,7 +461,7 @@
 - [ ] **Step 1: Write the failing tests:**
   - **Actions:** each refuses bad input with Zod before any RPC; `savePushSubscription` passes the label derived from the user agent and never the raw string; error codes map to the copy above and database text never leaks; `removePushDevice` deletes by id through the user client; `setPushPref` calls the `set_push_pref` RPC and never `.from("push_prefs").upsert`; `touchPushDevice` returns `owned`; `sendTestPush` nudges once; `loadPushSettings` selects only the four device columns.
   - **Seen:** with the switch on, `markSeen` returns `{ ok: true, badge: 3 }` after stamping and a failed badge read returns `badge: null` with `ok: true`; with it off, `my_badge_count` isn't called.
-  - **Handover:** `a live subscription whose touch returns owned: false is saved again on mount without calling requestPermission`; `owned: true only touches`.
+  - **Handover:** `a live subscription whose touch returns owned: false is forgotten and unsubscribed on mount, then shows Turn on alerts`; `guard: savePushSubscription is never called on mount, only after a click`; `owned: true only touches`.
   - **`usePushDevice` and `PushOptInCard`:**
     - `guard: rendering never calls Notification.requestPermission or pushManager.subscribe`;
     - clicking "Turn on alerts" calls `requestPermission`, then `subscribe` with `userVisibleOnly: true` and the converted key, then `savePushSubscription`;
@@ -483,7 +486,7 @@
   - `src/app/privacy/page.tsx` + `page.test.tsx`;
   - `docs/portal/ACCESS-POLICY-DRAFT.md`;
   - `docs/security/SECURITY-PLAN.md` (confirm Task 1's rows, the Secrets row included, still match the code and fix any drift);
-  - `.env.example` (add `NEXT_PUBLIC_VAPID_PUBLIC_KEY=`, `VAPID_PRIVATE_KEY=`, `VAPID_SUBJECT=`, `PORTAL_PUSH_ENABLED=` with empty values and a comment; never copy a value);
+  - `.env.example` (add `NEXT_PUBLIC_VAPID_PUBLIC_KEY=`, `VAPID_PRIVATE_KEY=`, `VAPID_SUBJECT=mailto:admin@kclcministries.org` (not a secret), `PORTAL_PUSH_ENABLED=` with a comment; never copy a key value);
   - `docs/portal/LAUNCH-CHECKLIST.md` (the env names, the two pg_cron jobs, the Vercel Cron entry, the real-device checks, and the Rollback steps from the spec).
 - Not here: `docs/security/LAUNCH-SIGNOFF.md` lives on the `docs/launch-signoff` branch, not `main`. Its Gate 2 update for alerts is made on that branch in Task 10.
   - `scripts/types-header.txt` (a note that `push_outbox` and the drain RPCs are service-role only).
@@ -537,7 +540,7 @@
   - `select has_function_privilege('authenticated', 'portal.claim_push_batch(integer, timestamptz)', 'execute');` is `false`;
   - `select has_function_privilege('authenticated', 'portal.queue_birthday_pushes(timestamptz)', 'execute');` is `false`.
 - [ ] **Step 3: Verifier walk-through against the hosted database.** The feature is still off in production. Dispatch `verifier` to run `next dev` locally (free port, `lsof` first) pointed at the hosted project, with `PORTAL_PUSH_ENABLED=true` and a VAPID pair generated for that session only (never committed, never written to a `.env` file in the repo). It turns on alerts in desktop Chrome with Dwayne's test account, sends a test, sees the notification, checks the badge on the installed app, hits `GET /api/portal/push/drain` locally with the cron bearer to prove a row queued with no nudge is delivered by the sweep alone, then taps Sign out and confirms the subscription row is gone. Prove the server with `curl -s -o /dev/null -w "%{http_code}"`. Delete the session's subscription and outbox rows afterwards.
-- [ ] **Step 4:** Dwayne, or the agent with his approval and without reading values back, generates the production VAPID pair once (`npx web-push generate-vapid-keys`). Values go to Vercel and the `09_Command_Center/.env` register per the key-filing rule. `CRON_SECRET` already exists; no other secret is needed.
+- [ ] **Step 4:** Dwayne, or the agent with his approval and without reading values back, generates the production VAPID pair once (`npx web-push generate-vapid-keys`). Values go to Vercel and the `09_Command_Center/.env` register per the key-filing rule. Set `VAPID_SUBJECT=mailto:admin@kclcministries.org` in Vercel. `CRON_SECRET` already exists; no other secret is needed.
 - [ ] **Step 5:** With `PORTAL_PUSH_ENABLED` unset in production, merge `feat/portal-notifications` to `main` (`git remote -v` first) and let Vercel deploy. Check the deployment is Ready and the Vercel Cron list shows `/api/portal/push/drain` every minute. Then:
   - `curl -s -o /dev/null -w "%{http_code}" https://kclcministries.org/portal-sw.js` returns 200;
   - `curl -sI https://kclcministries.org/portal-sw.js` shows `no-store` and the worker CSP;
@@ -550,7 +553,7 @@
   - the desktop Chrome installed app: alert and number;
   - tap Sign out on one device: no more alerts there;
   - idle sign-out (or a fresh sign-in by the same person after one): alerts continue;
-  - handover: a second account signs in on the same device and opens the portal; the first account stops getting alerts there;
+  - handover: a second account signs in on the same device and opens the portal; the first account stops getting alerts there, and the second sees "Turn on alerts" and gets nothing until it taps;
   - overnight: an update posted after 21:00 arrives on the first sweep after 07:00 with no nudge involved.
 - [ ] **Step 7:** With Dwayne's go-ahead, leave it on in production. Update `docs/security/LAUNCH-SIGNOFF.md` (Gate 2) for the new feature on the `docs/launch-signoff` branch (it isn't on `main`), and record the go-live in `kclc/LEDGER.md`.
 
