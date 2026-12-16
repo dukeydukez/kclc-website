@@ -1,7 +1,10 @@
 "use server";
 
-// File library writes and signed links, all made as the signed-in person so
-// RLS and the storage policies decide. The admin client is never used here.
+// File library writes and signed links, made as the signed-in person so RLS
+// and the storage policies decide. The one exception is a view or download
+// link to a file in a sensitive folder: members can't sign those themselves
+// (security review M2), so after the record and ticket checks
+// sensitive-sign.ts signs a 60-second link with the service role.
 //
 // Upload: beginUpload (checks, signs an upload path) -> the browser calls
 // uploadToSignedUrl -> finishUpload (inserts the files row). If the row insert
@@ -24,6 +27,7 @@ import { displayName, isUploadPathFor, safeNameOf, storagePathFor, validateUploa
 import { BUCKET, type FilesCaller, filesCaller, logFilesFailure } from "./session";
 import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload, signView } from "./upload";
 import { SENSITIVE_COPY } from "./sensitive";
+import { signSensitiveLink } from "./sensitive-sign";
 import { previewOf } from "./view";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
@@ -175,8 +179,9 @@ async function missingFile(caller: FilesCaller, folderId: string | undefined): P
 /**
  * A 60-second, download-only link, after checking the caller can see the folder.
  * `folderId` is the screen's folder, used only to explain a row that vanished.
- * In a sensitive folder a refused link (storage answers 400 "Object not found"
- * when the read ticket is gone) means the unlock ended: ask for the code again.
+ * In a sensitive folder: record the download (needs a live unlock), then
+ * signSensitiveLink checks the ticket and signs; no record or no ticket means
+ * the unlock ended, so ask for the code again.
  */
 export async function downloadUrl(fileId: string, folderId?: string): Promise<DownloadResult> {
   if (!id.safeParse(fileId).success) return { ok: false, error: NOT_FOUND };
@@ -193,7 +198,7 @@ export async function downloadUrl(fileId: string, folderId?: string): Promise<Do
     if (!(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
     if (await isSensitiveFolder(caller, file.folder_id)) {
       if (!(await logSensitive(caller, "download", file.folder_id, file.id))) return { ok: false, error: LOCKED_AGAIN };
-      return await signDownload(caller, file.storage_path, file.name, LOCKED_AGAIN);
+      return await signSensitiveLink(caller, file.storage_path, file.name ?? "");
     }
     return await signDownload(caller, file.storage_path, file.name);
   } catch (err) {
@@ -219,7 +224,7 @@ export async function viewUrl(fileId: string, folderId?: string): Promise<Downlo
     if (!previewOf(file.mime)) return { ok: false, error: NO_PREVIEW };
     if (await isSensitiveFolder(caller, file.folder_id)) {
       if (!(await logSensitive(caller, "view", file.folder_id, file.id))) return { ok: false, error: LOCKED_AGAIN };
-      return await signView(caller, file.storage_path, LOCKED_AGAIN);
+      return await signSensitiveLink(caller, file.storage_path, null);
     }
     return await signView(caller, file.storage_path);
   } catch (err) {

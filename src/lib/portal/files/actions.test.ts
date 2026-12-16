@@ -62,6 +62,22 @@ vi.mock("@/lib/portal/supabase/server", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
+// The service-role client, used only by sensitive-sign.ts for sensitive view
+// and download links. Its storage calls land in the log as "adminStorage".
+const createAdmin = vi.fn();
+vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient: () => createAdmin() }));
+const adminStorage = {
+  from: (bucket: string) => {
+    calls.push({ table: "adminStorage", op: "from", args: [bucket] });
+    return {
+      createSignedUrl: async (...args: unknown[]) => {
+        calls.push({ table: "adminStorage", op: "createSignedUrl", args });
+        return results["adminStorage.createSignedUrl"]?.shift() ?? { data: null, error: { message: "unqueued" } };
+      },
+    };
+  },
+};
+
 const { abandonUpload, beginUpload, deleteFile, downloadUrl, finishUpload, viewUrl } = await import("./actions");
 const { storagePathFor } = await import("./rules");
 
@@ -91,7 +107,10 @@ beforeEach(() => {
     can_post_to: true,
     record_upload: true,
     folder_is_sensitive: false,
+    has_file_ticket: true,
   };
+  createAdmin.mockReset();
+  createAdmin.mockImplementation(() => ({ storage: adminStorage }));
   unlockEnd = null;
   rpcErrors = {};
   rpc.mockReset();
@@ -537,47 +556,67 @@ describe("sensitive folders", () => {
   describe("downloadUrl / viewUrl", () => {
     const file = { data: { id: FILE, folder_id: FOLDER, storage_path: path, name: SECRET, mime: PDF }, error: null };
 
-    it("records the download before signing", async () => {
+    const LOCKED = "This folder locked again. Enter your code to keep going.";
+    const GENERIC = "Something went wrong. Please try again.";
+    const adminSigns = () => ops("adminStorage", "createSignedUrl").map((c) => c.args);
+
+    it("records the download, checks the ticket as the caller, then signs a 60-second link with the service role", async () => {
       results["files.select"] = [file];
-      results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
+      results["adminStorage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
       expect(await downloadUrl(FILE)).toEqual({ ok: true, url: "https://signed" });
       expect(logs()).toEqual([{ p_kind: "download", p_folder: FOLDER, p_file: FILE, p_path: null }]);
-      expect(order().indexOf("rpc.log_sensitive_access")).toBeLessThan(order().indexOf("storage.createSignedUrl"));
-    });
-
-    it("records a view before signing", async () => {
-      results["files.select"] = [file];
-      results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
-      expect(await viewUrl(FILE)).toEqual({ ok: true, url: "https://signed" });
-      expect(logs()).toEqual([{ p_kind: "view", p_folder: FOLDER, p_file: FILE, p_path: null }]);
-    });
-
-    it("never calls createSignedUrl when the record fails, and says the folder locked again", async () => {
-      rpcErrors.log_sensitive_access = { code: "42501", message: "this folder is locked" };
-      results["files.select"] = [file, file];
-      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: "This folder locked again. Enter your code to keep going." });
-      expect(await viewUrl(FILE)).toEqual({ ok: false, error: "This folder locked again. Enter your code to keep going." });
+      expect(rpc).toHaveBeenCalledWith("portal", "has_file_ticket", { path });
+      const o = calls.map((c) => `${c.table}.${c.op}`);
+      expect(o.indexOf("rpc.log_sensitive_access")).toBeLessThan(o.indexOf("rpc.has_file_ticket"));
+      expect(o.indexOf("rpc.has_file_ticket")).toBeLessThan(o.indexOf("adminStorage.createSignedUrl"));
+      expect(adminSigns()).toEqual([[path, 60, { download: SECRET }]]);
+      // Security review M2: the member's own client never signs a sensitive file.
       expect(ops("storage", "createSignedUrl")).toEqual([]);
     });
 
-    it("maps a refused link (400 Object not found) to the locked-again copy, never a server error", async () => {
-      results["files.select"] = [file, file];
-      results["storage.createSignedUrl"] = [
-        { data: null, error: { message: "Object not found", status: 400, statusCode: "404", code: "NoSuchKey" } },
-        { data: null, error: { message: "Object not found", status: 400 } },
-      ];
-      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: "This folder locked again. Enter your code to keep going." });
-      expect(await viewUrl(FILE)).toEqual({ ok: false, error: "This folder locked again. Enter your code to keep going." });
+    it("records a view, then signs a 60-second link the browser can show", async () => {
+      results["files.select"] = [file];
+      results["adminStorage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
+      expect(await viewUrl(FILE)).toEqual({ ok: true, url: "https://signed" });
+      expect(logs()).toEqual([{ p_kind: "view", p_folder: FOLDER, p_file: FILE, p_path: null }]);
+      expect(adminSigns()).toEqual([[path, 60, undefined]]);
+      expect(ops("storage", "createSignedUrl")).toEqual([]);
     });
 
-    it("keeps the generic error for any other signing failure (5xx, network)", async () => {
+    it("never signs when the record fails, and says the folder locked again", async () => {
+      rpcErrors.log_sensitive_access = { code: "42501", message: "this folder is locked" };
       results["files.select"] = [file, file];
-      results["storage.createSignedUrl"] = [
-        { data: null, error: { message: "Internal Server Error", status: 500 } },
-        { data: null, error: { message: "fetch failed" } },
+      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: LOCKED });
+      expect(await viewUrl(FILE)).toEqual({ ok: false, error: LOCKED });
+      expect(createAdmin).not.toHaveBeenCalled();
+      expect(ops("storage", "createSignedUrl")).toEqual([]);
+    });
+
+    it("never signs without a live ticket (the unlock ended between the record and the check)", async () => {
+      rights.has_file_ticket = false;
+      results["files.select"] = [file, file];
+      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: LOCKED });
+      expect(await viewUrl(FILE)).toEqual({ ok: false, error: LOCKED });
+      expect(createAdmin).not.toHaveBeenCalled();
+    });
+
+    it("a ticket check error or a signing failure is the generic error and leaks nothing", async () => {
+      rpcErrors.has_file_ticket = { code: "500", message: SECRET };
+      results["files.select"] = [file];
+      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: GENERIC });
+      expect(createAdmin).not.toHaveBeenCalled();
+      delete rpcErrors.has_file_ticket;
+      results["files.select"] = [file, file];
+      results["adminStorage.createSignedUrl"] = [
+        { data: null, error: { message: SECRET, status: 500 } },
+        { data: null, error: { message: "Object not found", status: 400, code: "NoSuchKey" } },
       ];
-      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
-      expect(await viewUrl(FILE)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+      const out = [await downloadUrl(FILE), await viewUrl(FILE)];
+      expect(out).toEqual([
+        { ok: false, error: GENERIC },
+        { ok: false, error: GENERIC },
+      ]);
+      expect(JSON.stringify(out)).not.toContain(SECRET);
     });
 
     it("a stale list after the folder re-locks gets the locked-again copy when the folder id is passed", async () => {
@@ -601,16 +640,6 @@ describe("sensitive folders", () => {
       expect(await deleteFile(FILE, FOLDER)).toEqual({ ok: false, error: NOT_FOUND });
     });
 
-    it("a 400 that isn’t the storage refusal keeps the generic error", async () => {
-      results["files.select"] = [file, file];
-      results["storage.createSignedUrl"] = [
-        { data: null, error: { message: "Invalid key", status: 400, statusCode: "400", code: "InvalidKey" } },
-        { data: null, error: { message: "Bad request", status: 400 } },
-      ];
-      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
-      expect(await viewUrl(FILE)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
-    });
-
     it("guard: never trusts the passed folder id: a normal or unseen folder stays not found", async () => {
       const gone = { data: null, error: null };
       const NOT_FOUND = "We couldn’t find that file.";
@@ -631,6 +660,7 @@ describe("sensitive folders", () => {
       results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
       await downloadUrl(FILE);
       expect(logs()).toEqual([]);
+      expect(createAdmin).not.toHaveBeenCalled();
     });
   });
 
