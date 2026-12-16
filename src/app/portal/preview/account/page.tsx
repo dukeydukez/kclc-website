@@ -9,6 +9,8 @@ import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 // picture; ?state=crop opens the picture's crop step on a placeholder. The
 // forms run in preview mode: saving, removing or creating a calendar link
 // calls no server action.
+// ?feed=on shows an existing calendar link, so the Include birthdays switch is live.
+// ?about=none shows an unanswered About you section.
 // ?online=off starts the Online status switch off; ?onlinestate=saved | error | pending freezes it for review.
 export const dynamic = "force-dynamic";
 
@@ -19,7 +21,7 @@ const PLACEHOLDER_PICTURE = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#131537"/><circle cx="48" cy="40" r="20" fill="#E8B820"/><path d="M14 96 48 62l34 34z" fill="#6B2640"/></svg>',
 )}`;
 
-function previewAccount(digest: boolean, avatar: boolean, showOnline: boolean): AccountView {
+function previewAccount(digest: boolean, avatar: boolean, showOnline: boolean, feed: boolean, about: boolean): AccountView {
   return {
     email: "keisha.campbell-richards@example.test",
     churchRole: PREVIEW_VIEWER.isAdmin ? "admin" : "leadership",
@@ -37,7 +39,10 @@ function previewAccount(digest: boolean, avatar: boolean, showOnline: boolean): 
       emailAnnouncements: true,
       emailDigest: digest,
     },
-    feed: { exists: false, ministryIds: [] },
+    feed: { exists: feed, ministryIds: [], includeBirthdays: false },
+    details: about
+      ? { preferredName: "Keisha", month: 3, day: 4, year: null, answered: true }
+      : { preferredName: null, month: null, day: null, year: null, answered: false },
     ministries: [
       { id: "preview-youth", name: "Youth" },
       { id: "preview-worship", name: "Worship" },
@@ -51,12 +56,14 @@ export default async function AccountPreviewPage({ searchParams }: { searchParam
   const digest = params.digest !== "off";
   const avatar = params.avatar !== "none";
   const showOnline = params.online !== "off";
+  const feed = params.feed === "on";
+  const about = params.about !== "none";
   const state = params.onlinestate;
   const previewOnline = state === "saved" || state === "error" || state === "pending" ? state : undefined;
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/account">
       <AccountScreen
-        loaded={{ kind: "ok", view: previewAccount(digest, avatar, showOnline) }}
+        loaded={{ kind: "ok", view: previewAccount(digest, avatar, showOnline, feed, about) }}
         preview
         previewCrop={params.state === "crop"}
         previewOnline={previewOnline}

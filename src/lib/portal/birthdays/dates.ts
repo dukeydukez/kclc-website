@@ -11,7 +11,7 @@ export type BirthdayPerson = {
 
 export type BirthdayOccurrence = { key: string; profileId: string; date: string; title: string };
 
-const MONTHS = [
+export const MONTHS = [
   "January",
   "February",
   "March",

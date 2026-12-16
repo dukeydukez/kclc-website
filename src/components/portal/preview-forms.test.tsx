@@ -14,11 +14,13 @@ import * as digestActions from "@/lib/portal/admin/digest-actions";
 import * as offboardActions from "@/lib/portal/admin/offboard";
 import * as authActions from "@/lib/portal/auth/actions";
 import * as avatarActions from "@/lib/portal/avatars/actions";
+import * as birthdayActions from "@/lib/portal/birthdays/actions";
 import * as forumActions from "@/lib/portal/forum/actions";
 import * as forumAttachments from "@/lib/portal/forum/attachments";
 import { AvatarEditor } from "./account/AvatarEditor";
 import { CalendarFeedSection } from "./account/CalendarFeedSection";
 import { ProfileForm } from "./account/ProfileForm";
+import { AboutYouForm } from "./birthdays/AboutYouForm";
 import { DigestSendButton } from "./admin/DigestSendButton";
 import { MinistriesScreen } from "./admin/MinistriesScreen";
 import { MinistryForm } from "./admin/MinistryForm";
@@ -44,7 +46,9 @@ vi.mock("@/lib/portal/account/actions", () => ({
   updateProfile: vi.fn(async () => ({ ok: true, message: "Saved." })),
   rotateCalendarFeedToken: vi.fn(async () => ({ ok: true, url: "https://example.test/feed" })),
   setFeedMinistries: vi.fn(async () => ({ ok: true, message: "Saved." })),
+  setFeedBirthdays: vi.fn(async () => ({ ok: true })),
 }));
+vi.mock("@/lib/portal/birthdays/actions", () => ({ saveMyDetails: vi.fn(async () => ({ ok: true, message: "Saved." })) }));
 vi.mock("@/lib/portal/admin/content-actions", () => ({
   createMinistry: vi.fn(async () => ({ ok: true, message: "Added." })),
   updateMinistry: vi.fn(async () => ({ ok: true, message: "Saved." })),
@@ -165,6 +169,35 @@ const CASES: Case[] = [
       render(<CalendarFeedSection hasFeed ministries={[{ id: "y", name: "Youth" }]} selected={[]} preview={preview} />);
       await click("Get a new link");
       await click("Save calendar filter");
+    },
+  },
+  {
+    name: "CalendarFeedSection: Include birthdays switch",
+    actions: () => [accountActions.setFeedBirthdays as Mock],
+    run: async (preview) => {
+      render(<CalendarFeedSection hasFeed ministries={[]} selected={[]} preview={preview} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("switch", { name: "Include birthdays" }));
+      });
+    },
+  },
+  {
+    name: "AboutYouForm (gate): save",
+    actions: () => [birthdayActions.saveMyDetails as Mock],
+    run: async (preview) => {
+      const initial = { preferredName: null, month: null, day: null, year: null, answered: false };
+      render(<AboutYouForm mode="gate" fullName="Keisha Campbell-Richards" initial={initial} next="/portal" preview={preview} />);
+      fireEvent.click(screen.getByRole("radio", { name: "I\u2019d rather not share" }));
+      await click("Save");
+    },
+  },
+  {
+    name: "AboutYouForm (account): save",
+    actions: () => [birthdayActions.saveMyDetails as Mock],
+    run: async (preview) => {
+      const initial = { preferredName: null, month: 3, day: 4, year: null, answered: true };
+      render(<AboutYouForm mode="account" fullName="Keisha Campbell-Richards" initial={initial} preview={preview} />);
+      await click("Save about you");
     },
   },
   {

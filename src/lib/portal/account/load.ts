@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { signAvatarUrl } from "../avatars/sign";
 import { planTotpSetup } from "../security/factors";
+import { type MyDetails, toMyDetails } from "../birthdays/load";
 import { createPortalServerClient } from "../supabase/server";
 import type { ChurchRole } from "../database.aliases";
 
@@ -25,7 +26,9 @@ export type AccountView = {
     emailAnnouncements: boolean;
     emailDigest: boolean;
   };
-  feed: { exists: boolean; ministryIds: string[] };
+  feed: { exists: boolean; ministryIds: string[]; includeBirthdays: boolean };
+  /** The caller's own About you answers, read through portal.my_details(). */
+  details: MyDetails;
   ministries: { id: string; name: string }[];
 };
 
@@ -39,7 +42,7 @@ export async function loadAccount(): Promise<AccountLoad> {
     const uid = userData?.user?.id;
     if (!uid) return { kind: "signed_out" };
 
-    const [profile, access, contact, factors, feed, ministries, online] = await Promise.all([
+    const [profile, access, contact, factors, feed, ministries, online, details] = await Promise.all([
       // Only the shared columns are selectable by `authenticated` (migration 0800): the
       // two-step date and email preferences come from my_access(), contact from the rpc.
       supabase
@@ -50,14 +53,17 @@ export async function loadAccount(): Promise<AccountLoad> {
       supabase.schema("portal").rpc("my_access"),
       supabase.schema("portal").rpc("profile_contact", { p_profile: uid }),
       supabase.auth.mfa.listFactors(),
-      supabase.from("calendar_feeds").select("ministry_ids").eq("profile_id", uid).maybeSingle(),
+      supabase.from("calendar_feeds").select("ministry_ids, include_birthdays").eq("profile_id", uid).maybeSingle(),
       supabase.from("ministries").select("id, name").eq("archived", false).order("sort_order").order("name"),
       // The switch is private: no column grant, only the caller's own value through this rpc.
       supabase.schema("portal").rpc("my_show_online"),
+      // The year is the caller's own: no column grant, only this rpc.
+      supabase.schema("portal").rpc("my_details"),
     ]);
-    const failed = [profile, access, contact, factors, feed, ministries, online].find((r) => r.error);
+    const failed = [profile, access, contact, factors, feed, ministries, online, details].find((r) => r.error);
     const own = access.data?.[0];
-    if (failed || !profile.data || !own || typeof online.data !== "boolean") {
+    const mine = details.data?.[0];
+    if (failed || !profile.data || !own || !mine || typeof online.data !== "boolean") {
       console.error("[portal account] load failed", failed?.error?.name ?? "no profile row");
       return { kind: "error" };
     }
@@ -84,7 +90,12 @@ export async function loadAccount(): Promise<AccountLoad> {
           emailAnnouncements: own.email_announcements,
           emailDigest: own.email_digest,
         },
-        feed: { exists: Boolean(feed.data), ministryIds: feed.data?.ministry_ids ?? [] },
+        feed: {
+          exists: Boolean(feed.data),
+          ministryIds: feed.data?.ministry_ids ?? [],
+          includeBirthdays: feed.data?.include_birthdays ?? false,
+        },
+        details: toMyDetails(mine),
         ministries: ministries.data ?? [],
       },
     };

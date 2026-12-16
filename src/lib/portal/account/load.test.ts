@@ -8,12 +8,23 @@ type Read = { data: unknown; error: unknown };
 
 const profileSelect = vi.fn();
 let showOnline: Read = { data: false, error: null };
+let feedRow: Read = { data: null, error: null };
+const feedSelect = vi.fn();
+const DETAILS_ROW = {
+  preferred_name: "Gee",
+  birthday_month: 3,
+  birthday_day: 4,
+  birth_year: 1980,
+  details_answered_at: "2026-12-16T15:00:00Z",
+};
+let details: Read = { data: [DETAILS_ROW], error: null };
 const rpc = vi.fn(async (fn: string): Promise<Read> => {
   if (fn === "my_access") {
     return { data: [{ mfa_required_from: null, email_announcements: true, email_digest: false }], error: null };
   }
   if (fn === "profile_contact") return { data: [{ email: "me@kclc.test", phone: "" }], error: null };
   if (fn === "my_show_online") return showOnline;
+  if (fn === "my_details") return details;
   return { data: null, error: { code: "unexpected" } };
 });
 
@@ -47,7 +58,7 @@ const client = {
   },
   from: (table: string) => {
     if (table === "profiles") return chain({ data: PROFILE, error: null }, profileSelect);
-    if (table === "calendar_feeds") return chain({ data: null, error: null });
+    if (table === "calendar_feeds") return chain(feedRow, feedSelect);
     return chain({ data: [], error: null });
   },
   schema: () => ({ rpc: (fn: string) => rpc(fn) }),
@@ -62,6 +73,9 @@ beforeEach(() => {
   profileSelect.mockClear();
   rpc.mockClear();
   showOnline = { data: false, error: null };
+  feedRow = { data: null, error: null };
+  feedSelect.mockClear();
+  details = { data: [DETAILS_ROW], error: null };
 });
 
 describe("loadAccount show_online", () => {
@@ -77,5 +91,36 @@ describe("loadAccount show_online", () => {
   it("fails closed to the error screen when the read fails", async () => {
     showOnline = { data: null, error: { code: "42501" } };
     expect((await loadAccount()).kind).toBe("error");
+  });
+});
+
+describe("loadAccount details and feed birthdays", () => {
+  it("reads the caller's own details through portal.my_details()", async () => {
+    const loaded = await loadAccount();
+    expect(rpc).toHaveBeenCalledWith("my_details");
+    expect(loaded.kind === "ok" && loaded.view.details).toEqual({
+      preferredName: "Gee",
+      month: 3,
+      day: 4,
+      year: 1980,
+      answered: true,
+    });
+  });
+
+  it("fails closed to the error screen when the details read fails", async () => {
+    details = { data: null, error: { code: "42501" } };
+    expect((await loadAccount()).kind).toBe("error");
+  });
+
+  it("has includeBirthdays off when there's no feed", async () => {
+    const loaded = await loadAccount();
+    expect(loaded.kind === "ok" && loaded.view.feed).toEqual({ exists: false, ministryIds: [], includeBirthdays: false });
+  });
+
+  it("reads include_birthdays from the caller's feed row", async () => {
+    feedRow = { data: { ministry_ids: null, include_birthdays: true }, error: null };
+    const loaded = await loadAccount();
+    expect(feedSelect.mock.calls[0][0]).toContain("include_birthdays");
+    expect(loaded.kind === "ok" && loaded.view.feed).toEqual({ exists: true, ministryIds: [], includeBirthdays: true });
   });
 });

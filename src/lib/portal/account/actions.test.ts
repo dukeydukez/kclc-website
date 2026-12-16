@@ -33,7 +33,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { updateProfile, rotateCalendarFeedToken, setFeedMinistries, setShowOnline } = await import("./actions");
+const { updateProfile, rotateCalendarFeedToken, setFeedMinistries, setShowOnline, setFeedBirthdays } = await import("./actions");
 
 const UID = "11111111-1111-4111-8111-111111111111";
 const TOKEN = "A".repeat(43);
@@ -202,5 +202,37 @@ describe("setShowOnline", () => {
   it("hides database errors behind neutral copy", async () => {
     results["profiles.update"] = [{ error: { code: "42501", message: "secret detail" } }];
     expect(await setShowOnline(true)).toEqual({ ok: false, error: NEUTRAL });
+  });
+});
+
+describe("setFeedBirthdays", () => {
+  it("rejects a non-boolean without touching the database", async () => {
+    const result = await setFeedBirthdays("yes" as unknown as boolean);
+    expect(result.ok).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("updates include_birthdays only, on the caller's own feed row", async () => {
+    results["calendar_feeds.update"] = [{ data: [{ profile_id: UID }], error: null }];
+    expect(await setFeedBirthdays(true)).toEqual({ ok: true });
+    const update = calls.find((c) => c.table === "calendar_feeds" && c.op === "update");
+    expect(update?.args[0]).toEqual({ include_birthdays: true });
+    expect(calls).toContainEqual({ table: "calendar_feeds", op: "eq", args: ["profile_id", UID] });
+  });
+
+  it("asks for a calendar link first when there's no feed row", async () => {
+    results["calendar_feeds.update"] = [{ data: [], error: null }];
+    expect(await setFeedBirthdays(true)).toEqual({ ok: false, error: "Create your calendar link first." });
+  });
+
+  it("refuses when nobody is signed in", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    expect(await setFeedBirthdays(true)).toEqual({ ok: false, error: "Your session has ended. Sign in again to continue." });
+    expect(calls).toEqual([]);
+  });
+
+  it("hides database errors behind neutral copy", async () => {
+    results["calendar_feeds.update"] = [{ error: { code: "42501", message: "secret detail" } }];
+    expect(await setFeedBirthdays(false)).toEqual({ ok: false, error: NEUTRAL });
   });
 });

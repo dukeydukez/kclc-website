@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SignOutButton } from "../SignOutButton";
+import { AboutYouForm } from "../birthdays/AboutYouForm";
 import { AvatarEditor } from "./AvatarEditor";
 import { CalendarFeedSection } from "./CalendarFeedSection";
 import { ProfileForm } from "./ProfileForm";
@@ -94,6 +95,14 @@ export function AccountScreen({
             ) : null}
             <ProfileForm initial={loaded.view.profile} preview={preview} />
           </Section>
+          <Section id="about-you" title="About you">
+            <AboutYouForm
+              mode="account"
+              fullName={loaded.view.profile.fullName}
+              initial={loaded.view.details}
+              preview={preview}
+            />
+          </Section>
           <Section id="online" title="Online status">
             <ShowOnlineSwitch initial={loaded.view.showOnline} preview={preview} previewState={previewOnline} />
           </Section>
@@ -102,6 +111,7 @@ export function AccountScreen({
               hasFeed={loaded.view.feed.exists}
               ministries={loaded.view.ministries}
               selected={loaded.view.feed.ministryIds}
+              includeBirthdays={loaded.view.feed.includeBirthdays}
               preview={preview}
             />
           </Section>

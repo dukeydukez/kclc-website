@@ -155,3 +155,29 @@ export async function setShowOnline(on: boolean): Promise<ActionResult> {
   revalidatePath(ACCOUNT_PATH);
   return { ok: true };
 }
+
+/** "Include birthdays" in the caller's own phone feed. Only that column has an update grant. */
+export async function setFeedBirthdays(on: boolean): Promise<ActionResult> {
+  const parsed = z.boolean().safeParse(on);
+  if (!parsed.success) return { ok: false, error: GENERIC };
+
+  try {
+    const session = await caller();
+    if (!session) return { ok: false, error: SIGNED_OUT };
+    const { data, error } = await session.supabase
+      .from("calendar_feeds")
+      .update({ include_birthdays: parsed.data })
+      .eq("profile_id", session.uid)
+      .select("profile_id");
+    if (error) {
+      logFailure("feed birthdays", error);
+      return { ok: false, error: GENERIC };
+    }
+    if (!data || data.length === 0) return { ok: false, error: "Create your calendar link first." };
+  } catch (err) {
+    logFailure("feed birthdays", err);
+    return { ok: false, error: GENERIC };
+  }
+  revalidatePath(ACCOUNT_PATH);
+  return { ok: true };
+}

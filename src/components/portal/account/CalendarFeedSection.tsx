@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { rotateCalendarFeedToken, setFeedMinistries } from "@/lib/portal/account/actions";
+import { rotateCalendarFeedToken, setFeedBirthdays, setFeedMinistries } from "@/lib/portal/account/actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { FormMessage } from "../auth/fields";
 import { buttonClass } from "../ui";
@@ -12,11 +12,23 @@ const PRIMARY = buttonClass("primary");
 const SECONDARY = `rounded border border-navy bg-white px-4 py-2.5 font-semibold text-navy hover:bg-offwhite disabled:opacity-60 ${FOCUS}`;
 
 type Ministry = { id: string; name: string };
-type Props = { hasFeed: boolean; ministries: Ministry[]; selected: string[]; preview?: boolean };
+type Props = {
+  hasFeed: boolean;
+  ministries: Ministry[];
+  selected: string[];
+  /** The saved "Include birthdays" choice. Off by default. */
+  includeBirthdays?: boolean;
+  preview?: boolean;
+};
+
+const GENERIC = "Something went wrong. Please try again.";
+const BIRTHDAYS_LABEL_ID = "feed-birthdays-label";
+const BIRTHDAYS_HELP_ID = "feed-birthdays-help";
 
 /** Private calendar link: create, replace and filter by ministry. The link is shown once and never stored here. */
-export function CalendarFeedSection({ hasFeed, ministries, selected, preview = false }: Props) {
+export function CalendarFeedSection({ hasFeed, ministries, selected, includeBirthdays = false, preview = false }: Props) {
   const [url, setUrl] = useState<string | null>(null);
+  const [birthdays, setBirthdays] = useState(includeBirthdays);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -41,6 +53,25 @@ export function CalendarFeedSection({ hasFeed, ministries, selected, preview = f
     if (preview) return;
     const ids = formData.getAll("ministry").filter((v): v is string => typeof v === "string");
     startTransition(async () => setResult(await setFeedMinistries(ids)));
+  }
+
+  function toggleBirthdays() {
+    const next = !birthdays;
+    setBirthdays(next);
+    setResult(null);
+    if (preview) return;
+    startTransition(async () => {
+      let outcome: ActionResult;
+      try {
+        outcome = await setFeedBirthdays(next);
+      } catch {
+        outcome = { ok: false, error: GENERIC };
+      }
+      if (!outcome.ok) {
+        setBirthdays(!next);
+        setResult(outcome);
+      }
+    });
   }
 
   async function copyLink(link: string) {
@@ -78,6 +109,30 @@ export function CalendarFeedSection({ hasFeed, ministries, selected, preview = f
           {feedExists ? "Get a new link" : "Create my calendar link"}
         </button>
         {feedExists ? <p className="mt-2 text-xs text-subtext">A new link replaces the old one. The old link stops working.</p> : null}
+      </div>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <div>
+          <p id={BIRTHDAYS_LABEL_ID} className="font-semibold text-navy">
+            Include birthdays
+          </p>
+          <p id={BIRTHDAYS_HELP_ID} className="mt-1 text-sm text-subtext">
+            Adds staff birthdays (month and day only) to your phone calendar.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={birthdays}
+          aria-labelledby={BIRTHDAYS_LABEL_ID}
+          aria-describedby={BIRTHDAYS_HELP_ID}
+          disabled={pending || !feedExists}
+          onClick={toggleBirthdays}
+          className={`relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full disabled:opacity-60 ${FOCUS}`}
+        >
+          <span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-0.5 ${birthdays ? "bg-navy" : "bg-line"}`}>
+            <span className={`block h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200 ease-standard motion-reduce:transition-none ${birthdays ? "translate-x-5" : "translate-x-0"}`} />
+          </span>
+        </button>
       </div>
       {feedExists && ministries.length > 0 ? (
         <form action={saveFilter}>
