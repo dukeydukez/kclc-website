@@ -213,7 +213,7 @@ Every page under `src/app/portal/admin`, every route under `src/app/api/portal`,
 | `POST /api/portal/push/drain` | 405 |
 | `/portal-sw.js` (the alerts service worker) | 200, public by design: it holds no data and its own CSP is `default-src 'self'` |
 
-Note: `CRON_SECRET` is set in Vercel Production (since December 14, 2026), so these 401s show the routes refuse callers without it. Whether Vercel's scheduled calls succeed is a separate check (open item below).
+Note: `CRON_SECRET` is set in Vercel Production (since December 14, 2026), so these 401s show the routes refuse callers without it. Vercel's scheduled calls do succeed: see held-back item 7.
 
 ### E5. Junk input and duplicates
 
@@ -283,7 +283,7 @@ portal-prune-logs  succeeded  2026-12-14 08:15:00.163477+00  1 row
  and that auth_users_without_profile is 0)
 ```
 
-Not covered by any job, by policy (SECURITY-PLAN section 3): posts and folder files, the live `ministry_plans` row, pending applicants, pinned forum threads. Storage orphans depend on the hourly sweep (`CRON_SECRET` is set; a successful run still needs confirming in Vercel).
+Not covered by any job, by policy (SECURITY-PLAN section 3): posts and folder files, the live `ministry_plans` row, pending applicants, pinned forum threads. Storage orphans are removed by the hourly sweep, which is confirmed running (held-back item 7).
 
 ### E8. Accessibility
 
@@ -334,7 +334,7 @@ Open items. None are FAILs in the checks above, but each one should be closed or
 4. **Pastors' review of the `/privacy` wording.**
 5. **beehiiv confirmation email branding.** New subscribers get beehiiv's double opt-in email; check it carries KCLC's name and branding, not a generic beehiiv template.
 6. **First runs of `portal-prune-stale-records` and `portal-push-prune`.** December 17 at 08:45 and 08:30 UTC; paste the results into E7.
-7. **Confirm the scheduled sweep succeeds.** `CRON_SECRET` is set in Vercel Production (December 14, 2026). The route logs nothing on success, so open the Vercel project's Cron Jobs page and confirm `/api/portal/storage-sweep` shows successful hourly runs. If it shows 401s, the secret is shorter than 32 characters or was added after the last deploy.
+7. **Scheduled storage sweep: confirmed December 16, 2026.** Vercel production request logs (`vercel logs --environment production --since 7d`, filtered to `/api/portal/storage-sweep`): **47 of 47 scheduled runs returned 200**, every hour at :17 from December 14 at 7:17 p.m. to December 16 at 5:17 p.m. Toronto, with no missing hour. The only 401s (3) were off-schedule logged-out probes from the security checks (6:09 and 7:11 a.m. and 4:59 p.m. on December 16), not scheduled calls, so the secret is valid. The route logs nothing on success, so these logs show each run finished, not how many orphans it removed.
 8. **Manual checks in E3 (second user), E6 (roles) and E8 (keyboard and screen reader).**
 9. **Clean-up, low risk:** revoke EXECUTE on `public.rls_auto_enable()` from `anon` and `authenticated` so the advisor warning goes away (E2). Not urgent: Postgres won't run it when called directly.
 10. **Phone alerts real-device checks** (live since December 16, 3:39 p.m.): iPhone on iOS 18 and iOS 26 as a Home Screen app, an Android phone, the desktop Chrome app; the badge number, Sign out removing the device, handover to a second account, and an alert raised after 21:00 arriving after 07:00 with no nudge (`docs/portal/LAUNCH-CHECKLIST.md`). Don't rotate the VAPID keys casually: every saved device is bound to the public key.
