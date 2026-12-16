@@ -166,9 +166,36 @@ describe("unlockSensitiveFolder", () => {
     const out = await unlock();
     expect(out).toEqual({ ok: true, until: "2026-12-16T20:42:00+00:00" });
     expect(order.indexOf("challengeAndVerify")).toBeLessThan(order.indexOf("admin:grant_sensitive_unlock"));
-    expect(adminRpc).toHaveBeenCalledWith("grant_sensitive_unlock", { p_profile: UID, p_session: SESSION, p_folder: FOLDER });
+    expect(adminRpc).toHaveBeenCalledWith("grant_sensitive_unlock", {
+      p_profile: UID,
+      p_session: SESSION,
+      p_folder: FOLDER,
+      p_factor: FACTOR,
+    });
     expect(createAdmin).toHaveBeenCalledTimes(1);
     expect(adminRpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("8. H1: a grant the database refuses (factor new, changed or not the only one) is factor_too_new, with calm copy and no unlock", async () => {
+    adminRpc.mockResolvedValue({ data: null, error: null });
+    const out = await unlock();
+    expect(out).toEqual({
+      ok: false,
+      reason: "factor_too_new",
+      message:
+        "Your two-step sign-in was set up or changed in the last day, so it can’t open sensitive folders yet. Try again tomorrow, or ask a super admin if you didn’t make that change.",
+    });
+    expect(order).not.toContain("current_unlock_until");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("8. H1: the factor passed to the grant is the one challengeAndVerify checked", async () => {
+    const other = { id: "88888888-8888-4888-8888-888888888888", factor_type: "totp", status: "unverified" };
+    listFactors.mockResolvedValue({ data: { all: [other, verified], totp: [verified] }, error: null });
+    await unlock();
+    const verifiedWith = (challengeAndVerify.mock.calls[0]?.[0] as { factorId: string }).factorId;
+    expect(adminRpc.mock.calls[0]?.[1]).toMatchObject({ p_factor: verifiedWith });
+    expect(verifiedWith).toBe(FACTOR);
   });
 
   it("8. a getClaims sub that isn't the caller is an error, with no grant", async () => {
@@ -228,11 +255,32 @@ describe("lockSensitiveFolders", () => {
 });
 
 describe("guard: the admin client", () => {
-  it("is imported only by unlock.ts within src/lib/portal/files/", () => {
+  it("is imported only by unlock.ts (the grant) and sensitive-sign.ts (sensitive links) within src/lib/portal/files/", () => {
     const dir = join(process.cwd(), "src/lib/portal/files");
     const importers = readdirSync(dir)
       .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
       .filter((f) => /supabase\/admin/.test(readFileSync(join(dir, f), "utf8")));
-    expect(importers).toEqual(["unlock.ts"]);
+    expect(importers).toEqual(["sensitive-sign.ts", "unlock.ts"]);
+  });
+
+  it("sensitive-sign.ts is imported by files/actions.ts and nothing else in src", () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [join(dir, e.name)] : [],
+      );
+    const root = join(process.cwd(), "src");
+    const importers = walk(root)
+      .filter((f) => /from\s+["'][^"']*sensitive-sign["']/.test(readFileSync(f, "utf8")))
+      .map((f) => f.slice(root.length + 1));
+    expect(importers).toEqual(["lib/portal/files/actions.ts"]);
+  });
+
+  it("sensitive-sign.ts checks the caller's ticket before the service role signs, and signs for 60 seconds only", () => {
+    const src = readFileSync(join(process.cwd(), "src/lib/portal/files/sensitive-sign.ts"), "utf8");
+    expect(src).toMatch(/^import "server-only";/m);
+    expect(src.indexOf("has_file_ticket")).toBeGreaterThan(-1);
+    expect(src.indexOf("has_file_ticket")).toBeLessThan(src.indexOf("createPortalAdminClient()"));
+    expect(src).toMatch(/SENSITIVE_LINK_SECONDS = 60;/);
+    expect(src.match(/createSignedUrl\(/g)).toHaveLength(1);
   });
 });

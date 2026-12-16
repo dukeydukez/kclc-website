@@ -6,6 +6,7 @@ import {
   SENSITIVE_KIND_LABELS,
   SENSITIVE_UNLOCK_MINUTES,
   UNLOCK_ATTEMPT_LIMIT,
+  UNLOCK_ATTEMPT_WINDOW_MINUTES,
   formatLockTime,
   lockAt,
   unlockInputSchema,
@@ -26,6 +27,13 @@ describe("window and limit match the migrations", () => {
     const sql = migration("20261225000200_portal_sensitive_record.sql");
     const m = sql.match(/\)\s*<\s*(\d+);/);
     expect(Number(m?.[1])).toBe(UNLOCK_ATTEMPT_LIMIT);
+  });
+
+  it("UNLOCK_ATTEMPT_WINDOW_MINUTES equals the window begin_sensitive_unlock_attempt counts over", () => {
+    const sql = migration("20261225000200_portal_sensitive_record.sql");
+    const body = sql.match(/function portal\.begin_sensitive_unlock_attempt[\s\S]*?\$\$;/)?.[0] ?? "";
+    const m = body.match(/kind = 'unlock_attempt'\s*and l\.at >= now\(\) - interval '(\d+) minutes'/);
+    expect(Number(m?.[1])).toBe(UNLOCK_ATTEMPT_WINDOW_MINUTES);
   });
 
   it("lockAt adds the window", () => {
@@ -82,7 +90,7 @@ describe("SENSITIVE_KIND_LABELS", () => {
     const typed: Database["public"]["Enums"]["sensitive_access_kind"][] = Object.keys(
       SENSITIVE_KIND_LABELS,
     ) as never;
-    expect(typed.length).toBe(9);
+    expect(typed.length).toBe(10);
   });
 
   it("uses the record page labels", () => {
@@ -96,6 +104,7 @@ describe("SENSITIVE_KIND_LABELS", () => {
       upload: "Uploaded file",
       delete: "Deleted file",
       lock: "Locked",
+      unlock_refused: "Refused: two-step new or changed",
     });
   });
 });

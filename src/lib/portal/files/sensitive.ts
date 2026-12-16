@@ -5,8 +5,16 @@ import type { Database } from "../database.types";
 /** Matches portal.sensitive_unlock_window() in 20261225000100. */
 export const SENSITIVE_UNLOCK_MINUTES = 15;
 
-/** Code attempts per person in 15 minutes. Matches begin_sensitive_unlock_attempt in 20261225000200. */
+/**
+ * Code attempts per person in 15 minutes (attempts that ended in an unlock
+ * don't count). Not runtime config: the database enforces the limit in
+ * begin_sensitive_unlock_attempt (20261225000200), and this constant only
+ * mirrors it so sensitive.test.ts can pin the two together against drift.
+ */
 export const UNLOCK_ATTEMPT_LIMIT = 5;
+
+/** How long the "too many tries" pause lasts. Matches the 15-minute attempt window in begin_sensitive_unlock_attempt. */
+export const UNLOCK_ATTEMPT_WINDOW_MINUTES = 15;
 
 /** A six-digit code, spaces allowed while typing and stripped before the check. */
 export const unlockInputSchema = z.object({
@@ -45,6 +53,8 @@ export const SENSITIVE_COPY = {
   wrongCode: "That code didn’t work. Check your app and try again.",
   paused: "Too many tries. Wait 15 minutes, then try again.",
   needsTwoStep: "You need two-step sign-in to open this folder.",
+  factorTooNew:
+    "Your two-step sign-in was set up or changed in the last day, so it can’t open sensitive folders yet. Try again tomorrow, or ask a super admin if you didn’t make that change.",
   setUpTwoStep: "Set up two-step sign-in",
   unlockedBanner: (until: Date) => `Unlocked until ${formatLockTime(until)} It locks again on its own.`,
   lockNow: "Lock now",
@@ -66,4 +76,5 @@ export const SENSITIVE_KIND_LABELS: Record<Database["public"]["Enums"]["sensitiv
   upload: "Uploaded file",
   delete: "Deleted file",
   lock: "Locked",
+  unlock_refused: "Refused: two-step new or changed",
 };

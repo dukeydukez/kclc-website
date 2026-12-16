@@ -8,7 +8,7 @@ import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { previewSensitiveCard, previewSensitiveFolder } from "../fixtures";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
-// ?state=locked (default) | wrong | paused | no_factor | unlocked | expired.
+// ?state=locked (default) | wrong | paused | too_new | no_factor | unlocked | expired.
 // Nothing here calls the server: the unlock form and Lock now are inert.
 export const dynamic = "force-dynamic";
 
@@ -18,6 +18,7 @@ const BASE = "/portal/preview/files";
 const RESULTS: Record<string, UnlockResult> = {
   wrong: { ok: false, reason: "wrong_code", message: SENSITIVE_COPY.wrongCode },
   paused: { ok: false, reason: "paused", message: SENSITIVE_COPY.paused },
+  too_new: { ok: false, reason: "factor_too_new", message: SENSITIVE_COPY.factorTooNew },
 };
 
 /** Unlocked: 15 minutes from the request. Expired: already past, so the banner flips on load. */

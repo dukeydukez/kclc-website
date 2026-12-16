@@ -23,6 +23,7 @@ const ROUTES = [
   "/portal/preview/files/sensitive",
   "/portal/preview/files/sensitive?state=wrong",
   "/portal/preview/files/sensitive?state=paused",
+  "/portal/preview/files/sensitive?state=too_new",
   "/portal/preview/files/sensitive?state=no_factor",
   "/portal/preview/files/sensitive?state=unlocked",
   "/portal/preview/files/sensitive?state=expired",
