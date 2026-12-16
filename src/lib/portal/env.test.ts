@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { portalEnv, portalSupabaseUrlOrUndefined, turnstileSiteKey } from "./env";
+import {
+  portalEnv,
+  portalSupabaseUrlOrUndefined,
+  pushEnabled,
+  turnstileSiteKey,
+  vapidPublicKey,
+  vapidServerConfig,
+} from "./env";
 
 const KEYS = [
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -131,5 +138,60 @@ describe("digest switches", () => {
     expect(wordDraftReviewerEmail()).toBeNull();
     vi.stubEnv("WORD_DRAFT_REVIEWER_EMAIL", " pastor@example.org ");
     expect(wordDraftReviewerEmail()).toBe("pastor@example.org");
+  });
+});
+
+describe("push env", () => {
+  const PUSH_KEYS = [
+    "PORTAL_PUSH_ENABLED",
+    "NEXT_PUBLIC_VAPID_PUBLIC_KEY",
+    "VAPID_PRIVATE_KEY",
+    "VAPID_SUBJECT",
+  ];
+  beforeEach(() => {
+    for (const k of PUSH_KEYS) vi.stubEnv(k, "");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("pushEnabled is true only for the exact string true", () => {
+    expect(pushEnabled()).toBe(false);
+    for (const v of ["TRUE", "1", "yes", " true", "false"]) {
+      vi.stubEnv("PORTAL_PUSH_ENABLED", v);
+      expect(pushEnabled()).toBe(false);
+    }
+    vi.stubEnv("PORTAL_PUSH_ENABLED", "true");
+    expect(pushEnabled()).toBe(true);
+  });
+
+  it("vapidPublicKey is the trimmed key or null", () => {
+    expect(vapidPublicKey()).toBeNull();
+    vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "  pubkey  ");
+    expect(vapidPublicKey()).toBe("pubkey");
+  });
+
+  it("vapidServerConfig needs all three and a real subject", () => {
+    expect(vapidServerConfig()).toBeNull();
+    vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "pub");
+    vi.stubEnv("VAPID_PRIVATE_KEY", "priv");
+    expect(vapidServerConfig()).toBeNull();
+    vi.stubEnv("VAPID_SUBJECT", "mailto:admin@kclcministries.org");
+    expect(vapidServerConfig()).toEqual({ subject: "mailto:admin@kclcministries.org", publicKey: "pub", privateKey: "priv" });
+    vi.stubEnv("VAPID_SUBJECT", "https://kclcministries.org");
+    expect(vapidServerConfig()?.subject).toBe("https://kclcministries.org");
+  });
+
+  it("vapidServerConfig refuses a localhost, malformed or incomplete setup", () => {
+    vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "pub");
+    vi.stubEnv("VAPID_PRIVATE_KEY", "priv");
+    for (const subject of ["mailto:me@localhost", "https://localhost:3000", "admin@kclcministries.org", "http://kclcministries.org"]) {
+      vi.stubEnv("VAPID_SUBJECT", subject);
+      expect(vapidServerConfig()).toBeNull();
+    }
+    vi.stubEnv("VAPID_SUBJECT", "mailto:admin@kclcministries.org");
+    vi.stubEnv("VAPID_PRIVATE_KEY", "");
+    expect(vapidServerConfig()).toBeNull();
+    vi.stubEnv("VAPID_PRIVATE_KEY", "priv");
+    vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "");
+    expect(vapidServerConfig()).toBeNull();
   });
 });

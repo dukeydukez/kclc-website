@@ -125,3 +125,32 @@ export function portalEnv(): PortalEnv {
     siteUrl,
   };
 }
+
+/** The alerts master switch: on only when PORTAL_PUSH_ENABLED is exactly "true". */
+export function pushEnabled(): boolean {
+  return process.env.PORTAL_PUSH_ENABLED === "true";
+}
+
+/**
+ * The VAPID public key, or null when unset. Browser-safe: spelled out as a
+ * literal `process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY` so Next inlines it.
+ */
+export function vapidPublicKey(): string | null {
+  return clean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) ?? null;
+}
+
+export type VapidServerConfig = { subject: string; publicKey: string; privateKey: string };
+
+function validVapidSubject(subject: string): boolean {
+  if (/localhost/i.test(subject)) return false;
+  return subject.startsWith("mailto:") || subject.startsWith("https://");
+}
+
+/** Server-only VAPID details, or null unless all three are set and the subject is a real mailto: or https:// contact. */
+export function vapidServerConfig(): VapidServerConfig | null {
+  const subject = clean(process.env.VAPID_SUBJECT);
+  const publicKey = vapidPublicKey();
+  const privateKey = clean(process.env.VAPID_PRIVATE_KEY);
+  if (!subject || !publicKey || !privateKey || !validVapidSubject(subject)) return null;
+  return { subject, publicKey, privateKey };
+}

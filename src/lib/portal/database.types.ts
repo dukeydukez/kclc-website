@@ -211,6 +211,10 @@ export type Database = {
         Returns: string[]
       }
       avatar_path_owner: { Args: { name: string }; Returns: string | null }
+      badge_counts: {
+        Args: { p_profiles: string[] }
+        Returns: { badge: number; profile_id: string }[]
+      }
       birth_years: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -246,6 +250,20 @@ export type Database = {
       }
       can_upload_to: { Args: { folder: string }; Returns: boolean }
       claim_digest_week: { Args: { p_week: string }; Returns: boolean }
+      claim_push_batch: {
+        Args: { p_limit: number; p_quiet_until: string | null }
+        Returns: {
+          badge: number
+          category: Database["public"]["Enums"]["push_category"]
+          id: string
+          item_count: number | null
+          link_id: string | null
+          profile_id: string
+          ref_id: string | null
+          subscriptions: Json
+          variant: string
+        }[]
+      }
       directory_contacts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -253,6 +271,18 @@ export type Database = {
           phone: string
           profile_id: string
         }[]
+      }
+      enqueue_push: {
+        Args: {
+          p_actor: string | null
+          p_category: Database["public"]["Enums"]["push_category"]
+          p_count: number | null
+          p_dedupe: string
+          p_recipients: string[]
+          p_ref: string | null
+          p_variant: string
+        }
+        Returns: number
       }
       file_row_exists: { Args: { path: string }; Returns: boolean }
       finalize_plan: {
@@ -266,6 +296,11 @@ export type Database = {
           p_skipped: number
           p_week: string
         }
+        Returns: undefined
+      }
+      finish_push: { Args: { p_results: Json }; Returns: undefined }
+      forget_push_endpoint: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
         Returns: undefined
       }
       forum_file_refused: {
@@ -312,6 +347,7 @@ export type Database = {
           status: Database["public"]["Enums"]["account_status"]
         }[]
       }
+      my_badge_count: { Args: Record<PropertyKey, never>; Returns: number }
       my_details: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -337,6 +373,7 @@ export type Database = {
         }[]
       }
       prune_logs: { Args: Record<PropertyKey, never>; Returns: undefined }
+      prune_push: { Args: Record<PropertyKey, never>; Returns: Json }
       prune_stale_records: { Args: Record<PropertyKey, never>; Returns: Json }
       public_calendar: {
         Args: { p_from: string; p_to: string }
@@ -353,6 +390,16 @@ export type Database = {
           title: string
         }[]
       }
+      push_due: { Args: Record<PropertyKey, never>; Returns: boolean }
+      push_pref_on: {
+        Args: {
+          p_category: Database["public"]["Enums"]["push_category"]
+          p_profile: string
+        }
+        Returns: boolean
+      }
+      queue_birthday_pushes: { Args: { p_now?: string }; Returns: number }
+      queue_test_push: { Args: Record<PropertyKey, never>; Returns: undefined }
       record_announcement: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -380,6 +427,15 @@ export type Database = {
       save_plan_draft: {
         Args: { p_content: Json; p_ministry: string; p_revision: number }
         Returns: number
+      }
+      save_push_subscription: {
+        Args: {
+          p_auth: string
+          p_device_label: string
+          p_endpoint: string
+          p_p256dh: string
+        }
+        Returns: string
       }
       search_forum: { Args: { p_q: string }; Returns: string[] }
       search_portal: {
@@ -428,6 +484,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_push_pref: {
+        Args: {
+          p_category: Database["public"]["Enums"]["push_category"]
+          p_on: boolean
+        }
+        Returns: undefined
+      }
+      skip_due_push: { Args: Record<PropertyKey, never>; Returns: number }
       store_avatar_path: {
         Args: { p_path: string; p_profile: string }
         Returns: string
@@ -436,6 +500,7 @@ export type Database = {
         Args: { p_content: Json; p_ministry: string; p_revision: number }
         Returns: string
       }
+      touch_push_subscription: { Args: { p_endpoint: string }; Returns: boolean }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
       upload_hourly_cap: { Args: Record<PropertyKey, never>; Returns: number }
     }
@@ -1481,6 +1546,159 @@ export type Database = {
           },
         ]
       }
+      push_outbox: {
+        Row: {
+          attempts: number
+          category: Database["public"]["Enums"]["push_category"]
+          claimed_at: string | null
+          created_at: string
+          dedupe_key: string
+          id: string
+          item_count: number | null
+          last_status: number | null
+          profile_id: string
+          ref_id: string | null
+          send_after: string
+          sent_at: string | null
+          status: Database["public"]["Enums"]["push_outbox_status"]
+          variant: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          category: Database["public"]["Enums"]["push_category"]
+          claimed_at?: string | null
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          item_count?: number | null
+          last_status?: number | null
+          profile_id: string
+          ref_id?: string | null
+          send_after?: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["push_outbox_status"]
+          variant: string
+        }
+        Update: {
+          attempts?: number
+          category?: Database["public"]["Enums"]["push_category"]
+          claimed_at?: string | null
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          item_count?: number | null
+          last_status?: number | null
+          profile_id?: string
+          ref_id?: string | null
+          send_after?: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["push_outbox_status"]
+          variant?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_outbox_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_prefs: {
+        Row: {
+          admin_signups: boolean
+          birthdays: boolean
+          event_decisions: boolean
+          forum_replies: boolean
+          plan_reviews: boolean
+          profile_id: string
+          updated_at: string
+          updates: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          admin_signups?: boolean
+          birthdays?: boolean
+          event_decisions?: boolean
+          forum_replies?: boolean
+          plan_reviews?: boolean
+          profile_id: string
+          updated_at?: string
+          updates?: boolean
+        }
+        Update: {
+          admin_signups?: boolean
+          birthdays?: boolean
+          event_decisions?: boolean
+          forum_replies?: boolean
+          plan_reviews?: boolean
+          profile_id?: string
+          updated_at?: string
+          updates?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_prefs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          device_label: string
+          endpoint: string
+          failure_count: number
+          id: string
+          last_failure_at: string | null
+          last_seen_at: string
+          last_success_at: string | null
+          p256dh: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          device_label: string
+          endpoint: string
+          failure_count?: number
+          id?: string
+          last_failure_at?: string | null
+          last_seen_at?: string
+          last_success_at?: string | null
+          p256dh: string
+          profile_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          device_label?: string
+          endpoint?: string
+          failure_count?: number
+          id?: string
+          last_failure_at?: string | null
+          last_seen_at?: string
+          last_success_at?: string | null
+          p256dh?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       section_visits: {
         Row: {
           profile_id: string
@@ -1603,6 +1821,15 @@ export type Database = {
       plan_review_state: "draft" | "with_reviewers" | "revising"
       plan_status: "not_started" | "initial" | "revised" | "final"
       portal_section: "updates" | "calendar" | "forum" | "changes"
+      push_category:
+        | "updates"
+        | "forum_replies"
+        | "event_decisions"
+        | "plan_reviews"
+        | "admin_signups"
+        | "birthdays"
+        | "test"
+      push_outbox_status: "queued" | "sending" | "sent" | "skipped" | "dead"
       support_team: "operations" | "events" | "media" | "administration"
     }
     CompositeTypes: {
@@ -1747,6 +1974,16 @@ export const Constants = {
       plan_review_state: ["draft", "with_reviewers", "revising"],
       plan_status: ["not_started", "initial", "revised", "final"],
       portal_section: ["updates", "calendar", "forum", "changes"],
+      push_category: [
+        "updates",
+        "forum_replies",
+        "event_decisions",
+        "plan_reviews",
+        "admin_signups",
+        "birthdays",
+        "test",
+      ],
+      push_outbox_status: ["queued", "sending", "sent", "skipped", "dead"],
       support_team: ["operations", "events", "media", "administration"],
     },
   },
