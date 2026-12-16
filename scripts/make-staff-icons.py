@@ -46,6 +46,20 @@ def build(source: Path, size: int, mark_share: float) -> Image.Image:
     return canvas.convert("RGB")  # opaque: iOS fills transparency with black
 
 
+def build_badge(source: Path, size: int = 96, mark_share: float = 0.86) -> Image.Image:
+    """Android status-bar badge: the same shield, white on transparent (only alpha matters)."""
+    shield = Image.open(source).convert("RGBA")
+    shield = shield.crop(shield.getchannel("A").getbbox())
+    height = round(size * mark_share)
+    width = round(shield.width * height / shield.height)
+    alpha = shield.getchannel("A").resize((width, height), Image.LANCZOS)
+    canvas = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    white = Image.new("RGBA", (width, height), (255, 255, 255, 255))
+    white.putalpha(alpha)
+    canvas.alpha_composite(white, ((size - width) // 2, (size - height) // 2))
+    return canvas
+
+
 def main() -> None:
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_SOURCE
     if not source.is_file():
@@ -54,6 +68,8 @@ def main() -> None:
     for name, (size, share) in ICONS.items():
         build(source, size, share).save(OUT / name, optimize=True)
         print(f"wrote {OUT / name} ({size}x{size})")
+    build_badge(source).save(OUT / "badge-96.png", optimize=True)
+    print(f"wrote {OUT / 'badge-96.png'} (96x96)")
 
 
 if __name__ == "__main__":

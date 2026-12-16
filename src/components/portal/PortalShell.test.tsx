@@ -14,6 +14,8 @@ vi.mock("@/lib/portal/online/useOnlinePresence", () => ({
 }));
 
 const { PortalShell } = await import("./PortalShell");
+const registerWorker = vi.fn((_props: { enabled: boolean }) => null);
+vi.mock("./push/RegisterWorker", () => ({ RegisterWorker: (props: { enabled: boolean }) => registerWorker(props) }));
 const { PortalFrame } = await import("./PortalFrame");
 const { SEEN_EVENT } = await import("@/lib/portal/seen/events");
 const { ONLINE_PREF_EVENT } = await import("@/lib/portal/online/presence");
@@ -379,6 +381,32 @@ describe("PortalShell unread dots", () => {
     render(<PortalShell isAdmin={false} unread={{ updates: true, calendar: false, forum: false, changes: false }}><p>body</p></PortalShell>);
     const bar = document.querySelector("nav[aria-label='Portal'].fixed") as HTMLElement;
     expect(within(bar).getByRole("button", { name: "More" })).toBeTruthy();
+  });
+});
+
+describe("PortalFrame worker registration", () => {
+  afterEach(() => registerWorker.mockClear());
+
+  it("mounts RegisterWorker in the shell when push is enabled", () => {
+    pathname = "/portal";
+    render(<PortalFrame viewer={NONE} pushEnabled><p>body</p></PortalFrame>);
+    expect(registerWorker).toHaveBeenCalledWith({ enabled: true });
+  });
+
+  it("mounts it on the dev preview, which renders bare", () => {
+    pathname = "/portal/preview";
+    render(<PortalFrame viewer={NONE} pushEnabled><p>body</p></PortalFrame>);
+    expect(registerWorker).toHaveBeenCalledWith({ enabled: true });
+  });
+
+  it("does not mount it when push is off, or on other bare screens", () => {
+    pathname = "/portal";
+    render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
+    cleanup();
+    pathname = "/portal/pending";
+    render(<PortalFrame viewer={NONE} pushEnabled><p>body</p></PortalFrame>);
+    expect(registerWorker).not.toHaveBeenCalled();
+    pathname = "/portal";
   });
 });
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { PortalFrame } from "@/components/portal/PortalFrame";
+import { pushEnabled } from "@/lib/portal/env";
 import { portalInstallMetadata, portalViewport } from "@/lib/portal/app-install";
 import { loadShellViewer } from "@/lib/portal/shell/load";
 
@@ -23,7 +24,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   const viewer = await loadShellViewer();
   return (
     <div data-portal="" className="min-h-screen bg-offwhite text-navy">
-      <PortalFrame viewer={viewer}>{children}</PortalFrame>
+      <PortalFrame viewer={viewer} pushEnabled={pushEnabled()}>{children}</PortalFrame>
     </div>
   );
 }

@@ -69,6 +69,7 @@ export function portalContentSecurityPolicy({ supabaseUrl, dev, nonce }: HeaderO
       ],
     ],
     ["frame-src", [TURNSTILE]],
+    ["worker-src", ["'self'"]],
     // Inline style attributes (Tailwind arbitrary values, motion) can't carry a nonce.
     ["style-src", ["'self'", "'unsafe-inline'"]],
   ];
@@ -100,8 +101,8 @@ export function publicContentSecurityPolicy({ dev }: Pick<HeaderOptions, "dev">)
   ]);
 }
 
-/** Everything outside /portal and /api/portal (path-to-regexp). */
-const PUBLIC_PATHS = "/:path((?!portal(?:/|$)|api/portal(?:/|$)).*)";
+/** Everything outside /portal, /api/portal and the portal worker (path-to-regexp). */
+const PUBLIC_PATHS = "/:path((?!portal(?:/|$)|api/portal(?:/|$)|portal-sw\\.js$).*)";
 
 export function securityHeaderRules(options: HeaderOptions): HeaderRule[] {
   const sameOrigin = { key: "Referrer-Policy", value: "same-origin" };
@@ -120,6 +121,16 @@ export function securityHeaderRules(options: HeaderOptions): HeaderRule[] {
         { key: "Content-Security-Policy", value: publicContentSecurityPolicy(options) },
         // YouTube embeds refuse to play without the page's origin as referrer.
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
+    // The portal worker runs under its own response's CSP, never the page's, and is never cached.
+    {
+      source: "/portal-sw.js",
+      headers: [
+        { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        sameOrigin,
       ],
     },
     // `:path*` also matches the bare /portal. Its CSP comes from src/proxy.ts.

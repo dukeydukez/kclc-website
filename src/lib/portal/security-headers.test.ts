@@ -26,6 +26,10 @@ describe("portalContentSecurityPolicy", () => {
     expect(csp.get("form-action")).toEqual(["'self'"]);
   });
 
+  it("lets only its own origin start workers", () => {
+    expect(directives(portalContentSecurityPolicy({ supabaseUrl: SUPABASE, dev: false })).get("worker-src")).toEqual(["'self'"]);
+  });
+
   it("lets the browser reach Supabase and Turnstile, and nothing else", () => {
     const csp = directives(portalContentSecurityPolicy({ supabaseUrl: `${SUPABASE}/`, dev: false }));
     // Realtime ("Online now") is a WebSocket to the same host: the https origin alone doesn't allow wss.
@@ -144,12 +148,19 @@ describe("securityHeaderRules", () => {
 
   it("matches public paths but never the portal or its API", () => {
     const pattern = new RegExp(`^${PUBLIC.replace("/:path", "/")}$`);
-    for (const path of ["/", "/about", "/visit", "/signature", "/api/contact", "/portal-preview/a.png"]) {
+    for (const path of ["/", "/about", "/visit", "/signature", "/api/contact", "/portal-preview/a.png", "/portal-sweater"]) {
       expect(pattern.test(path), path).toBe(true);
     }
-    for (const path of ["/portal", "/portal/sign-in", "/api/portal", "/api/portal/files"]) {
+    for (const path of ["/portal", "/portal/sign-in", "/api/portal", "/api/portal/files", "/portal-sw.js"]) {
       expect(pattern.test(path), path).toBe(false);
     }
+  });
+
+  it("serves the worker with its own type, no-store caching and a script-only CSP", () => {
+    expect(value("/portal-sw.js", "Content-Type")).toBe("application/javascript; charset=utf-8");
+    expect(value("/portal-sw.js", "Cache-Control")).toBe("no-cache, no-store, must-revalidate");
+    expect(value("/portal-sw.js", "Content-Security-Policy")).toBe("default-src 'self'; script-src 'self'");
+    expect(value("/portal-sw.js", "Referrer-Policy")).toBe("same-origin");
   });
 
   it("leaves the portal pages' CSP to the proxy, which adds a fresh nonce", () => {

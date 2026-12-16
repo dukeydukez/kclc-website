@@ -19,6 +19,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, ...devices["Desktop Chrome"] },
   projects: [
     { name: "overflow", testMatch: /overflow\.spec\.ts$/ },
+    { name: "push", testMatch: /push\.spec\.ts$/ },
     {
       name: "portal",
       testMatch: /portal\.spec\.ts$/,
@@ -29,7 +30,7 @@ export default defineConfig({
   webServer: {
     command: `npx next dev -p ${PORT}`,
     // The public /events page renders its filled fixtures under `next dev` only.
-    env: { PORTAL_PREVIEW_FIXTURES: "1" },
+    env: { PORTAL_PREVIEW_FIXTURES: "1", PORTAL_PUSH_ENABLED: "true" },
     url: `http://localhost:${PORT}/portal/sign-in`,
     reuseExistingServer: false,
     timeout: 180_000,

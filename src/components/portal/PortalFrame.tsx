@@ -6,9 +6,11 @@ import { onPrefChange } from "@/lib/portal/online/prefSync";
 import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
 import { NO_UNREAD, SEEN_SECTIONS, type SeenSection, type UnreadFlags } from "@/lib/portal/seen/sections";
 import { shellAccess } from "@/lib/portal/shell/actions";
+import { DEV_PREVIEW_PATH } from "@/lib/portal/access";
 import { type ShellViewer, showsPortalShell } from "@/lib/portal/shell/nav";
 import { OnlineProvider } from "./online/OnlineContext";
 import { PortalShell } from "./PortalShell";
+import { RegisterWorker } from "./push/RegisterWorker";
 
 const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD, me: null };
 
@@ -99,13 +101,32 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
  * Wraps signed-in screens in the shell and "Online now"; sign-in, pending, two-step and
  * preview stay bare and never join presence.
  */
-export function PortalFrame({ viewer, children }: { viewer: ShellViewer; children: ReactNode }) {
+export function PortalFrame({
+  viewer,
+  pushEnabled = false,
+  children,
+}: {
+  viewer: ShellViewer;
+  pushEnabled?: boolean;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const inShell = showsPortalShell(pathname);
   const current = useShellViewer(viewer, pathname, inShell);
-  if (!inShell) return <>{children}</>;
+  // The worker belongs to the signed-in shell. The dev preview renders bare but
+  // registers it too, so the Playwright check can see it; nothing ever subscribes there.
+  const worker = pushEnabled && (inShell || pathname === DEV_PREVIEW_PATH || !!pathname?.startsWith(`${DEV_PREVIEW_PATH}/`));
+  if (!inShell) {
+    return (
+      <>
+        {worker ? <RegisterWorker enabled /> : null}
+        {children}
+      </>
+    );
+  }
   return (
     <OnlineProvider me={current.me} canSee={current.admin}>
+      {worker ? <RegisterWorker enabled /> : null}
       <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
         {children}
       </PortalShell>
