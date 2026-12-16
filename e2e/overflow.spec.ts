@@ -71,6 +71,16 @@ const ROUTES = [
   "/portal/preview/admin/digest?state=test",
   "/portal/preview/admin/digest?state=test-unfinished",
   "/portal/preview/admin/digest?state=empty&as=staff",
+  // Birthdays
+  "/portal/preview/about-you",
+  "/portal/preview/about-you?state=no",
+  "/portal/preview/about-you?state=yes",
+  "/portal/preview/account?feed=on",
+  "/portal/preview/account?about=none",
+  "/portal/preview?birthday=others",
+  "/portal/preview?birthday=mine",
+  "/portal/preview/directory?years=1",
+  "/portal/preview/admin/person?state=about",
   // Public site: /events with the dev fixtures (PORTAL_PREVIEW_FIXTURES in playwright.config.ts).
   "/events",
 ];
@@ -181,6 +191,18 @@ for (const width of WIDTHS) {
       expect(await clippedText(page)).toEqual([]);
     });
   }
+}
+
+// About you with Save pressed before a choice: the error shows, nothing overflows or clips.
+for (const width of WIDTHS) {
+  test(`/portal/preview/about-you error state at ${width}px: no horizontal overflow, no clipped text`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/portal/preview/about-you", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Choose whether to share your birthday.")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await clippedText(page)).toEqual([]);
+  });
 }
 
 // A short desktop window (1440x600): the sidebar's brand and account row are
