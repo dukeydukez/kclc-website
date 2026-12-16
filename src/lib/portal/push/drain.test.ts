@@ -176,7 +176,7 @@ describe("drainPushOutbox: outcomes", () => {
     expect(finished()[0]).toMatchObject({ outcome: "dead" });
   });
 
-  it("config: the row is dead and one push config failure is logged per run", async () => {
+  it("config on every device: the row is retry (backoff, dead at 5) and one push config failure is logged per run", async () => {
     claims = [
       {
         data: [
@@ -188,7 +188,8 @@ describe("drainPushOutbox: outcomes", () => {
     ];
     results = { [DEV1]: "config", [DEV2]: "config" };
     const out = await drainPushOutbox({ now: AT_1000, deps: deps() });
-    expect(out).toMatchObject({ claimed: 2, dead: 2 });
+    expect(out).toMatchObject({ claimed: 2, retried: 2, dead: 0 });
+    expect(finished()).toMatchObject([{ outcome: "retry" }, { outcome: "retry" }]);
     const configLogs = vi.mocked(console.error).mock.calls.filter((c) => String(c[0]).includes("push config"));
     expect(configLogs).toHaveLength(1);
   });

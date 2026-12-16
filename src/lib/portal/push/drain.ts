@@ -59,10 +59,19 @@ const DEVICE_RESULT: Record<SendResult, DeviceResult> = {
   config: "config",
 };
 
-/** sent if any device took it; retry if any can try again and none took it; otherwise dead. */
-function rowOutcome(results: readonly SendResult[]): RowOutcome {
+/**
+ * sent if any device took it; retry if any can try again and none took it, or
+ * if every device sent to came back `config` (our VAPID setup, not the device:
+ * fixable, so it backs off and goes dead at 5 attempts like any retry);
+ * otherwise dead. A device refused by the host check was never sent to, so
+ * it never counts towards that retry.
+ */
+function rowOutcome(done: readonly DeviceDone[]): RowOutcome {
+  const results = done.map((o) => o.result);
   if (results.includes("delivered")) return "sent";
   if (results.includes("retry")) return "retry";
+  const sent = done.filter((o) => o.sent);
+  if (sent.length > 0 && sent.every((o) => o.result === "config")) return "retry";
   return "dead";
 }
 
@@ -154,7 +163,7 @@ async function sendRow(row: ClaimedRow, send: DrainDeps["send"], run: Run, maySt
   if (unstarted > 0 && !done.some((o) => o.sent)) return { id: row.id, outcome: "release", devices: [] };
   return {
     id: row.id,
-    outcome: unstarted > 0 ? "retry" : rowOutcome(done.map((o) => o.result)),
+    outcome: unstarted > 0 ? "retry" : rowOutcome(done),
     devices: done.map((o) => ({ id: o.id, result: DEVICE_RESULT[o.result], status: o.status })),
   };
 }
