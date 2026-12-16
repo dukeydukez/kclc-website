@@ -85,12 +85,14 @@ export async function removeAbandoned(
 
 /**
  * Storage answers a policy refusal as 400 "Object not found" (NoSuchKey), not
- * 403. Only that answer is a refusal; a 5xx or a network failure is not.
+ * 403. Only that answer is a refusal; another 400 (a bad key, say), a 5xx or a
+ * network failure is not.
  */
 function isRefusal(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
-  const { status, code } = error as { status?: unknown; code?: unknown };
-  return status === 400 || code === "NoSuchKey";
+  const { status, code, message } = error as { status?: unknown; code?: unknown; message?: unknown };
+  if (code === "NoSuchKey") return true;
+  return status === 400 && code === undefined && typeof message === "string" && /object not found/i.test(message);
 }
 
 /** The failure copy: `refused` for a storage refusal when the caller gives one, else the generic copy. */

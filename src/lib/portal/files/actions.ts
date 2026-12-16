@@ -19,7 +19,7 @@ import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
 import { GENERIC, NO_UPLOAD, allowed, checkPostAttachment, checkStoredObject, mapUploadError } from "./checks";
 import { ASK_ADMIN_NOTE } from "./copy";
-import { isSensitiveFolder, logSensitive } from "./record";
+import { isSensitiveFolder, logSensitive, unlockUntil } from "./record";
 import { displayName, isUploadPathFor, safeNameOf, storagePathFor, validateUpload } from "./rules";
 import { BUCKET, type FilesCaller, filesCaller, logFilesFailure } from "./session";
 import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload, signView } from "./upload";
@@ -157,13 +157,18 @@ export async function abandonUpload(input: { folderId: string; path: string; nam
 /**
  * A file row the caller can't read. When the screen passed its folder and that
  * folder really is sensitive and visible to the caller (checked here, never
- * taken from the client), the row is hidden because the unlock ended: ask for
- * the code again. Anything else stays "couldn't find that file".
+ * taken from the client) and the caller's unlock of it has ended, the row is
+ * hidden because the folder locked: ask for the code again. Anything else,
+ * including a file someone else deleted while the folder is still unlocked,
+ * stays "couldn't find that file".
  */
 async function missingFile(caller: FilesCaller, folderId: string | undefined): Promise<string> {
   if (!folderId || !id.safeParse(folderId).success) return NOT_FOUND;
   const folder = folderId.toLowerCase();
-  const relocked = (await allowed(caller, "can_see_folder", folder)) && (await isSensitiveFolder(caller, folder));
+  const relocked =
+    (await allowed(caller, "can_see_folder", folder)) &&
+    (await isSensitiveFolder(caller, folder)) &&
+    (await unlockUntil(caller, folder)) === null;
   return relocked ? LOCKED_AGAIN : NOT_FOUND;
 }
 

@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.fn();
 const lockSensitiveFolders = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+// Next keeps one router object across renders; so does the mock.
+const router = { refresh };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/portal/files/unlock", () => ({ lockSensitiveFolders: () => lockSensitiveFolders() }));
 
 const { UnlockedBanner } = await import("./UnlockedBanner");
@@ -44,6 +46,27 @@ describe("UnlockedBanner", () => {
     expect(screen.queryByText("Secret list")).toBeNull();
     expect(screen.queryByRole("button", { name: "Lock now" })).toBeNull();
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes again a few seconds after lockAt, so a phone clock running ahead still reaches the code screen", () => {
+    render(<UnlockedBanner lockAt={LOCK_AT}><p>Secret list</p></UnlockedBanner>);
+    act(() => {
+      vi.advanceTimersByTime(12 * 60_000);
+    });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    act(() => {
+      vi.advanceTimersByTime(3_000);
+    });
+    expect(refresh).toHaveBeenCalledTimes(2);
+    act(() => {
+      vi.advanceTimersByTime(7_000);
+    });
+    expect(refresh).toHaveBeenCalledTimes(3);
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(refresh).toHaveBeenCalledTimes(3);
+    expect(screen.getByText(LOCKED_AGAIN)).toBeTruthy();
   });
 
   it("Lock now calls the action, hides the list and refreshes", async () => {

@@ -29,6 +29,19 @@ const data = (over: Partial<SensitiveAccessData> = {}): SensitiveAccessData => (
 });
 
 describe("SensitiveAccessScreen", () => {
+  it("keeps each phone column label readable by screen readers (hidden from sm up by CSS only)", () => {
+    render(<SensitiveAccessScreen basePath="/portal/admin/sensitive-access" data={data()} />);
+    const cells = within(screen.getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells.map((c) => c.querySelector("span")?.textContent?.trim())).toEqual([
+      "When:",
+      "Who:",
+      "What happened:",
+      "Folder:",
+      "File:",
+    ]);
+    for (const cell of cells) expect(cell.querySelector("[aria-hidden]")).toBeNull();
+  });
+
   it("lists When (Toronto), Who, What happened, Folder and File", () => {
     render(<SensitiveAccessScreen basePath="/portal/admin/sensitive-access" data={data()} />);
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);

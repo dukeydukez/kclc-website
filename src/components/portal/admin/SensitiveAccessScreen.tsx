@@ -90,7 +90,7 @@ export function SensitiveAccessScreen({ basePath, data }: { basePath: string; da
 function Cell({ label, last = false, children }: { label: string; last?: boolean; children: ReactNode }) {
   return (
     <td className={`py-2 [overflow-wrap:anywhere] max-sm:block max-sm:py-0.5 ${last ? "" : "sm:pr-4"}`}>
-      <span aria-hidden="true" className="font-semibold text-navy sm:hidden">
+      <span className="font-semibold text-navy sm:hidden">
         {label}:{" "}
       </span>
       <span>{children}</span>

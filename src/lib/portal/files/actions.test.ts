@@ -12,6 +12,7 @@ let calls: Call[] = [];
 let results: Record<string, Result[]> = {};
 let role = "staff";
 let rights: Record<string, boolean> = {};
+let unlockEnd: string | null = null;
 let rpcErrors: Record<string, { code: string; message?: string }> = {};
 const getUser = vi.fn();
 const rpc = vi.fn();
@@ -91,12 +92,14 @@ beforeEach(() => {
     record_upload: true,
     folder_is_sensitive: false,
   };
+  unlockEnd = null;
   rpcErrors = {};
   rpc.mockReset();
   rpc.mockImplementation(async (_schema: string, fn: string) => {
     calls.push({ table: "rpc", op: fn, args: [] });
     if (rpcErrors[fn]) return { data: null, error: rpcErrors[fn] };
     if (fn === "log_sensitive_access") return { data: null, error: null };
+    if (fn === "current_unlock_until") return { data: unlockEnd, error: null };
     if (fn === "my_access") return { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null };
     if (fn in rights) return { data: rights[fn], error: null };
     return { data: null, error: { message: "unknown rpc" } };
@@ -586,6 +589,26 @@ describe("sensitive folders", () => {
       expect(await deleteFile(FILE, FOLDER)).toEqual({ ok: false, error: LOCKED });
       expect(logs()).toEqual([]);
       expect(ops("storage", "createSignedUrl")).toEqual([]);
+    });
+
+    it("a file someone else deleted from a still-unlocked folder gets the not-found copy", async () => {
+      const gone = { data: null, error: null };
+      unlockEnd = "2026-12-16T20:42:00.000Z";
+      results["files.select"] = [gone, gone, gone];
+      const NOT_FOUND = "We couldn’t find that file.";
+      expect(await downloadUrl(FILE, FOLDER)).toEqual({ ok: false, error: NOT_FOUND });
+      expect(await viewUrl(FILE, FOLDER)).toEqual({ ok: false, error: NOT_FOUND });
+      expect(await deleteFile(FILE, FOLDER)).toEqual({ ok: false, error: NOT_FOUND });
+    });
+
+    it("a 400 that isn’t the storage refusal keeps the generic error", async () => {
+      results["files.select"] = [file, file];
+      results["storage.createSignedUrl"] = [
+        { data: null, error: { message: "Invalid key", status: 400, statusCode: "400", code: "InvalidKey" } },
+        { data: null, error: { message: "Bad request", status: 400 } },
+      ];
+      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+      expect(await viewUrl(FILE)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
     });
 
     it("guard: never trusts the passed folder id: a normal or unseen folder stays not found", async () => {

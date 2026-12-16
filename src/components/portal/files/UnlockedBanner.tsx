@@ -13,6 +13,8 @@ import { Button } from "../ui";
 import { LockMark } from "./LockMark";
 
 const GENERIC = "Something went wrong. Please try again.";
+/** Extra refreshes after lockAt, in case the server still saw the unlock as live. */
+const FOLLOW_UP_MS = [3_000, 10_000] as const;
 
 type Props = {
   /** When the unlock ends, as an ISO time. */
@@ -29,12 +31,19 @@ export function UnlockedBanner({ lockAt, preview = false, children }: Props) {
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
-    const wait = Math.max(0, Date.parse(lockAt) - Date.now());
-    const timer = window.setTimeout(() => {
-      setLocked(true);
-      if (!preview) router.refresh();
-    }, Number.isFinite(wait) ? wait : 0);
-    return () => window.clearTimeout(timer);
+    const parsed = Date.parse(lockAt) - Date.now();
+    const wait = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+    const timers = [
+      window.setTimeout(() => {
+        setLocked(true);
+        if (!preview) router.refresh();
+      }, wait),
+      // A phone clock running ahead of the database can refresh while the
+      // server still counts the unlock as live and renders this banner again
+      // with the same lockAt. Ask again shortly after so the code screen comes.
+      ...(preview ? [] : FOLLOW_UP_MS.map((ms) => window.setTimeout(() => router.refresh(), wait + ms))),
+    ];
+    return () => timers.forEach((t) => window.clearTimeout(t));
   }, [lockAt, preview, router]);
 
   function lockNow() {
