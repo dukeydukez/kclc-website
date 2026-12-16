@@ -75,6 +75,33 @@ describe("RegisterWorker", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
+  it("clears the app badge once when the switch is off", async () => {
+    const clearAppBadge = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clearAppBadge", { value: clearAppBadge, configurable: true });
+    const { rerender } = render(<RegisterWorker enabled={false} />);
+    rerender(<RegisterWorker enabled={false} />);
+    await vi.waitFor(() => expect(clearAppBadge).toHaveBeenCalledTimes(1));
+    Reflect.deleteProperty(navigator, "clearAppBadge");
+  });
+
+  it("never throws when clearing the badge fails, and leaves the badge alone when on", async () => {
+    const clearAppBadge = vi.fn(async () => Promise.reject(new Error("denied")));
+    Object.defineProperty(navigator, "clearAppBadge", { value: clearAppBadge, configurable: true });
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    expect(() => render(<RegisterWorker enabled={false} />)).not.toThrow();
+    await vi.waitFor(() => expect(clearAppBadge).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(unhandled).not.toHaveBeenCalled();
+    process.off("unhandledRejection", unhandled);
+    clearAppBadge.mockClear();
+    register.mockResolvedValue({});
+    setSupport(true);
+    render(<RegisterWorker enabled />);
+    expect(clearAppBadge).not.toHaveBeenCalled();
+    Reflect.deleteProperty(navigator, "clearAppBadge");
+  });
+
   it("never asks for notification permission", () => {
     const requestPermission = vi.fn();
     vi.stubGlobal("Notification", { requestPermission, permission: "default" });
