@@ -304,7 +304,7 @@ Open items. None are FAILs in the checks above, but each one should be closed or
 
 1. **Pen test.** Not booked; budget decision pending (E10).
 2. **Supabase Pro upgrade.** The project is on the Free plan: no backups, no Supabase-side session timeout (a stolen session token outlives the 12-hour idle rule), and leaked-password protection (E2) is unavailable. Due before December 31.
-3. **Access policy is still a draft.** `docs/portal/ACCESS-POLICY-DRAFT.md` needs the pastors' approval. It's the only control keeping children's details and pastoral notes out of free text and uploads.
+3. **Access policy: closed.** The pastors approved it on December 16, 2026 (`docs/portal/ACCESS-POLICY.md`, on branch `docs/access-policy-approved` until it merges). It's the only control keeping children's details and pastoral notes out of free text and uploads, so share it with staff at launch.
 4. **Pastors' review of the `/privacy` wording.**
 5. **beehiiv confirmation email branding.** New subscribers get beehiiv's double opt-in email; check it carries KCLC's name and branding, not a generic beehiiv template.
 6. **First run of `portal-prune-stale-records`.** December 17 at 08:45 UTC; paste the result into E7.
