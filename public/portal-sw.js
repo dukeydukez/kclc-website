@@ -2,7 +2,7 @@
 // no fetch handler. It only shows alerts and routes taps back into /portal.
 // Lock-screen text comes from the server's fixed wording table; this file adds
 // only the fallback below, and never logs what it receives.
-const FALLBACK = { title: "KCLC Staff", body: "Open the app to see what's new.", url: "/portal" };
+const FALLBACK = { title: "KCLC Staff", body: "Open the app to see what\u2019s new.", url: "/portal" };
 const ICON = "/staff-app/icon-192.png";
 const BADGE = "/staff-app/badge-96.png";
 const BADGE_MAX = 99;
@@ -80,11 +80,18 @@ self.addEventListener("notificationclick", function (event) {
         return c.url === prefix || c.url.indexOf(prefix + "/") === 0 || c.url.indexOf(prefix + "?") === 0;
       });
       if (!open) return self.clients.openWindow(url);
-      return open.focus().then(function () {
-        return open.navigate(url).catch(function () {
+      // A refused focus must not strand the tap: navigate anyway, and open a window if that fails too.
+      return open
+        .focus()
+        .catch(function () {
+          return undefined;
+        })
+        .then(function () {
+          return open.navigate(url);
+        })
+        .catch(function () {
           return self.clients.openWindow(url);
         });
-      });
     }),
   );
 });

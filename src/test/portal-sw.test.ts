@@ -83,7 +83,7 @@ describe("portal-sw push", () => {
     expect(w.showNotification).toHaveBeenCalledTimes(1);
     const [title, opts] = w.showNotification.mock.calls[0];
     expect(title).toBe("KCLC Staff");
-    expect(opts).toMatchObject({ body: "Open the app to see what's new.", tag: "portal", data: { url: "/portal" } });
+    expect(opts).toMatchObject({ body: "Open the app to see what\u2019s new.", tag: "portal", data: { url: "/portal" } });
   });
 
   it("shows the fallback for a push with no data at all", async () => {
@@ -128,12 +128,30 @@ describe("portal-sw push", () => {
 });
 
 describe("portal-sw notificationclick", () => {
-  it.each(["https://evil.com", "//evil.com", "/portalx", "/portal-sw.js", "/portalx/../../x", undefined, 5])(
+  it.each([
+    "https://evil.com",
+    "//evil.com",
+    "/portalx",
+    "/portal-sw.js",
+    "/portalx/../../x",
+    undefined,
+    5,
+  ])(
     "opens /portal instead of %s",
     async (url) => {
       const w = load();
       const close = await w.click(url);
       expect(close).toHaveBeenCalled();
+      expect(w.openWindow).toHaveBeenCalledWith("/portal");
+    },
+  );
+
+  // Open-redirect shapes the URL parser already folds back into /portal.
+  it.each(["/\\evil.com", "javascript:alert(1)", "data:text/html,x", "/portal/%2e%2e/x", "/portal\\..\\..\\x"])(
+    "guard: opens /portal instead of %s",
+    async (url) => {
+      const w = load();
+      await w.click(url);
       expect(w.openWindow).toHaveBeenCalledWith("/portal");
     },
   );
@@ -159,6 +177,37 @@ describe("portal-sw notificationclick", () => {
     const client: FakeClient = {
       url: `${ORIGIN}/portal`,
       focus: vi.fn(async () => undefined),
+      navigate: vi.fn(async () => {
+        throw new Error("nope");
+      }),
+    };
+    const w = load({ windows: [client] });
+    await w.click("/portal/forum/abc");
+    expect(w.openWindow).toHaveBeenCalledWith("/portal/forum/abc");
+  });
+});
+
+describe("portal-sw notificationclick when focus fails", () => {
+  it("still navigates the open window when focus rejects", async () => {
+    const client: FakeClient = {
+      url: `${ORIGIN}/portal`,
+      focus: vi.fn(async () => {
+        throw new Error("not allowed");
+      }),
+      navigate: vi.fn(async () => undefined),
+    };
+    const w = load({ windows: [client] });
+    await w.click("/portal/forum/abc");
+    expect(client.navigate).toHaveBeenCalledWith("/portal/forum/abc");
+    expect(w.openWindow).not.toHaveBeenCalled();
+  });
+
+  it("opens a window when focus and navigate both reject", async () => {
+    const client: FakeClient = {
+      url: `${ORIGIN}/portal`,
+      focus: vi.fn(async () => {
+        throw new Error("not allowed");
+      }),
       navigate: vi.fn(async () => {
         throw new Error("nope");
       }),
