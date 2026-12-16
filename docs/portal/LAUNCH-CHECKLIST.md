@@ -161,7 +161,7 @@ In order, each step independent:
 
 Each item needs Dwayne's OK before anything hosted changes.
 
-- [ ] Dwayne approves the wording of the four alert emails (`src/lib/portal/security-alerts/emails.ts`) before this ships.
+- [x] Dwayne approved the wording of the four alert emails (`src/lib/portal/security-alerts/emails.ts`) on December 16, 2026.
 - [ ] Supabase dashboard, Authentication > Audit Logs: "Write audit logs to the database" is on. Without it the ledger stays empty, every sensitive unlock is refused until the daily check runs, and alerts come only from that check.
 - [ ] Turn on Supabase Auth's built-in security notifications in the hosted dashboard (Authentication > Emails, notifications section): MFA factor enrolled, MFA factor unenrolled, password changed, email changed, with KCLC wording. They go to the account owner only, through the existing Resend SMTP. Needs Dwayne's OK.
 - [ ] TODO: the repo has no `supabase/config.toml`, so these toggles aren't in code. The research confirms only the `[auth.email.notification.mfa_factor_enrolled]` and `[auth.email.notification.mfa_factor_unenrolled]` blocks; the password-changed and email-changed keys are unconfirmed for `config.toml`. If a `config.toml` is ever added, set them there only after checking the CLI docs, and never `supabase config push` without Dwayne.
@@ -169,7 +169,9 @@ Each item needs Dwayne's OK before anything hosted changes.
 - [ ] After `supabase db push`: `select jobname, schedule, command from cron.job;` shows `portal-mfa-reconcile` (08:40 UTC) and `portal-prune-security-alerts` (08:45 UTC).
 - [ ] Vercel: the new cron `/api/portal/security-alerts/drain` runs every minute and answers 401 without `CRON_SECRET`.
 - [ ] Regenerate `src/lib/portal/database.types.ts` with `npm run gen:types` (hand-edited for this migration).
-- [ ] Staging proofs, in order (see the factor-alerts report for detail): the trigger can be created on `auth.audit_log_entries`; a real enrol, verify and unenrol write `factor_in_progress`, `verification_attempted` and `factor_unenrolled` rows with `payload->'traits'->>'factor_id'`, and the ledger and outbox fill; a thrown error inside the trigger doesn't block the MFA call; the drain emails arrive; a new factor is refused for 24 hours and then unlocks; an admin "Reset two-step sign-in" sends removal alerts.
+- [ ] Expect a day's wait: the backfill stamps every factor already verified at push time as verified at the push, so nobody opens a sensitive folder until a day after it. The staging e2e member needs the day, or its ledger row re-seeded by hand on staging.
+- [ ] Someone checks Admin > Audit for "Authenticator alert not delivered" and "Authenticator alert failed" at least weekly; nothing pushes those rows to anyone.
+- [ ] Staging proofs, in order (see the factor-alerts report for detail): the trigger can be created on `auth.audit_log_entries`; a real enrol, verify and unenrol write `factor_in_progress`, `verification_attempted` and `factor_unenrolled` rows with `payload->'traits'->>'factor_id'`, and the ledger and outbox fill; a thrown error inside the trigger doesn't block the MFA call; the drain emails arrive; a new factor is refused for 24 hours and then unlocks; an admin "Reset two-step sign-in" sends removal alerts; a wrong TOTP code writes no `verification_attempted` row and leaves `first_verified_at` null; `postgres` can read `auth.mfa_factors` inside the trigger (or the whole layer fails closed); with `PORTAL_RESEND_API_KEY` unset for a few minutes, the alert stays queued and goes out once the key is back.
 
 ## Every release
 
