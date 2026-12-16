@@ -20,8 +20,8 @@
 --    with emailed false. Claims take each person's oldest alert first, so one
 --    person's burst can't hold up anyone else's.
 -- 3. portal.on_auth_mfa_audit(): after insert on auth.audit_log_entries, the
---    one Auth table hosted projects may put triggers on (auth.mfa_factors is
---    not allowed). Auth writes these rows in the same transaction as the
+--    supported Auth table for triggers (a trigger on auth.mfa_factors worked
+--    on staging but isn't on Supabase's supported list). Auth writes these rows in the same transaction as the
 --    change, so the trigger body catches every error, records the failure in
 --    public.audit_log (the super admins' audit tab) and raises a warning only:
 --    it can never block sign-in or two-step. The WHEN clause keeps it off the

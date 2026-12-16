@@ -47,7 +47,7 @@ Date: December 16, 2026. Sources: Context7 (`/supabase/supabase`), supabase.com 
   - Bottom line: `updated_at` is roughly "last challenged", so it **can't be used as verified-at**. No column records when a factor was verified.
 
 **UNCONFIRMED**
-- Whether `create trigger ... on auth.mfa_factors` fails with an ownership error on hosted. The changelog implies it does. Try it once in staging. Even if it works, it isn't on the supported list and could break on an Auth upgrade, so don't build on it.
+- Staging result, Dec 16, 2026: `create trigger ... on auth.mfa_factors` was **allowed** as `postgres` on staging (tried in a transaction and rolled back), so the changelog's restriction isn't enforced on this table today. It is still not on Supabase's supported list and could break on an Auth upgrade, so we don't build on it.
 
 ## 3. Auth Hooks
 
@@ -64,7 +64,7 @@ General hook rules ([hooks overview](https://supabase.com/docs/guides/auth/auth-
 | Option | Reliable verified-at? | Alerts the owner | Alerts super admins | Survives Auth upgrades | Cost |
 |---|---|---|---|---|---|
 | A. Built-in notifications (enrolled, unenrolled, password changed, email changed) | No | Yes, best effort | No | Yes, supported feature | About 30 minutes of config |
-| B. Trigger on `auth.mfa_factors` | Yes | Via outbox | Via outbox | **No**, table isn't on the allowed list | Not viable |
+| B. Trigger on `auth.mfa_factors` | Yes | Via outbox | Via outbox | Works on staging today, but the table isn't on the supported list | Not chosen: unsupported |
 | C. **Trigger on `auth.audit_log_entries`** (allowed table) feeding a portal ledger and an outbox | Yes, from the first `verification_attempted` | Yes | Yes | Mostly. The table is supported, but the payload shape is internal | About 1.5 days with tests |
 | D. Auth hooks | No | Via Send Email only | Only if we rebuild all Auth email | Yes | High, and it puts all Auth email at risk |
 | E. Polling job that compares factor lists to a snapshot | First-seen time, up to one interval late | Yes | Yes | Yes, it only reads `auth.mfa_factors` | About half a day. Detection lags by the job interval |
