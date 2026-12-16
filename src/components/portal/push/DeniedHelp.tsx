@@ -4,7 +4,7 @@ export function DeniedHelp({ ios }: { ios: boolean }) {
     <p className="text-sm text-darktext">
       {ios
         ? "Alerts are blocked for KCLC Staff. To allow them, open Settings > Notifications > KCLC Staff and turn on Allow Notifications."
-        : "Alerts are blocked in this browser. To allow them, open this site’s settings (the icon beside the address), allow notifications, then reload the page."}
+        : "Alerts are blocked in this browser. To allow them, open this site’s settings (the icon beside the address), allow notifications, then refresh the page."}
     </p>
   );
 }

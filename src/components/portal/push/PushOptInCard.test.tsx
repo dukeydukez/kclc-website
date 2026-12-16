@@ -31,7 +31,7 @@ describe("PushOptInCard", () => {
     const env = stubPushBrowser();
     card();
     expect(await screen.findByRole("button", { name: "Turn on alerts" })).toBeTruthy();
-    expect(screen.getByText("Get alerts on your phone")).toBeTruthy();
+    expect(screen.getByText("Get alerts on this device")).toBeTruthy();
     expect(env.requestPermission).not.toHaveBeenCalled();
     expect(env.subscribe).not.toHaveBeenCalled();
     expect(savePushSubscription).not.toHaveBeenCalled();
@@ -63,7 +63,7 @@ describe("PushOptInCard", () => {
     expect(options.applicationServerKey).toBeInstanceOf(Uint8Array);
     expect(Array.from(options.applicationServerKey)).toEqual(new Array(65).fill(4));
     expect(savePushSubscription).toHaveBeenCalledWith({ endpoint: env.created.endpoint, keys: TEST_KEYS });
-    await waitFor(() => expect(screen.queryByText("Get alerts on your phone")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Get alerts on this device")).toBeNull());
     expect(localStorage.getItem(OPTED_IN_KEY)).toBe("1");
     expect(localStorage.getItem(DEVICE_ID_KEY)).toBe(DEVICE_ID);
   });
@@ -106,28 +106,28 @@ describe("PushOptInCard", () => {
     stubPushBrowser();
     const first = card();
     fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
-    expect(screen.queryByText("Get alerts on your phone")).toBeNull();
+    expect(screen.queryByText("Get alerts on this device")).toBeNull();
     expect(Number(localStorage.getItem(CARD_DISMISSED_KEY))).toBeGreaterThan(0);
     first.unmount();
     card();
     await act(async () => {
       await new Promise((r) => setTimeout(r, 10));
     });
-    expect(screen.queryByText("Get alerts on your phone")).toBeNull();
+    expect(screen.queryByText("Get alerts on this device")).toBeNull();
   });
 
   it("comes back after 30 days", async () => {
     stubPushBrowser();
     localStorage.setItem(CARD_DISMISSED_KEY, String(Date.now() - 31 * 24 * 60 * 60 * 1000));
     card();
-    expect(await screen.findByText("Get alerts on your phone")).toBeTruthy();
+    expect(await screen.findByText("Get alerts on this device")).toBeTruthy();
   });
 
   it("the Safari-tab iPhone context renders the guide", async () => {
     stubPushBrowser({ userAgent: IPHONE_TAB_UA, maxTouchPoints: 5 });
     card();
     expect(await screen.findByText(/Tap the Share button/)).toBeTruthy();
-    expect(screen.getByText("Alerts need iOS 16.4 or later.")).toBeTruthy();
+    expect(screen.getByText("Alerts need iOS 16.4 or later (check in Settings > General > About).")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Turn on alerts" })).toBeNull();
   });
 
@@ -136,7 +136,7 @@ describe("PushOptInCard", () => {
     card();
     await waitFor(() => expect(env.getSubscription).toHaveBeenCalled());
     await act(async () => undefined);
-    expect(screen.queryByText("Get alerts on your phone")).toBeNull();
+    expect(screen.queryByText("Get alerts on this device")).toBeNull();
   });
 
   it("offers “Turn alerts back on” when this device opted in before and its subscription is gone", async () => {
@@ -144,6 +144,19 @@ describe("PushOptInCard", () => {
     localStorage.setItem(OPTED_IN_KEY, "1");
     card();
     expect(await screen.findByRole("button", { name: "Turn alerts back on" })).toBeTruthy();
+    expect(
+      screen.getByText("Alerts stopped on this device. Turn them back on to keep hearing about your events and replies."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Know when your event is approved or someone replies to you.")).toBeNull();
+  });
+
+  it("ready and lost both carry the quiet line in subtext grey", () => {
+    for (const state of ["ready", "lost"] as const) {
+      render(<PushOptInCard enabled vapidKey={TEST_VAPID_KEY} preview={state} />);
+      const quiet = screen.getByText("Alerts stay quiet during Sunday service and overnight, and never show what was written.");
+      expect(quiet.className).toMatch(/\btext-subtext\b/);
+      cleanup();
+    }
   });
 
   it("a permission reset to default clears the stale flag and offers the first-time button", async () => {

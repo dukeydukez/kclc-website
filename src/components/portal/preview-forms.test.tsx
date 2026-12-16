@@ -588,7 +588,7 @@ describe("alert preview states never call the server or read the browser", () =>
     const env = stubPushBrowser();
     render(<PushOptInCard enabled vapidKey={null} preview={state} />);
     await settle();
-    expect(screen.getByText("Get alerts on your phone")).toBeTruthy();
+    expect(screen.getByText("Get alerts on this device")).toBeTruthy();
     expect(env.getRegistration).not.toHaveBeenCalled();
     for (const fn of all()) expect(fn).not.toHaveBeenCalled();
   });

@@ -278,12 +278,12 @@ describe("HomeView", () => {
 
   it("shows no alerts card with the switch off", () => {
     render(<HomeView data={base} />);
-    expect(screen.queryByText("Get alerts on your phone")).toBeNull();
+    expect(screen.queryByText("Get alerts on this device")).toBeNull();
   });
 
   it("shows the alerts card when the page passes the switch on", () => {
     render(<HomeView data={base} push={{ enabled: true, vapidKey: null }} alertsPreview="ready" />);
-    expect(screen.getByRole("region", { name: "Get alerts on your phone" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Get alerts on this device" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Turn on alerts" })).toBeTruthy();
   });
 });

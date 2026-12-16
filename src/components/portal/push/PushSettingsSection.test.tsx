@@ -57,7 +57,7 @@ describe("PushSettingsSection: each state", () => {
     ["ios-add-to-home-screen", /Tap the Share button/],
     ["ios-needs-update", /Alerts need iOS 16\.4 or later\. You’ll keep getting email\./],
     ["unsupported", /This browser can’t show alerts\./],
-    ["denied", /Alerts are blocked/],
+    ["denied", /Alerts are blocked.*then refresh the page\./],
   ] as const)("%s renders its copy", (state, copy) => {
     render(<PushSettingsSection settings={settings()} preview={state} />);
     expect(screen.getByText(copy)).toBeTruthy();
@@ -69,6 +69,52 @@ describe("PushSettingsSection: each state", () => {
     cleanup();
     render(<PushSettingsSection settings={settings()} preview="lost" />);
     expect(screen.getByRole("button", { name: "Turn alerts back on" })).toBeTruthy();
+    expect(
+      screen.getByText("Alerts stopped on this device. Turn them back on to keep hearing about your events and replies."),
+    ).toBeTruthy();
+  });
+
+  it("Remove buttons name their device in visible text, in burgundy like Turn off", () => {
+    render(<PushSettingsSection settings={settings()} preview="subscribed" />);
+    const removes = screen.getAllByRole("button", { name: /^Remove/ });
+    const visible = removes.map((b) => Array.from(b.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains("sr-only"))).map((n) => n.textContent).join(""));
+    expect(visible).toEqual(settings().devices.map((d) => `Remove ${d.label}`));
+    const off = screen.getByRole("button", { name: "Turn off on this device" });
+    for (const b of [...removes, off]) expect(b.className).toMatch(/\btext-burgundy\b/);
+  });
+
+  it("guard: every switch, Remove and Turn off shows a visible focus ring and stays 44 px", () => {
+    render(<PushSettingsSection settings={settings()} preview="subscribed" />);
+    const controls = [
+      ...screen.getAllByRole("switch"),
+      ...screen.getAllByRole("button", { name: /^Remove/ }),
+      screen.getByRole("button", { name: "Turn off on this device" }),
+    ];
+    for (const c of controls) {
+      expect(c.className).toMatch(/\bfocus-visible:outline-2\b/);
+      expect(c.className).toMatch(/\bfocus-visible:outline-offset-2\b/);
+      expect(c.className).toMatch(/\bfocus-visible:outline-navy\b/);
+      expect(c.className).toMatch(/\bmin-h-11\b/);
+      expect(c.getAttribute("tabindex")).not.toBe("-1");
+    }
+  });
+
+  it("guard: the switch and its thumb animate only transform, and not at all with reduced motion", () => {
+    const { container } = render(<PushSettingsSection settings={settings()} preview="subscribed" />);
+    expect(container.innerHTML).not.toMatch(/transition-all/);
+    const moving = Array.from(container.querySelectorAll("[class*='transition']"));
+    expect(moving.length).toBeGreaterThan(0);
+    for (const el of moving) {
+      expect(el.getAttribute("class")).toMatch(/\btransition-(transform|opacity)\b/);
+      expect(el.getAttribute("class")).toMatch(/\bmotion-reduce:transition-none\b/);
+    }
+  });
+
+  it("guard: the off track is the line grey #7C7D8F: track 4.1:1 on the white card, white thumb 4.1:1 on the track", () => {
+    render(<PushSettingsSection settings={settings()} preview="subscribed" />);
+    const off = screen.getByRole("switch", { name: "Staff birthdays" });
+    expect(off.getAttribute("aria-checked")).toBe("false");
+    expect((off.firstElementChild as HTMLElement).className).toMatch(/\bbg-line\b/);
   });
 
   it("subscribed shows switches, the quiet-hours line, the test button and the devices", () => {

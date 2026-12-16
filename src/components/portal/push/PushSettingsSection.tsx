@@ -9,6 +9,7 @@ import type { PushUserCategory } from "@/lib/portal/push/payload";
 import { describeQuietHours } from "@/lib/portal/push/quiet-hours";
 import { Badge, Button } from "../ui";
 import { AddToHomeScreenGuide } from "./AddToHomeScreenGuide";
+import { LOST_BODY } from "./copy";
 import { DeniedHelp } from "./DeniedHelp";
 import { usePushDevice } from "./usePushDevice";
 
@@ -117,7 +118,8 @@ function DeviceList({
               </p>
             </div>
             <Button variant="quiet" disabled={disabled} onClick={() => onRemove(d.id)}>
-              Remove<span className="sr-only">{` ${d.label}, added ${formatDay(d.createdAt)}`}</span>
+              {`Remove ${d.label}`}
+              <span className="sr-only">{`, added ${formatDay(d.createdAt)}`}</span>
             </Button>
           </li>
         ))}
@@ -222,8 +224,9 @@ export function PushSettingsSection({ settings, preview }: { settings: PushSetti
       {context === "ready" || context === "lost" ? (
         <div>
           <p className="mb-4 text-sm text-darktext">
-            Get a buzz on this device when your event is decided, someone replies to you, or a new update goes out. Alerts
-            never show what was written.
+            {context === "lost"
+              ? LOST_BODY
+              : "Get a buzz on this device when your event is decided, someone replies to you, or a new update goes out. Alerts never show what was written."}
           </p>
           <Button onClick={turnOn} disabled={busy}>
             {context === "lost" ? "Turn alerts back on" : "Turn on alerts"}

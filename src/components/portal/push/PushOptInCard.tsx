@@ -6,9 +6,12 @@ import { Button, Card } from "../ui";
 import { AddToHomeScreenGuide } from "./AddToHomeScreenGuide";
 import { CARD_DISMISSED_KEY, CARD_DISMISS_MS, readStored, writeStored } from "./browser";
 import { DeniedHelp } from "./DeniedHelp";
+import { LOST_BODY } from "./copy";
 import { usePushDevice } from "./usePushDevice";
 
 const DISMISS_EVENT = "kclc-push-card-dismissed";
+const READY_BODY = "Know when your event is approved or someone replies to you.";
+const QUIET_LINE = "Alerts stay quiet during Sunday service and overnight, and never show what was written.";
 
 function subscribeDismissed(onChange: () => void): () => void {
   window.addEventListener(DISMISS_EVENT, onChange);
@@ -25,7 +28,7 @@ function dismissedNow(): boolean {
 }
 
 /**
- * The home card: "Get alerts on your phone". Shown for the tap-to-turn-on
+ * The home card: "Get alerts on this device". Shown for the tap-to-turn-on
  * states and the iPhone Safari-tab guide; hidden on a subscribed device, after
  * "Not now" for 30 days, and with the feature off. `preview` freezes a state
  * and never touches the browser or the server.
@@ -58,14 +61,15 @@ export function PushOptInCard({
   };
 
   return (
-    <Card id="alerts-card-heading" title="Get alerts on your phone">
+    <Card id="alerts-card-heading" title="Get alerts on this device">
       {context === "ios-add-to-home-screen" ? (
         <AddToHomeScreenGuide />
       ) : showDenied ? (
         <DeniedHelp ios={device.ios} />
       ) : (
         <>
-          <p className="text-sm text-darktext">Know when your event is approved or someone replies to you.</p>
+          <p className="text-sm text-darktext">{context === "lost" ? LOST_BODY : READY_BODY}</p>
+          <p className="mt-2 text-sm text-subtext">{QUIET_LINE}</p>
           {device.error ? (
             <p role="alert" className="mt-3 rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
               {device.error}

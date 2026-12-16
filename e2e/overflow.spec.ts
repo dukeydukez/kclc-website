@@ -86,6 +86,7 @@ const ROUTES = [
   "/portal/preview/account?alerts=lost",
   "/portal/preview?alerts=card",
   "/portal/preview?alerts=guide",
+  "/portal/preview?alerts=lost",
   "/portal/preview?birthday=others",
   "/portal/preview?birthday=mine",
   "/portal/preview/directory?years=1",

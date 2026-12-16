@@ -11,7 +11,7 @@ import { PREVIEW_VIEWER } from "./viewer";
 // through only under `next dev`; production returns 404 here as well.
 export const dynamic = "force-dynamic";
 
-// ?state=empty, ?whatsnew=items | portal | caught-up (default shows "and 4 more"), ?unread=1 shows the nav dots, ?unread=changes shows only the What’s new dot, ?online=p-marcus,p-bo shows the Online now row, ?plan=1 shows the 2027 plan card, ?birthday=others | mine shows the birthday shout-out (mine is the viewer's own), ?alerts=card | guide shows the alerts card or the iPhone guide.
+// ?state=empty, ?whatsnew=items | portal | caught-up (default shows "and 4 more"), ?unread=1 shows the nav dots, ?unread=changes shows only the What’s new dot, ?online=p-marcus,p-bo shows the Online now row, ?plan=1 shows the 2027 plan card, ?birthday=others | mine shows the birthday shout-out (mine is the viewer's own), ?alerts=card | guide | lost shows the alerts card, the iPhone guide or the card for a device whose alerts stopped.
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function PortalPreviewPage({ searchParams }: { searchParams: SearchParams }) {

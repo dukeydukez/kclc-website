@@ -141,7 +141,11 @@ export const ACCOUNT_ALERT_STATES = {
 } as const satisfies Record<string, PushContext>;
 
 /** ?alerts= on the Home preview: the opt-in card or the iPhone guide. */
-export const HOME_ALERT_STATES = { card: "ready", guide: "ios-add-to-home-screen" } as const satisfies Record<string, PushContext>;
+export const HOME_ALERT_STATES = {
+  card: "ready",
+  guide: "ios-add-to-home-screen",
+  lost: "lost",
+} as const satisfies Record<string, PushContext>;
 
 export function previewAlertState<T extends Record<string, PushContext>>(states: T, value: unknown): PushContext | undefined {
   return typeof value === "string" && Object.hasOwn(states, value) ? states[value as keyof T] : undefined;
