@@ -93,7 +93,7 @@ Two migrations, local and PGlite-tested until rollout:
 - `supabase/migrations/20261224000100_portal_push_core.sql`: subscriptions, preferences, the badge count, the person-facing RPCs, and the status trigger.
 - `supabase/migrations/20261224000200_portal_push_outbox.sql`: the outbox, the source triggers, the drain RPCs, birthday queueing, pruning, and the pg_cron schedule for birthdays and pruning (pg_cron is already in use; the per-minute sweep is Vercel Cron).
 
-**Grants, checked by catalog.** Of the functions these migrations add to `portal`, only six are executable by `authenticated` (never `anon`): `save_push_subscription`, `forget_push_endpoint`, `touch_push_subscription`, `queue_test_push`, `my_badge_count` and `set_push_pref`. Everything else (`badge_counts`, `push_pref_on`, `enqueue_push`, `queue_birthday_pushes`, `push_due`, `claim_push_batch`, `finish_push`, `skip_due_push`, `prune_push`, the trigger functions) is `service_role` only or has no execute grant. A PGlite test reads `pg_proc` and `has_function_privilege` for every function the migrations add, rather than trusting a hand list. The three tables get explicit `grant select, insert, update, delete ... to service_role`.
+**Grants, checked by catalog.** Of the functions these migrations add to `portal`, only six are executable by `authenticated` (never `anon`): `save_push_subscription`, `forget_push_endpoint`, `touch_push_subscription`, `queue_test_push`, `my_badge_count` and `set_push_pref`. Everything else (`badge_counts`, `push_pref_on`, `enqueue_push`, `queue_birthday_pushes`, `push_due`, `claim_push_batch`, `finish_push`, `skip_due_push`, `prune_push`, the trigger functions) is `service_role` only or has no execute grant. A PGlite test reads `pg_proc` for every `portal` function whose name matches `(push|badge)` and checks `has_function_privilege` for `anon` and `authenticated`, rather than trusting a hand list. Trigger functions get `revoke all ... from public`, so they report false too. Task 10 runs the same query on the hosted database and records the output. The three tables get explicit `grant select, insert, update, delete ... to service_role`.
 
 **`public.push_subscriptions`** (one row per device):
 
@@ -109,7 +109,7 @@ Two migrations, local and PGlite-tested until rollout:
 | `failure_count smallint` | Default 0 |
 
 - RLS on, with the restrictive MFA gate (`portal.mfa_satisfied()`) and own-row `select` and `delete` for approved people.
-- `authenticated` gets `select` and `delete` only. No insert or update grant: writes go through `portal.save_push_subscription`, because a device that changes hands must replace the old owner's row, which own-row RLS can't do.
+- `authenticated` gets a column-scoped `select (id, profile_id, device_label, created_at, last_seen_at, last_success_at)` and `delete`, so the endpoint and keys can never be read through PostgREST. No insert or update grant: writes go through `portal.save_push_subscription`, because a device that changes hands must replace the old owner's row, which own-row RLS can't do.
 - At most 10 devices per person (23514 beyond that).
 
 **`public.push_prefs`** (one row per person, absent means defaults):
@@ -196,7 +196,7 @@ A section with no visit row looks back 14 days, the same as `FIRST_VISIT_LOOKBAC
 | `birthdays`, `new` | A staff birthday today, or "<n> staff birthdays today" | Open the app to send your wishes. | `/portal` | 12 hours | low | `birthdays` |
 | `test`, `new` | Alerts are on | This is the test you asked for. | `/portal/account#alerts` | 10 minutes | normal | none |
 
-- Payload JSON: `{ v: 1, title, body, url, badge, tag }`. `tag` is `<category>:<link id>` (for example `forum_replies:<thread id>`), so a newer alert about the same thing replaces the older one and alerts about different things never silently replace each other. `birthdays` and `test` keep the fixed tags `birthdays` and `test`. An earlier draft said the tag "groups" alerts; it doesn't, a shared tag replaces.
+- Payload JSON: `{ v: 1, title, body, url, badge, tag }`. `tag` is `<category>:<link id>` (for example `forum_replies:<thread id>`), so a newer alert about the same thing replaces the older one and alerts about different things never silently replace each other. `birthdays`, `test` and `admin_signups` keep the fixed tags `birthdays`, `test` and `admin_signups` (sign-up alerts carry no link id worth splitting on). An earlier draft said the tag "groups" alerts; it doesn't, a shared tag replaces.
 - The forum thread id comes from the reply's `thread_id`, looked up in the claim RPC, never from text.
 - The copy above goes through the behuman pass and the Design Office round with the rest of the UI. Any change keeps it generic.
 
@@ -232,7 +232,7 @@ The drain applies it inside the claim. It passes `p_quiet_until` (the result of 
      - the row is `sent` if any device took it;
      - otherwise `queued` again with `send_after = now() + 2^attempts minutes` on `retry` while attempts are under 5, else `dead`;
      - each device gets `last_success_at`, or `failure_count + 1` and `last_failure_at`;
-     - `gone` deletes that subscription, and so does a fifth `device_failed` with no success since.
+     - `gone` deletes that subscription, and so does a fifth `device_failed` with no success since. Every subscription delete or update is constrained to `profile_id` = that outbox row's recipient, so a bad result can't touch anyone else's device.
   5. Loops until nothing is due or about 20 seconds have passed.
 - **The route,** `src/app/api/portal/push/drain/route.ts`, `GET` (Vercel Cron calls GET): `isCronAuthorized(request)` (`CRON_SECRET`, as the digest and storage-sweep routes use) or 401. It first calls the cheap `portal.push_due()` (one `exists` query: a due `queued` row or a stale `sending` row) and returns `{ due: false }` at once when there's nothing to do; otherwise it runs `drainPushOutbox` and returns counts only. It's added to the proxy's exempt routes next to the digest and storage-sweep routes.
 - **The sweep:** Vercel Cron, `{ "path": "/api/portal/push/drain", "schedule": "* * * * *" }` in `vercel.json` (the project is on Pro, which the hourly storage sweep already needs). A row queued with no nudge at all, for example by a pg_cron job or a direct SQL write, is delivered by the sweep alone, and overnight rows held until 07:00 go out on the first sweep after 07:00.
@@ -275,7 +275,7 @@ The drain applies it inside the claim. It passes `p_quiet_until` (the result of 
 - **The tap.** The worker registration is awaited on mount and kept in a ref. The button's click handler calls `Notification.requestPermission()` and, when granted, `registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })` straight away in the same handler chain, then saves through `savePushSubscription`. Nothing in this path runs on load.
 - **On every open** with a live subscription on the device, the page calls `touchPushDevice({ endpoint })`, which returns whether the endpoint is saved as the signed-in person's.
   - Saved as theirs: `last_seen_at` is refreshed.
-  - Not saved as theirs (saved for someone else, or pruned): the page calls `forgetPushDevice({ endpoint })`, which deletes the previous owner's row for that endpoint, then calls `subscription.unsubscribe()` locally and shows "Turn on alerts". The new person opts in with their own tap; nobody is subscribed without one. A pruned row of their own ends the same way, as the `lost` state ("Turn alerts back on").
+  - Not saved as theirs (saved for someone else, or pruned): `PushDeviceCheck`, a shell component mounted by `PortalFrame` next to `BadgeSync` (so it runs on every signed-in portal page while the feature is on, not just home or Account) calls `forgetPushDevice({ endpoint, keys })`, which deletes the previous owner's row for that endpoint when the keys match, then calls `subscription.unsubscribe()` locally and shows "Turn on alerts". The new person opts in with their own tap; nobody is subscribed without one. A pruned row of their own ends the same way, as the `lost` state ("Turn alerts back on").
   - No live subscription but this device opted in before: the `lost` state.
 - **The admin switch** (`admin_signups`) shows only to super admins. **The birthdays switch** says "Alerts you on the morning of a staff birthday. Names show in the portal, never on your lock screen."
 - **Quiet hours line:** the `describeQuietHours()` sentence, for example "Alerts wait from 9 p.m. to 7 a.m., and on Sundays from 9 a.m. to 1 p.m., then arrive together."
@@ -283,7 +283,7 @@ The drain applies it inside the claim. It passes `p_quiet_until` (the result of 
 
 **Server actions** (`src/lib/portal/push/actions.ts`, each Zod-validated, each returning the house `ActionResult` from `src/lib/portal/auth/schema.ts`):
 - `savePushSubscription({ endpoint, keys: { p256dh, auth } })`: derives `device_label` from the request's user agent, then calls `portal.save_push_subscription`;
-- `forgetPushDevice({ endpoint })`: this device, on "Turn off on this device";
+- `forgetPushDevice({ endpoint, keys })` (parsed with `subscriptionInputSchema`): this device, on "Turn off on this device" and on handover;
 - `removePushDevice({ id })`: a device from the list, own rows only through RLS;
 - `setPushPref({ category, on })`: calls `portal.set_push_pref`;
 - `sendTestPush()`: `portal.queue_test_push()` (three an hour, 42501 for anyone not approved, 54000 past the limit), then a nudge;
@@ -293,8 +293,8 @@ The drain applies it inside the claim. It passes `p_quiet_until` (the result of 
 `loadPushSettings()` selects only `id, device_label, created_at, last_seen_at` from `push_subscriptions` (never the endpoint or keys) plus the prefs row.
 
 **Database RPCs for `authenticated`** (`set search_path = ''`, approved and `mfa_satisfied()` or 42501, revoke first then grant):
-- `portal.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text, p_device_label text)` (definer): re-checks every format rule (22023), deletes any other person's row with the same endpoint (the browser has one subscription per worker, so the device changed hands), upserts the caller's row, and refuses an 11th device (23514);
-- `portal.forget_push_endpoint(p_endpoint text)` (definer): deletes the row for that endpoint, whoever owns it. Only a browser holding the subscription knows its endpoint (an unguessable capability URL), so presenting it proves the device is in hand; this is what lets a handover remove the previous owner's row;
+- `portal.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text, p_device_label text)` (definer): re-checks every format rule (22023), removes another person's row for the same endpoint only when both keys match it (the device changed hands), and otherwise raises 22023, shown as the existing "That device couldn't be saved" copy; then upserts the caller's row, and refuses an 11th device (23514);
+- `portal.forget_push_endpoint(p_endpoint text, p_p256dh text, p_auth text)` (definer): deletes only where the endpoint matches and either `profile_id = auth.uid()` or both keys match the stored row (holding the endpoint and keys proves the device is in hand; the endpoint alone isn't enough). It returns void whether or not a row went, so it can't be used to test whether an endpoint is registered. This is what lets a handover remove the previous owner's row;
 - `portal.touch_push_subscription(p_endpoint text) returns boolean` (definer): sets `last_seen_at` on the caller's row and returns true, or returns false when the caller has no row for that endpoint;
 - `portal.set_push_pref(p_category public.push_category, p_on boolean)` (invoker, see Data design);
 - `portal.queue_test_push()` (definer);
@@ -302,9 +302,9 @@ The drain applies it inside the claim. It passes `p_quiet_until` (the result of 
 
 ## Signing out and changing hands
 Shared (12-hour idle) is the default session mode, so the proxy's idle sign-out happens to most staff regularly. It must not end alerts (decided by Dwayne, December 16, 2026: staff don't share devices as a rule). There's no `ForgetDeviceOnSignIn`. A device stops getting someone's alerts in exactly four ways:
-- **Sign out (the button):** `SignOutButton` fills a hidden `push_endpoint` field from `getSubscription()` on mount, and on submit calls `subscription.unsubscribe()` and clears the badge. `signOut(formData)` validates the field (optional, Zod URL), calls `portal.forget_push_endpoint` while the session still exists, then signs out as today.
+- **Sign out (the button):** `SignOutButton` fills hidden `push_endpoint`, `push_p256dh` and `push_auth` fields from `getSubscription()` on mount, and on submit calls `subscription.unsubscribe()` and clears the badge. `signOut(formData)` parses `{ endpoint, keys }` with `subscriptionInputSchema` (optional), calls `portal.forget_push_endpoint` while the session still exists, then signs out as today. If the forget is refused (for example the session has dropped below the MFA level), sign-out still goes ahead and the row self-heals: the device has already unsubscribed locally, so the next send gets 410 and the drain deletes the row. MFA isn't skipped to make the forget succeed.
 - **Suspension, decline or offboarding:** the status trigger deletes every subscription and pending alert at once.
-- **Handover:** when someone else signs in on the device and opens the portal, `touchPushDevice` reports the endpoint isn't theirs; the page calls `forgetPushDevice({ endpoint })`, which deletes the previous owner's row for that endpoint, then calls `subscription.unsubscribe()` locally and shows "Turn on alerts". The new person opts in with their own tap; nobody is subscribed without one.
+- **Handover:** when someone else signs in on the device and opens any portal page, `PushDeviceCheck`, a shell component mounted by `PortalFrame` next to `BadgeSync` (so it runs on every signed-in portal page while the feature is on, not just home or Account) calls `touchPushDevice`, which reports the endpoint isn't theirs; it then calls `forgetPushDevice({ endpoint, keys })`, which deletes the previous owner's row for that endpoint (the keys match, because it's the same browser subscription), then calls `subscription.unsubscribe()` locally and shows "Turn on alerts". The new person opts in with their own tap; nobody is subscribed without one.
 - **Turn off or Remove** on My account.
 
 Idle sign-out leaves the subscription in place: the same person signing back in carries on. If a different person signs in, the handover rule ends the previous owner's alerts on that device and leaves it unsubscribed until the new person taps. Between an idle sign-out and the next sign-in, the device still gets the last person's alerts, which never carry content; that residual risk stays in the threat map.
@@ -347,7 +347,7 @@ The VAPID pair is generated once and never rotated casually: every subscription 
 2. Push both migrations. Verify:
    - `select jobname, schedule from cron.job where jobname like 'portal-push-%';` returns `portal-push-birthdays` and `portal-push-prune`;
    - `select has_table_privilege('authenticated', 'public.push_outbox', 'select');` is `false`;
-   - `select has_function_privilege('authenticated', 'portal.claim_push_batch(integer, timestamptz)', 'execute');` is `false`.
+   - the full catalog query: `select p.proname, has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'portal' and p.proname ~ '(push|badge)';` shows exactly the six named functions true for `authenticated` and none for `anon`. The output goes in `kclc/LEDGER.md`.
 3. Run the end-to-end verifier walk-through **against the hosted database**, from a local `next dev` with the feature on locally and still off in production.
 4. Set the VAPID values and subject in Vercel with `PORTAL_PUSH_ENABLED` unset. Merge and deploy (merging to main deploys, and adds the Vercel Cron entry). Nothing shows, and the sweep marks any due rows `skipped`.
 5. Set `PORTAL_PUSH_ENABLED=true` for Dwayne's test, then run the real-device checks: an iPhone on iOS 18 and one on iOS 26 (Home Screen app), an Android phone, desktop Chrome. Check the lock-screen wording, the badge number, the deep link, "Send me a test", Sign out removing the device, handover to a second account (the first stops, the second sees "Turn on alerts" and isn't subscribed until a tap), idle sign-out keeping alerts, the Safari-tab guide, and an alert raised after 21:00 arriving after 07:00 with no nudge.
@@ -365,12 +365,13 @@ In order, each step independent:
 
 ## Tests that prove the rules
 **PGlite**
-- RLS: own-row only on subscriptions and prefs; no direct insert into subscriptions; no access at all to the outbox for `authenticated` or `anon`; the MFA gate refuses an admin at aal1 past `mfa_required_from`; pending people refused.
-- Grants by catalog: every function these migrations add to `portal` is checked with `has_function_privilege`; only the six named functions are executable by `authenticated`, none by `anon`; `service_role` has explicit table grants.
+- RLS: own-row only on subscriptions and prefs; `authenticated` can't select `endpoint`, `p256dh` or `auth`; no direct insert into subscriptions; no access at all to the outbox for `authenticated` or `anon`; the MFA gate refuses an admin at aal1 past `mfa_required_from`; pending people refused.
+- Grants by catalog: every `portal` function whose name matches `(push|badge)` is checked with `has_function_privilege` (trigger functions included, revoked from `public`); only the six named functions are executable by `authenticated`, none by `anon`; `service_role` has explicit table grants.
 - `set_push_pref`: the exact `insert ... on conflict (profile_id) do update` statement runs as a staff member, creates the row, then updates one column without touching the others; 22023 for `test`.
 - `save_push_subscription`: refuses `http://`, a non-push host, `https://fcm.googleapis.com.evil.com/`, bad keys and an 11th device; replaces another person's row for the same endpoint.
 - `touch_push_subscription` returns true for the caller's own endpoint and false for another person's or an unknown one.
-- `forget_push_endpoint` called by a second person deletes the first person's row for that endpoint and nothing else.
+- `forget_push_endpoint` called by a second person with wrong keys changes nothing; with matching keys it deletes the first person's row for that endpoint and nothing else. `save_push_subscription` over another person's endpoint with wrong keys raises 22023 and changes nothing; with matching keys it takes the row over.
+- `finish_push` given a device id that belongs to someone other than the row's recipient leaves that device untouched.
 - Each source trigger queues the right people: never the actor, never pending or suspended people, never people without a device or with the category off; nothing for a removed thread; sign-ups only to super admins.
 - Events: proposed to confirmed, back to proposed, then confirmed again queues two rows.
 - A failing enqueue doesn't block the source insert.

@@ -41,6 +41,7 @@
 - **Runtime:** `web-push` only in `server-only` modules on the Node runtime. Pin `"web-push": "4.0.0"` exactly.
 - **Secrets:** env names only in docs and code. Never read `.env` values. `NEXT_PUBLIC_VAPID_PUBLIC_KEY` is the only new browser value and is read as a literal `process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY`. The drain reuses `CRON_SECRET` through `isCronAuthorized`, as the digest and storage-sweep routes do; there's no new route secret.
 - **Feature switch:** everything user-visible stays off unless `PORTAL_PUSH_ENABLED === "true"`. With the switch off, the drain marks due rows `skipped` (`portal.skip_due_push()`) and sends nothing, so no backlog floods out when it's turned on. `pushEnabled()` is read on the server in `src/app/portal/layout.tsx` and passed down.
+- **Endpoints and errors:** never filter by endpoint in a PostgREST query string (`.eq("endpoint", ...)` and the like); endpoints travel only in RPC bodies. `send.ts` and `drain.ts` pass caught errors only to `logPortalFailure` (status and host), never to `console.*`, and never serialize a `WebPushError` (it carries the endpoint and response body).
 - **Signing out:** shared (12-hour idle) is the default session mode (`src/lib/portal/access.ts`, `SignInForm.tsx`, `auth/confirm/route.ts`), so idle sign-out must not end alerts. A device unsubscribes only on a tapped Sign out, on suspension or decline (the status trigger), on handover (the previous owner's row is deleted and the device unsubscribed; the new person must tap to opt in, never auto-subscribed), and on Turn off or Remove. Decided by Dwayne on December 16, 2026: staff don't share devices as a rule.
 - **SQL:**
   - Refusals raise 42501, bad arguments 22023, broken rules 23514, rate limits 54000.
@@ -110,7 +111,7 @@
     - `device_label text not null check (device_label in ('iPhone','iPad','Android','Mac','Windows','Other'))`;
     - `created_at`, `last_seen_at` default `now()`; `last_success_at`, `last_failure_at` nullable; `failure_count smallint not null default 0`;
     - an index on `profile_id`.
-  - **Grants and RLS on `push_subscriptions`:** `revoke all ... from anon, authenticated; grant select, delete ... to authenticated;`, RLS on, a restrictive `push_subscriptions_mfa_gate` (as `section_visits_mfa_gate`), and `push_subscriptions_select_own` and `push_subscriptions_delete_own` (`profile_id = (select auth.uid()) and (select portal.is_approved())`).
+  - **Grants and RLS on `push_subscriptions`:** `revoke all ... from anon, authenticated; grant select (id, profile_id, device_label, created_at, last_seen_at, last_success_at), delete ... to authenticated;` (no endpoint or keys through PostgREST), RLS on, a restrictive `push_subscriptions_mfa_gate` (as `section_visits_mfa_gate`), and `push_subscriptions_select_own` and `push_subscriptions_delete_own` (`profile_id = (select auth.uid()) and (select portal.is_approved())`).
   - **`public.push_prefs`:** columns from the spec; RLS on, MFA gate, own-row select, insert and update policies; `grant select` plus the column-scoped insert and update grants from the spec. An `updated_at` stamp trigger like `portal.stamp_section_visit`. A PostgREST upsert can't work here: its `on conflict do update` sets every column, `profile_id` included, and the update grant leaves `profile_id` out, so it fails with 42501.
   - **`portal.set_push_pref(p_category public.push_category, p_on boolean) returns void`** (security invoker, so RLS and the column grants still apply): 22023 for `test`; then `insert into public.push_prefs (profile_id, <column>) values (auth.uid(), p_on) on conflict (profile_id) do update set <column> = excluded.<column>`, with `<column>` chosen by a `case` over the six categories (one static statement per category, no dynamic SQL). The grants match `section_visits`: `insert (profile_id, <the six columns>)` and `update (<the six columns>)`; the own-row insert policy pins `profile_id = auth.uid()`.
   - **Grants to `service_role`:** `grant select, insert, update, delete on public.push_subscriptions, public.push_prefs to service_role` (and the outbox in Task 3), stated explicitly rather than relying on defaults.
@@ -118,10 +119,10 @@
   - **`portal.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text, p_device_label text) returns uuid`** (definer):
     - 42501 unless approved and `mfa_satisfied()`;
     - 22023 when any format rule fails (the same regexes as the checks, tested before the write so the error is 22023, not 23514);
-    - deletes any row with this endpoint owned by someone else;
+    - for a row with this endpoint owned by someone else: deletes it when both keys match, otherwise raises 22023 (the action shows the existing "couldn't be saved" copy);
     - 23514 "remove a device first" when the caller already has 10 rows and this endpoint isn't one of them;
     - `insert ... on conflict (endpoint) do update set p256dh, auth, device_label, last_seen_at = now()`, returning the id.
-  - **`portal.forget_push_endpoint(p_endpoint text) returns void`** (definer, approved and MFA): deletes the row for that endpoint whoever owns it (holding the endpoint proves the device is in hand; this is how a handover removes the previous owner's row). An unknown endpoint is a no-op.
+  - **`portal.forget_push_endpoint(p_endpoint text, p_p256dh text, p_auth text) returns void`** (definer, approved and MFA): deletes only where the endpoint matches and either `profile_id = auth.uid()` or both keys match the stored row (holding the endpoint and keys proves the device is in hand; the endpoint alone isn't enough). It returns void whether or not a row went, so it can't be used to test whether an endpoint is registered. This is how a handover removes the previous owner's row.
   - **`portal.touch_push_subscription(p_endpoint text) returns boolean`** (definer, approved and MFA): refreshes `last_seen_at` on the caller's row and returns true, or returns false when the caller has no row for that endpoint (someone else's, or none). On false the client forgets the endpoint, unsubscribes locally and shows "Turn on alerts"; it never re-saves without a tap.
   - **`portal.badge_counts(p_profiles uuid[]) returns table (profile_id uuid, badge int)`** (definer, stable): the spec's three counts per approved profile, using `section_visits.seen_at` or `now() - interval '14 days'`. Non-approved ids return 0. `service_role` only.
   - **`portal.my_badge_count() returns int`** (definer): approved and MFA or 42501, then `badge_counts(array[auth.uid()])`.
@@ -132,6 +133,7 @@
   - **RLS:**
     - `a person reads and deletes only their own subscriptions`;
     - `authenticated can't insert or update push_subscriptions directly (42501)`;
+    - `authenticated can't select endpoint, p256dh or auth, even on its own row (42501)`;
     - `anon has no access to either table`;
     - `pending people can't save a subscription or read prefs`;
     - `MFA gate: an admin at aal1 past mfa_required_from is refused`;
@@ -141,7 +143,8 @@
     - `guard: a direct PostgREST-style upsert of push_prefs as authenticated fails with 42501` (documents why the RPC exists);
     - `refuses test with 22023 and pending people with 42501`.
   - **`touch_push_subscription`:** `returns true for the caller's own endpoint and false for another person's or an unknown one`.
-  - **`forget_push_endpoint`:** `a second person forgetting an endpoint deletes the first person's row for it and no other row`; `an unknown endpoint is a no-op`.
+  - **`forget_push_endpoint`:** `a second person with wrong keys changes nothing`; `with matching keys it deletes the first person's row and no other row`; `the caller's own row goes with any keys`; `an unknown endpoint is a no-op and returns the same as a hit`.
+  - **`save_push_subscription` takeover:** `another person's endpoint with wrong keys raises 22023 and changes nothing`; `with matching keys the row moves to the caller`.
   - **`save_push_subscription`:**
     - `saves an Apple, an FCM, a Mozilla and a WNS endpoint`;
     - `refuses http://, https://example.com/, https://fcm.googleapis.com.evil.com/x, a 1,001-character endpoint, a short p256dh and an auth with "+" with 22023`;
@@ -159,7 +162,8 @@
     - `my_badge_count refuses pending people with 42501`;
     - `authenticated can't execute badge_counts`.
   - **Status trigger:** `suspending through offboard_person deletes the person's subscriptions; declining does too; other people's stay`.
-  - **Catalog grants (partial here, completed in Task 3):** `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'portal' and p.proname in (<this migration's functions>)`, then `has_function_privilege('authenticated', p.oid, 'execute')` and the same for `anon`: only the five person RPCs above are executable by `authenticated`, none by `anon`; `has_table_privilege('service_role', ...)` is true for select, insert, update and delete on both tables.
+  - **Trigger functions** (`drop_push_on_status_change`, the prefs stamp trigger): `revoke all on function ... from public`.
+  - **Catalog grants (partial here, completed in Task 3):** `select p.oid, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'portal' and p.proname ~ '(push|badge)'`, then `has_function_privilege('authenticated', p.oid, 'execute')` and the same for `anon`: only the five person RPCs above are executable by `authenticated`, none by `anon`; `has_table_privilege('service_role', ...)` is true for select, insert, update and delete on both tables.
 - [ ] **Step 2:** Run `npx vitest run src/test/pg/push-core.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Write the migration.
 - [ ] **Step 4:** Run `npx vitest run src/test/pg`. Expected: every suite PASSES, including `offboarding`, `retention` and `section-visits`.
@@ -199,7 +203,7 @@
     - `retry` sets `status = 'queued', send_after = now() + make_interval(mins => power(2, attempts)::int)` while `attempts < 5`, else `dead`;
     - `dead` sets `dead`;
     - `last_status` takes the last device status;
-    - devices: `delivered` sets `last_success_at`; `failed` adds one to `failure_count` and sets `last_failure_at`; `device_failed` (an FCM 403) does the same and deletes the subscription on the fifth with no `last_success_at` after the first failure; `gone` deletes the subscription.
+    - devices: `delivered` sets `last_success_at`; `failed` adds one to `failure_count` and sets `last_failure_at`; `device_failed` (an FCM 403) does the same and deletes the subscription on the fifth with no `last_success_at` after the first failure; `gone` deletes the subscription. Every subscription update and delete includes `profile_id = <the outbox row's profile_id>`, so a device id that isn't the recipient's is ignored.
   - **`portal.prune_push() returns jsonb`** (service role): deletes outbox rows with `created_at < now() - interval '30 days'` and subscriptions where `greatest(last_seen_at, coalesce(last_success_at, last_seen_at)) < now() - interval '60 days'`, and returns both counts.
   - **`queue_birthday_pushes`** is `service_role` only (pg_cron runs as the owner).
   - **Schedule**, inside the same availability check as `20261222000900` (pg_cron only; the minute sweep is Vercel Cron, Task 5):
@@ -227,9 +231,11 @@
     - `a sending row older than five minutes is reclaimed`;
     - `a row for a since-suspended recipient, a deleted post, or a removed reply is marked skipped`;
     - `link_id is the thread id for forum replies`;
+    - `finish_push ignores a device id that belongs to someone other than the row's recipient`;
     - `finish_push: sent; retry with 2, 4, 8, 16 minute back-off; dead after the fifth attempt; gone deletes the subscription; failed counts; a fifth device_failed deletes the subscription`;
     - `prune_push deletes 31-day-old outbox rows and subscriptions unseen and undelivered for 61 days, and keeps one seen 61 days ago that delivered yesterday`.
-  - **Catalog grants** (the full check, in this suite since it runs after both migrations): every function in `portal` whose name is in the list these two migrations add (written out in the test) is checked with `has_function_privilege`. `authenticated` may execute exactly `save_push_subscription`, `forget_push_endpoint`, `touch_push_subscription`, `queue_test_push`, `my_badge_count` and `set_push_pref`; `anon` none. A second assertion fails if a `portal` function whose name starts with `push_`, `queue_`, `claim_push`, `finish_push`, `skip_due_push` or `prune_push` exists that isn't in the list, so a new function can't slip past. `service_role` has select, insert, update and delete on all three tables.
+  - **Trigger functions** (`push_on_*`, the replaced `drop_push_on_status_change`): `revoke all on function ... from public`.
+  - **Catalog grants** (the full check, in this suite since it runs after both migrations): every function in `portal` whose name matches `(push|badge)` (`p.proname ~ '(push|badge)'`), trigger functions included, is checked with `has_function_privilege`. `authenticated` may execute exactly `save_push_subscription`, `forget_push_endpoint`, `touch_push_subscription`, `queue_test_push`, `my_badge_count` and `set_push_pref`; `anon` none. Because the query is a pattern, not a hand list, a new function can't slip past. `service_role` has select, insert, update and delete on all three tables.
   - **Schedule:** `guard: the migration applies in PGlite without pg_cron (warning only)`.
 - [ ] **Step 2:** Run `npx vitest run src/test/pg/push-outbox.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Write the migration.
@@ -257,7 +263,7 @@
 - **`payload.ts`:**
   - `PUSH_CATEGORIES` (the six user categories) and `PushVariant`;
   - `type PayloadInput = { category: PushCategory; variant: PushVariant; linkId: string | null; itemCount: number | null; badge: number }`;
-  - `buildPayload(input): { v: 1; title: string; body: string; url: string; badge: number; tag: string }`, with the spec's fixed strings. `tag` is `${category}:${linkId}` so alerts about different items don't replace each other; `birthdays` and `test` use the fixed tags `birthdays` and `test`;
+  - `buildPayload(input): { v: 1; title: string; body: string; url: string; badge: number; tag: string }`, with the spec's fixed strings. `tag` is `${category}:${linkId}` so alerts about different items don't replace each other; `birthdays`, `test` and `admin_signups` use the fixed tags `birthdays`, `test` and `admin_signups`;
   - `deliveryOptions(category): { TTL: number; urgency: "very-low" | "low" | "normal" | "high"; topic?: string }`: 86400, 43200 for birthdays, 600 for test; topics `updates`, `forum`, `signups`, `birthdays`;
   - an unknown combination throws (a programming error, which the drain records as `dead`).
 - **`context.ts`:**
@@ -289,7 +295,7 @@
     - URLs start with `/portal` and contain no `//`;
     - every topic matches `/^[A-Za-z0-9_-]{1,32}$/`;
     - `badge` passes through unchanged (the cap is applied on the device);
-    - `forum_replies` for two different thread ids gives two different tags; `birthdays` and `test` give fixed tags;
+    - `forum_replies` for two different thread ids gives two different tags; `birthdays`, `test` and `admin_signups` give fixed tags;
   - **context:**
     - an iPhone iOS 17.5 Safari tab without PushManager is `ios-add-to-home-screen`;
     - iOS 16.3 in a tab or standalone is `ios-needs-update`;
@@ -371,7 +377,7 @@
 - Create: `public/portal-sw.js`, `src/test/portal-sw.test.ts`, `src/components/portal/push/RegisterWorker.tsx` + test, `e2e/push.spec.ts`.
 - Modify:
   - `src/lib/portal/security-headers.ts` + `security-headers.test.ts`;
-  - `src/components/portal/PortalFrame.tsx` + its test: the one mount point for `RegisterWorker` and `BadgeSync`, rendered with the signed-in shell (the preview routes use it too);
+  - `src/components/portal/PortalFrame.tsx` + its test: the one mount point for `RegisterWorker`, `BadgeSync` and `PushDeviceCheck`, rendered with the signed-in shell (the preview routes use it too);
   - `src/app/portal/layout.tsx`: reads `pushEnabled()` on the server and passes it to `PortalFrame`;
   - `public/staff-app/badge-96.png`: a new 96 by 96 px monochrome mark on a transparent background, exported from the existing icon artwork (part of the Design Office round);
   - `playwright.config.ts` (a `push` project, `{ name: "push", testMatch: /push\.spec\.ts$/ }`, and `PORTAL_PUSH_ENABLED: "true"` in the webServer env).
@@ -426,13 +432,14 @@
   - `src/components/portal/push/PushOptInCard.tsx`;
   - `src/components/portal/push/PushSettingsSection.tsx`;
   - `src/components/portal/push/AddToHomeScreenGuide.tsx`;
-  - `src/components/portal/push/BadgeSync.tsx`.
+  - `src/components/portal/push/BadgeSync.tsx`;
+  - `src/components/portal/push/PushDeviceCheck.tsx`.
 - Modify, each + test:
   - `src/lib/portal/seen/load.ts` (`loadBadgeCount`) and `src/lib/portal/seen/actions.ts` (`markSeen` and `markAllSeen` return `badge`, calling `my_badge_count` only when `pushEnabled()`; otherwise `badge: null` and no RPC);
   - `src/components/portal/seen/MarkSeen.tsx` and `src/components/portal/home/WhatsNew.tsx` (apply the returned badge);
   - `src/components/portal/home/HomeView.tsx` and `src/lib/portal/home/load.ts` (the card and the switch flag);
   - `src/components/portal/account/AccountScreen.tsx` (an "Alerts" section, `id="alerts"`) and `src/lib/portal/account/load.ts`;
-  - `src/components/portal/PortalFrame.tsx` (`BadgeSync`, the mount point from Task 6);
+  - `src/components/portal/PortalFrame.tsx` (`BadgeSync` and `PushDeviceCheck`, the mount point from Task 6);
   - `src/components/portal/SignOutButton.tsx` and `src/lib/portal/auth/actions.ts` (`signOut(formData)`);
   - previews: `src/app/portal/preview/fixtures.ts`, `src/app/portal/preview/account` (states via `?alerts=ready|subscribed|denied|guide|update|unsupported|lost`), the home preview (`?alerts=card|guide`), and `src/components/portal/preview-forms.test.tsx`.
 
@@ -449,19 +456,20 @@
 - **`usePushDevice(vapidKey)`:**
   - on mount, awaits `navigator.serviceWorker.getRegistration("/portal")` (or `ready`) into a ref, reads `getSubscription()` and `Notification.permission`, and computes the context;
   - `turnOn()` must be called from a click: `Notification.requestPermission().then((p) => p === "granted" ? registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey }) : null)`, then `savePushSubscription(sub.toJSON())`, then `localStorage["kclc-push-opted-in"] = "1"`;
-  - `turnOffHere()`: `forgetPushDevice`, then `subscription.unsubscribe()`, then removes the flag;
-  - on mount with a live subscription: `touchPushDevice({ endpoint })`; when it returns `owned: false` (another person's row, or a pruned one), `forgetPushDevice({ endpoint })`, then `subscription.unsubscribe()`, then the state becomes `ready` (or `lost` when this person opted in before), so the card and Account section show "Turn on alerts". This is the device handover. `savePushSubscription` is only ever called from `turnOn()`.
+  - `turnOffHere()`: `forgetPushDevice({ endpoint, keys })`, then `subscription.unsubscribe()`, then removes the flag;
+  - `savePushSubscription` is only ever called from `turnOn()`. The handover check lives in `PushDeviceCheck`, not in this hook.
+- **`PushDeviceCheck`** (new, `src/components/portal/push/PushDeviceCheck.tsx` + test; renders nothing), mounted by `PortalFrame` next to `BadgeSync`, so it runs on every signed-in portal page while the feature is on: with a live subscription, `touchPushDevice({ endpoint })`; when it returns `owned: false` (another person's row, or a pruned one), `forgetPushDevice({ endpoint, keys })`, then `subscription.unsubscribe()`, then it clears the badge. The card and Account section then read `ready` (or `lost` when this person opted in before) and show "Turn on alerts". This is the device handover.
 - **`PushOptInCard`:** "Get alerts on your phone", one line of value ("Know when your event is approved or someone replies to you."), the button "Turn on alerts" (or "Turn alerts back on"), and "Not now", which dismisses it for 30 days under `localStorage["kclc-push-card-dismissed-at"]`. For `ios-add-to-home-screen` it shows `AddToHomeScreenGuide` instead. Hidden in every other state.
 - **`PushSettingsSection`:** every state from the spec's table; six switches (the admin switch only when `isSuperAdmin`; the birthdays switch with its spec line); "Send me a test"; the device list with "Remove" and "This device" marked; "Turn off on this device"; the `describeQuietHours()` line; errors with `role="alert"`; switches are real `<button role="switch">` elements or labelled checkboxes; 44 px targets.
 - **`AddToHomeScreenGuide`:** the spec's three steps, an inline Share icon (SVG, `aria-hidden`), ordered-list semantics, and "Alerts need iOS 16.4 or later."
 - **`BadgeSync`:** on mount and on `visibilitychange` to visible, `loadMyBadge()` then `applyBadge`. Renders nothing. Only when the feature is on.
-- **Sign-out:** `SignOutButton` keeps its `onSubmit={clearAllDeviceCopies}` and adds the push step: a hidden `push_endpoint` input filled on mount, and on submit `subscription.unsubscribe()` plus `applyBadge(0)`, without blocking the submit. `signOut(formData?: FormData)`: if `push_endpoint` parses with `pushEndpointSchema`, call `forget_push_endpoint` first and log (never block) on failure, then sign out as today.
+- **Sign-out:** `SignOutButton` keeps its `onSubmit={clearAllDeviceCopies}` and adds the push step: hidden `push_endpoint`, `push_p256dh` and `push_auth` inputs filled on mount, and on submit `subscription.unsubscribe()` plus `applyBadge(0)`, without blocking the submit. `signOut(formData?: FormData)`: if `{ endpoint, keys }` parses with `subscriptionInputSchema`, call `forget_push_endpoint` with all three first and log (never block) on failure, then sign out as today. A refused forget (for example below the MFA level) self-heals: the local unsubscribe makes the next send return 410 and the drain deletes the row. Don't skip MFA to make it succeed.
 - **Idle sign-out keeps alerts.** There is no sign-in-page unsubscribe. A device stops getting someone's alerts only through the tapped Sign out, the status trigger, handover, or Turn off and Remove.
 
 - [ ] **Step 1: Write the failing tests:**
   - **Actions:** each refuses bad input with Zod before any RPC; `savePushSubscription` passes the label derived from the user agent and never the raw string; error codes map to the copy above and database text never leaks; `removePushDevice` deletes by id through the user client; `setPushPref` calls the `set_push_pref` RPC and never `.from("push_prefs").upsert`; `touchPushDevice` returns `owned`; `sendTestPush` nudges once; `loadPushSettings` selects only the four device columns.
   - **Seen:** with the switch on, `markSeen` returns `{ ok: true, badge: 3 }` after stamping and a failed badge read returns `badge: null` with `ok: true`; with it off, `my_badge_count` isn't called.
-  - **Handover:** `a live subscription whose touch returns owned: false is forgotten and unsubscribed on mount, then shows Turn on alerts`; `guard: savePushSubscription is never called on mount, only after a click`; `owned: true only touches`.
+  - **Handover (`PushDeviceCheck`):** `mounted on /portal/forum/x with a live subscription whose touch returns owned: false, it calls forgetPushDevice with the endpoint and keys and unsubscribes`; `owned: true only touches`; `nothing happens with the feature off`; `guard: savePushSubscription is never called on mount, only after a click`; `owned: true only touches`.
   - **`usePushDevice` and `PushOptInCard`:**
     - `guard: rendering never calls Notification.requestPermission or pushManager.subscribe`;
     - clicking "Turn on alerts" calls `requestPermission`, then `subscribe` with `userVisibleOnly: true` and the converted key, then `savePushSubscription`;
@@ -471,7 +479,7 @@
     - a subscribed device never sees the card.
   - **`PushSettingsSection`:** each state renders its copy; the admin switch is absent for non-super-admins; toggling calls `setPushPref` with the right category; "Remove" calls `removePushDevice`; "Send me a test" shows "Sent. It should arrive in a few seconds." on success and the 54000 copy at the limit; the quiet-hours line is present.
   - **`BadgeSync`:** applies on mount and on visibility; does nothing when disabled.
-  - **Sign-out:** `signOut` with a valid endpoint calls `forget_push_endpoint` before `auth.signOut`; with a bad or missing one it skips the RPC and still signs out; an RPC failure still signs out.
+  - **Sign-out:** `signOut` with a valid endpoint and keys calls `forget_push_endpoint(endpoint, p256dh, auth)` before `auth.signOut`; `SignOutButton` fills all three hidden fields; with a bad or missing one it skips the RPC and still signs out; an RPC failure still signs out.
   - **Idle sign-out:** `guard: the sign-in page renders no component that unsubscribes`.
   - **Previews:** every new preview state renders without calling an action (add them to `preview-forms.test.tsx`), and the preview pages call `notFound()` in production.
 - [ ] **Step 2:** Run the new tests. Expected: FAIL.
@@ -537,8 +545,8 @@
 - [ ] **Step 2:** With Dwayne's approval, push `20261224000100_portal_push_core.sql` and `20261224000200_portal_push_outbox.sql` (`npx supabase db push`). Verify in the SQL editor and record the results (hard pre-merge gate):
   - `select jobname, schedule from cron.job where jobname like 'portal-push-%';` returns `portal-push-birthdays` and `portal-push-prune` only;
   - `select has_table_privilege('authenticated', 'public.push_outbox', 'select');` is `false`;
-  - `select has_function_privilege('authenticated', 'portal.claim_push_batch(integer, timestamptz)', 'execute');` is `false`;
-  - `select has_function_privilege('authenticated', 'portal.queue_birthday_pushes(timestamptz)', 'execute');` is `false`.
+  - the full catalog query: `select p.proname, has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'portal' and p.proname ~ '(push|badge)';` Expected: exactly `save_push_subscription`, `forget_push_endpoint`, `touch_push_subscription`, `queue_test_push`, `my_badge_count` and `set_push_pref` true for `authenticated`, and none true for `anon`. Record the full output in `kclc/LEDGER.md`;
+  - `select has_column_privilege('authenticated', 'public.push_subscriptions', 'endpoint', 'select');` is `false`.
 - [ ] **Step 3: Verifier walk-through against the hosted database.** The feature is still off in production. Dispatch `verifier` to run `next dev` locally (free port, `lsof` first) pointed at the hosted project, with `PORTAL_PUSH_ENABLED=true` and a VAPID pair generated for that session only (never committed, never written to a `.env` file in the repo). It turns on alerts in desktop Chrome with Dwayne's test account, sends a test, sees the notification, checks the badge on the installed app, hits `GET /api/portal/push/drain` locally with the cron bearer to prove a row queued with no nudge is delivered by the sweep alone, then taps Sign out and confirms the subscription row is gone. Prove the server with `curl -s -o /dev/null -w "%{http_code}"`. Delete the session's subscription and outbox rows afterwards.
 - [ ] **Step 4:** Dwayne, or the agent with his approval and without reading values back, generates the production VAPID pair once (`npx web-push generate-vapid-keys`). Values go to Vercel and the `09_Command_Center/.env` register per the key-filing rule. Set `VAPID_SUBJECT=mailto:admin@kclcministries.org` in Vercel. `CRON_SECRET` already exists; no other secret is needed.
 - [ ] **Step 5:** With `PORTAL_PUSH_ENABLED` unset in production, merge `feat/portal-notifications` to `main` (`git remote -v` first) and let Vercel deploy. Check the deployment is Ready and the Vercel Cron list shows `/api/portal/push/drain` every minute. Then:
