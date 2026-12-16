@@ -17,13 +17,15 @@ DEFAULT_SOURCE = Path.home() / (
 OUT = Path(__file__).resolve().parent.parent / "public" / "staff-app"
 
 # name -> (canvas size, shield height as a share of the canvas)
-# Maskable icons must keep the mark inside the centre 80% circle, so the
-# shield is smaller there; 0.56 keeps its corners well inside the circle.
+# The shield is tall and narrow (about 0.68 wide to 1 high), so it needs 70%
+# of the height to hold its own beside first-party tiles. Maskable icons must
+# keep the mark inside the centre 80% circle: at 64% the half-diagonal of the
+# shield's box is 0.39 of the canvas, inside the 0.40 safe radius.
 ICONS = {
-    "apple-touch-icon.png": (180, 0.62),
-    "icon-192.png": (192, 0.62),
-    "icon-512.png": (512, 0.62),
-    "icon-maskable-512.png": (512, 0.56),
+    "apple-touch-icon.png": (180, 0.70),
+    "icon-192.png": (192, 0.70),
+    "icon-512.png": (512, 0.70),
+    "icon-maskable-512.png": (512, 0.64),
 }
 
 # The crown makes the top heavier than the point, so the box centre reads low.

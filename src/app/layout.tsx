@@ -8,6 +8,7 @@ import MotionProvider from "@/components/MotionProvider";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+import { SITE_FAVICON } from "@/lib/site-icons";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
     "KCLC",
   ],
   icons: {
-    icon: "/icon.png",
+    icon: SITE_FAVICON,
     apple: "/apple-icon.png",
   },
   openGraph: {

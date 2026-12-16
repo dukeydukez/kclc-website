@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SITE_FAVICON } from "@/lib/site-icons";
 
 // The portal installs to a phone's home screen as "KCLC Staff". Everything
 // lives outside /portal on purpose: src/proxy.ts gates /portal/*, and the
@@ -14,7 +15,7 @@ export const STAFF_APP = {
 export const portalInstallMetadata: Pick<Metadata, "manifest" | "icons" | "appleWebApp"> = {
   manifest: STAFF_APP.manifest,
   icons: {
-    icon: "/icon.png",
+    icon: SITE_FAVICON,
     apple: STAFF_APP.appleTouchIcon,
   },
   appleWebApp: {
@@ -27,13 +28,3 @@ export const portalInstallMetadata: Pick<Metadata, "manifest" | "icons" | "apple
 export const portalViewport: Pick<Viewport, "themeColor"> = {
   themeColor: NAVY,
 };
-
-// Reads width and height from a PNG's IHDR chunk. Used by the tests to prove
-// each icon file is the size the manifest claims.
-export function PNG_SIZE(bytes: Buffer): { width: number; height: number } {
-  const signature = "89504e470d0a1a0a";
-  if (bytes.subarray(0, 8).toString("hex") !== signature) {
-    throw new Error("Not a PNG file");
-  }
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
-}

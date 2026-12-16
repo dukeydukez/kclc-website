@@ -1,7 +1,13 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { PNG_SIZE, portalInstallMetadata, portalViewport, STAFF_APP } from "./app-install";
+import { portalInstallMetadata, portalViewport, STAFF_APP } from "./app-install";
+
+// Width and height from a PNG's IHDR chunk.
+function pngSize(bytes: Buffer): { width: number; height: number } {
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
 
 const publicDir = path.resolve(__dirname, "../../../public");
 const manifest = JSON.parse(readFileSync(path.join(publicDir, STAFF_APP.manifest.slice(1)), "utf8"));
@@ -30,6 +36,14 @@ describe("KCLC Staff home-screen app", () => {
     expect(portalInstallMetadata.icons).toMatchObject({ apple: STAFF_APP.appleTouchIcon });
   });
 
+  it("leaves the public site without the staff manifest or touch icon", () => {
+    // Source check: importing the root layout pulls in next/font, which vitest cannot load.
+    const root = readFileSync(path.resolve(__dirname, "../../app/layout.tsx"), "utf8");
+    expect(root).not.toMatch(/manifest/);
+    expect(root).not.toMatch(/staff-app/);
+    expect(root).toMatch(/apple: "\/apple-icon\.png"/);
+  });
+
   it("keeps the manifest outside /portal so the sign-in proxy never gates it", () => {
     expect(STAFF_APP.manifest.startsWith("/portal")).toBe(false);
     for (const icon of manifest.icons) expect(icon.src.startsWith("/portal")).toBe(false);
@@ -48,7 +62,7 @@ describe("KCLC Staff home-screen app", () => {
     for (const { src, size } of files) {
       const file = path.join(publicDir, src.slice(1));
       expect(existsSync(file), src).toBe(true);
-      expect(PNG_SIZE(readFileSync(file)), src).toEqual({ width: size, height: size });
+      expect(pngSize(readFileSync(file)), src).toEqual({ width: size, height: size });
     }
   });
 });
