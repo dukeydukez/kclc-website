@@ -1,0 +1,69 @@
+// Pure rules and copy for sensitive folders. No I/O.
+import { z } from "zod";
+import type { Database } from "../database.types";
+
+/** Matches portal.sensitive_unlock_window() in 20261225000100. */
+export const SENSITIVE_UNLOCK_MINUTES = 15;
+
+/** Code attempts per person in 15 minutes. Matches begin_sensitive_unlock_attempt in 20261225000200. */
+export const UNLOCK_ATTEMPT_LIMIT = 5;
+
+/** A six-digit code, spaces allowed while typing and stripped before the check. */
+export const unlockInputSchema = z.object({
+  folderId: z.uuid(),
+  code: z
+    .string()
+    .transform((value) => value.replace(/\s+/g, ""))
+    .pipe(z.string().regex(/^\d{6}$/)),
+});
+
+export function lockAt(unlockedAt: Date): Date {
+  return new Date(unlockedAt.getTime() + SENSITIVE_UNLOCK_MINUTES * 60_000);
+}
+
+const TORONTO_TIME = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Toronto",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+/** Toronto time in the "3:42 p.m." style, whatever the server's own time zone. */
+export function formatLockTime(at: Date): string {
+  return TORONTO_TIME.format(at).replace(/\s*(AM|PM)$/i, (_m, half: string) =>
+    half.toUpperCase() === "AM" ? " a.m." : " p.m.",
+  );
+}
+
+export const SENSITIVE_COPY = {
+  lockedTitle: "This folder is locked",
+  lockedBody: (folderName: string) =>
+    `Enter the 6-digit code from your authenticator app to open ${folderName} for ${SENSITIVE_UNLOCK_MINUTES} minutes.`,
+  unlockButton: "Unlock folder",
+  recordNotice:
+    "Each time you open this folder or a file in it, we record your name and the time. Super admins can see that record.",
+  wrongCode: "That code didn’t work. Check your app and try again.",
+  paused: "Too many tries. Wait 15 minutes, then try again.",
+  needsTwoStep: "You need two-step sign-in to open this folder.",
+  setUpTwoStep: "Set up two-step sign-in",
+  unlockedBanner: (until: Date) => `Unlocked until ${formatLockTime(until)} It locks again on its own.`,
+  lockNow: "Lock now",
+  lockedAgain: "This folder locked again. Enter your code to keep going.",
+  cardHint: "Needs your code",
+  adminSwitchLabel: "Sensitive",
+  adminSwitchHint:
+    "Only this ministry’s members and super admins can open it, with their two-step code each time. Only super admins can change its members.",
+  membersLocked: "Only a super admin can change who’s on this ministry.",
+} as const;
+
+export const SENSITIVE_KIND_LABELS: Record<Database["public"]["Enums"]["sensitive_access_kind"], string> = {
+  unlock_attempt: "Code attempt",
+  unlock_failed: "Wrong code",
+  unlock: "Entered code",
+  folder_open: "Opened folder",
+  view: "Viewed file",
+  download: "Downloaded file",
+  upload: "Uploaded file",
+  delete: "Deleted file",
+  lock: "Locked",
+};

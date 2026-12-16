@@ -236,6 +236,11 @@ export type Database = {
       can_post_to: { Args: { ministry: string }; Returns: boolean }
       can_reply: { Args: { thread: string }; Returns: boolean }
       can_review_plan: { Args: { ministry: string }; Returns: boolean }
+      begin_sensitive_unlock_attempt: {
+        Args: { p_folder: string }
+        Returns: boolean
+      }
+      can_open_sensitive: { Args: { folder: string }; Returns: boolean }
       can_see_folder: { Args: { folder: string }; Returns: boolean }
       can_see_reply: { Args: { reply: string }; Returns: boolean }
       can_see_thread: { Args: { thread: string }; Returns: boolean }
@@ -265,6 +270,12 @@ export type Database = {
           subscriptions: Json
           variant: string
         }[]
+      }
+      current_session_id: { Args: Record<PropertyKey, never>; Returns: string | null }
+      current_unlock: { Args: { p_folder: string }; Returns: string | null }
+      current_unlock_until: {
+        Args: { p_folder: string }
+        Returns: string | null
       }
       directory_contacts: {
         Args: Record<PropertyKey, never>
@@ -305,6 +316,7 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
         Returns: undefined
       }
+      folder_is_sensitive: { Args: { folder: string }; Returns: boolean }
       forum_file_refused: {
         Args: { file_mime: string; file_name: string }
         Returns: boolean
@@ -318,12 +330,22 @@ export type Database = {
         Returns: string[]
       }
       forum_path_thread: { Args: { path: string }; Returns: string }
+      grant_sensitive_unlock: {
+        Args: { p_folder: string; p_profile: string; p_session: string }
+        Returns: string
+      }
+      has_delete_ticket: { Args: { path: string }; Returns: boolean }
+      has_read_ticket: { Args: { path: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_lead: { Args: { ministry: string }; Returns: boolean }
       is_leadership: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member: { Args: { ministry: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      lock_my_sensitive_folders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       log_admin_action: {
         Args: { p_action: string; p_detail: Json; p_target: string }
         Returns: number
@@ -337,11 +359,24 @@ export type Database = {
         }
         Returns: undefined
       }
+      log_sensitive_access: {
+        Args: {
+          p_file?: string | null
+          p_folder: string
+          p_kind: Database["public"]["Enums"]["sensitive_access_kind"]
+          p_path?: string | null
+        }
+        Returns: undefined
+      }
       mark_seen: {
         Args: { p_sections: Database["public"]["Enums"]["portal_section"][] }
         Returns: undefined
       }
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
+      ministry_has_sensitive_folder: {
+        Args: { p_ministry: string }
+        Returns: boolean
+      }
       my_access: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -350,6 +385,7 @@ export type Database = {
           email_announcements: boolean
           email_digest: boolean
           mfa_required_from: string
+          sensitive_member: boolean
           status: Database["public"]["Enums"]["account_status"]
         }[]
       }
@@ -370,6 +406,7 @@ export type Database = {
         Args: { p_profile: string; p_successor?: string }
         Returns: Json
       }
+      opened_in_unlock: { Args: { folder: string }; Returns: boolean }
       path_folder: { Args: { path: string }; Returns: string }
       profile_contact: {
         Args: { p_profile: string }
@@ -406,6 +443,10 @@ export type Database = {
       }
       queue_birthday_pushes: { Args: { p_now?: string }; Returns: number }
       queue_test_push: { Args: Record<PropertyKey, never>; Returns: undefined }
+      prune_sensitive_access_log: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       record_announcement: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -426,6 +467,10 @@ export type Database = {
         Returns: undefined
       }
       revoke_calendar_feed: { Args: { p_profile: string }; Returns: boolean }
+      record_sensitive_unlock_failure: {
+        Args: { p_folder: string }
+        Returns: undefined
+      }
       rotate_calendar_feed: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -464,6 +509,10 @@ export type Database = {
         Returns: string
       }
       session_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
+      set_folder_sensitive: {
+        Args: { p_folder: string; p_on: boolean }
+        Returns: undefined
+      }
       set_ministry_writes_plan: {
         Args: { p_ministry: string; p_on: boolean }
         Returns: undefined
@@ -498,10 +547,15 @@ export type Database = {
         Returns: undefined
       }
       skip_due_push: { Args: Record<PropertyKey, never>; Returns: number }
+      sensitive_unlock_window: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       store_avatar_path: {
         Args: { p_path: string; p_profile: string }
         Returns: string
       }
+      upload_too_old: { Args: { path: string }; Returns: boolean }
       submit_plan: {
         Args: { p_content: Json; p_ministry: string; p_revision: number }
         Returns: string
@@ -768,6 +822,7 @@ export type Database = {
           id: string
           ministry_id: string | null
           name: string
+          sensitive: boolean
           sort_order: number
           visibility: Database["public"]["Enums"]["folder_visibility"]
         }
@@ -777,6 +832,7 @@ export type Database = {
           id?: string
           ministry_id?: string | null
           name: string
+          sensitive?: boolean
           sort_order?: number
           visibility?: Database["public"]["Enums"]["folder_visibility"]
         }
@@ -785,6 +841,7 @@ export type Database = {
           id?: string
           ministry_id?: string | null
           name?: string
+          sensitive?: boolean
           sort_order?: number
           visibility?: Database["public"]["Enums"]["folder_visibility"]
         }
@@ -1732,6 +1789,111 @@ export type Database = {
           },
         ]
       }
+      sensitive_access_log: {
+        Row: {
+          actor_id: string | null
+          actor_name: string
+          at: string
+          file_id: string | null
+          file_name: string | null
+          folder_id: string | null
+          folder_name: string
+          id: number
+          kind: Database["public"]["Enums"]["sensitive_access_kind"]
+          storage_path: string | null
+          unlock_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          actor_name: string
+          at?: string
+          file_id?: string | null
+          file_name?: string | null
+          folder_id?: string | null
+          folder_name: string
+          id?: never
+          kind: Database["public"]["Enums"]["sensitive_access_kind"]
+          storage_path?: string | null
+          unlock_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          actor_name?: string
+          at?: string
+          file_id?: string | null
+          file_name?: string | null
+          folder_id?: string | null
+          folder_name?: string
+          id?: never
+          kind?: Database["public"]["Enums"]["sensitive_access_kind"]
+          storage_path?: string | null
+          unlock_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sensitive_access_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sensitive_access_log_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sensitive_access_log_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sensitive_unlocks: {
+        Row: {
+          folder_id: string
+          id: string
+          profile_id: string
+          session_id: string
+          unlocked_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          folder_id: string
+          id?: string
+          profile_id: string
+          session_id: string
+          unlocked_at?: string
+        }
+        Update: {
+          folder_id?: string
+          id?: string
+          profile_id?: string
+          session_id?: string
+          unlocked_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sensitive_unlocks_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "folders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sensitive_unlocks_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       word_drafts: {
         Row: {
           body: string
@@ -1836,6 +1998,16 @@ export type Database = {
         | "birthdays"
         | "test"
       push_outbox_status: "queued" | "sending" | "sent" | "skipped" | "dead"
+      sensitive_access_kind:
+        | "unlock_attempt"
+        | "unlock_failed"
+        | "unlock"
+        | "folder_open"
+        | "view"
+        | "download"
+        | "upload"
+        | "delete"
+        | "lock"
       support_team: "operations" | "events" | "media" | "administration"
     }
     CompositeTypes: {
@@ -1990,6 +2162,17 @@ export const Constants = {
         "test",
       ],
       push_outbox_status: ["queued", "sending", "sent", "skipped", "dead"],
+      sensitive_access_kind: [
+        "unlock_attempt",
+        "unlock_failed",
+        "unlock",
+        "folder_open",
+        "view",
+        "download",
+        "upload",
+        "delete",
+        "lock",
+      ],
       support_team: ["operations", "events", "media", "administration"],
     },
   },

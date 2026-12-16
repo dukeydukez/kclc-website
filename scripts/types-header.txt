@@ -24,3 +24,8 @@
 //   skip_due_push, queue_birthday_pushes, prune_push) are service-role only:
 //   `authenticated` and `anon` have no grant. Only the app's drain route
 //   (createPortalAdminClient) calls them.
+// - sensitive_unlocks and sensitive_access_log have no `authenticated` write
+//   grant: rows are written only by definer functions (and the service role
+//   for sensitive_unlocks). sensitive_unlocks has no `authenticated` read
+//   either; sensitive_access_log is readable by approved super admins at aal2
+//   only. Never insert, update or select them from a user client.
