@@ -29,7 +29,7 @@ const collected = [
   },
   {
     title: "The staff portal",
-    text: "The staff portal is only for approved staff and ministry leaders. Volunteers don't get accounts. If you have one, we keep your name, email, optional phone number, role, ministries, optional profile picture, your settings, and what you post or upload there. We also keep your birthday (month and day, and the year only if you choose to give it) and the name you like to be called, if you share them. We use it to run the portal, to show you the right ministries, and to send portal emails you've chosen to receive.",
+    text: "The staff portal is only for approved staff and ministry leaders. Volunteers don't get accounts. If you have one, we keep your name, email, optional phone number, role, ministries, optional profile picture, your settings, and what you post or upload there. We also keep your birthday (month and day, and the year only if you choose to give it) and the name you like to be called, if you share them. We use it to run the portal, to show you the right ministries, and to send portal emails you've chosen to receive. If you turn on alerts, we keep a push address for each device you choose, so we can send the alerts you asked for. Alerts never show what was written, only what kind of thing happened.",
   },
   {
     title: "Security checks",
@@ -47,6 +47,7 @@ const services = [
   { name: "Google", role: "runs our church email, where your messages and requests arrive. The Visit page shows a Google Map, and Google may collect information when it loads." },
   { name: "beehiiv", role: "holds our newsletter list and sends the newsletter." },
   { name: "Supabase", role: "hosts the staff portal's accounts, data and files." },
+  { name: "Apple, Google, Mozilla and Microsoft push services:", role: "deliver portal alerts to your device. They see an encrypted message they can\u2019t read." },
   { name: "Cloudflare Turnstile", role: "runs the security check on announcement uploads and staff portal sign-up." },
   { name: "YouTube", role: "plays our videos and live stream. When a video loads, YouTube may set cookies and collect information under its own policy." },
   { name: "Planning Center (Church Center)", role: "handles online giving. Your gift and payment details go straight to them. This site never sees your card or bank details." },
@@ -61,6 +62,7 @@ const retention = [
   "Portal forum threads, events, Word This Week drafts and plan comments with no activity for 24 months are deleted. Pinned forum threads stay until they're unpinned, and repeating events with no end date stay while they run. For ministry plans, older saved versions go after 24 months and the latest is kept.",
   "Portal activity records (who changed what, kept for security) are deleted after 24 months.",
   "You can remove your birthday or preferred name at any time on My account, and we clear them when an account is suspended.",
+  "Alert settings for a device are deleted when you turn them off, sign out on that device, or your account is suspended.",
   "Portal announcements and the shared file library are kept for the church's history.",
   "You can ask us to delete your details at any time, and we'll tell you what we can remove.",
 ];

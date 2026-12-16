@@ -112,6 +112,48 @@ Do these once, in this order. Nothing ships before Dwayne approves `supabase db 
 7. [ ] Remove `PORTAL_PLANNING_FORM_URL` from Vercel (Production and Preview), `.env.local` and the central env register.
 8. [ ] `PLANS_OPEN_TO_STAFF` in `src/lib/portal/plans/release.ts` stays `false` until Dwayne approves switch-over (Ruling 39, December 14, 2026: Patrick's Word-and-email process stays for now and admins enter the forms). While false, the Plans tab shows only to leadership, approvers and admins, the Home "2027 plan" card is hidden and the "Write your 2027 plan in the portal" entry isn't listed on What's new. Flipping it and setting that entry's `at` (`PLANS_CHANGE` in `src/lib/portal/changes/entries.ts`) to the go-live time happen together, in one commit.
 
+## One-time: portal alerts release (`feat/portal-notifications`)
+
+Phone alerts and the app-icon badge. Do these once, in this order. Nothing ships before Dwayne approves each `supabase db push` and the push to main. The Design Office round on the home opt-in card, the Alerts section on My account, the Add to Home Screen guide and the badge mark gets its SHIP first.
+
+1. [ ] Env names, in `09_Command_Center/.env` and in Vercel (Production and Preview), values never in git: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:admin@kclcministries.org`, never localhost) and `PORTAL_PUSH_ENABLED`. `CRON_SECRET` is reused, not new. Generate the VAPID pair once: every subscription is bound to the public key, so it isn't rotated casually.
+2. [ ] Dwayne approves, then `supabase db push` the two migrations in order: `20261224000100_portal_push_core.sql` and `20261224000200_portal_push_outbox.sql`. Main must not go out before them.
+3. [ ] Confirm the two pg_cron jobs: `select jobname, schedule from cron.job where jobname like 'portal-push-%';` returns `portal-push-birthdays` (`0 * * * *`) and `portal-push-prune` (`30 8 * * *`).
+4. [ ] Confirm the table is closed: `select has_table_privilege('authenticated', 'public.push_outbox', 'select');` is `false`.
+5. [ ] Run the full catalog query below. Exactly the six named person-facing functions are true for `authenticated`, none for `anon`. Paste the output into `kclc/LEDGER.md`.
+
+   ```sql
+   select p.proname, has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'portal' and p.proname ~ '(push|badge)';
+   ```
+
+6. [ ] Run the end-to-end walk-through against the hosted database from a local `next dev` with the feature on locally and still off in production.
+7. [ ] Confirm the Vercel Cron entry after the deploy: `{ "path": "/api/portal/push/drain", "schedule": "* * * * *" }` in `vercel.json` (Pro plan). `curl -s -o /dev/null -w "%{http_code}" https://kclcministries.org/api/portal/push/drain` returns 401 without the secret.
+8. [ ] Set the VAPID values and subject in Vercel with `PORTAL_PUSH_ENABLED` unset. Merge and deploy. Nothing shows, and the sweep marks any due rows `skipped`.
+9. [ ] Set `PORTAL_PUSH_ENABLED=true` for Dwayne's test, then run the real-device checks on an iPhone on iOS 18 and one on iOS 26 (Home Screen app), an Android phone, and desktop Chrome:
+   - [ ] lock-screen wording;
+   - [ ] badge number;
+   - [ ] deep link;
+   - [ ] "Send me a test";
+   - [ ] Sign out removes the device;
+   - [ ] handover to a second account: the first stops, the second sees "Turn on alerts" and isn't subscribed until a tap;
+   - [ ] idle sign-out keeps alerts;
+   - [ ] the Safari-tab guide;
+   - [ ] an alert raised after 21:00 arrives after 07:00 with no nudge.
+10. [ ] With Dwayne's go-ahead, turn it on in production and record the result in `kclc/LEDGER.md`.
+11. [ ] Gate 2 for alerts is updated on the `docs/launch-signoff` branch, not here.
+
+### Rollback (alerts)
+
+In order, each step independent:
+
+1. Set `PORTAL_PUSH_ENABLED` off (unset) in Vercel and redeploy. The UI disappears, and the sweep marks due rows `skipped`. This alone stops every alert.
+2. Remove the `/api/portal/push/drain` entry from `vercel.json` and deploy.
+3. In the SQL editor: `select cron.unschedule('portal-push-birthdays'); select cron.unschedule('portal-push-prune');`.
+4. Drop the six source triggers (`drop trigger ... on public.posts` and the rest) so writes no longer queue rows. A forward migration does this if it's ever permanent; the tables can stay until then.
+5. Devices stay subscribed but receive nothing. If the feature is abandoned, a later migration drops the three tables, and the worker file can be replaced by one that calls `self.registration.unregister()`.
+
 ## Every release
 
 - [ ] Staff-visible change? Add an entry to `src/lib/portal/changes/entries.ts` in the same commit, `at` set to the push time, no credit line.

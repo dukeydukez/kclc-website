@@ -18,4 +18,7 @@
 //   portal.admin_profile_facts() (both super admin only); the proxy gate reads
 //   details_answered_at through portal.my_access(). preferred_name,
 //   birthday_month and birthday_day are selectable.
-
+// - push_outbox and the drain RPCs (claim_push_batch, finish_push, push_due,
+//   skip_due_push, queue_birthday_pushes, prune_push) are service-role only:
+//   `authenticated` and `anon` have no grant. Only the app's drain route
+//   (createPortalAdminClient) calls them.

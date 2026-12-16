@@ -49,6 +49,10 @@ Old material goes too. Forum threads, calendar events, plan comments and Word Th
 
 Leads, please tell an admin as soon as someone on your team steps down. We'd rather hear it twice than not at all.
 
+## Phone alerts
+
+Phone alerts are optional and only for approved staff. They never show content on a lock screen. Signing out or being offboarded stops them.
+
 ## Two-step sign-in
 
 Admins and leadership see the most, so they sign in with two steps: their password plus a code from an authenticator app on their phone. The portal asks them to set it up, and after a short set-up window it won't let them carry on without it.

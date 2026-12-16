@@ -88,6 +88,30 @@ describe("Privacy page", () => {
     expect(list).toMatch(/announcements and the shared file library[^.]*history/i);
   });
 
+  it("says alerts keep a push address per device and never show what was written", () => {
+    render(<PrivacyPage />);
+    const heading = screen.getByRole("heading", { level: 3, name: "The staff portal" });
+    expect(heading.nextElementSibling?.textContent).toContain(
+      "If you turn on alerts, we keep a push address for each device you choose, so we can send the alerts you asked for. Alerts never show what was written, only what kind of thing happened.",
+    );
+  });
+
+  it("lists the push services as processors", () => {
+    render(<PrivacyPage />);
+    const list = screen.getByRole("heading", { level: 2, name: "Who we share it with" }).parentElement?.textContent ?? "";
+    expect(list).toContain(
+      "Apple, Google, Mozilla and Microsoft push services: deliver portal alerts to your device. They see an encrypted message they can\u2019t read.",
+    );
+  });
+
+  it("says when a device\u2019s alert settings are deleted", () => {
+    render(<PrivacyPage />);
+    const list = screen.getByRole("heading", { level: 2, name: "How long we keep it" }).parentElement?.textContent ?? "";
+    expect(list).toContain(
+      "Alert settings for a device are deleted when you turn them off, sign out on that device, or your account is suspended.",
+    );
+  });
+
   it("links the Privacy Commissioner of Canada", () => {
     render(<PrivacyPage />);
     expect(screen.getByRole("link", { name: "priv.gc.ca" }).getAttribute("href")).toBe("https://www.priv.gc.ca");
