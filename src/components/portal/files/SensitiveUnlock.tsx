@@ -7,9 +7,9 @@
 // the portal shell.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useState, useTransition } from "react";
 import { safePortalNext } from "@/lib/portal/access";
-import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
+import { SENSITIVE_COPY, UNLOCK_ATTEMPT_WINDOW_MINUTES } from "@/lib/portal/files/sensitive";
 import { type UnlockResult, unlockSensitiveFolder } from "@/lib/portal/files/unlock";
 import type { FolderCard } from "@/lib/portal/files/view";
 import { ButtonLink, buttonClass, pageClass } from "../ui";
@@ -20,6 +20,8 @@ const BACK =
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 const INVALID = "Enter the 6-digit code from your authenticator app.";
 const GENERIC = "Something went wrong. Please try again.";
+/** The pause lasts as long as the server's attempt window; the server still decides. */
+const PAUSE_MS = UNLOCK_ATTEMPT_WINDOW_MINUTES * 60_000;
 
 type Failure = Extract<UnlockResult, { ok: false }>;
 
@@ -44,6 +46,12 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview }: Props)
   const [pending, startTransition] = useTransition();
   const needsSetup = !hasFactor || failure?.reason === "no_factor";
   const paused = failure?.reason === "paused";
+
+  useEffect(() => {
+    if (!paused || isPreview) return;
+    const timer = setTimeout(() => setFailure(null), PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [paused, isPreview]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

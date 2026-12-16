@@ -146,17 +146,25 @@ async function hasTotp(caller: FilesCaller): Promise<boolean> {
 /**
  * For a sensitive folder: null when it's unlocked and the open is recorded
  * (the files select policy needs that record first), the locked card when
- * there's no current unlock, or "error" when the record fails.
+ * there's no current unlock (also when it ended mid-load), or "error" when
+ * the record fails while still unlocked.
  */
 async function openSensitive(
   caller: FilesCaller,
   folder: FolderRow,
   names: ReadonlyMap<string, string>,
 ): Promise<{ lockAt: string } | LockedFolder | { kind: "error" }> {
+  const locked = async (): Promise<LockedFolder> => ({
+    kind: "locked",
+    folder: folderCard(folder, names),
+    hasFactor: await hasTotp(caller),
+  });
   const until = await unlockUntil(caller, folder.id);
-  if (!until) return { kind: "locked", folder: folderCard(folder, names), hasFactor: await hasTotp(caller) };
-  if (!(await logSensitive(caller, "folder_open", folder.id))) return { kind: "error" };
-  return { lockAt: until };
+  if (!until) return locked();
+  if (await logSensitive(caller, "folder_open", folder.id)) return { lockAt: until };
+  // The unlock can end between the check and the record; show the code
+  // screen then, and keep "error" for a record that fails while unlocked.
+  return (await unlockUntil(caller, folder.id)) ? { kind: "error" } : locked();
 }
 
 /** One folder with its files and what the caller may do there, or the locked card for a sensitive folder. */

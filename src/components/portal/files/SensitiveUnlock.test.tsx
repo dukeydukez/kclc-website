@@ -93,6 +93,38 @@ describe("SensitiveUnlock", () => {
     expect((screen.getByRole("button", { name: "Unlock folder" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("the paused button re-enables on its own when the pause ends, without a reload", async () => {
+    vi.useFakeTimers();
+    try {
+      unlockSensitiveFolder.mockResolvedValue(fail("paused", "Too many tries. Wait 15 minutes, then try again."));
+      render(<SensitiveUnlock basePath="/portal/files" folder={folder} hasFactor />);
+      typeCode("123456");
+      await submit();
+      const button = () => screen.getByRole("button", { name: "Unlock folder" }) as HTMLButtonElement;
+      expect(button().disabled).toBe(true);
+      act(() => vi.advanceTimersByTime(15 * 60_000 - 1));
+      expect(button().disabled).toBe(true);
+      act(() => vi.advanceTimersByTime(1));
+      expect(button().disabled).toBe(false);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(refresh).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a factor_too_new answer shows its message and keeps the code form", async () => {
+    const message =
+      "Your two-step sign-in was set up or changed in the last day, so it can’t open sensitive folders yet. Try again tomorrow, or ask a super admin if you didn’t make that change.";
+    unlockSensitiveFolder.mockResolvedValue(fail("factor_too_new", message));
+    render(<SensitiveUnlock basePath="/portal/files" folder={folder} hasFactor />);
+    typeCode("123456");
+    await submit();
+    expect(screen.getByRole("alert").textContent).toBe(message);
+    expect(screen.getByLabelText("6-digit code")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Set up two-step sign-in" })).toBeNull();
+  });
+
   it("with no two-step factor, shows the setup link back to this folder and no code input", () => {
     render(<SensitiveUnlock basePath="/portal/files" folder={folder} hasFactor={false} />);
     expect(screen.getByText("You need two-step sign-in to open this folder.")).toBeTruthy();

@@ -259,6 +259,14 @@ export async function signOut(formData?: FormData): Promise<void> {
         logPortalFailure("signout push forget", err);
       }
     }
+    // Sensitive unlocks are tied to this session id; end them server-side
+    // before the session goes, so a copied session token can't reopen them.
+    try {
+      const { error } = await supabase.schema("portal").rpc("lock_my_session_sensitive_folders");
+      if (error) logPortalFailure("signout sensitive lock", error);
+    } catch (err) {
+      logPortalFailure("signout sensitive lock", err);
+    }
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) console.error("[portal signout] failed", error.code ?? error.name);
   } catch (err) {

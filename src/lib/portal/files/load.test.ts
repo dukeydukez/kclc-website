@@ -40,7 +40,9 @@ vi.mock("@/lib/portal/supabase/server", () => ({
         rpcCalls.push({ fn, args });
         if (fn === "my_access") return { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null };
         if (rpcErrors[fn]) return { data: null, error: rpcErrors[fn] };
-        return { data: rights[fn] ?? false, error: null };
+        const right = rights[fn];
+        if (Array.isArray(right)) return { data: right.length > 1 ? right.shift() : right[0], error: null };
+        return { data: right ?? false, error: null };
       },
     }),
   }),
@@ -217,6 +219,16 @@ describe("sensitive folders", () => {
     rpcErrors.log_sensitive_access = { code: "42501", message: "this folder is locked" };
     results["files.select"] = [{ data: [fileRow("a", "application/pdf")], error: null }];
     expect(await loadFolder(FOLDER)).toEqual({ kind: "error" });
+    expect(tableCalls.some((c) => c.table === "files")).toBe(false);
+  });
+
+  it("shows the code screen, not an error, when the unlock ends while the page loads", async () => {
+    results["folders.select"] = [sensitiveRow()];
+    rights.current_unlock_until = [UNTIL, null];
+    rpcErrors.log_sensitive_access = { code: "42501", message: "this folder is locked" };
+    const out = await loadFolder(FOLDER);
+    expect(out).toMatchObject({ kind: "locked", folder: { id: FOLDER }, hasFactor: true });
+    expect(rpcCalls.filter((c) => c.fn === "current_unlock_until")).toHaveLength(2);
     expect(tableCalls.some((c) => c.table === "files")).toBe(false);
   });
 

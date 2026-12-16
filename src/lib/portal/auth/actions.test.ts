@@ -336,8 +336,8 @@ describe("signOut", () => {
       return { error: null };
     });
     serverRpc.mockReset();
-    serverRpc.mockImplementation(async () => {
-      order.push("forget");
+    serverRpc.mockImplementation(async (name: string) => {
+      order.push(name === "lock_my_session_sensitive_folders" ? "lock" : "forget");
       return { data: null, error: null };
     });
     cookieSet.mockReset();
@@ -351,7 +351,21 @@ describe("signOut", () => {
   it("forgets this device's endpoint with both keys before signing out", async () => {
     await expect(signOut(push())).rejects.toThrow("REDIRECT:/portal/sign-in");
     expect(serverRpc).toHaveBeenCalledWith("forget_push_endpoint", { p_endpoint: ENDPOINT, p_p256dh: P256DH, p_auth: AUTH });
-    expect(order).toEqual(["forget", "signOut"]);
+    expect(order).toEqual(["forget", "lock", "signOut"]);
+  });
+
+  it("ends this session's sensitive unlocks before signing out, with or without a form", async () => {
+    await expect(signOut()).rejects.toThrow("REDIRECT:/portal/sign-in");
+    expect(serverRpc).toHaveBeenCalledWith("lock_my_session_sensitive_folders");
+    expect(order).toEqual(["lock", "signOut"]);
+  });
+
+  it("still signs out when ending the unlocks fails or throws", async () => {
+    serverRpc.mockResolvedValueOnce({ data: null, error: { code: "XX000" } });
+    await expect(signOut()).rejects.toThrow("REDIRECT:/portal/sign-in");
+    serverRpc.mockRejectedValueOnce(new Error("network"));
+    await expect(signOut()).rejects.toThrow("REDIRECT:/portal/sign-in");
+    expect(auth.signOut).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -359,13 +373,13 @@ describe("signOut", () => {
     ["a missing key", { push_auth: "" }],
   ])("skips the RPC with %s and still signs out", async (_name, overrides) => {
     await expect(signOut(push(overrides))).rejects.toThrow("REDIRECT:/portal/sign-in");
-    expect(serverRpc).not.toHaveBeenCalled();
+    expect(serverRpc).not.toHaveBeenCalledWith("forget_push_endpoint", expect.anything());
     expect(auth.signOut).toHaveBeenCalled();
   });
 
   it("signs out with no form at all", async () => {
     await expect(signOut()).rejects.toThrow("REDIRECT:/portal/sign-in");
-    expect(serverRpc).not.toHaveBeenCalled();
+    expect(serverRpc).not.toHaveBeenCalledWith("forget_push_endpoint", expect.anything());
     expect(auth.signOut).toHaveBeenCalled();
   });
 
