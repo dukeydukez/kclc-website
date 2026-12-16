@@ -69,12 +69,12 @@
 
 **Interfaces:**
 - Produces the spec's "Data rules (Gate 1)" additions verbatim, marked "Proposed, awaiting Dwayne", including the honest trade-off line on the server-written unlock.
-- A "Defaults pending Dwayne" box with the spec's five defaults, and a "Decided by the planner" box with its ten planner decisions.
-- The spec's five open questions under "Open for Dwayne".
+- A "Confirmed by Dwayne, December 16, 2026" box with the five settled rules from the spec (super-admin-only membership, leadership and pastors off the team lose sight, two-step required for sensitive-ministry members, 24-month record, Updates and events stay visible). These are settled, not up for approval.
+- A "Decided by the planner, for approval" box with the spec's ten planner decisions.
 
 - [ ] **Step 1:** Edit the file.
 - [ ] **Step 2:** Commit `docs(security): Gate 1 rows for sensitive folders`.
-- [ ] **Step 3 (hard gate):** The controller shows Dwayne the Gate 1 diff, the defaults, the planner decisions and the open questions. Stop here. Start Task 2 only after Dwayne's explicit approval in his own message. Record his answers in the spec's Decisions section, adjust any task his answers change (for example, drop the two-step requirement from Task 3 if he says no), and commit `docs(portal): sensitive folders decisions from Gate 1`.
+- [ ] **Step 3 (hard gate):** The controller shows Dwayne the Gate 1 diff and the ten planner decisions, and asks him to approve both. Stop here. Start Task 2 only after Dwayne's explicit approval in his own message. If he overrules a planner decision, record it in the spec's Decisions section, adjust the affected tasks, and commit `docs(portal): sensitive folders Gate 1 approval`.
 
 ### Task 2: Prove the platform facts the design relies on
 
@@ -85,8 +85,8 @@
 - [ ] **Step 2: Versions.** Record the local Auth version (`curl -s <local api>/auth/v1/health`) and the hosted one (`curl -s https://<project-ref>.supabase.co/auth/v1/health` with the publishable key header; the key name, never its value, goes in the doc). If they differ by a minor version or more, note it and run Steps 4 and 5 on staging too.
 - [ ] **Step 3: TOTP codes.** Generate codes with `oathtool --totp -b <secret>` if installed (`which oathtool`), else a 20-line Node script using `crypto.createHmac("sha1", ...)` per RFC 6238 (30-second step, 6 digits, base32 secret). The secret comes from the enrol response for a throwaway test user and is never written to the repo.
 - [ ] **Step 4: Session side effect (critic I-4).** Sign the test user in on two clients at `aal1` (password only, factor enrolled). Run `challengeAndVerify` on client A. Then call `getUser()` and `refreshSession()` on client B. Record whether B's session survives. Repeat with B already at `aal2` and record the result.
-- [ ] **Step 5: Storage sees the claims (critic I-6).** In the local database, create a temporary table and a temporary restrictive select policy on `storage.objects` for a scratch bucket that requires `exists (select 1 from tmp_allow where profile_id = auth.uid() and session_id = (auth.jwt() ->> 'session_id')::uuid)`. Upload one object as the test user. With a matching row, `createSignedUrl` succeeds; with the row deleted, it fails; with a row for a different `session_id`, it fails. Record the three results, then drop the policy, table and bucket.
-- [ ] **Step 6:** Expected: Step 5 behaves as described. If storage doesn't pass `session_id`, stop and tell the controller; the fallback is to key unlocks on `profile_id` and `folder_id` only (one unlock covers that person's every session) and say so in the spec. Step 4's result decides whether default 3 (two-step required) is needed or only advisable; write that conclusion in the doc.
+- [ ] **Step 5: Storage sees the claims (critic I-6).** In the local database, create a temporary table and a temporary restrictive select policy on `storage.objects` for a scratch bucket that requires `exists (select 1 from tmp_allow where profile_id = auth.uid() and session_id = (auth.jwt() ->> 'session_id')::uuid)`. Upload one object as the test user. With a matching row, `createSignedUrl` succeeds; with the row deleted, it fails; with a row for a different `session_id`, it fails. Then check the value Task 6 step 8 relies on: right after `challengeAndVerify` on a server-side client with a cookie store, read `session_id` from `getClaims()`; hand the resulting cookies to a second client standing in for the browser's next request and read `session_id` from its `getClaims()` (and again after `refreshSession()`). All three must be equal. Record the results, then drop the policy, table and bucket.
+- [ ] **Step 6:** Expected: Step 5 behaves as described. If storage doesn't pass `session_id`, stop and tell the controller; the fallback is to key unlocks on `profile_id` and `folder_id` only (one unlock covers that person's every session) and say so in the spec. Two-step stays required for sensitive-ministry members either way (Dwayne confirmed it); write down what Step 4 showed so the reason is on record.
 - [ ] **Step 7:** Delete the test user. Commit `docs(portal): platform proof for sensitive folders`.
 
 ### Task 3: Migration 1: flag, unlocks, visibility, policies, membership guard
@@ -101,9 +101,9 @@
 **Interfaces:**
 - Produces:
   - **Column** `public.folders.sensitive boolean not null default false`, check `folders_sensitive_ministry_only`.
-  - **Trigger** `portal.guard_folder_sensitive()`, before insert or update on `folders`, as in the spec (no session setting).
+  - **Trigger** `portal.guard_folder_sensitive()`, invoker, before insert, update or delete on `folders`, as in the spec (no session setting; reads only `old` and `new`; delete branch uses definer `can_manage_people()`).
   - **Table** `public.sensitive_unlocks` with the spec's columns, RLS on, no policies, `revoke all` from `public, anon, authenticated`, `grant select, insert, delete` to `service_role`, index on `(profile_id, session_id, folder_id, unlocked_at desc)`.
-  - **Functions:** `portal.sensitive_unlock_window()`, `portal.folder_is_sensitive(uuid)`, `portal.current_unlock(uuid) returns uuid`, `portal.can_open_sensitive(uuid)`, `portal.grant_sensitive_unlock(uuid, uuid, uuid) returns uuid` (writes the unlock; the record row is added in Task 4 by recreating it), `portal.lock_my_sensitive_folders() returns void`, `portal.set_folder_sensitive(uuid, boolean) returns void` (audit detail `{ on, members }`).
+  - **Functions:** `portal.sensitive_unlock_window()`, `portal.folder_is_sensitive(uuid)`, `portal.ministry_has_sensitive_folder(uuid) returns boolean` (definer, for the membership guard), `portal.current_unlock(uuid) returns uuid`, `portal.can_open_sensitive(uuid)`, `portal.grant_sensitive_unlock(uuid, uuid, uuid) returns uuid` (writes the unlock; the record row is added in Task 4 by recreating it), `portal.lock_my_sensitive_folders() returns void`, `portal.set_folder_sensitive(uuid, boolean) returns void` (audit detail `{ on, members }`).
   - **Recreated, from their latest bodies:**
     - `portal.can_see_folder(folder uuid)` from `20261214000200_portal_content.sql` lines 91 to 106;
     - `portal.can_upload_to(folder uuid)` from `20261215001400_portal_leads_upload_church_wide.sql` lines 25 to 51, keeping its revoke and grant lines;
@@ -111,8 +111,8 @@
     - `portal.guard_ministry_plan()` from `20261215000200_portal_plans.sql` lines 75 to 116, adding the sensitive `file_id` refusal (22023);
     - `portal.mfa_satisfied()` from `20261215001500_portal_super_admin.sql`, adding: false at `aal1` for an approved member of a ministry owning a sensitive folder;
     - `portal.my_access()`: drop and recreate with its current columns (as last recreated on `main`; check `20261223000100_portal_staff_birthdays.sql`) plus `sensitive_member boolean`, re-granted the same way.
-  - **Membership trigger** `portal.guard_sensitive_membership()`, definer, before insert, update or delete on `public.ministry_members`, as in the spec.
-  - **Policies (restrictive):** `files_sensitive_insert`, `files_sensitive_delete`, `portal_files_sensitive_insert`. The select and storage delete policies need the record, so they come in Task 4.
+  - **Membership trigger** `portal.guard_sensitive_membership()`, invoker (no security definer, so `current_user` tells API roles apart), before insert, update or delete on `public.ministry_members`. It calls the new definer helper **`portal.ministry_has_sensitive_folder(p_ministry uuid) returns boolean`** (stable, `search_path = ''`) for the old and new ministry, because a plain query would go through RLS and miss a folder the content admin can't see. Grant the helper to `authenticated` (the invoker trigger runs as them) and `service_role`; revoke from `anon`.
+  - **Policies (restrictive):** `files_sensitive_insert`, `files_sensitive_delete`, `portal_files_sensitive_insert`. Argument-free helpers in any policy are wrapped as `(select portal.<fn>())` so they run once per statement. The select and storage delete policies need the record, so they come in Task 4.
   - **Rollback draft:** restores the six recreated functions' previous bodies, drops the policies and triggers from Tasks 3 and 4, keeps `sensitive_access_log`.
 - [ ] **Step 1: Write the failing PGlite tests.** Fixture: ministry "Altar Call" with a lead, a team member, a staff non-member, a leadership non-member, a content admin, a super admin non-member, a pending member and a suspended member; a sensitive folder with two files; a non-sensitive ministry "Hospitality" with its own folder. Insert unlock rows as the superuser with chosen `unlocked_at` and `session_id`.
   - **Unlocks:**
@@ -131,11 +131,15 @@
     - `a content admin's insert, update and delete on Altar Call's members raise 42501`;
     - `a super admin at aal2 succeeds`;
     - `a content admin can still change Hospitality's members`;
+    - `ministry_has_sensitive_folder is true for Altar Call when called as a content admin who can't see the folder, and false for Hospitality`;
+    - `guard: the membership and folder guard triggers are not security definer` (read `prosecdef` from `pg_proc`);
     - `offboard_person still removes an Altar Call membership`.
   - **Folder guard:**
     - `inserting a folder with sensitive = true as authenticated raises 42501`;
     - `a direct update of sensitive by a super admin raises 42501`;
-    - `changing ministry_id or visibility of a sensitive folder raises 42501`.
+    - `changing ministry_id or visibility of a sensitive folder raises 42501`;
+    - `a content admin deleting the (emptied) sensitive folder deletes nothing or raises 42501; a super admin at aal2 can delete it once empty`;
+    - `guard: a content admin can't delete Altar Call (no delete grant on ministries) and a folder with files can't be deleted by anyone (on delete restrict)`.
   - **Flag:**
     - `set_folder_sensitive raises 42501 for a content admin and for a super admin at aal1 past their date`;
     - `raises 22023 for an unknown folder and for a church-wide folder`;
@@ -354,7 +358,7 @@
 
 **Interfaces:**
 - Produces:
-  - **Privacy line:** "If you open a sensitive folder in the staff portal, we record your name, what you opened and when. Super admins can see that record, and we delete it after 24 months." (or the period Dwayne chose);
+  - **Privacy line:** "If you open a sensitive folder in the staff portal, we record your name, what you opened and when. Super admins can see that record, and we delete it after 24 months.";
   - **Access policy line:** "Sensitive folders (for example Altar Call and Intercession) open only for that ministry's members and super admins, each time with their own two-step code. Only super admins can change who's on those ministries. Every open and download is recorded.";
   - **e2e** (skips without the staging env vars): a member fixture unlocks with a code from a staging TOTP secret held in the staging env (never committed), lists files, downloads one, presses "Lock now" and sees the lock screen; a super admin fixture sees the rows on the record page; a leadership non-member gets 404 at the folder URL.
 - [ ] **Step 1:** Add the failing privacy assertion.
@@ -381,7 +385,7 @@
   - fix to SHIP;
   - stamp `10_Active_Clients/kclc/LEDGER.md` with `Design Office: SHIP` for the sensitive folders screens.
 - [ ] **Step 5: Verifier pass.** Dispatch `verifier` to check each spec goal and anti-goal against the code and evidence, including a walk-through on `next dev` with fixtures: a member unlocks, opens, downloads, locks; the record shows the rows; after the window passes (fake clock in PGlite, the UI timer in preview) the folder is locked; a leadership fixture gets 404. Prove the server with `curl -s -o /dev/null -w "%{http_code}"`.
-- [ ] **Step 6:** Commit the fixes. Don't push or merge. Report to Dwayne with the defaults, planner decisions and any open questions still unanswered.
+- [ ] **Step 6:** Commit the fixes. Don't push or merge. Report to Dwayne with the results, and any planner decision he overruled at Gate 1 and how it was built.
 
 ### Task 11: Rollout (only after Dwayne approves)
 
@@ -403,7 +407,7 @@
   - if Altar Call and Intercession don't exist, an admin creates the ministries (with "writes a plan" as Dwayne decided) and one ministry folder for each;
   - a super admin turns on Sensitive for each folder;
   - a super admin adds the approved members (membership is super-admin only from here);
-  - members without two-step are sent to setup at their next visit (if Dwayne kept default 3); tell Dwayne who that is from the people list before he flips the switch, so nobody is surprised.
+  - members without two-step are sent to setup at their next visit (confirmed by Dwayne); tell Dwayne who that is from the people list before he flips the switch, so nobody is surprised.
 - [ ] **Step 6: Smoke test production:**
   - a member unlocks the folder, sees the files, downloads one, presses "Lock now" and sees the lock screen;
   - a leadership account that isn't a member gets the 404 page at the folder URL and doesn't see the card in Files;

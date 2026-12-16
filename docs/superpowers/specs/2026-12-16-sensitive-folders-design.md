@@ -1,6 +1,6 @@
 # Sensitive folders: design
 
-December 16, 2026. Status: revised after critic review (REVISE on 57d9138); draft for Dwayne's review. No code until Gate 1 (Task 1 of the plan) is approved.
+December 16, 2026. Status: revised after two critic reviews; Dwayne's confirmed answers recorded; the planner decisions await Gate 1 (Task 1 of the plan). No code until Gate 1 is approved.
 
 ## Intent
 Some ministry folders hold pastoral detail: names and prayer needs from the altar call, intercession lists. Ministry folders already limit who can see them, but anyone with a signed-in laptop left open can browse them, and nobody can tell afterwards who looked. Dwayne asked for a second lock on those folders. The lock is the person's own two-step code entered again, not a shared password, and every open and every download is recorded by name.
@@ -106,30 +106,36 @@ Neither exists in the repo. There's no ministry or folder named "Altar Call" or 
 6. Upload: `finishUpload` and `abandonUpload` call `log_sensitive_access('upload', folder, null, path)` before reading object info. Delete: `deleteFile` calls `log_sensitive_access('delete', folder, file)` before removing the row and object.
 7. When the 15 minutes pass, the page hides the list and shows "This folder locked again." Any action after that returns the same copy, because the database refuses.
 
-**Side effect of `mfa.verify` (critic I-4).** A successful verify issues new tokens and, per Supabase Auth, ends the person's other sessions that are still `aal1`. For a staff member signed in at `aal1` on a phone and a laptop, unlocking on the laptop could sign the phone out. Default 3 above (two-step required for sensitive-ministry members) means their sessions are already `aal2`, so nothing else is signed out. Task 2 proves the behaviour on a real Supabase Auth before building on it.
+**Side effect of `mfa.verify` (critic I-4).** A successful verify issues new tokens and, per Supabase Auth, ends the person's other sessions that are still `aal1`. For a staff member signed in at `aal1` on a phone and a laptop, unlocking on the laptop could sign the phone out. Because Dwayne confirmed that two-step is required for sensitive-ministry members (confirmed rule 3), their sessions are already `aal2`, so nothing else is signed out. Task 2 proves the behaviour on a real Supabase Auth before building on it.
 
-**Two-step for sensitive-ministry members (default 3).** `portal.my_access()` gains `sensitive_member boolean` (an approved member of any ministry that owns a sensitive folder). The proxy's `mfaDue` is true when it is, with no date grace, and `portal.mfa_satisfied()` is recreated to match. People without two-step are sent to `/portal/security/setup` at their next visit, as admins are today.
+**Two-step for sensitive-ministry members (confirmed rule 3).** `portal.my_access()` gains `sensitive_member boolean` (an approved member of any ministry that owns a sensitive folder). The proxy's `mfaDue` is true when it is, with no date grace, and `portal.mfa_satisfied()` is recreated to match. People without two-step are sent to `/portal/security/setup` at their next visit, as admins are today.
 
 ## Data design
 Migrations `supabase/migrations/20261225000100_portal_sensitive_folders.sql` (flag, unlocks, visibility, policies, membership guard), `20261225000200_portal_sensitive_record.sql` (record, tickets, throttle) and `20261225000300_portal_sensitive_retention.sql` (prune and schedule). The parallel `feat/portal-notifications` branch uses `20261224*`; nothing here uses a `20261224` timestamp.
 
 **`public.folders.sensitive boolean not null default false`**
 - Check `folders_sensitive_ministry_only`: `not sensitive or visibility = 'ministry'`.
-- `portal.guard_folder_sensitive()`, a before insert or update trigger. When `current_user in ('anon', 'authenticated')` it raises 42501 if:
+- `portal.guard_folder_sensitive()`, a before insert, update or delete trigger. It **runs as the caller (no security definer)**, the repo's convention for API guards (`20261214000200_portal_content.sql:166`, `20261215000100_portal_forum.sql:233`, `20261214000700_portal_hardening.sql:24`), so `current_user` tells API roles apart. It needs no lookup: it reads only `old` and `new`. When `current_user in ('anon', 'authenticated')` it raises 42501 if:
   - on insert, `new.sensitive` is true;
   - on update, `sensitive` changes;
-  - on update of a sensitive folder, `ministry_id` or `visibility` changes.
+  - on update of a sensitive folder, `ministry_id` or `visibility` changes;
+  - on delete of a sensitive folder, the caller isn't `portal.can_manage_people()` (a definer helper, so RLS doesn't hide anything from it).
   No setting or flag opens it: `set_folder_sensitive` is a definer function, so inside it `current_user` is the owner and the trigger lets it through. Trusted roles (service role, migration role) pass, as with the other guards.
 - `portal.folder_is_sensitive(folder uuid)`, stable definer.
 
-**Membership guard (critic C-1).** `portal.guard_sensitive_membership()`, a definer before insert, update or delete trigger on `public.ministry_members`. When the affected ministry (old or new) owns any sensitive folder and `current_user in ('anon', 'authenticated')` and not `portal.can_manage_people()`, it raises 42501 ("Only a super admin can change who's on this ministry."). Offboarding (`offboard_person`, super admin) and the retention job (owner) are unaffected.
+**Deleting a ministry or folder can't take sensitive files with it (critic question).** Checked in the migrations:
+- `authenticated` has no delete on `public.ministries` (`revoke delete on public.ministries from authenticated`, `20261215001100_portal_ministry_delete_and_audit_targets.sql:22`), and `folders.ministry_id` is `on delete restrict` (`20261214000200_portal_content.sql:45`), so a ministry that still has a folder can't be deleted even by the service role without removing the folder first.
+- `files.folder_id` is `on delete restrict` (`20261214000200_portal_content.sql:61`), so no folder with files can be deleted by anyone.
+- `folders_admin_write` (`20261214000200_portal_content.sql:309`) is `for all` to content admins, but a content admin can't see a sensitive folder through `folders_select`, so their delete finds no row. The new delete branch of `guard_folder_sensitive` makes that explicit rather than leaving it to RLS visibility: only a super admin can delete a sensitive folder, and only an empty one.
+
+**Membership guard (critic C-1).** `portal.guard_sensitive_membership()`, a before insert, update or delete trigger on `public.ministry_members`. It **runs as the caller (no security definer)**, so `current_user` tells API roles apart; a definer trigger would always see the owner and never fire. Its folder lookup can't be a plain query, because RLS hides a sensitive folder from a content admin, so it calls a new definer helper, `portal.ministry_has_sensitive_folder(p_ministry uuid) returns boolean` (stable, `search_path = ''`). When `ministry_has_sensitive_folder` is true for the affected ministry (old or new) and `current_user in ('anon', 'authenticated')` and not `portal.can_manage_people()`, it raises 42501 ("Only a super admin can change who's on this ministry."). Offboarding (`offboard_person`, super admin) and the retention job (owner) are unaffected.
 
 **Recreated visibility rules** (same names and signatures, `create or replace`):
 - `portal.can_see_folder(folder)` (from `20261214000200`): unchanged for non-sensitive folders. For a sensitive folder: `portal.is_member(f.ministry_id) or portal.is_super_admin()`.
 - `portal.can_upload_to(folder)`: recreated from its latest body (`20261215001400_portal_leads_upload_church_wide.sql`, lines 25 to 51), adding: for a sensitive folder, `portal.current_unlock(folder) is not null`. It already calls `can_see_folder` first, so it narrows with it.
 - `portal.can_manage_folder(folder)` (from `20261214000200`): for a sensitive folder, a lead of that ministry or a super admin (not a content admin), and a current unlock.
 - `portal.guard_ministry_plan()` (from `20261215000200_portal_plans.sql`): also refuses (22023) a `file_id` whose file sits in a sensitive folder.
-- `portal.mfa_satisfied()` and `portal.my_access()`: as in default 3.
+- `portal.mfa_satisfied()` and `portal.my_access()`: as in confirmed rule 3, under "Two-step for sensitive-ministry members".
 
 **New checks** (stable, definer, `search_path = ''`):
 - `portal.can_open_sensitive(folder)`: `folder_is_sensitive(folder) and can_see_folder(folder) and current_unlock(folder) is not null`.
@@ -147,10 +153,10 @@ Migrations `supabase/migrations/20261225000100_portal_sensitive_folders.sql` (fl
 | `portal_files_sensitive_select` | `storage.objects`, select | `bucket_id <> 'portal-files' or not folder_is_sensitive(path_folder(name)) or (can_open_sensitive(path_folder(name)) and has_read_ticket(name))` |
 | `portal_files_sensitive_insert` | `storage.objects`, insert | the same shape, `can_open_sensitive` only |
 | `portal_files_sensitive_delete` | `storage.objects`, delete | the same shape, `can_open_sensitive` and `has_delete_ticket(name)` |
-| `sensitive_access_log_mfa_gate` | record, all | restrictive `portal.mfa_satisfied()` |
+| `sensitive_access_log_mfa_gate` | record, all | restrictive `(select portal.mfa_satisfied())` |
 | `sensitive_access_log_select` | record, select | permissive `portal.can_manage_people()` |
 
-Eight policies match `%sensitive%`. Storage checks the select policy when it signs a link and reads object info, and the delete policy when it removes. A signed download link, once issued, works for its 60 seconds (`DOWNLOAD_SECONDS`) without another check.
+Eight policies match `%sensitive%`. Every policy wraps `portal.mfa_satisfied()`, `portal.can_manage_people()` and other argument-free helpers as `(select ...)`, so Postgres evaluates them once per statement (an initPlan) rather than once per row, as the existing gates do (`20261214000100_portal_identity.sql:382`); the per-folder helpers take a column argument and run per row, which is fine at the size of these tables. Storage checks the select policy when it signs a link and reads object info, and the delete policy when it removes. A signed download link, once issued, works for its 60 seconds (`DOWNLOAD_SECONDS`) without another check.
 
 **`public.sensitive_access_log`**
 
@@ -192,7 +198,7 @@ Eight policies match `%sensitive%`. Storage checks the select policy when it sig
 
 **Retention** (`20261225000300`): `portal.prune_sensitive_access_log() returns integer` deletes record rows older than 24 months and unlock rows older than a day. `service_role` only. Scheduled with `cron.schedule('portal-prune-sensitive', '35 8 * * *', ...)` inside the same `pg_available_extensions` check `20261222000900_portal_schedule_prune_logs.sql` uses (it warns and skips where pg_cron is missing, as in PGlite; `cron.schedule` upserts by job name, so a re-run replaces the job). It doesn't recreate `prune_stale_records()` or `prune_logs()`, so it can't collide with another branch.
 
-**Grants:** revoke all on every new function from `public, anon, authenticated, service_role`, then grant explicitly. `authenticated`: `log_sensitive_access`, `begin_sensitive_unlock_attempt`, `record_sensitive_unlock_failure`, `lock_my_sensitive_folders`, `set_folder_sensitive`, `folder_is_sensitive`, `current_unlock`, and the policy helpers (`can_open_sensitive`, `opened_in_unlock`, `has_read_ticket`, `has_delete_ticket`), because policies run as the caller. `service_role` only: `grant_sensitive_unlock`, `prune_sensitive_access_log`. Trigger functions: no grant.
+**Grants:** revoke all on every new function from `public, anon, authenticated, service_role`, then grant explicitly. `authenticated`: `log_sensitive_access`, `begin_sensitive_unlock_attempt`, `record_sensitive_unlock_failure`, `lock_my_sensitive_folders`, `set_folder_sensitive`, `folder_is_sensitive`, `ministry_has_sensitive_folder`, `current_unlock`, and the policy helpers (`can_open_sensitive`, `opened_in_unlock`, `has_read_ticket`, `has_delete_ticket`), because policies run as the caller. `service_role` only: `grant_sensitive_unlock`, `prune_sensitive_access_log`. Trigger functions: no grant.
 
 ## Screens and copy (drafts; Design Office may refine wording, not meaning)
 | State | Copy |
@@ -243,6 +249,7 @@ The page `<title>` comes from a cached, non-logging read of the folder row (`Rea
   - a forwarded download link: it expires after 60 seconds and is already in the record;
   - a stolen session token: opens nothing unless that session entered a code in the last 15 minutes, and every use is recorded;
   - a content admin adding themselves to the ministry: refused by the membership guard;
+  - a content admin deleting the ministry or folder to destroy its files: refused (no delete grant on ministries; `on delete restrict` on folders and files; `guard_folder_sensitive` refuses API deletes of a sensitive folder by anyone but a super admin);
   - a super admin browsing out of curiosity: their opens are in the same record, which no one can edit;
   - an upload token outliving the lock, and members keeping downloaded copies: accepted insider risk (see Known limits).
 
