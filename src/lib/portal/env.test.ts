@@ -180,10 +180,29 @@ describe("push env", () => {
     expect(vapidServerConfig()?.subject).toBe("https://kclcministries.org");
   });
 
+  it("vapidServerConfig reads the scheme in any case", () => {
+    vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "pub");
+    vi.stubEnv("VAPID_PRIVATE_KEY", "priv");
+    for (const subject of ["MAILTO:admin@kclcministries.org", "Mailto:admin@kclcministries.org", "HTTPS://kclcministries.org"]) {
+      vi.stubEnv("VAPID_SUBJECT", subject);
+      expect(vapidServerConfig()?.subject, subject).toBe(subject);
+    }
+  });
+
   it("vapidServerConfig refuses a localhost, malformed or incomplete setup", () => {
     vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "pub");
     vi.stubEnv("VAPID_PRIVATE_KEY", "priv");
-    for (const subject of ["mailto:me@localhost", "https://localhost:3000", "admin@kclcministries.org", "http://kclcministries.org"]) {
+    for (const subject of [
+      "mailto:me@localhost",
+      "https://localhost:3000",
+      "admin@kclcministries.org",
+      "http://kclcministries.org",
+      "mailto:",
+      "mailto:admin",
+      "mailto:@kclcministries.org",
+      "mailto:admin@",
+      "https://",
+    ]) {
       vi.stubEnv("VAPID_SUBJECT", subject);
       expect(vapidServerConfig()).toBeNull();
     }

@@ -39,12 +39,15 @@ export type PushPayload = {
   tag: string;
 };
 
+/** A wording-table key. A misspelt category or variant fails the build, not a send. */
+export type PayloadKey = `${PushCategory}:${PushVariant}`;
+
 type Row = { title: string; body: string; path: (id: string) => string; needsLink: boolean };
 
 const READ = "Open the app to read it.";
 const DETAILS = "Open the app for the details.";
 
-const TABLE: Record<string, Row> = {
+const TABLE: Partial<Record<PayloadKey, Row>> = {
   "updates:new": { title: "New update in KCLC Staff", body: READ, path: (id) => `/portal/updates#post-${id}`, needsLink: true },
   "forum_replies:new": { title: "New reply in a thread you’re in", body: READ, path: (id) => `/portal/forum/${id}`, needsLink: true },
   "event_decisions:approved": { title: "Your event was approved", body: DETAILS, path: (id) => `/portal/calendar/${id}`, needsLink: true },
@@ -62,7 +65,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Builds the lock-screen payload from the fixed wording table. Throws on an unknown combination (a programming error). */
 export function buildPayload(input: PayloadInput): PushPayload {
-  const row = TABLE[`${input.category}:${input.variant}`];
+  const key: PayloadKey = `${input.category}:${input.variant}`;
+  const row = TABLE[key];
   if (!row) throw new Error(`No alert wording for ${input.category}/${input.variant}`);
   if (!Number.isInteger(input.badge) || input.badge < 0) throw new Error("Badge must be a non-negative integer");
 

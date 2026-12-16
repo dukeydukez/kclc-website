@@ -27,6 +27,15 @@ describe("applyBadge", () => {
     await applyBadge(250, n.nav);
     expect(n.set).toHaveBeenCalledWith(99);
   });
+  it("floors before deciding, so a fraction under 1 clears instead of setting 0", async () => {
+    const n = nav();
+    await applyBadge(0.5, n.nav);
+    expect(n.clear).toHaveBeenCalledTimes(1);
+    expect(n.set).not.toHaveBeenCalled();
+    const m = nav();
+    await applyBadge(3.9, m.nav);
+    expect(m.set).toHaveBeenCalledWith(3);
+  });
   it("does nothing for null", async () => {
     const n = nav();
     await applyBadge(null, n.nav);

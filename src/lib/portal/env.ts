@@ -141,9 +141,13 @@ export function vapidPublicKey(): string | null {
 
 export type VapidServerConfig = { subject: string; publicKey: string; privateKey: string };
 
+// mailto:<someone>@<somewhere>, or https://<host>. The scheme is matched in any case.
+const VAPID_MAILTO = /^mailto:[^@\s]+@[^@\s]+$/i;
+const VAPID_HTTPS = /^https:\/\/\S+$/i;
+
 function validVapidSubject(subject: string): boolean {
   if (/localhost/i.test(subject)) return false;
-  return subject.startsWith("mailto:") || subject.startsWith("https://");
+  return VAPID_MAILTO.test(subject) || VAPID_HTTPS.test(subject);
 }
 
 /** Server-only VAPID details, or null unless all three are set and the subject is a real mailto: or https:// contact. */

@@ -4,6 +4,7 @@ import {
   buildPayload,
   deliveryOptions,
   type PayloadInput,
+  type PayloadKey,
   type PushCategory,
   type PushUserCategory,
   type PushVariant,
@@ -91,6 +92,16 @@ describe("buildPayload", () => {
   it("refuses a bad count or badge", () => {
     expect(() => buildPayload({ category: "birthdays", variant: "new", linkId: null, itemCount: 0, badge: 0 })).toThrow();
     expect(() => buildPayload({ category: "test", variant: "new", linkId: null, itemCount: null, badge: -1 })).toThrow();
+  });
+
+  it("guard: wording keys are category:variant pairs checked at build time", () => {
+    expectTypeOf<"updates:new">().toExtend<PayloadKey>();
+    expectTypeOf<"test:new">().toExtend<PayloadKey>();
+    // @ts-expect-error a misspelt category is not a key
+    const bad: PayloadKey = "update:new";
+    // @ts-expect-error an unknown variant is not a key
+    const worse: PayloadKey = "updates:old";
+    expect([bad, worse]).toHaveLength(2);
   });
 
   it("guard: PayloadInput has no string field but linkId", () => {

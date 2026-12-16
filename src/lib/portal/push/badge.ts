@@ -15,13 +15,14 @@ export async function applyBadge(count: number | null, nav?: Navigator): Promise
   if (count === null || !Number.isFinite(count)) return;
   const target = (nav ?? (typeof navigator === "undefined" ? undefined : navigator)) as BadgeNavigator | undefined;
   if (!target) return;
+  const whole = Math.floor(count);
   try {
-    if (count <= 0) {
+    if (whole <= 0) {
       if (typeof target.clearAppBadge === "function") await target.clearAppBadge();
       return;
     }
     if (typeof target.setAppBadge === "function") {
-      await target.setAppBadge(Math.min(Math.floor(count), BADGE_DISPLAY_MAX));
+      await target.setAppBadge(Math.min(whole, BADGE_DISPLAY_MAX));
     }
   } catch {
     // A badge is a nicety; never let it break the page.
