@@ -21,7 +21,16 @@
 --      returned column).
 -- What it keeps
 --   * public.sensitive_access_log and its policies, for its 24-month
---     retention. Nobody writes to it once the app is reverted.
+--     retention. Nobody writes to it once the app is reverted. The pg_cron
+--     job 'portal-prune-sensitive' and portal.prune_sensitive_access_log()
+--     (part 3) stay, so the record still ages out on time.
+--   * portal.folder_orphan_paths() (part 3) and the storage sweep's use of
+--     it: it lists folder uploads with no files row, which is right with or
+--     without sensitive folders.
+--   * The part 2 functions (log_sensitive_access, the ticket checks, the
+--     attempt limit, and grant_sensitive_unlock and lock_my_sensitive_folders
+--     as recreated there). With every flag off and the policies above
+--     dropped, nothing calls them; they only write the record.
 --   * folders.sensitive (all false), sensitive_unlocks (empty) and the new
 --     helper functions: unused, harmless, and dropping them would need the
 --     part 2 functions that read them dropped first. A later cleanup can drop

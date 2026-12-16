@@ -593,7 +593,8 @@ describe("writes into a sensitive folder", () => {
 
     await unlock(f.lead, f.folder);
     expect(await sqlState(upload())).toBeUndefined();
-    // Not checked here: files_select (Task 4) will also want a recorded open.
+    // files_sensitive_select (part 2) also needs a recorded open in this unlock.
+    await q("select portal.log_sensitive_access('folder_open', $1)", [f.folder]);
     const after = await q("delete from public.files where id = $1 returning id", [f.fileA]);
     expect(after).toHaveLength(1);
   });
@@ -688,9 +689,20 @@ describe("grants", () => {
     }
   });
 
-  it("the six restrictive policies exist", async () => {
+  it("part 1's six restrictive policies exist (the full list is pinned in sensitive-record.test.ts)", async () => {
     const { rows } = await db.query<{ policyname: string; permissive: string }>(
-      `select policyname, permissive from pg_policies where policyname like '%sensitive%' order by policyname`,
+      `select policyname, permissive from pg_policies
+        where policyname = any($1::text[]) order by policyname`,
+      [
+        [
+          "files_sensitive_delete",
+          "files_sensitive_insert",
+          "folders_sensitive_delete",
+          "folders_sensitive_select",
+          "folders_sensitive_write",
+          "portal_files_sensitive_insert",
+        ],
+      ],
     );
     expect(rows).toEqual([
       { policyname: "files_sensitive_delete", permissive: "RESTRICTIVE" },

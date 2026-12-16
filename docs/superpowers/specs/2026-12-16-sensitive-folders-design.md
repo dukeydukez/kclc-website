@@ -140,23 +140,26 @@ Migrations `supabase/migrations/20261225000100_portal_sensitive_folders.sql` (fl
 **New checks** (stable, definer, `search_path = ''`):
 - `portal.can_open_sensitive(folder)`: `folder_is_sensitive(folder) and can_see_folder(folder) and current_unlock(folder) is not null`.
 - `portal.opened_in_unlock(folder)`: a `folder_open` record row by `auth.uid()` for that folder with `unlock_id = current_unlock(folder)`.
-- `portal.has_read_ticket(path text)`: a record row by `auth.uid()` for that exact `storage_path` in the current unlock that is either a `view` or `download` no older than 2 minutes, or an `upload` no older than 2 minutes while no `files` row has that path.
-- `portal.has_delete_ticket(path text)`: a `delete` record row by `auth.uid()` for that path in the current unlock, no older than 2 minutes.
+- `portal.has_read_ticket(path text)`: a record row by `auth.uid()` for that exact `storage_path` in the current unlock, no older than 2 minutes, that is either a `view` or `download`, or an `upload` or `delete` while no `files` row has that path. Storage runs the select policy when it removes an object too, so `deleteFile` (row first, then object) and `abandonUpload` need select to pass once the row is gone.
+- `portal.has_delete_ticket(path text)`: a `delete` record row by `auth.uid()` for that path in the current unlock, no older than 2 minutes, or an `upload` row on the same terms while no `files` row has that path (the uploader's `abandonUpload`).
 
 **Restrictive policies**
 
 | Name | Table, command | Rule |
 |---|---|---|
+| `folders_sensitive_select` | `folders`, select | `not sensitive or can_see_folder(id)`. `folders_admin_write` is `for all`, so without it content admins would still see a sensitive folder |
+| `folders_sensitive_write` | `folders`, update | the same rule. A select policy only applies to an update that reads columns, so an update with no `where` would still reach a sensitive folder |
+| `folders_sensitive_delete` | `folders`, delete | the same rule, beside `guard_folder_sensitive`'s delete branch |
 | `files_sensitive_select` | `files`, select | `not folder_is_sensitive(folder_id) or (can_open_sensitive(folder_id) and opened_in_unlock(folder_id))` |
 | `files_sensitive_insert` | `files`, insert | `not folder_is_sensitive(folder_id) or (can_open_sensitive(folder_id) and post_id is null)` |
 | `files_sensitive_delete` | `files`, delete | `not folder_is_sensitive(folder_id) or can_open_sensitive(folder_id)` |
 | `portal_files_sensitive_select` | `storage.objects`, select | `bucket_id <> 'portal-files' or not folder_is_sensitive(path_folder(name)) or (can_open_sensitive(path_folder(name)) and has_read_ticket(name))` |
 | `portal_files_sensitive_insert` | `storage.objects`, insert | the same shape, `can_open_sensitive` only |
-| `portal_files_sensitive_delete` | `storage.objects`, delete | the same shape, `can_open_sensitive` and `has_delete_ticket(name)` |
+| `portal_files_sensitive_delete` | `storage.objects`, delete | the same shape, `can_open_sensitive` and `has_delete_ticket(name)` (a `delete` ticket, or an `upload` ticket while no `files` row has the path) |
 | `sensitive_access_log_mfa_gate` | record, all | restrictive `(select portal.mfa_satisfied())` |
 | `sensitive_access_log_select` | record, select | permissive `portal.can_manage_people()` |
 
-Eight policies match `%sensitive%`. Every policy wraps `portal.mfa_satisfied()`, `portal.can_manage_people()` and other argument-free helpers as `(select ...)`, so Postgres evaluates them once per statement (an initPlan) rather than once per row, as the existing gates do (`20261214000100_portal_identity.sql:382`); the per-folder helpers take a column argument and run per row, which is fine at the size of these tables. Storage checks the select policy when it signs a link and reads object info, and the delete policy when it removes. A signed download link, once issued, works for its 60 seconds (`DOWNLOAD_SECONDS`) without another check.
+Eleven policies match `%sensitive%` (a PGlite test pins the list). Every policy wraps `portal.mfa_satisfied()`, `portal.can_manage_people()` and other argument-free helpers as `(select ...)`, so Postgres evaluates them once per statement (an initPlan) rather than once per row, as the existing gates do (`20261214000100_portal_identity.sql:382`); the per-folder helpers take a column argument and run per row, which is fine at the size of these tables. Storage checks the select policy when it signs a link and reads object info, and both the select and the delete policy when it removes. A signed download link, once issued, works for its 60 seconds (`DOWNLOAD_SECONDS`) without another check.
 
 **`public.sensitive_access_log`**
 
@@ -196,9 +199,9 @@ Eight policies match `%sensitive%`. Every policy wraps `portal.mfa_satisfied()`,
 - 23514 when `p_on` and a `files` row in the folder has a `post_id`, or a `ministry_plans.file_id` points into it ("This folder holds attachments from Updates or a plan's Word file. Move or remove them first.");
 - writes `audit_log` action `folder.sensitive`, target the folder, detail `{ "on": true|false, "members": [<profile ids of the approved members at that moment>] }`. No folder name in the detail.
 
-**Retention** (`20261225000300`): `portal.prune_sensitive_access_log() returns integer` deletes record rows older than 24 months and unlock rows older than a day. `service_role` only. Scheduled with `cron.schedule('portal-prune-sensitive', '35 8 * * *', ...)` inside the same `pg_available_extensions` check `20261222000900_portal_schedule_prune_logs.sql` uses (it warns and skips where pg_cron is missing, as in PGlite; `cron.schedule` upserts by job name, so a re-run replaces the job). It doesn't recreate `prune_stale_records()` or `prune_logs()`, so it can't collide with another branch.
+**Retention** (`20261225000300`): `portal.prune_sensitive_access_log() returns integer` deletes record rows older than 24 months and unlock rows older than a day. `service_role` only. Scheduled with `cron.schedule('portal-prune-sensitive', '35 8 * * *', ...)` inside the same `pg_available_extensions` check `20261222000900_portal_schedule_prune_logs.sql` uses (it warns and skips where pg_cron is missing, as in PGlite; `cron.schedule` upserts by job name, so a re-run replaces the job). It doesn't recreate `prune_stale_records()` or `prune_logs()`, so it can't collide with another branch. The same migration adds `portal.folder_orphan_paths()` for the storage sweep (see Known limits).
 
-**Grants:** revoke all on every new function from `public, anon, authenticated, service_role`, then grant explicitly. `authenticated`: `log_sensitive_access`, `begin_sensitive_unlock_attempt`, `record_sensitive_unlock_failure`, `lock_my_sensitive_folders`, `set_folder_sensitive`, `folder_is_sensitive`, `ministry_has_sensitive_folder`, `current_unlock`, and the policy helpers (`can_open_sensitive`, `opened_in_unlock`, `has_read_ticket`, `has_delete_ticket`), because policies run as the caller. `service_role` only: `grant_sensitive_unlock`, `prune_sensitive_access_log`. Trigger functions: no grant.
+**Grants:** revoke all on every new function from `public, anon, authenticated, service_role`, then grant explicitly. `authenticated`: `log_sensitive_access`, `begin_sensitive_unlock_attempt`, `record_sensitive_unlock_failure`, `lock_my_sensitive_folders`, `set_folder_sensitive`, `folder_is_sensitive`, `ministry_has_sensitive_folder`, `current_unlock`, and the policy helpers (`can_open_sensitive`, `opened_in_unlock`, `has_read_ticket`, `has_delete_ticket`), because policies run as the caller. `service_role` only: `grant_sensitive_unlock`, `prune_sensitive_access_log`, `folder_orphan_paths`. `log_sensitive_access`, `begin_sensitive_unlock_attempt` and `record_sensitive_unlock_failure` are volatile. Trigger functions: no grant.
 
 ## Screens and copy (drafts; Design Office may refine wording, not meaning)
 | State | Copy |
@@ -234,9 +237,10 @@ The page `<title>` comes from a cached, non-logging read of the folder row (`Rea
 
 **Known limits, accepted:**
 - A content admin creating a same-named folder in that ministry gets "There's already a folder with that name here." They could only guess the name.
-- A signed upload URL lasts 2 hours (the project default; `createSignedUploadUrl` in supabase-js 2.120 takes no expiry). A member who starts an upload just before the lock can finish sending the bytes after it, but the files row and the object check need a current unlock, so the upload is never listed and is swept as an orphan.
+- A signed upload URL lasts 2 hours (the project default; `createSignedUploadUrl` in supabase-js 2.120 takes no expiry). A member who starts an upload just before the lock can finish sending the bytes after it, but the files row and the object check need a current unlock, so the upload is never listed and is swept as an orphan: `portal.folder_orphan_paths()` (service role only) lists folder objects with no `files` row older than 3 hours, and the hourly `/api/portal/storage-sweep` removes them.
 - Members can keep copies of files they download. The lock controls access in the portal, not what a trusted member does with a file afterwards. This is accepted insider risk, made visible by the record.
 - `portal.ministry_has_sensitive_folder` is callable by any approved staff member, so they can learn whether a ministry has a sensitive folder (no folder or file names). Accepted because the membership guard needs the true answer for content admins.
+- `portal.folder_is_sensitive(uuid)` is executable by every approved user, so anyone holding a folder UUID can learn whether it is sensitive. UUIDs aren't guessable; same accepted limit as `ministry_has_sensitive_folder`.
 
 ## Data rules (Gate 1, corex-secure-build)
 `docs/security/SECURITY-PLAN.md` gets:
@@ -267,7 +271,7 @@ The page `<title>` comes from a cached, non-logging read of the folder row (`Rea
 
 Migration before app is safe: no folder is sensitive until a super admin flips one, and `sensitive_member` is false for everyone until then. App before migration breaks the Files pages, so the order is a hard gate.
 
-**Rollback:** first, a super admin turns Sensitive off on every folder (restores the old visibility at once, no deploy). If the code itself must go, revert the app merge, then apply a drafted revert migration (`docs/portal/rollback/20261225-sensitive-folders-revert.sql`, written in Task 3 but not in `supabase/migrations/`) that restores the previous bodies of `can_see_folder`, `can_upload_to`, `can_manage_folder`, `guard_ministry_plan`, `mfa_satisfied` and `my_access`, drops the six restrictive file and storage policies and the two triggers, and keeps `sensitive_access_log` for its retention period.
+**Rollback:** first, a super admin turns Sensitive off on every folder (restores the old visibility at once, no deploy). If the code itself must go, revert the app merge, then apply a drafted revert migration (`docs/portal/rollback/20261225-sensitive-folders-revert.sql`, written in Task 3 but not in `supabase/migrations/`) that restores the previous bodies of `can_see_folder`, `can_upload_to`, `can_manage_folder`, `guard_ministry_plan`, `mfa_satisfied` and `my_access`, drops the nine restrictive folder, file and storage policies and the two triggers, and keeps `sensitive_access_log` for its retention period.
 
 ## Tests that prove the rules
 **PGlite** (the test helper `asUser` gains `opts.sessionId`, put in the claims as `session_id`):
@@ -275,7 +279,7 @@ Migration before app is safe: no folder is sensitive until a super admin flips o
 - An unlock on another session, or for another folder, unlocks nothing.
 - `lock_my_sensitive_folders` ends access at once and writes `lock` rows.
 - Fresh unlock, no `folder_open` in it: zero rows; a `folder_open` from a previous unlock doesn't count; repeat opens in one unlock leave one row.
-- Storage select: no ticket fails; a `download` or `view` within 2 minutes passes, at 3 minutes fails, on another path fails; a `delete` ticket doesn't pass select; an `upload` ticket passes only while no files row has the path. Storage delete needs a `delete` ticket.
+- Storage select: no ticket fails; a `download` or `view` within 2 minutes passes, at 3 minutes fails, on another path fails; a `delete` ticket passes select only when no files row exists; an `upload` ticket passes only while no files row has the path. Storage delete needs a `delete` ticket (or the uploader's `upload` ticket); the lead's `deleteFile` removes the row and the object, and the uploader's `abandonUpload` removes the object.
 - `log_sensitive_access('delete')` raises 42501 for a team member; `'upload'` refuses a path that already has a files row.
 - Leadership, the content admin, a staff non-member, a pending member and a suspended member see no folder row; a super admin non-member can open with an unlock.
 - Membership guard: a content admin's insert, update or delete on the ministry's members raises 42501; a super admin at aal2 succeeds; a non-sensitive ministry is unaffected; `offboard_person` still removes memberships.

@@ -49,24 +49,33 @@ describe("GET /api/portal/storage-sweep", () => {
     const avatars = paths("a/", 3);
     listings.forum_orphan_paths = { data: forum, error: null };
     listings.avatar_orphan_paths = { data: avatars, error: null };
+    const folders = paths("f/", 2);
+    listings.folder_orphan_paths = { data: folders, error: null };
 
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ forum: 2500, avatars: 3 });
+    expect(await res.json()).toEqual({ forum: 2500, avatars: 3, folders: 2 });
 
-    expect(from.mock.calls.map((c) => c[0])).toEqual(["portal-files", "portal-files", "portal-files", "portal-avatars"]);
+    expect(from.mock.calls.map((c) => c[0])).toEqual([
+      "portal-files",
+      "portal-files",
+      "portal-files",
+      "portal-avatars",
+      "portal-files",
+    ]);
     expect(remove.mock.calls.map((c) => c[0])).toEqual([
       forum.slice(0, 1000),
       forum.slice(1000, 2000),
       forum.slice(2000),
       avatars,
+      folders,
     ]);
   });
 
   it("calls remove not at all when nothing is listed", async () => {
     const res = await call(`Bearer ${SECRET}`);
-    expect(await res.json()).toEqual({ forum: 0, avatars: 0 });
+    expect(await res.json()).toEqual({ forum: 0, avatars: 0, folders: 0 });
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -76,7 +85,7 @@ describe("GET /api/portal/storage-sweep", () => {
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(500);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ status: "failed", forum: null, avatars: 0 });
+    expect(await res.json()).toEqual({ status: "failed", forum: null, avatars: 0, folders: 0 });
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("[portal] storage sweep"), expect.any(String));
   });
 
@@ -85,7 +94,7 @@ describe("GET /api/portal/storage-sweep", () => {
     listings.avatar_orphan_paths = { data: null, error: { code: "42501" } };
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ status: "failed", forum: 1, avatars: null });
+    expect(await res.json()).toEqual({ status: "failed", forum: 1, avatars: null, folders: 0 });
   });
 
   it("a failed forum sweep still runs the avatar sweep, then reports 500 with both counts", async () => {
@@ -94,9 +103,18 @@ describe("GET /api/portal/storage-sweep", () => {
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(500);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ status: "failed", forum: null, avatars: 2 });
+    expect(await res.json()).toEqual({ status: "failed", forum: null, avatars: 2, folders: 0 });
     expect(remove.mock.calls.map((c) => c[0])).toEqual([["a/1", "a/2"]]);
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("[portal] storage sweep (forum)"), expect.any(String));
+  });
+
+  it("a failed folder sweep reports 500 after the other two ran", async () => {
+    listings.folder_orphan_paths = { data: null, error: { code: "XX000" } };
+    listings.avatar_orphan_paths = { data: ["a/1"], error: null };
+    const res = await call(`Bearer ${SECRET}`);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ status: "failed", forum: 0, avatars: 1, folders: null });
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("[portal] storage sweep (folders)"), expect.any(String));
   });
 
   it("is dynamic, never cached, and runs on the default Node runtime", () => {

@@ -309,6 +309,10 @@ export type Database = {
         Args: { file_mime: string; file_name: string }
         Returns: boolean
       }
+      folder_orphan_paths: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       forum_orphan_paths: {
         Args: Record<PropertyKey, never>
         Returns: string[]
