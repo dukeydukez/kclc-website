@@ -158,6 +158,15 @@ async function unlock(
   return rows[0].id;
 }
 
+/** A verified TOTP factor enrolled two days ago, the only kind grant_sensitive_unlock accepts. */
+async function settledFactor(userId: string): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    "insert into auth.mfa_factors (user_id, factor_type, status, created_at) values ($1, 'totp', 'verified', now() - interval '2 days') returning id",
+    [userId],
+  );
+  return rows[0].id;
+}
+
 async function sqlState(promise: Promise<unknown>): Promise<string | undefined> {
   try {
     await promise;
@@ -226,28 +235,37 @@ describe("unlocks", () => {
 
   it("grant_sensitive_unlock isn't executable by authenticated; as service_role it refuses a non-member and a non-sensitive folder with 42501 and inserts for a member", async () => {
     const { rows } = await db.query<{ can: boolean }>(
-      "select has_function_privilege('authenticated', 'portal.grant_sensitive_unlock(uuid, uuid, uuid)', 'execute') as can",
+      "select has_function_privilege('authenticated', 'portal.grant_sensitive_unlock(uuid, uuid, uuid, uuid)', 'execute') as can",
     );
     expect(rows[0].can).toBe(false);
     const q = await aal2(f.team);
+    const teamFactor = await settledFactor(f.team);
     expect(
-      await sqlState(q("select portal.grant_sensitive_unlock($1, $2, $3)", [f.team, OTHER_SESSION, f.folder])),
+      await sqlState(
+        q("select portal.grant_sensitive_unlock($1, $2, $3, $4)", [f.team, OTHER_SESSION, f.folder, teamFactor]),
+      ),
     ).toBe("42501");
 
     const svc = await asService(db);
-    const grant = "select portal.grant_sensitive_unlock($1, $2, $3) as id";
-    expect(await sqlState(svc(grant, [f.staffOutsider, OTHER_SESSION, f.folder]))).toBe("42501");
-    expect(await sqlState(svc(grant, [f.leadership, OTHER_SESSION, f.folder]))).toBe("42501");
-    expect(await sqlState(svc(grant, [f.pending, OTHER_SESSION, f.folder]))).toBe("42501");
-    expect(await sqlState(svc(grant, [f.hospitalityMember, OTHER_SESSION, f.hospitalityFolder]))).toBe("42501");
-    const granted = await svc<{ id: string }>(grant, [f.team, OTHER_SESSION, f.folder]);
+    const grant = "select portal.grant_sensitive_unlock($1, $2, $3, $4) as id";
+    for (const [who, where] of [
+      [f.staffOutsider, f.folder],
+      [f.leadership, f.folder],
+      [f.pending, f.folder],
+      [f.hospitalityMember, f.hospitalityFolder],
+    ]) {
+      expect(await sqlState(svc(grant, [who, OTHER_SESSION, where, await settledFactor(who)]))).toBe("42501");
+    }
+    const granted = await svc<{ id: string }>(grant, [f.team, OTHER_SESSION, f.folder, teamFactor]);
     const { rows: stored } = await db.query<{ profile_id: string; session_id: string; folder_id: string }>(
       "select profile_id, session_id::text, folder_id from public.sensitive_unlocks where id = $1",
       [granted[0].id],
     );
     expect(stored).toEqual([{ profile_id: f.team, session_id: OTHER_SESSION, folder_id: f.folder }]);
     // A super admin who isn't on the team can be granted an unlock too.
-    expect(await sqlState(svc(grant, [f.superAdmin, OTHER_SESSION, f.folder]))).toBeUndefined();
+    expect(
+      await sqlState(svc(grant, [f.superAdmin, OTHER_SESSION, f.folder, await settledFactor(f.superAdmin)])),
+    ).toBeUndefined();
   });
 
   it("lock_my_sensitive_folders deletes only the caller's rows", async () => {
@@ -648,8 +666,11 @@ describe("grants", () => {
     "portal.current_unlock(uuid)",
     "portal.current_unlock_until(uuid)",
     "portal.can_open_sensitive(uuid)",
-    "portal.grant_sensitive_unlock(uuid, uuid, uuid)",
+    "portal.grant_sensitive_unlock(uuid, uuid, uuid, uuid)",
+    "portal.sensitive_factor_ready(uuid, uuid)",
+    "portal.can_manage_sensitive()",
     "portal.lock_my_sensitive_folders()",
+    "portal.lock_my_session_sensitive_folders()",
     "portal.set_folder_sensitive(uuid, boolean)",
     "portal.guard_folder_sensitive()",
     "portal.guard_sensitive_membership()",
@@ -664,8 +685,8 @@ describe("grants", () => {
       expect(rows[0].can, fn).toBe(false);
     }
     const { rows } = await db.query<{ authed: boolean; service: boolean }>(
-      `select has_function_privilege('authenticated', 'portal.grant_sensitive_unlock(uuid, uuid, uuid)', 'execute') as authed,
-              has_function_privilege('service_role', 'portal.grant_sensitive_unlock(uuid, uuid, uuid)', 'execute') as service`,
+      `select has_function_privilege('authenticated', 'portal.grant_sensitive_unlock(uuid, uuid, uuid, uuid)', 'execute') as authed,
+              has_function_privilege('service_role', 'portal.grant_sensitive_unlock(uuid, uuid, uuid, uuid)', 'execute') as service`,
     );
     expect(rows[0]).toEqual({ authed: false, service: true });
   });
@@ -678,6 +699,8 @@ describe("grants", () => {
       "portal.current_unlock_until(uuid)",
       "portal.can_open_sensitive(uuid)",
       "portal.lock_my_sensitive_folders()",
+      "portal.lock_my_session_sensitive_folders()",
+      "portal.can_manage_sensitive()",
       "portal.set_folder_sensitive(uuid, boolean)",
       "portal.my_access()",
     ]) {

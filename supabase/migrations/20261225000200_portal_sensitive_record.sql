@@ -7,33 +7,46 @@
 --    what, when, with the person's, folder's and file's names snapshotted so a
 --    row still reads after a delete. unlock_id has no foreign key (unlock rows
 --    are pruned after a day). RLS on. authenticated gets select only, and the
---    policies narrow that to super admins at aal2 (portal.can_manage_people());
+--    policies narrow that to super admins at aal2 (portal.can_manage_sensitive());
 --    nobody writes through the API. service_role gets select and delete (the
 --    retention job in part 3). A partial unique index keeps one folder_open
 --    per person, folder and unlock.
 -- 2. Checks used by the policies (stable, definer):
 --      opened_in_unlock(folder)  a folder_open row by the caller in their
 --                                current unlock of that folder.
---      has_read_ticket(path)     a row by the caller for that exact path in
---                                the current unlock of its folder, no older
---                                than 2 minutes, that is a view or download;
---                                or an upload or delete while no files row has
---                                the path. Storage runs the select policy when
---                                it signs a link, reads object info and
---                                removes, so deleteFile (row first, then
---                                object) and abandonUpload both need select
---                                to pass once the row is gone (preflight F1).
+--      has_read_ticket(path)     the storage select policy's ticket: a row by
+--                                the caller for that exact path in the current
+--                                unlock of its folder, no older than 2 minutes,
+--                                that is an upload or delete while no files
+--                                row has the path. Storage runs the select
+--                                policy when it signs a link, reads object info
+--                                and removes, so deleteFile (row first, then
+--                                object) and abandonUpload both need select to
+--                                pass once the row is gone (preflight F1). A
+--                                view or download ticket no longer passes
+--                                (security review M2): a member's own JWT can
+--                                never sign a link to a sensitive file, so no
+--                                link outlives the 60 seconds the app asks for.
+--      has_file_ticket(path)     a view or download row by the caller for that
+--                                exact path in the current unlock, no older
+--                                than 2 minutes. The server checks it as the
+--                                caller before it signs a 60-second link with
+--                                the service role (files/sensitive-sign.ts).
 --      has_delete_ticket(path)   the same shape for a delete, or an upload
 --                                while no files row has the path (the
 --                                uploader's abandonUpload).
 -- 3. Writes, all volatile definer RPCs (preflight F8):
 --      log_sensitive_access(kind, folder, file, path)  42501 unless
 --        can_open_sensitive(folder). Stamps unlock_id = current_unlock(folder).
+--        Takes the caller's advisory lock, then refuses (54000) a view,
+--        download, upload or delete row past 200 in this unlock (security
+--        review M3), so nobody can bury the record.
 --        folder_open: one per unlock (on conflict do nothing). view, download,
 --        delete: the file must be a files row in that folder (22023) and the
 --        path comes from that row, never the caller; delete also needs
 --        can_manage_folder (42501). upload: path_folder(path) must be the
---        folder (which also checks the <folder_id>/<name> shape) and no files
+--        folder (which also checks the <folder_id>/<name> shape), at most
+--        1,100 characters (22023), and no files
 --        row may have the path (22023); an object already at that path must
 --        be the caller's (owner_id), else 42501, so nobody can mint a ticket
 --        for another member's pending upload. Any other kind: 22023.
@@ -41,17 +54,30 @@
 --        the folder is sensitive and the caller can see it. Takes
 --        pg_advisory_xact_lock on the caller, then one insert of an
 --        unlock_attempt row guarded by fewer than 5 attempts in the last 15
---        minutes (any folder). Returns whether the row went in. The lock makes
+--        minutes (any folder) that didn't end in an unlock. An attempt ended in
+--        an unlock when an unlock row by the same person for the same folder
+--        follows it within 2 minutes. Wrong codes, refusals and attempts still
+--        pending count. Returns whether the row went in. The lock makes
 --        two racing calls run one after the other, so they can't both slip in
 --        at four. PGlite holds one session, so the race is checked by source
 --        in tests; a real concurrent test is owed in the Task 10 security
 --        review or on staging.
---      record_sensitive_unlock_failure(folder)  same checks; unlock_failed.
+--      record_sensitive_unlock_failure(folder)  same checks; unlock_failed,
+--        written only against the caller's own attempt on that folder in the
+--        last 2 minutes that has no unlock, unlock_failed or unlock_refused
+--        after it. A direct call without one writes nothing.
 -- 4. Recreated from 20261225000100, same signatures (create or replace keeps
 --    their grants):
---      grant_sensitive_unlock     also writes an unlock row.
+--      grant_sensitive_unlock     also writes an unlock row; when the factor
+--                                 check fails (part 1, H1) it writes an
+--                                 unlock_refused row and returns null.
 --      lock_my_sensitive_folders  also writes one lock row per unlock it ended
 --                                 (live ones; expired rows are just cleared).
+--      lock_my_session_sensitive_folders  the same, for this session only
+--                                 (sign-out).
+-- 4b. portal.sensitive_actor_emails(ids): the sign-in email (auth.users) of
+--    each id that appears in the record, for super admins at aal2 only, so a
+--    renamed profile can't pass as someone else on the record page.
 -- 5. Restrictive policies: files_sensitive_select (the folder must be open in
 --    this unlock), portal_files_sensitive_select (read ticket) and
 --    portal_files_sensitive_delete (delete ticket). With part 1 that makes
@@ -63,7 +89,8 @@
 
 -- 1 ---------------------------------------------------------------------------
 create type public.sensitive_access_kind as enum (
-  'unlock_attempt', 'unlock_failed', 'unlock', 'folder_open', 'view', 'download', 'upload', 'delete', 'lock'
+  'unlock_attempt', 'unlock_failed', 'unlock', 'folder_open', 'view', 'download', 'upload', 'delete', 'lock',
+  'unlock_refused'
 );
 
 create table public.sensitive_access_log (
@@ -97,7 +124,7 @@ create policy sensitive_access_log_mfa_gate on public.sensitive_access_log as re
 
 create policy sensitive_access_log_select on public.sensitive_access_log
   for select to authenticated
-  using ((select portal.can_manage_people()));
+  using ((select portal.can_manage_sensitive()));
 
 -- 2 ---------------------------------------------------------------------------
 create function portal.opened_in_unlock(folder uuid)
@@ -125,13 +152,23 @@ as $$
       and l.storage_path = path
       and l.unlock_id = portal.current_unlock(portal.path_folder(path))
       and l.at >= now() - interval '2 minutes'
-      and (
-        l.kind in ('view', 'download')
-        or (
-          l.kind in ('upload', 'delete')
-          and not exists (select 1 from public.files fi where fi.storage_path = path)
-        )
-      )
+      and l.kind in ('upload', 'delete')
+      and not exists (select 1 from public.files fi where fi.storage_path = path)
+  )
+$$;
+
+create function portal.has_file_ticket(path text)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.sensitive_access_log l
+    where l.actor_id = (select auth.uid())
+      and l.storage_path = path
+      and l.unlock_id = portal.current_unlock(portal.path_folder(path))
+      and l.at >= now() - interval '2 minutes'
+      and l.kind in ('view', 'download')
   )
 $$;
 
@@ -179,6 +216,18 @@ begin
   end if;
   v_unlock := portal.current_unlock(p_folder);
 
+  if p_kind <> 'folder_open' then
+    perform pg_advisory_xact_lock(hashtext('sensitive-record:' || me::text));
+    if (
+      select count(*) from public.sensitive_access_log l
+      where l.actor_id = me
+        and l.unlock_id = v_unlock
+        and l.kind in ('view', 'download', 'upload', 'delete')
+    ) >= 200 then
+      raise exception 'too many records in this unlock' using errcode = '54000';
+    end if;
+  end if;
+
   if p_kind = 'folder_open' then
     null;
   elsif p_kind in ('view', 'download', 'delete') then
@@ -192,7 +241,8 @@ begin
       raise exception 'you can''t delete files here' using errcode = '42501';
     end if;
   elsif p_kind = 'upload' then
-    if p_path is null or portal.path_folder(p_path) is distinct from p_folder then
+    if p_path is null or char_length(p_path) > 1100
+       or portal.path_folder(p_path) is distinct from p_folder then
       raise exception 'the upload path isn''t in this folder' using errcode = '22023';
     end if;
     if exists (select 1 from public.files fi where fi.storage_path = p_path) then
@@ -246,6 +296,14 @@ begin
       where l.actor_id = me
         and l.kind = 'unlock_attempt'
         and l.at >= now() - interval '15 minutes'
+        and not exists (
+          select 1 from public.sensitive_access_log s
+          where s.actor_id = me
+            and s.kind = 'unlock'
+            and s.folder_id = l.folder_id
+            and s.at >= l.at
+            and s.at < l.at + interval '2 minutes'
+        )
     ) < 5;
   get diagnostics inserted = row_count;
   return inserted > 0;
@@ -264,15 +322,30 @@ begin
     raise exception 'this person can''t open this folder' using errcode = '42501';
   end if;
 
+  -- Only against this person's own attempt on this folder that has no outcome yet.
   insert into public.sensitive_access_log (actor_id, actor_name, kind, unlock_id, folder_id, folder_name)
   select me, p.full_name, 'unlock_failed', portal.current_unlock(p_folder), f.id, f.name
   from public.profiles p, public.folders f
-  where p.id = me and f.id = p_folder;
+  where p.id = me and f.id = p_folder
+    and exists (
+      select 1 from public.sensitive_access_log a
+      where a.actor_id = me
+        and a.folder_id = p_folder
+        and a.kind = 'unlock_attempt'
+        and a.at >= now() - interval '2 minutes'
+        and not exists (
+          select 1 from public.sensitive_access_log o
+          where o.actor_id = me
+            and o.folder_id = p_folder
+            and o.kind in ('unlock', 'unlock_failed', 'unlock_refused')
+            and (o.at > a.at or (o.at = a.at and o.id > a.id))
+        )
+    );
 end
 $$;
 
 -- 4 ---------------------------------------------------------------------------
-create or replace function portal.grant_sensitive_unlock(p_profile uuid, p_session uuid, p_folder uuid)
+create or replace function portal.grant_sensitive_unlock(p_profile uuid, p_session uuid, p_folder uuid, p_factor uuid)
 returns uuid
 language plpgsql volatile security definer
 set search_path = ''
@@ -307,6 +380,15 @@ begin
     raise exception 'this person can''t open this folder' using errcode = '42501';
   end if;
 
+  -- H1: refused, and recorded, unless this is the person's one settled TOTP factor.
+  if not portal.sensitive_factor_ready(p_profile, p_factor) then
+    insert into public.sensitive_access_log (actor_id, actor_name, kind, folder_id, folder_name)
+    select p.id, p.full_name, 'unlock_refused', f.id, f.name
+    from public.profiles p, public.folders f
+    where p.id = p_profile and f.id = p_folder;
+    return null;
+  end if;
+
   insert into public.sensitive_unlocks (profile_id, session_id, folder_id)
   values (p_profile, p_session, p_folder)
   returning id into unlock_id;
@@ -338,6 +420,38 @@ as $$
   where e.unlocked_at >= now() - portal.sensitive_unlock_window()
 $$;
 
+create or replace function portal.lock_my_session_sensitive_folders()
+returns void
+language sql volatile security definer
+set search_path = ''
+as $$
+  with ended as (
+    delete from public.sensitive_unlocks u
+    where u.profile_id = (select auth.uid())
+      and u.session_id = portal.current_session_id()
+    returning u.id, u.folder_id, u.unlocked_at
+  )
+  insert into public.sensitive_access_log (actor_id, actor_name, kind, unlock_id, folder_id, folder_name)
+  select p.id, p.full_name, 'lock'::public.sensitive_access_kind, e.id, f.id, f.name
+  from ended e
+  join public.folders f on f.id = e.folder_id
+  join public.profiles p on p.id = (select auth.uid())
+  where e.unlocked_at >= now() - portal.sensitive_unlock_window()
+$$;
+
+-- 4b --------------------------------------------------------------------------
+create function portal.sensitive_actor_emails(p_actors uuid[])
+returns table (id uuid, email text)
+language sql stable security definer
+set search_path = ''
+as $$
+  select u.id, u.email::text
+  from auth.users u
+  where portal.can_manage_sensitive()
+    and u.id = any (p_actors)
+    and exists (select 1 from public.sensitive_access_log l where l.actor_id = u.id)
+$$;
+
 -- 5 ---------------------------------------------------------------------------
 create policy files_sensitive_select on public.files as restrictive
   for select to authenticated
@@ -366,6 +480,8 @@ create policy portal_files_sensitive_delete on storage.objects as restrictive
 revoke all on function
   portal.opened_in_unlock(uuid),
   portal.has_read_ticket(text),
+  portal.has_file_ticket(text),
+  portal.sensitive_actor_emails(uuid[]),
   portal.has_delete_ticket(text),
   portal.log_sensitive_access(public.sensitive_access_kind, uuid, uuid, text),
   portal.begin_sensitive_unlock_attempt(uuid),
@@ -375,6 +491,8 @@ from public, anon, authenticated, service_role;
 grant execute on function
   portal.opened_in_unlock(uuid),
   portal.has_read_ticket(text),
+  portal.has_file_ticket(text),
+  portal.sensitive_actor_emails(uuid[]),
   portal.has_delete_ticket(text),
   portal.log_sensitive_access(public.sensitive_access_kind, uuid, uuid, text),
   portal.begin_sensitive_unlock_attempt(uuid),

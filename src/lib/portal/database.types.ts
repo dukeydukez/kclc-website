@@ -232,6 +232,7 @@ export type Database = {
       can_approve_plans: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_manage_folder: { Args: { folder: string }; Returns: boolean }
       can_manage_people: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_manage_sensitive: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_pin: { Args: { ministry: string }; Returns: boolean }
       can_post_to: { Args: { ministry: string }; Returns: boolean }
       can_reply: { Args: { thread: string }; Returns: boolean }
@@ -331,10 +332,11 @@ export type Database = {
       }
       forum_path_thread: { Args: { path: string }; Returns: string }
       grant_sensitive_unlock: {
-        Args: { p_folder: string; p_profile: string; p_session: string }
-        Returns: string
+        Args: { p_factor: string; p_folder: string; p_profile: string; p_session: string }
+        Returns: string | null
       }
       has_delete_ticket: { Args: { path: string }; Returns: boolean }
+      has_file_ticket: { Args: { path: string }; Returns: boolean }
       has_read_ticket: { Args: { path: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -343,6 +345,10 @@ export type Database = {
       is_member: { Args: { ministry: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       lock_my_sensitive_folders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      lock_my_session_sensitive_folders: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
@@ -547,6 +553,10 @@ export type Database = {
         Returns: undefined
       }
       skip_due_push: { Args: Record<PropertyKey, never>; Returns: number }
+      sensitive_actor_emails: {
+        Args: { p_actors: string[] }
+        Returns: { email: string; id: string }[]
+      }
       sensitive_unlock_window: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -2008,6 +2018,7 @@ export type Database = {
         | "upload"
         | "delete"
         | "lock"
+        | "unlock_refused"
       support_team: "operations" | "events" | "media" | "administration"
     }
     CompositeTypes: {
@@ -2172,6 +2183,7 @@ export const Constants = {
         "upload",
         "delete",
         "lock",
+        "unlock_refused",
       ],
       support_team: ["operations", "events", "media", "administration"],
     },

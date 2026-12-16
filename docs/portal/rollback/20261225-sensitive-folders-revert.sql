@@ -31,7 +31,12 @@
 --   * The part 2 functions (log_sensitive_access, the ticket checks, the
 --     attempt limit, and grant_sensitive_unlock and lock_my_sensitive_folders
 --     as recreated there). With every flag off and the policies above
---     dropped, nothing calls them; they only write the record.
+--     dropped, nothing calls them; they only write the record. The same goes
+--     for the security fix wave's functions (can_manage_sensitive,
+--     sensitive_factor_ready, has_file_ticket, sensitive_actor_emails,
+--     lock_my_session_sensitive_folders and the four-argument
+--     grant_sensitive_unlock). The record keeps its select policy, gated on
+--     can_manage_sensitive(), so super admins at aal2 can still read it.
 --   * folders.sensitive (all false), sensitive_unlocks (empty) and the new
 --     helper functions: unused, harmless, and dropping them would need the
 --     part 2 functions that read them dropped first. A later cleanup can drop

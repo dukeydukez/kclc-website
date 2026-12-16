@@ -13,7 +13,7 @@
 --    the repo convention for API guards) and reads only old and new. For anon
 --    and authenticated it refuses (42501): inserting a sensitive folder,
 --    changing the flag, moving a sensitive folder (ministry_id or visibility),
---    and deleting a sensitive folder unless portal.can_manage_people(). No
+--    and deleting a sensitive folder unless portal.can_manage_sensitive(). No
 --    setting opens it: portal.set_folder_sensitive is security definer, so
 --    inside it current_user is the owner and the guard lets it through.
 -- 2. public.sensitive_unlocks (person, session, folder, unlocked_at): RLS on,
@@ -26,10 +26,9 @@
 --    The record row written on unlock comes in part 2, which recreates
 --    grant_sensitive_unlock.
 -- 3. The session is read in one place, portal.current_session_id(), from the
---    JWT session_id claim (null when absent or not a UUID). Assumption still
---    to prove on a live stack (plan Task 2): storage policies see the same
---    claims. If they don't, keying unlocks by person and folder only is a
---    change to this helper and the unlock table, not to the policies.
+--    JWT session_id claim (null when absent or not a UUID). Task 2 proved on
+--    staging that storage policies see the same claims
+--    (docs/portal/research/2026-12-sensitive-folders-proof.md).
 -- 4. Recreated from their latest bodies, same signatures:
 --      can_see_folder     20261214000200 lines 91 to 106. A sensitive folder:
 --                         a member of its ministry or a super admin. Leadership
@@ -52,13 +51,13 @@
 --                         the old columns, grant), not create or replace.
 -- 5. Membership guard: portal.guard_sensitive_membership(), invoker, before
 --    insert, update or delete on public.ministry_members. For anon and
---    authenticated without portal.can_manage_people(), it refuses (42501) any
+--    authenticated without portal.can_manage_sensitive(), it refuses (42501) any
 --    change touching a ministry (old or new) for which the definer helper
 --    portal.ministry_has_sensitive_folder() is true. The helper is definer
 --    because RLS hides a sensitive folder from the content admin the guard is
 --    there to stop. offboard_person (definer) and trusted roles pass.
 -- 6. portal.set_folder_sensitive(folder, on), definer: 42501 unless
---    can_manage_people(); 22023 for an unknown folder or turning on a folder
+--    can_manage_sensitive(); 22023 for an unknown folder or turning on a folder
 --    that isn't a ministry folder; 23514 when turning on a folder that holds an
 --    Updates attachment (files.post_id) or a plan's Word file
 --    (ministry_plans.file_id). Writes audit_log 'folder.sensitive' with detail
@@ -84,6 +83,22 @@
 -- 8. portal.current_unlock_until(folder): the end of the caller's live unlock
 --    on this session, or null unless the caller is a member or super admin
 --    with one. The unlocked banner reads it.
+-- 9. Security review fixes (December 16, 2026):
+--      H1  grant_sensitive_unlock(profile, session, folder, factor) grants only
+--          when portal.sensitive_factor_ready(profile, factor): the person has
+--          exactly one verified factor in auth.mfa_factors, it is the TOTP
+--          factor the action just verified, and it was enrolled at least 24
+--          hours ago. Otherwise it returns null (part 2 records the refusal).
+--          A hijacked aal2 session that swaps in its own authenticator, or a
+--          first enrolment by whoever holds the password, waits a day.
+--      M1  portal.can_manage_sensitive(): an approved super admin whose own
+--          session is aal2, with no two-step date grace. It gates the
+--          Sensitive switch, the membership guard and deleting a sensitive
+--          folder (and the record's select policy in part 2), instead of
+--          can_manage_people(), which admits aal1 inside the grace window.
+--      Sign-out (code review M1)  portal.lock_my_session_sensitive_folders()
+--          ends the caller's unlocks on this session only. Part 2 recreates
+--          it to record a lock row for each.
 --
 -- Errors: refusals 42501, bad arguments 22023, failed checks 23514.
 -- Privileges: revoke first, then grant explicitly. Trigger functions get no
@@ -149,6 +164,36 @@ language sql stable security definer
 set search_path = ''
 as $$
   select exists (select 1 from public.folders f where f.ministry_id = p_ministry and f.sensitive)
+$$;
+
+-- 9: an approved super admin on an aal2 session. No two-step date grace.
+create function portal.can_manage_sensitive()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select portal.is_super_admin() and coalesce((select auth.jwt()) ->> 'aal', '') = 'aal2'
+$$;
+
+-- 9 (H1): the person's one and only verified factor is this TOTP factor,
+-- enrolled at least 24 hours ago.
+create function portal.sensitive_factor_ready(p_profile uuid, p_factor uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select (
+      select count(*) from auth.mfa_factors f
+      where f.user_id = p_profile and f.status = 'verified'
+    ) = 1
+    and exists (
+      select 1 from auth.mfa_factors f
+      where f.id = p_factor
+        and f.user_id = p_profile
+        and f.status = 'verified'
+        and f.factor_type = 'totp'
+        and f.created_at <= now() - interval '24 hours'
+    )
 $$;
 
 -- The caller's newest live unlock for this folder on this session, or null.
@@ -367,7 +412,7 @@ as $$
 $$;
 
 -- Unlock and lock -------------------------------------------------------------
-create function portal.grant_sensitive_unlock(p_profile uuid, p_session uuid, p_folder uuid)
+create function portal.grant_sensitive_unlock(p_profile uuid, p_session uuid, p_folder uuid, p_factor uuid)
 returns uuid
 language plpgsql volatile security definer
 set search_path = ''
@@ -402,6 +447,10 @@ begin
     raise exception 'this person can''t open this folder' using errcode = '42501';
   end if;
 
+  if not portal.sensitive_factor_ready(p_profile, p_factor) then
+    return null;
+  end if;
+
   insert into public.sensitive_unlocks (profile_id, session_id, folder_id)
   values (p_profile, p_session, p_folder)
   returning id into unlock_id;
@@ -418,6 +467,16 @@ as $$
   delete from public.sensitive_unlocks where profile_id = (select auth.uid())
 $$;
 
+create function portal.lock_my_session_sensitive_folders()
+returns void
+language sql volatile security definer
+set search_path = ''
+as $$
+  delete from public.sensitive_unlocks
+  where profile_id = (select auth.uid())
+    and session_id = portal.current_session_id()
+$$;
+
 -- 6 ---------------------------------------------------------------------------
 create function portal.set_folder_sensitive(p_folder uuid, p_on boolean)
 returns void
@@ -428,7 +487,7 @@ declare
   target public.folders%rowtype;
   members jsonb;
 begin
-  if not portal.can_manage_people() then
+  if not portal.can_manage_sensitive() then
     raise exception 'only a super admin can change this' using errcode = '42501';
   end if;
   if p_on is null then
@@ -505,7 +564,7 @@ begin
     return new;
   end if;
 
-  if old.sensitive and not portal.can_manage_people() then
+  if old.sensitive and not portal.can_manage_sensitive() then
     raise exception 'only a super admin can delete a sensitive folder' using errcode = '42501';
   end if;
   return old;
@@ -528,7 +587,7 @@ begin
        (tg_op <> 'INSERT' and portal.ministry_has_sensitive_folder(old.ministry_id))
        or (tg_op <> 'DELETE' and portal.ministry_has_sensitive_folder(new.ministry_id))
      )
-     and not portal.can_manage_people() then
+     and not portal.can_manage_sensitive() then
     raise exception 'Only a super admin can change who''s on this ministry.' using errcode = '42501';
   end if;
   return case when tg_op = 'DELETE' then old else new end;
@@ -580,8 +639,11 @@ revoke all on function
   portal.current_unlock(uuid),
   portal.current_unlock_until(uuid),
   portal.can_open_sensitive(uuid),
-  portal.grant_sensitive_unlock(uuid, uuid, uuid),
+  portal.can_manage_sensitive(),
+  portal.sensitive_factor_ready(uuid, uuid),
+  portal.grant_sensitive_unlock(uuid, uuid, uuid, uuid),
   portal.lock_my_sensitive_folders(),
+  portal.lock_my_session_sensitive_folders(),
   portal.set_folder_sensitive(uuid, boolean),
   portal.can_see_folder(uuid),
   portal.can_upload_to(uuid),
@@ -603,7 +665,9 @@ grant execute on function
   portal.current_unlock(uuid),
   portal.current_unlock_until(uuid),
   portal.can_open_sensitive(uuid),
+  portal.can_manage_sensitive(),
   portal.lock_my_sensitive_folders(),
+  portal.lock_my_session_sensitive_folders(),
   portal.set_folder_sensitive(uuid, boolean),
   portal.can_see_folder(uuid),
   portal.can_upload_to(uuid),
@@ -611,4 +675,5 @@ grant execute on function
   portal.mfa_satisfied(),
   portal.my_access()
 to authenticated, service_role;
-grant execute on function portal.grant_sensitive_unlock(uuid, uuid, uuid) to service_role;
+grant execute on function portal.grant_sensitive_unlock(uuid, uuid, uuid, uuid) to service_role;
+-- sensitive_factor_ready gets no grant: only grant_sensitive_unlock (definer) calls it.

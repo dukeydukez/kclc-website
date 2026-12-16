@@ -165,6 +165,10 @@ async function canSelectObject(q: Query, path: string): Promise<boolean> {
   return rows.length === 1;
 }
 
+async function fileTicket(q: Query, path: string): Promise<boolean> {
+  return (await q<{ v: boolean }>("select portal.has_file_ticket($1) as v", [path]))[0].v;
+}
+
 async function ageRecord(minutes: number): Promise<void> {
   await db.query("update public.sensitive_access_log set at = now() - make_interval(mins => $1)", [minutes]);
 }
@@ -208,22 +212,24 @@ describe("tickets", () => {
     expect(await canSelectObject(q, f.pathA)).toBe(false);
   });
 
-  it("passes within 2 minutes of a download, and of a view; fails at 3 minutes; fails for a ticket on another path; fails for a ticket from a previous unlock", async () => {
+  it("the file ticket (checked before the server signs) holds within 2 minutes of a download, and of a view; not at 3 minutes; not for another path; not from a previous unlock", async () => {
     await unlock(f.team, f.folder);
     const q = await aal2(f.team);
     await log(q, "download", f.folder, f.fileA);
-    expect(await canSelectObject(q, f.pathA)).toBe(true);
-    expect(await canSelectObject(q, f.pathB)).toBe(false);
+    expect(await fileTicket(q, f.pathA)).toBe(true);
+    expect(await fileTicket(q, f.pathB)).toBe(false);
     await ageRecord(3);
-    expect(await canSelectObject(q, f.pathA)).toBe(false);
+    expect(await fileTicket(q, f.pathA)).toBe(false);
 
     await log(q, "view", f.folder, f.fileB);
     await ageRecord(1);
-    expect(await canSelectObject(q, f.pathB)).toBe(true);
+    expect(await fileTicket(q, f.pathB)).toBe(true);
+    // Security review M2: the member's own JWT never reads or signs the object.
+    expect(await canSelectObject(q, f.pathB)).toBe(false);
 
     await db.query("delete from public.sensitive_unlocks");
     await unlock(f.team, f.folder);
-    expect(await canSelectObject(q, f.pathB)).toBe(false);
+    expect(await fileTicket(q, f.pathB)).toBe(false);
   });
 
   it("a delete ticket passes select only when no files row exists", async () => {
@@ -283,8 +289,8 @@ describe("tickets", () => {
     await unlock(f.team, f.folder);
     await unlock(f.lead, f.folder);
     await log(await aal2(f.lead), "download", f.folder, f.fileA);
-    expect(await canSelectObject(await aal2(f.lead), f.pathA)).toBe(true);
-    expect(await canSelectObject(await aal2(f.team), f.pathA)).toBe(false);
+    expect(await fileTicket(await aal2(f.lead), f.pathA)).toBe(true);
+    expect(await fileTicket(await aal2(f.team), f.pathA)).toBe(false);
   });
 
   it("a member can't get an upload ticket for another member's pending upload (42501) and can't read it", async () => {
@@ -416,12 +422,17 @@ describe("throttle", () => {
     expect(rows[0].volatile).toBe("v");
   });
 
-  it("record_sensitive_unlock_failure writes unlock_failed for a member and raises 42501 for a non-member", async () => {
-    await (await aal2(f.team))("select portal.record_sensitive_unlock_failure($1)", [f.folder]);
+  it("record_sensitive_unlock_failure writes unlock_failed for a member's pending attempt and raises 42501 for a non-member", async () => {
+    const team = await aal2(f.team);
+    await team(BEGIN, [f.folder]);
+    await team("select portal.record_sensitive_unlock_failure($1)", [f.folder]);
     const { rows } = await db.query<{ kind: string; actor_id: string }>(
-      "select kind::text, actor_id from public.sensitive_access_log",
+      "select kind::text, actor_id from public.sensitive_access_log order by id",
     );
-    expect(rows).toEqual([{ kind: "unlock_failed", actor_id: f.team }]);
+    expect(rows).toEqual([
+      { kind: "unlock_attempt", actor_id: f.team },
+      { kind: "unlock_failed", actor_id: f.team },
+    ]);
     expect(
       await sqlState((await aal2(f.staffOutsider))("select portal.record_sensitive_unlock_failure($1)", [f.folder])),
     ).toBe("42501");
@@ -468,10 +479,15 @@ describe("record access", () => {
 describe("grant and lock rows", () => {
   it("grant_sensitive_unlock writes an unlock row; lock_my_sensitive_folders writes a lock row per ended unlock", async () => {
     const svc = await asService(db);
-    const [{ id }] = await svc<{ id: string }>("select portal.grant_sensitive_unlock($1, $2, $3) as id", [
+    const { rows: factors } = await db.query<{ id: string }>(
+      "insert into auth.mfa_factors (user_id, factor_type, status, created_at) values ($1, 'totp', 'verified', now() - interval '2 days') returning id",
+      [f.team],
+    );
+    const [{ id }] = await svc<{ id: string }>("select portal.grant_sensitive_unlock($1, $2, $3, $4) as id", [
       f.team,
       defaultSessionId(f.team),
       f.folder,
+      factors[0].id,
     ]);
     const { rows: unlocks } = await db.query(
       "select kind::text, actor_id, actor_name, unlock_id, folder_name from public.sensitive_access_log",
