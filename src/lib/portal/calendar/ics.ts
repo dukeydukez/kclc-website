@@ -12,6 +12,12 @@ export type FeedOccurrence = Occurrence & {
   url?: string | null;
 };
 
+/**
+ * A whole-day entry that isn't an event, such as a staff birthday: a date, a
+ * title and a stable UID. No description, location or link.
+ */
+export type AllDayEntry = { uid: string; date: string; title: string };
+
 const CRLF = "\r\n";
 const MAX_OCTETS = 75;
 const UID_DOMAIN = "kclcministries.org";
@@ -102,8 +108,32 @@ function eventLines(o: FeedOccurrence, stamp: string, opts: EventOptions = {}): 
   ];
 }
 
-/** A complete VCALENDAR with CRLF endings and folded lines. */
-export function buildIcs(events: readonly FeedOccurrence[], calName: string, now: Date = new Date()): string {
+/** 20280101 for 2027-12-31: the exclusive end of a one-day entry. */
+function nextDayStamp(date: string): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
+}
+
+function allDayLines(e: AllDayEntry, stamp: string): string[] {
+  return [
+    "BEGIN:VEVENT",
+    `UID:${e.uid}@${UID_DOMAIN}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${e.date.replace(/-/g, "")}`,
+    `DTEND;VALUE=DATE:${nextDayStamp(e.date)}`,
+    `SUMMARY:${escapeIcsText(e.title)}`,
+    "STATUS:CONFIRMED",
+    "TRANSP:TRANSPARENT",
+    "END:VEVENT",
+  ];
+}
+
+/** A complete VCALENDAR with CRLF endings and folded lines. All-day entries follow the events. */
+export function buildIcs(
+  events: readonly FeedOccurrence[],
+  calName: string,
+  now: Date = new Date(),
+  allDay: readonly AllDayEntry[] = [],
+): string {
   const stamp = utcStamp(now);
   const lines = [
     "BEGIN:VCALENDAR",
@@ -117,6 +147,7 @@ export function buildIcs(events: readonly FeedOccurrence[], calName: string, now
     "X-PUBLISHED-TTL:PT1H",
     ...VTIMEZONE,
     ...events.flatMap((o) => eventLines(o, stamp)),
+    ...allDay.flatMap((e) => allDayLines(e, stamp)),
     "END:VCALENDAR",
   ];
   return lines.map(foldIcsLine).join(CRLF) + CRLF;

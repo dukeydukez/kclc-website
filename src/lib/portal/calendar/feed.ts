@@ -6,8 +6,13 @@
 //   * The feed's ministry filter, when set, keeps church-wide events too.
 // Ministry membership doesn't narrow what an approved person reads (events_select
 // is "approved, and leadership-only for leadership"), so the feed doesn't either.
+//   * Staff birthdays only when the owner switched them on (include_birthdays),
+//     read after every check above passes. They're cosmetic: a failed read
+//     serves the feed without them.
+import { type BirthdayPerson, birthdayOccurrences } from "../birthdays/dates";
 import type { AccountStatus, ChurchRole, Tables } from "../database.aliases";
-import { buildIcs, type FeedOccurrence } from "./ics";
+import { logPortalFailure } from "../log";
+import { type AllDayEntry, buildIcs, type FeedOccurrence } from "./ics";
 import { expandOccurrences } from "./occurrences";
 import type { DateWindow, EventSeries, Occurrence } from "./types";
 import { DAY_MS, torontoDateString } from "./zone";
@@ -39,6 +44,9 @@ export type FeedEventRow = Pick<
 export const FEED_EVENT_COLUMNS =
   "id, title, notes, starts_at, ends_at, all_day, recurrence, recurrence_until, status, visibility, ministry_id, location_id, support_teams";
 
+/** The staff birthday columns (BIRTHDAY_COLUMNS in birthdays/people.ts): never birth_year. */
+export const FEED_BIRTHDAY_COLUMNS = "id, full_name, preferred_name, birthday_month, birthday_day, status";
+
 export type FeedOwner = { status: AccountStatus; churchRole: ChurchRole; mfaRequiredFrom: string | null };
 
 /**
@@ -54,13 +62,15 @@ export function ownerNeedsTotp(owner: FeedOwner, now: Date): boolean {
 }
 
 export type FeedDeps = {
-  findFeed: (token: string) => Promise<{ profileId: string; ministryIds: string[] | null } | null>;
+  findFeed: (token: string) => Promise<{ profileId: string; ministryIds: string[] | null; includeBirthdays: boolean } | null>;
   findOwner: (profileId: string) => Promise<FeedOwner | null>;
   /** True when the person has a verified TOTP factor. Throws if the lookup fails. */
   hasVerifiedTotp: (profileId: string) => Promise<boolean>;
   /** Non-declined series that can reach the window. */
   loadEvents: (window: DateWindow) => Promise<FeedEventRow[]>;
   loadLocations: () => Promise<{ id: string; name: string }[]>;
+  /** Approved people with a shared birthday. Called only when the feed includes birthdays. */
+  loadBirthdays: () => Promise<BirthdayPerson[]>;
   siteUrl: string;
 };
 
@@ -133,6 +143,21 @@ function occurrencesOf(rows: FeedEventRow[], window: DateWindow, locations: Map<
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 }
 
+/** Birthdays in the feed window as all-day entries; none, with a log, if the read fails. */
+async function birthdayEntries(deps: FeedDeps, window: DateWindow): Promise<AllDayEntry[]> {
+  try {
+    const people = await deps.loadBirthdays();
+    return birthdayOccurrences(people, torontoDateString(window.from), torontoDateString(window.to)).map((o) => ({
+      uid: o.key,
+      date: o.date,
+      title: o.title,
+    }));
+  } catch (err) {
+    logPortalFailure("feed birthday read", err);
+    return [];
+  }
+}
+
 /** The whole feed request: 404 for unknown tokens, owners who aren't approved, or owners short of two-step. */
 export async function feedResponse(segment: string, deps: FeedDeps, now: Date = new Date()): Promise<FeedResponse> {
   const token = parseFeedToken(segment);
@@ -145,7 +170,11 @@ export async function feedResponse(segment: string, deps: FeedDeps, now: Date = 
     if (ownerNeedsTotp(owner, now) && !(await deps.hasVerifiedTotp(feed.profileId))) return notFound();
 
     const window = feedWindow(now);
-    const [rows, locations] = await Promise.all([deps.loadEvents(window), deps.loadLocations()]);
+    const [rows, locations, birthdays] = await Promise.all([
+      deps.loadEvents(window),
+      deps.loadLocations(),
+      feed.includeBirthdays ? birthdayEntries(deps, window) : Promise.resolve([]),
+    ]);
     const names = new Map(locations.map((l) => [l.id, l.name]));
     const site = deps.siteUrl.replace(/\/+$/, "");
     const visible = filterFeedEvents(occurrencesOf(rows, window, names, site), LEADERSHIP_ROLES.includes(owner.churchRole), feed.ministryIds);
@@ -156,7 +185,7 @@ export async function feedResponse(segment: string, deps: FeedDeps, now: Date = 
         "Cache-Control": FEED_CACHE,
         "X-Robots-Tag": "noindex, nofollow",
       },
-      body: buildIcs(visible, FEED_CALENDAR_NAME, now),
+      body: buildIcs(visible, FEED_CALENDAR_NAME, now, birthdays),
     };
   } catch (err) {
     console.error("[portal feed] build failed", err instanceof Error ? err.name : "unknown");

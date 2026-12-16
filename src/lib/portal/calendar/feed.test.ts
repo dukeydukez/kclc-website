@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { toBirthdayPeople } from "../birthdays/dates";
 import { type FeedDeps, type FeedEventRow, feedResponse, feedWindow, filterFeedEvents, parseFeedToken } from "./feed";
 import type { Occurrence } from "./types";
 
@@ -89,7 +90,8 @@ function deps(over: Partial<FeedDeps> = {}): FeedDeps & { windows: unknown[] } {
   const windows: unknown[] = [];
   return {
     windows,
-    findFeed: async () => ({ profileId: "p1", ministryIds: null }),
+    findFeed: async () => ({ profileId: "p1", ministryIds: null, includeBirthdays: false }),
+    loadBirthdays: async () => [],
     findOwner: async () => ({ status: "approved", churchRole: "staff", mfaRequiredFrom: null }),
     hasVerifiedTotp: async () => false,
     loadEvents: async (w) => {
@@ -198,7 +200,7 @@ describe("feedResponse", () => {
   });
 
   it("applies the feed's ministry filter", async () => {
-    const d = deps({ findFeed: async () => ({ profileId: "p1", ministryIds: ["worship"] }) });
+    const d = deps({ findFeed: async () => ({ profileId: "p1", ministryIds: ["worship"], includeBirthdays: false }) });
     const res = await feedResponse(TOKEN, d, NOW);
     expect(res.body).not.toContain("Sunday prayer");
   });
@@ -207,5 +209,75 @@ describe("feedResponse", () => {
     const res = await feedResponse(TOKEN, deps({ loadEvents: async () => { throw new Error("db down"); } }), NOW);
     expect(res.status).toBe(503);
     expect(res.body).not.toContain("db down");
+  });
+});
+
+describe("feedResponse birthdays", () => {
+  // Birth years that must never reach the feed.
+  const rows = [
+    { id: "p-monique", full_name: "Monique Barrett", preferred_name: "Sis. Monique", birthday_month: 3, birthday_day: 14, birth_year: 1961, status: "approved" },
+    { id: "p-andre", full_name: "Andre Lewis", preferred_name: null, birthday_month: 12, birthday_day: 31, birth_year: 1984, status: "approved" },
+    { id: "p-gone", full_name: "Suspended Person", preferred_name: null, birthday_month: 3, birthday_day: 20, birth_year: 1979, status: "suspended" },
+  ];
+  const people = () => toBirthdayPeople(rows);
+  const withBirthdays = (over: Partial<FeedDeps> = {}) =>
+    deps({ findFeed: async () => ({ profileId: "p1", ministryIds: null, includeBirthdays: true }), loadBirthdays: async () => people(), ...over });
+
+  it("guard: switched off: no birthdays, and none are read", async () => {
+    const loadBirthdays = vi.fn(async () => people());
+    const res = await feedResponse(TOKEN, deps({ loadBirthdays }), NOW);
+    expect(res.status).toBe(200);
+    expect(res.body).not.toContain("Birthday");
+    expect(loadBirthdays).not.toHaveBeenCalled();
+  });
+
+  it("switched on: one all-day event per birthday, month and day only", async () => {
+    const res = await feedResponse(TOKEN, withBirthdays(), NOW);
+    expect(res.status).toBe(200);
+    expect(res.body).toContain(
+      "UID:birthday-p-monique-2027@kclcministries.org\r\nDTSTAMP:20270301T120000Z\r\nDTSTART;VALUE=DATE:20270314\r\nDTEND;VALUE=DATE:20270315\r\nSUMMARY:Happy Birthday\\, Sis. Monique\r\n",
+    );
+    expect(res.body.replace(/\\,/g, ",")).toContain("SUMMARY:Happy Birthday, Sis. Monique");
+    expect(res.body).toContain("DTSTART;VALUE=DATE:20271231\r\nDTEND;VALUE=DATE:20280101");
+    for (const year of ["1961", "1984", "1979"]) expect(res.body).not.toContain(year);
+  });
+
+  it("keeps birthdays under a ministry filter", async () => {
+    const res = await feedResponse(TOKEN, withBirthdays({ findFeed: async () => ({ profileId: "p1", ministryIds: ["worship"], includeBirthdays: true }) }), NOW);
+    expect(res.body).not.toContain("Sunday prayer");
+    expect(res.body).toContain("Sis. Monique");
+  });
+
+  it("guard: leaves out a suspended person", async () => {
+    const res = await feedResponse(TOKEN, withBirthdays(), NOW);
+    expect(res.body).not.toContain("Suspended Person");
+  });
+
+  it("guard: an unknown token is a 404 with no birthday read", async () => {
+    const loadBirthdays = vi.fn(async () => people());
+    const res = await feedResponse(TOKEN, withBirthdays({ findFeed: async () => null, loadBirthdays }), NOW);
+    expect(res.status).toBe(404);
+    expect(loadBirthdays).not.toHaveBeenCalled();
+  });
+
+  it("guard: an owner who isn't approved is a 404 with no birthday read", async () => {
+    const loadBirthdays = vi.fn(async () => people());
+    const res = await feedResponse(
+      TOKEN,
+      withBirthdays({ findOwner: async () => ({ status: "suspended", churchRole: "staff", mfaRequiredFrom: null }), loadBirthdays }),
+      NOW,
+    );
+    expect(res.status).toBe(404);
+    expect(loadBirthdays).not.toHaveBeenCalled();
+  });
+
+  it("a failed birthday read still serves the events, with a log and no birthdays", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await feedResponse(TOKEN, withBirthdays({ loadBirthdays: async () => Promise.reject(new Error("profiles down")) }), NOW);
+    expect(res.status).toBe(200);
+    expect(res.body).toContain("SUMMARY:Sunday prayer");
+    expect(res.body).not.toContain("Birthday");
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
   });
 });

@@ -1,7 +1,9 @@
 "use client";
 
 import { type KeyboardEvent, useRef } from "react";
+import type { CalendarBirthday } from "@/lib/portal/calendar/screen";
 import type { CalendarItem, GridDay } from "@/lib/portal/calendar/view";
+import { BirthdayChip, CakeMark } from "./BirthdayChip";
 
 const WEEKDAYS = [
   ["Sun", "Sunday"],
@@ -19,6 +21,7 @@ type Props = {
   labelledBy: string;
   weeks: GridDay[][];
   itemsByDay: ReadonlyMap<string, CalendarItem[]>;
+  birthdaysByDay: ReadonlyMap<string, CalendarBirthday[]>;
   blackouts: Record<string, string>;
   selected: string;
   onSelect: (date: string) => void;
@@ -39,11 +42,23 @@ function nextIndex(key: string, index: number, total: number): number | null {
   return to === undefined || to < 0 || to >= total ? null : to;
 }
 
-export function cellLabel(day: GridDay, items: readonly CalendarItem[], blackout: string | undefined): string {
+/** "1 birthday", "2 birthdays", or null for none. */
+export function birthdayCount(count: number): string | null {
+  return count === 0 ? null : count === 1 ? "1 birthday" : `${count} birthdays`;
+}
+
+export function cellLabel(day: GridDay, items: readonly CalendarItem[], blackout: string | undefined, birthdays = 0): string {
   const count = items.length;
   const events = count === 0 ? "no events" : count === 1 ? "1 event" : `${count} events`;
   const proposed = items.filter((i) => i.status === "proposed").length;
-  return [day.label, day.isToday ? "today" : null, events, proposed ? `${proposed} proposed` : null, blackout ? `reserved: ${blackout}` : null]
+  return [
+    day.label,
+    day.isToday ? "today" : null,
+    events,
+    proposed ? `${proposed} proposed` : null,
+    birthdayCount(birthdays),
+    blackout ? `reserved: ${blackout}` : null,
+  ]
     .filter(Boolean)
     .join(", ");
 }
@@ -60,6 +75,9 @@ export const MARKER = {
   proposedBar: "border-l-[3px] border-dashed border-gold-deep",
 } as const;
 
+/** A birthday on a phone: a small navy tile with a gold cake, the size of the event dots' row. */
+const BIRTHDAY_TILE = "inline-flex h-3 w-3 items-center justify-center rounded-sm bg-navy text-gold";
+
 /** The chosen day: a 3px navy ring (the cell borders are 1px) and a light gold fill. */
 export const SELECTED_CELL = "bg-gold/15 ring-[3px] ring-inset ring-navy";
 
@@ -67,7 +85,7 @@ export const SELECTED_CELL = "bg-gold/15 ring-[3px] ring-inset ring-navy";
  * The month as an ARIA grid. One cell is in the tab order; arrows move between
  * days and select them, and the day's events show in the panel below.
  */
-export function MonthGrid({ labelledBy, weeks, itemsByDay, blackouts, selected, onSelect }: Props) {
+export function MonthGrid({ labelledBy, weeks, itemsByDay, birthdaysByDay, blackouts, selected, onSelect }: Props) {
   const days = weeks.flat();
   const cells = useRef<(HTMLTableCellElement | null)[]>([]);
 
@@ -102,6 +120,11 @@ export function MonthGrid({ labelledBy, weeks, itemsByDay, blackouts, selected, 
               {week.map((day, d) => {
                 const index = w * 7 + d;
                 const items = itemsByDay.get(day.date) ?? [];
+                const birthdays = birthdaysByDay.get(day.date) ?? [];
+                // Birthdays first, then events, three marks in all.
+                const shownBirthdays = birthdays.slice(0, CHIPS_SHOWN);
+                const shownItems = items.slice(0, CHIPS_SHOWN - shownBirthdays.length);
+                const hidden = birthdays.length + items.length - shownBirthdays.length - shownItems.length;
                 const blackout = blackouts[day.date];
                 const isSelected = day.date === selected;
                 return (
@@ -113,7 +136,7 @@ export function MonthGrid({ labelledBy, weeks, itemsByDay, blackouts, selected, 
                     role="gridcell"
                     tabIndex={isSelected ? 0 : -1}
                     aria-selected={isSelected}
-                    aria-label={cellLabel(day, items, blackout)}
+                    aria-label={cellLabel(day, items, blackout, birthdays.length)}
                     onClick={() => onSelect(day.date)}
                     onKeyDown={(e) => onKeyDown(e, index)}
                     className={`h-14 cursor-pointer border border-silver/70 p-1 align-top focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-burgundy lg:h-28 lg:p-2 ${
@@ -133,14 +156,24 @@ export function MonthGrid({ labelledBy, weeks, itemsByDay, blackouts, selected, 
                         Reserved
                       </span>
                     ) : null}
-                    {/* Phones: one dot per event (up to three). Desktop: the first titles. */}
-                    <span aria-hidden="true" className="mt-1 flex gap-1 pl-1 lg:hidden">
-                      {items.slice(0, CHIPS_SHOWN).map((i) => (
+                    {/* Phones: one mark per birthday or event (up to three). Desktop: the first titles. */}
+                    <span aria-hidden="true" className="mt-1 flex items-center gap-1 pl-1 lg:hidden">
+                      {shownBirthdays.map((b) => (
+                        <span key={b.key} className={BIRTHDAY_TILE}>
+                          <CakeMark className="h-2.5 w-2.5" />
+                        </span>
+                      ))}
+                      {shownItems.map((i) => (
                         <span key={i.key} className={i.status === "proposed" ? MARKER.proposedDot : MARKER.approvedDot} />
                       ))}
                     </span>
                     <span aria-hidden="true" className="mt-1 hidden space-y-1 lg:block">
-                      {items.slice(0, CHIPS_SHOWN).map((i) => (
+                      {shownBirthdays.map((b) => (
+                        <span key={b.key} className="block">
+                          <BirthdayChip title={b.title} />
+                        </span>
+                      ))}
+                      {shownItems.map((i) => (
                         <span
                           key={i.key}
                           className={`block text-balance pl-1.5 text-xs leading-snug text-darktext [overflow-wrap:anywhere] ${
@@ -151,9 +184,7 @@ export function MonthGrid({ labelledBy, weeks, itemsByDay, blackouts, selected, 
                           {i.title}
                         </span>
                       ))}
-                      {items.length > CHIPS_SHOWN ? (
-                        <span className="block text-xs font-semibold text-burgundy">{items.length - CHIPS_SHOWN} more</span>
-                      ) : null}
+                      {hidden > 0 ? <span className="block text-xs font-semibold text-burgundy">{hidden} more</span> : null}
                     </span>
                   </td>
                 );
@@ -180,6 +211,12 @@ function CalendarKey() {
         <span aria-hidden="true" className={`${MARKER.proposedDot} lg:hidden`} />
         <span aria-hidden="true" className={`hidden h-3.5 lg:block ${MARKER.proposedBar}`} />
         Proposed event
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden="true" className={BIRTHDAY_TILE}>
+          <CakeMark className="h-2.5 w-2.5" />
+        </span>
+        Staff birthday
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className="h-3 w-4 border-t-4 border-t-burgundy bg-burgundy/10" />

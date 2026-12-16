@@ -1,5 +1,6 @@
 // Pure builders for the calendar screens. load.ts reads rows as the signed-in
 // person; the dev preview passes fixtures through the same functions.
+import { type BirthdayPerson, birthdayOccurrences } from "../birthdays/dates";
 import { calendarCopyFromRow, googleCalendarUrl } from "./add-to-calendar";
 import { findClashes, groupClashes } from "./clashes";
 import { formatTorontoRange } from "./format";
@@ -29,6 +30,8 @@ export type Option = { id: string; name: string };
 export type LocationOption = Option & { bookable: boolean };
 export type RawKeyDate = { date: string; label: string; is_blackout: boolean };
 export type ClashSummary = { eventId: string; title: string; count: number; first: string };
+/** A staff birthday on the grid: month and day only, never an event. */
+export type CalendarBirthday = { key: string; date: string; title: string };
 
 export type MonthScreen = {
   month: string;
@@ -41,6 +44,8 @@ export type MonthScreen = {
   locations: Option[];
   /** Blackout key dates in the grid: YYYY-MM-DD to label. */
   blackouts: Record<string, string>;
+  /** Birthdays in the grid window. Kept apart from items, so filters and counts never see them. */
+  birthdays: CalendarBirthday[];
   leadership: boolean;
 };
 
@@ -49,6 +54,8 @@ export type MonthRaw = {
   ministries: Option[];
   locations: LocationOption[];
   keyDates: RawKeyDate[];
+  /** Approved people with a shared birthday; none when the read failed. */
+  birthdays?: readonly BirthdayPerson[];
   leadership: boolean;
 };
 
@@ -61,7 +68,8 @@ export function lookupsOf(ministries: Option[], locations: LocationOption[]): Lo
 
 export function buildMonthScreen(raw: MonthRaw, month: string, now: Date): MonthScreen {
   const weeks = monthGrid(month, now);
-  const days = new Set(weeks.flat().map((d) => d.date));
+  const grid = weeks.flat();
+  const days = new Set(grid.map((d) => d.date));
   const blackouts = Object.fromEntries(
     raw.keyDates.filter((k) => k.is_blackout && days.has(k.date.slice(0, 10))).map((k) => [k.date.slice(0, 10), k.label]),
   );
@@ -75,6 +83,11 @@ export function buildMonthScreen(raw: MonthRaw, month: string, now: Date): Month
     ministries: raw.ministries,
     locations: raw.locations.map(({ id, name }) => ({ id, name })),
     blackouts,
+    birthdays: birthdayOccurrences(raw.birthdays ?? [], grid[0].date, grid[grid.length - 1].date).map(({ key, date, title }) => ({
+      key,
+      date,
+      title,
+    })),
     leadership: raw.leadership,
   };
 }

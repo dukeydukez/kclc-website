@@ -20,6 +20,9 @@ import { buildEventIcs, calendarCopyFromRow, icsFilename } from "./add-to-calend
 import { portalEnv } from "../env";
 import { CALENDAR_EVENT_COLUMNS, type CalendarEventRow, gridWindow, seriesWindow } from "./view";
 import { seriesReachingFilter } from "./series-filter";
+import { readBirthdayPeople } from "../birthdays/people";
+import type { BirthdayPerson } from "../birthdays/dates";
+import { logPortalFailure } from "../log";
 
 export type CalendarLoad<T> =
   | { kind: "ok"; data: T }
@@ -73,11 +76,16 @@ const seriesIn = (c: CalendarCaller, from: Date, to: Date) =>
 export function loadMonth(month: string, now: Date): Promise<CalendarLoad<MonthScreen>> {
   return calendarLoad("month", async (c) => {
     const { from, to } = gridWindow(month);
-    const [events, ministries, locations, keyDates] = await Promise.all([
+    const [events, ministries, locations, keyDates, birthdays] = await Promise.all([
       seriesIn(c, from, to),
       ministriesOf(c),
       locationsOf(c),
       c.supabase.from("key_dates").select("date, label, is_blackout").eq("is_blackout", true),
+      // Cosmetic: a failed read shows the month without birthdays.
+      readBirthdayPeople(c.supabase).catch((err: unknown): BirthdayPerson[] => {
+        logPortalFailure("calendar birthday read", err);
+        return [];
+      }),
     ]);
     return {
       results: [events, ministries, locations, keyDates],
@@ -89,6 +97,7 @@ export function loadMonth(month: string, now: Date): Promise<CalendarLoad<MonthS
             ministries: ministries.data ?? [],
             locations: (locations.data ?? []) as LocationOption[],
             keyDates: keyDates.data ?? [],
+            birthdays,
             leadership: c.leadership,
           },
           month,

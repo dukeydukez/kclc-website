@@ -94,3 +94,36 @@ describe("escapeIcsText", () => {
     expect(escapeIcsText("a\\b;c,d\r\ne")).toBe("a\\\\b\\;c\\,d\\ne");
   });
 });
+
+describe("buildIcs all-day entries", () => {
+  it("writes a birthday as a one-day all-day event with an exclusive end, across the year end", () => {
+    const ics = buildIcs([], "KCLC", STAMP, [{ uid: "birthday-p1-2027", date: "2027-12-31", title: "Happy Birthday, Sis. Monique" }]);
+    expect(ics).toContain(
+      [
+        "BEGIN:VEVENT",
+        "UID:birthday-p1-2027@kclcministries.org",
+        "DTSTAMP:20261213T120000Z",
+        "DTSTART;VALUE=DATE:20271231",
+        "DTEND;VALUE=DATE:20280101",
+        "SUMMARY:Happy Birthday\\, Sis. Monique",
+      ].join("\r\n"),
+    );
+    const vevent = ics.slice(ics.indexOf("BEGIN:VEVENT"), ics.indexOf("END:VEVENT"));
+    expect(vevent).not.toMatch(/DESCRIPTION|LOCATION|URL:|RRULE|\(Proposed\)/);
+  });
+
+  it("ends Feb 28 on Mar 1 in a non-leap year and Feb 29 on Mar 1 in a leap year", () => {
+    const ics = buildIcs([], "KCLC", STAMP, [
+      { uid: "a", date: "2027-02-28", title: "A" },
+      { uid: "b", date: "2028-02-29", title: "B" },
+    ]);
+    expect(ics).toContain("DTSTART;VALUE=DATE:20270228\r\nDTEND;VALUE=DATE:20270301\r\n");
+    expect(ics).toContain("DTSTART;VALUE=DATE:20280229\r\nDTEND;VALUE=DATE:20280301\r\n");
+  });
+
+  it("folds a long birthday title", () => {
+    const ics = buildIcs([], "KCLC", STAMP, [{ uid: "a", date: "2027-05-01", title: `Happy Birthday, ${"N".repeat(120)}` }]);
+    expect(ics.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+    expect(unfold(ics)).toContain(`SUMMARY:Happy Birthday\\, ${"N".repeat(120)}\r\n`);
+  });
+});

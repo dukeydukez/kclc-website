@@ -6,6 +6,8 @@ vi.mock("server-only", () => ({}));
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};
 let eqCalls: { table: string; column: string; value: unknown }[] = [];
+let notCalls: { table: string; column: string; op: string; value: unknown }[] = [];
+let selects: { table: string; columns: string }[] = [];
 let factors: { data: { factors: { factor_type: string; status: string }[] } | null; error: { message: string } | null } = { data: { factors: [] }, error: null };
 const listFactors = vi.fn(async (_params: { userId: string }) => factors);
 
@@ -14,7 +16,16 @@ const listFactors = vi.fn(async (_params: { userId: string }) => factors);
 function builder(table: string) {
   let rows = [...(tables[table] ?? [])];
   const chain: Record<string, unknown> = {};
-  for (const op of ["select", "neq", "lt", "or", "order", "limit"]) chain[op] = () => chain;
+  for (const op of ["neq", "lt", "or", "order", "limit"]) chain[op] = () => chain;
+  chain.select = (columns: string) => {
+    selects.push({ table, columns });
+    return chain;
+  };
+  chain.not = (column: string, op: string, value: unknown) => {
+    notCalls.push({ table, column, op, value });
+    if (op === "is" && value === null) rows = rows.filter((r) => r[column] !== null && r[column] !== undefined);
+    return chain;
+  };
   chain.eq = (column: string, value: unknown) => {
     eqCalls.push({ table, column, value });
     rows = rows.filter((r) => r[column] === value);
@@ -34,6 +45,8 @@ vi.mock("@/lib/portal/supabase/admin", () => ({
 }));
 
 const { GET } = await import("./route");
+const { FEED_BIRTHDAY_COLUMNS } = await import("@/lib/portal/calendar/feed");
+const { BIRTHDAY_COLUMNS } = await import("@/lib/portal/birthdays/people");
 
 const TOKEN = "q7Vb1XyZ0aB_c-DeFgHiJkLmNoPqRsTuVwXyZ012345";
 const call = (segment: string) => GET(new Request(`http://localhost/api/portal/calendar/${segment}`), { params: Promise.resolve({ token: segment }) });
@@ -63,10 +76,12 @@ beforeEach(() => {
   vi.stubEnv("PORTAL_EMAIL_FROM", "portal@kclcministries.org");
   vi.stubEnv("PORTAL_SITE_URL", "https://kclcministries.org");
   eqCalls = [];
+  notCalls = [];
+  selects = [];
   factors = { data: { factors: [] }, error: null };
   listFactors.mockClear();
   tables = {
-    calendar_feeds: [{ token: TOKEN, profile_id: "p1", ministry_ids: null }],
+    calendar_feeds: [{ token: TOKEN, profile_id: "p1", ministry_ids: null, include_birthdays: false }],
     profiles: [{ id: "p1", status: "approved", church_role: "staff", mfa_required_from: null }],
     locations: [{ id: "main", name: "Main church area" }],
     events: [
@@ -158,5 +173,58 @@ describe("GET /api/portal/calendar/[token]", () => {
     vi.stubEnv("SUPABASE_SECRET_KEY", "");
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await call(TOKEN)).status).toBe(503);
+  });
+});
+
+describe("GET /api/portal/calendar/[token] birthdays", () => {
+  const person = (over: Row): Row => ({
+    id: "p2",
+    status: "approved",
+    church_role: "staff",
+    mfa_required_from: null,
+    full_name: "Monique Barrett",
+    preferred_name: "Sis. Monique",
+    birthday_month: 3,
+    birthday_day: 14,
+    birth_year: 1961,
+    ...over,
+  });
+
+  beforeEach(() => {
+    tables.profiles = [
+      { id: "p1", status: "approved", church_role: "staff", mfa_required_from: null, full_name: "Feed Owner", preferred_name: null, birthday_month: null, birthday_day: null },
+      person({}),
+      person({ id: "p3", full_name: "Suspended Person", preferred_name: null, status: "suspended", birthday_month: 4, birthday_day: 2, birth_year: 1979 }),
+    ];
+  });
+
+  it("FEED_BIRTHDAY_COLUMNS is the staff birthday column list, never the year", () => {
+    expect(FEED_BIRTHDAY_COLUMNS).toBe(BIRTHDAY_COLUMNS);
+    expect(FEED_BIRTHDAY_COLUMNS).not.toMatch(/birth_year|details_answered_at/);
+  });
+
+  it("guard: switched off (the default): no birthdays and no birthday read", async () => {
+    const body = await (await call(TOKEN)).text();
+    expect(body).not.toContain("Birthday");
+    expect(selects.some((s) => s.table === "profiles" && s.columns === FEED_BIRTHDAY_COLUMNS)).toBe(false);
+  });
+
+  it("switched on: approved people only, read with named columns and the explicit filters", async () => {
+    tables.calendar_feeds = [{ token: TOKEN, profile_id: "p1", ministry_ids: null, include_birthdays: true }];
+    const res = await call(TOKEN);
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toContain("DTSTART;VALUE=DATE:20270314\r\nDTEND;VALUE=DATE:20270315\r\nSUMMARY:Happy Birthday\\, Sis. Monique");
+    expect(body).not.toContain("Suspended Person");
+    expect(body).not.toContain("1961");
+    expect(selects).toContainEqual({ table: "profiles", columns: FEED_BIRTHDAY_COLUMNS });
+    expect(eqCalls).toContainEqual({ table: "profiles", column: "status", value: "approved" });
+    expect(notCalls).toContainEqual({ table: "profiles", column: "birthday_month", op: "is", value: null });
+  });
+
+  it("guard: an unknown token is a 404 with no birthday read", async () => {
+    tables.calendar_feeds = [{ token: TOKEN, profile_id: "p1", ministry_ids: null, include_birthdays: true }];
+    expect((await call(`${"Z".repeat(43)}.ics`)).status).toBe(404);
+    expect(selects.some((s) => s.table === "profiles")).toBe(false);
   });
 });

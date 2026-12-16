@@ -1,6 +1,7 @@
 // Fixture rows for the dev-only calendar preview, run through the same
 // builders as the live pages. Monday, February 22, 2027 in Toronto; the grid
 // shows March 2027, which crosses the March 14 clock change.
+import type { BirthdayPerson } from "@/lib/portal/birthdays/dates";
 import type { EventCheck } from "@/lib/portal/calendar/actions";
 import { blackoutFieldErrors } from "@/lib/portal/calendar/errors";
 import {
@@ -89,9 +90,15 @@ const KEY_DATES = [
   { date: "2027-03-28", label: "Easter Sunday", is_blackout: true },
 ];
 
+// Month and day only, as staff see them: a birthday-only Monday and a busy Saturday.
+const BIRTHDAYS: BirthdayPerson[] = [
+  { id: id(301), fullName: "Monique Barrett", preferredName: "Sis. Monique", month: 3, day: 15 },
+  { id: id(302), fullName: "Andre Lewis", preferredName: "Bro. Andre", month: 3, day: 6 },
+];
+
 export function previewMonth(): MonthScreen {
   return buildMonthScreen(
-    { events: EVENTS, ministries: MINISTRIES, locations: LOCATIONS, keyDates: KEY_DATES, leadership: true },
+    { events: EVENTS, ministries: MINISTRIES, locations: LOCATIONS, keyDates: KEY_DATES, birthdays: BIRTHDAYS, leadership: true },
     PREVIEW_MONTH,
     PREVIEW_NOW,
   );

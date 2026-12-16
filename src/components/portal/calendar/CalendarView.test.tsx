@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { previewMonth } from "@/app/portal/preview/calendar/fixtures";
+import { filterItems } from "@/lib/portal/calendar/view";
 import { CalendarView } from "./CalendarView";
 
 afterEach(cleanup);
@@ -19,7 +20,7 @@ describe("CalendarView month grid", () => {
     render(<CalendarView screen={previewMonth()} view="month" />);
     const key = screen.getByRole("list", { name: "Calendar key" });
     const items = within(key).getAllByRole("listitem").map((li) => li.textContent);
-    expect(items).toEqual(["Approved event", "Proposed event", "Reserved date", "Chosen day"]);
+    expect(items).toEqual(["Approved event", "Proposed event", "Staff birthday", "Reserved date", "Chosen day"]);
     const reserved = screen.getByRole("gridcell", { name: /Sunday, March 28, 2027/ });
     expect(reserved.className).toMatch(/\bbg-burgundy\/10\b/);
   });
@@ -128,5 +129,60 @@ describe("CalendarView headings and announcements", () => {
     const live = Array.from(document.querySelectorAll("[aria-live]"));
     expect(live).toHaveLength(1);
     expect(live[0].textContent).toMatch(/^\d+ events? shown\. /);
+  });
+});
+
+describe("CalendarView birthdays", () => {
+  const NAME = "Happy Birthday, Sis. Monique";
+  const choose = (name: RegExp) => fireEvent.keyDown(screen.getByRole("gridcell", { name }), { key: "Enter" });
+
+  it("counts birthdays in the cell label", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    expect(screen.getByRole("gridcell", { name: /Monday, March 15, 2027/ }).getAttribute("aria-label")).toBe(
+      "Monday, March 15, 2027, no events, 1 birthday",
+    );
+  });
+
+  it("lists the birthday chip in the day panel, with no empty state on a birthday-only day", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    choose(/Monday, March 15, 2027/);
+    const panel = screen.getByRole("region", { name: "Monday, March 15, 2027" });
+    expect(within(panel).getByText(NAME)).toBeTruthy();
+    expect(within(panel).queryByText("Nothing on this day")).toBeNull();
+  });
+
+  it("says the birthday in the day summary and leaves it out of the events count", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    choose(/Monday, March 15, 2027/);
+    const live = document.querySelector("[aria-live]") as HTMLElement;
+    // The default filters hide declined events; birthdays never count.
+    const events = filterItems(previewMonth().items, {}).length;
+    expect(live.textContent).toBe(`${events} events shown. Monday, March 15, 2027: no events, 1 birthday`);
+    choose(/Saturday, March 6, 2027/);
+    expect(live.textContent).toMatch(/Saturday, March 6, 2027: \d+ events, 1 birthday$/);
+  });
+
+  it("lists birthdays in the agenda under their day, kept when a filter hides events", () => {
+    render(<CalendarView screen={previewMonth()} view="agenda" />);
+    const day = screen.getByRole("region", { name: "Monday, March 15, 2027" });
+    expect(within(day).getByText(NAME)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Ministry"), { target: { value: screen.getByRole("option", { name: "Youth" }).getAttribute("value") } });
+    expect(screen.getByText(NAME)).toBeTruthy();
+    const live = document.querySelector("[aria-live]") as HTMLElement;
+    expect(live.textContent).toMatch(/^\d+ events? shown$/);
+  });
+
+  it("renders the chip as text, never a link, with a decorative mark", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    choose(/Monday, March 15, 2027/);
+    const chips = screen.getAllByText(NAME);
+    expect(chips.length).toBeGreaterThan(0);
+    for (const chip of chips) {
+      const box = chip.closest("[data-birthday-chip]") as HTMLElement;
+      expect(box).toBeTruthy();
+      expect(box.closest("a")).toBeNull();
+      expect(box.querySelector("a")).toBeNull();
+      expect(box.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 });

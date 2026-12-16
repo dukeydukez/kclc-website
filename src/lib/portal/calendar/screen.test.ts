@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { eventSchema } from "./schema";
+import { countPriorities } from "./priorities";
 import { buildDetail, buildMonthScreen, buildQueue, initialFields, lookupsOf } from "./screen";
 import type { CalendarEventRow } from "./view";
 
@@ -149,5 +150,40 @@ describe("buildMonthScreen", () => {
     expect(screen.blackouts).toEqual({ "2027-03-28": "Easter Sunday" });
     expect([screen.prevMonth, screen.label, screen.nextMonth]).toEqual(["2027-02", "March 2027", "2027-04"]);
     expect(screen.items).toHaveLength(1);
+  });
+});
+
+describe("buildMonthScreen birthdays", () => {
+  const leap = { id: "p-leap", fullName: "Leap Person", preferredName: null, month: 2, day: 29 };
+  const raw = { events: [row({ starts_at: "2027-02-10T23:00:00Z", ends_at: "2027-02-11T01:00:00Z" })], ministries, locations, keyDates: [], leadership: false };
+
+  it("celebrates a Feb 29 birthday on Feb 28 in 2027 and on Feb 29 in 2028", () => {
+    const y2027 = buildMonthScreen({ ...raw, birthdays: [leap] }, "2027-02", NOW);
+    expect(y2027.birthdays).toEqual([{ key: "birthday-p-leap-2027", date: "2027-02-28", title: "Happy Birthday, Leap Person" }]);
+    const y2028 = buildMonthScreen({ ...raw, birthdays: [leap] }, "2028-02", NOW);
+    expect(y2028.birthdays.map((b) => b.date)).toEqual(["2028-02-29"]);
+  });
+
+  it("keeps birthdays out of items and the priority counts, and carries no year of birth", () => {
+    const screen = buildMonthScreen({ ...raw, birthdays: [{ ...leap, preferredName: "Sis. Monique", month: 2, day: 10 }] }, "2027-02", NOW);
+    expect(screen.items.map((i) => i.title)).toEqual(["Youth games night"]);
+    expect(countPriorities(screen.items, "2027-02")).toEqual(countPriorities(buildMonthScreen(raw, "2027-02", NOW).items, "2027-02"));
+    expect(screen.birthdays).toEqual([{ key: "birthday-p-leap-2027", date: "2027-02-10", title: "Happy Birthday, Sis. Monique" }]);
+    expect(Object.keys(screen.birthdays[0]).sort()).toEqual(["date", "key", "title"]);
+  });
+
+  it("covers the whole grid window, spill-over days included", () => {
+    // March 2027's grid starts Sunday, February 28 and ends Saturday, April 3.
+    const people = [
+      { ...leap, id: "a", month: 2, day: 28 },
+      { ...leap, id: "b", month: 4, day: 3 },
+      { ...leap, id: "c", month: 4, day: 4 },
+    ];
+    const screen = buildMonthScreen({ ...raw, events: [], birthdays: people }, "2027-03", NOW);
+    expect(screen.birthdays.map((b) => b.date)).toEqual(["2027-02-28", "2027-04-03"]);
+  });
+
+  it("guard: no birthday people means an empty list", () => {
+    expect(buildMonthScreen(raw, "2027-02", NOW).birthdays ?? []).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { ChurchRole } from "@/lib/portal/database.aliases";
-import { FEED_EVENT_COLUMNS, type FeedDeps, type FeedEventRow, feedResponse } from "@/lib/portal/calendar/feed";
+import { FEED_BIRTHDAY_COLUMNS, FEED_EVENT_COLUMNS, type FeedDeps, type FeedEventRow, feedResponse } from "@/lib/portal/calendar/feed";
+import { type BirthdayRow, toBirthdayPeople } from "@/lib/portal/birthdays/dates";
 import { portalEnv } from "@/lib/portal/env";
 import { createPortalAdminClient } from "@/lib/portal/supabase/admin";
 import { seriesReachingFilter } from "@/lib/portal/calendar/series-filter";
@@ -17,9 +18,13 @@ function adminDeps(): FeedDeps {
   return {
     siteUrl: portalEnv().siteUrl,
     findFeed: async (token) => {
-      const { data, error } = await admin.from("calendar_feeds").select("profile_id, ministry_ids").eq("token", token).maybeSingle();
+      const { data, error } = await admin
+        .from("calendar_feeds")
+        .select("profile_id, ministry_ids, include_birthdays")
+        .eq("token", token)
+        .maybeSingle();
       if (error) throw error;
-      return data ? { profileId: data.profile_id, ministryIds: data.ministry_ids } : null;
+      return data ? { profileId: data.profile_id, ministryIds: data.ministry_ids, includeBirthdays: data.include_birthdays === true } : null;
     },
     findOwner: async (profileId) => {
       const { data, error } = await admin.from("profiles").select("status, church_role, mfa_required_from").eq("id", profileId).maybeSingle();
@@ -43,6 +48,17 @@ function adminDeps(): FeedDeps {
       if (error) throw error;
       if ((data ?? []).length >= SERIES_LIMIT) console.warn("[portal feed] series limit reached; feed may be partial");
       return (data ?? []) as FeedEventRow[];
+    },
+    // Named columns, never birth_year. The status filter is explicit: the
+    // service role sees suspended rows too, and toBirthdayPeople checks again.
+    loadBirthdays: async () => {
+      const { data, error } = await admin
+        .from("profiles")
+        .select(FEED_BIRTHDAY_COLUMNS)
+        .eq("status", "approved")
+        .not("birthday_month", "is", null);
+      if (error) throw error;
+      return toBirthdayPeople((data ?? []) as BirthdayRow[]);
     },
     loadLocations: async () => {
       const { data, error } = await admin.from("locations").select("id, name");
