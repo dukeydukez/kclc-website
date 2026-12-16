@@ -115,7 +115,7 @@ describe("SensitiveUnlock", () => {
 
   it("a factor_too_new answer shows its message and keeps the code form", async () => {
     const message =
-      "Your two-step sign-in was set up or changed in the last day, so it can’t open sensitive folders yet. Try again tomorrow, or ask a super admin if you didn’t make that change.";
+      "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask a super admin to remove the extra one. If you didn’t make a change, tell a super admin.";
     unlockSensitiveFolder.mockResolvedValue(fail("factor_too_new", message));
     render(<SensitiveUnlock basePath="/portal/files" folder={folder} hasFactor />);
     typeCode("123456");
@@ -128,6 +128,7 @@ describe("SensitiveUnlock", () => {
   it("with no two-step factor, shows the setup link back to this folder and no code input", () => {
     render(<SensitiveUnlock basePath="/portal/files" folder={folder} hasFactor={false} />);
     expect(screen.getByText("You need two-step sign-in to open this folder.")).toBeTruthy();
+    expect(screen.getByText("A new or changed authenticator can’t open sensitive folders until a day after you set it up.")).toBeTruthy();
     const link = screen.getByRole("link", { name: "Set up two-step sign-in" });
     expect(link.getAttribute("href")).toBe(`/portal/security/setup?next=%2Fportal%2Ffiles%2F${ID}`);
     expect(screen.queryByLabelText("6-digit code")).toBeNull();

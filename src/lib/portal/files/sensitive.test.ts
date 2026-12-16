@@ -128,6 +128,15 @@ describe("SENSITIVE_COPY", () => {
     expect(SENSITIVE_COPY.wrongCode).toBe("That code didn’t work. Check your app and try again.");
     expect(SENSITIVE_COPY.paused).toBe("Too many tries. Wait 15 minutes, then try again.");
     expect(SENSITIVE_COPY.needsTwoStep).toBe("You need two-step sign-in to open this folder.");
+    expect(SENSITIVE_COPY.newFactorWait).toBe(
+      "A new or changed authenticator can’t open sensitive folders until a day after you set it up.",
+    );
+    expect(SENSITIVE_COPY.factorTooNew).toBe(
+      "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask a super admin to remove the extra one. If you didn’t make a change, tell a super admin.",
+    );
+    expect(SENSITIVE_COPY.recordFull).toBe(
+      "That’s as many files as one unlock allows. Lock the folder, then enter your code again to keep going.",
+    );
     expect(SENSITIVE_COPY.setUpTwoStep).toBe("Set up two-step sign-in");
     expect(SENSITIVE_COPY.unlockedBanner(new Date("2027-03-04T20:42:00Z"))).toBe(
       "Unlocked until 3:42 p.m. It locks again on its own.",
@@ -140,6 +149,10 @@ describe("SENSITIVE_COPY", () => {
       "Only this ministry’s members and super admins can open it, with their two-step code each time. Only super admins can change its members.",
     );
     expect(SENSITIVE_COPY.membersLocked).toBe("Only a super admin can change who’s on this ministry.");
+  });
+
+  it("the pause reads its minutes from UNLOCK_ATTEMPT_WINDOW_MINUTES", () => {
+    expect(SENSITIVE_COPY.paused).toBe(`Too many tries. Wait ${UNLOCK_ATTEMPT_WINDOW_MINUTES} minutes, then try again.`);
   });
 
   it("has no em dash and no straight apostrophe", () => {

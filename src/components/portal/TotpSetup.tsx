@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 import { MFA_GENERIC, planTotpSetup } from "@/lib/portal/security/factors";
 import { createPortalBrowserClient } from "@/lib/portal/supabase/browser";
 import { TotpCodeForm } from "./TotpCodeForm";
@@ -77,7 +78,8 @@ export function TotpSetup({ next }: { next: string }) {
         <li>Enter the 6-digit code the app shows.</li>
       </ol>
       {/* Supabase signs out the person's other sessions still at aal1 on the first verify. */}
-      <p className="-mt-2 mb-5 text-sm text-subtext">Finishing setup signs you out on other devices that haven’t done this step.</p>
+      <p className="-mt-2 mb-2 text-sm text-subtext">Finishing setup signs you out on other devices that haven’t done this step.</p>
+      <p className="mb-5 text-sm text-subtext">{SENSITIVE_COPY.newFactorWait}</p>
       <div className="mb-4 flex justify-center">
         {/* Supabase returns the QR code as an SVG data URI. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

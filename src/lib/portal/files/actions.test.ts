@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const RECORD_FULL = "That’s as many files as one unlock allows. Lock the folder, then enter your code again to keep going.";
+
 vi.mock("server-only", () => ({}));
 
 type Result = { data?: unknown; error: { code?: string; message?: string; status?: number; statusCode?: string } | null };
@@ -592,6 +594,14 @@ describe("sensitive folders", () => {
       expect(ops("storage", "createSignedUrl")).toEqual([]);
     });
 
+    it("the record cap (54000) gets its own calm message, not \"locked again\", and never signs", async () => {
+      rpcErrors.log_sensitive_access = { code: "54000", message: "too many" };
+      results["files.select"] = [file, file];
+      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: RECORD_FULL });
+      expect(await viewUrl(FILE)).toEqual({ ok: false, error: RECORD_FULL });
+      expect(createAdmin).not.toHaveBeenCalled();
+    });
+
     it("never signs without a live ticket (the unlock ended between the record and the check)", async () => {
       rights.has_file_ticket = false;
       results["files.select"] = [file, file];
@@ -684,6 +694,16 @@ describe("sensitive folders", () => {
       const o = order();
       expect(o.lastIndexOf("rpc.log_sensitive_access")).toBeLessThan(o.indexOf("storage.info"));
       expect(o.indexOf("storage.info")).toBeLessThan(o.indexOf("files.insert"));
+    });
+
+    it("upload, abandon and delete show the record cap message on 54000", async () => {
+      rpcErrors.log_sensitive_access = { code: "54000" };
+      expect(await finishUpload(input)).toEqual({ ok: false, error: RECORD_FULL });
+      expect(await abandonUpload({ folderId: FOLDER, path, name: "names.pdf" })).toEqual({ ok: false, error: RECORD_FULL });
+      results["files.select"] = [{ data: { id: FILE, folder_id: FOLDER, storage_path: path, name: "names.pdf" }, error: null }];
+      results["folders.select"] = [{ data: { id: FOLDER, ministry_id: YOUTH, sensitive: true }, error: null }];
+      expect(await deleteFile(FILE)).toEqual({ ok: false, error: RECORD_FULL });
+      expect(ops("files", "delete")).toEqual([]);
     });
 
     it("finishUpload stops when the record fails", async () => {

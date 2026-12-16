@@ -24,4 +24,11 @@ describe("TotpSetup", () => {
     render(<TotpSetup next="/portal" />);
     expect(await screen.findByText("Finishing setup signs you out on other devices that haven’t done this step.")).toBeTruthy();
   });
+
+  it("warns that a new or changed authenticator waits a day before it opens sensitive folders", async () => {
+    render(<TotpSetup next="/portal" />);
+    expect(
+      await screen.findByText("A new or changed authenticator can’t open sensitive folders until a day after you set it up."),
+    ).toBeTruthy();
+  });
 });

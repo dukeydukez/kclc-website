@@ -22,7 +22,7 @@ import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
 import { GENERIC, NO_UPLOAD, allowed, checkPostAttachment, checkStoredObject, mapUploadError } from "./checks";
 import { ASK_ADMIN_NOTE } from "./copy";
-import { isSensitiveFolder, logSensitive, unlockUntil } from "./record";
+import { isSensitiveFolder, recordSensitive, unlockUntil } from "./record";
 import { displayName, isUploadPathFor, safeNameOf, storagePathFor, validateUpload } from "./rules";
 import { BUCKET, type FilesCaller, filesCaller, logFilesFailure } from "./session";
 import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload, signView } from "./upload";
@@ -37,6 +37,10 @@ const LEAD_ONLY = "Only the ministry lead or an admin can delete this file.";
 const BAD_PATH = "That upload doesn’t match this folder. Please try again.";
 const FILES = "/portal/files";
 const LOCKED_AGAIN = SENSITIVE_COPY.lockedAgain;
+const RECORD_FULL = SENSITIVE_COPY.recordFull;
+
+/** The message for a record that wasn't written: the per-unlock cap, or the unlock ended. */
+const notRecorded = (result: "limit" | "failed") => (result === "limit" ? RECORD_FULL : LOCKED_AGAIN);
 const NO_SENSITIVE_ATTACH = "Files in a locked folder can’t be attached to an update.";
 
 const id = z.uuid();
@@ -97,9 +101,9 @@ export async function finishUpload(input: UploadFields & { path: string }): Prom
     if (await isSensitiveFolder(caller, folderId)) {
       if (postId) return { ok: false, error: NO_SENSITIVE_ATTACH };
       // folder_open first: the insert's returning select needs it in this unlock.
-      const recorded =
-        (await logSensitive(caller, "folder_open", folderId)) && (await logSensitive(caller, "upload", folderId, null, path));
-      if (!recorded) return { ok: false, error: LOCKED_AGAIN };
+      const opened = await recordSensitive(caller, "folder_open", folderId);
+      const recorded = opened === "ok" ? await recordSensitive(caller, "upload", folderId, null, path) : opened;
+      if (recorded !== "ok") return { ok: false, error: notRecorded(recorded) };
     }
     const stored = await checkStoredObject(caller, path, mime);
     if (typeof stored === "string") return { ok: false, error: stored };
@@ -148,8 +152,9 @@ export async function abandonUpload(input: { folderId: string; path: string; nam
   try {
     const caller = await filesCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
-    if ((await isSensitiveFolder(caller, folderId)) && !(await logSensitive(caller, "upload", folderId, null, path))) {
-      return { ok: false, error: LOCKED_AGAIN };
+    if (await isSensitiveFolder(caller, folderId)) {
+      const recorded = await recordSensitive(caller, "upload", folderId, null, path);
+      if (recorded !== "ok") return { ok: false, error: notRecorded(recorded) };
     }
     return await removeAbandoned(caller, path, "files", BAD_PATH);
   } catch (err) {
@@ -197,7 +202,8 @@ export async function downloadUrl(fileId: string, folderId?: string): Promise<Do
     if (!file) return { ok: false, error: await missingFile(caller, folderId) };
     if (!(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
     if (await isSensitiveFolder(caller, file.folder_id)) {
-      if (!(await logSensitive(caller, "download", file.folder_id, file.id))) return { ok: false, error: LOCKED_AGAIN };
+      const recorded = await recordSensitive(caller, "download", file.folder_id, file.id);
+      if (recorded !== "ok") return { ok: false, error: notRecorded(recorded) };
       return await signSensitiveLink(caller, file.storage_path, file.name ?? "");
     }
     return await signDownload(caller, file.storage_path, file.name);
@@ -223,7 +229,8 @@ export async function viewUrl(fileId: string, folderId?: string): Promise<Downlo
     if (!(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
     if (!previewOf(file.mime)) return { ok: false, error: NO_PREVIEW };
     if (await isSensitiveFolder(caller, file.folder_id)) {
-      if (!(await logSensitive(caller, "view", file.folder_id, file.id))) return { ok: false, error: LOCKED_AGAIN };
+      const recorded = await recordSensitive(caller, "view", file.folder_id, file.id);
+      if (recorded !== "ok") return { ok: false, error: notRecorded(recorded) };
       return await signSensitiveLink(caller, file.storage_path, null);
     }
     return await signView(caller, file.storage_path);
@@ -258,8 +265,9 @@ export async function deleteFile(fileId: string, folderId?: string): Promise<Act
     if (!(await allowed(caller, "can_manage_folder", file.folder_id))) return { ok: false, error: LEAD_ONLY };
     // The row was readable, so this unlock's folder_open is already recorded.
     // The delete record writes the ticket the storage delete policy needs.
-    if (folder.data.sensitive === true && !(await logSensitive(caller, "delete", file.folder_id, file.id))) {
-      return { ok: false, error: LOCKED_AGAIN };
+    if (folder.data.sensitive === true) {
+      const recorded = await recordSensitive(caller, "delete", file.folder_id, file.id);
+      if (recorded !== "ok") return { ok: false, error: notRecorded(recorded) };
     }
 
     const deleted = await caller.supabase.from("files").delete().eq("id", fileId).select("id");

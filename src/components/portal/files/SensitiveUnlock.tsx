@@ -99,7 +99,8 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview }: Props)
           ) : null}
           {needsSetup ? (
             <div className="text-center">
-              <p className="mb-4 text-sm font-semibold text-navy">{SENSITIVE_COPY.needsTwoStep}</p>
+              <p className="mb-2 text-sm font-semibold text-navy">{SENSITIVE_COPY.needsTwoStep}</p>
+              <p className="mb-4 text-sm text-subtext">{SENSITIVE_COPY.newFactorWait}</p>
               <ButtonLink href={setupHref(folder.id)} variant="primary" className="w-full">
                 {SENSITIVE_COPY.setUpTwoStep}
               </ButtonLink>

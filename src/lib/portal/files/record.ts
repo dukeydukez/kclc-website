@@ -28,10 +28,32 @@ export async function unlockUntil(caller: FilesCaller, folderId: string): Promis
 }
 
 /**
- * Records one access. True when the row is written, or when folder_open is
- * already recorded for this unlock (a duplicate counts as success). False on
- * any other refusal or error; the caller stops.
+ * Records one access. "ok" when the row is written, or when folder_open is
+ * already recorded for this unlock (a duplicate counts as success). "limit"
+ * when this unlock has used its record allowance (54000). "failed" on any
+ * other refusal or error. Anything but "ok": the caller stops.
  */
+export async function recordSensitive(
+  caller: FilesCaller,
+  kind: Recordable,
+  folderId: string,
+  fileId: string | null = null,
+  path: string | null = null,
+): Promise<"ok" | "limit" | "failed"> {
+  try {
+    const { error } = await caller.supabase
+      .schema("portal")
+      .rpc("log_sensitive_access", { p_kind: kind, p_folder: folderId, p_file: fileId, p_path: path });
+    if (!error || (kind === "folder_open" && error.code === "23505")) return "ok";
+    logFilesFailure(`sensitive record (${kind})`, error);
+    return error.code === "54000" ? "limit" : "failed";
+  } catch (err) {
+    logFilesFailure(`sensitive record (${kind})`, err);
+    return "failed";
+  }
+}
+
+/** recordSensitive as a yes or no, where the reason for a refusal doesn't matter. */
 export async function logSensitive(
   caller: FilesCaller,
   kind: Recordable,
@@ -39,15 +61,5 @@ export async function logSensitive(
   fileId: string | null = null,
   path: string | null = null,
 ): Promise<boolean> {
-  try {
-    const { error } = await caller.supabase
-      .schema("portal")
-      .rpc("log_sensitive_access", { p_kind: kind, p_folder: folderId, p_file: fileId, p_path: path });
-    if (!error || (kind === "folder_open" && error.code === "23505")) return true;
-    logFilesFailure(`sensitive record (${kind})`, error);
-    return false;
-  } catch (err) {
-    logFilesFailure(`sensitive record (${kind})`, err);
-    return false;
-  }
+  return (await recordSensitive(caller, kind, folderId, fileId, path)) === "ok";
 }

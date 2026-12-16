@@ -183,7 +183,7 @@ describe("unlockSensitiveFolder", () => {
       ok: false,
       reason: "factor_too_new",
       message:
-        "Your two-step sign-in was set up or changed in the last day, so it can’t open sensitive folders yet. Try again tomorrow, or ask a super admin if you didn’t make that change.",
+        "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask a super admin to remove the extra one. If you didn’t make a change, tell a super admin.",
     });
     expect(order).not.toContain("current_unlock_until");
     expect(revalidatePath).not.toHaveBeenCalled();
