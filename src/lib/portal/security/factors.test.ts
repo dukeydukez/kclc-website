@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WRONG_CODE, isSixDigitCode, mfaErrorMessage, planTotpSetup } from "./factors";
+import { WRONG_CODE, isSixDigitCode, mfaErrorMessage, opensSensitiveFolders, planTotpSetup } from "./factors";
 
 const factor = (id: string, factor_type: string, status: string) => ({ id, factor_type, status });
 
@@ -43,5 +43,23 @@ describe("isSixDigitCode", () => {
     expect(isSixDigitCode("12345")).toBe(false);
     expect(isSixDigitCode("12345a")).toBe(false);
     expect(isSixDigitCode("1234567")).toBe(false);
+  });
+});
+
+describe("opensSensitiveFolders", () => {
+  const access = (church_role: string, sensitive_member: boolean, status = "approved") => ({ church_role, sensitive_member, status });
+
+  it("is true for a member of a ministry with a sensitive folder, and for a super admin", () => {
+    expect(opensSensitiveFolders(access("staff", true))).toBe(true);
+    expect(opensSensitiveFolders(access("super_admin", false))).toBe(true);
+  });
+
+  it("is false for everyone else, a non-approved account, or no access row", () => {
+    expect(opensSensitiveFolders(access("staff", false))).toBe(false);
+    expect(opensSensitiveFolders(access("admin", false))).toBe(false);
+    expect(opensSensitiveFolders(access("leadership", false))).toBe(false);
+    expect(opensSensitiveFolders(access("super_admin", true, "pending"))).toBe(false);
+    expect(opensSensitiveFolders(null)).toBe(false);
+    expect(opensSensitiveFolders(undefined)).toBe(false);
   });
 });

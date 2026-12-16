@@ -13,7 +13,8 @@ type State =
   | { kind: "error" };
 
 /** Enrols a new TOTP factor: QR code, secret and the first code. */
-export function TotpSetup({ next }: { next: string }) {
+/** showSensitiveWait: the person can open sensitive folders, so warn about the day's wait. */
+export function TotpSetup({ next, showSensitiveWait }: { next: string; showSensitiveWait: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [copied, setCopied] = useState(false);
@@ -78,8 +79,10 @@ export function TotpSetup({ next }: { next: string }) {
         <li>Enter the 6-digit code the app shows.</li>
       </ol>
       {/* Supabase signs out the person's other sessions still at aal1 on the first verify. */}
-      <p className="-mt-2 mb-2 text-sm text-subtext">Finishing setup signs you out on other devices that haven’t done this step.</p>
-      <p className="mb-5 text-sm text-subtext">{SENSITIVE_COPY.newFactorWait}</p>
+      <p className={`-mt-2 text-sm text-subtext ${showSensitiveWait ? "mb-2" : "mb-5"}`}>
+        Finishing setup signs you out on other devices that haven’t done this step.
+      </p>
+      {showSensitiveWait ? <p className="mb-5 text-sm text-subtext">{SENSITIVE_COPY.newFactorWait}</p> : null}
       <div className="mb-4 flex justify-center">
         {/* Supabase returns the QR code as an SVG data URI. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

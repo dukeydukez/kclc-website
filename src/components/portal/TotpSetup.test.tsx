@@ -21,14 +21,20 @@ afterEach(cleanup);
 
 describe("TotpSetup", () => {
   it("says that finishing setup signs out other devices that haven't done this step", async () => {
-    render(<TotpSetup next="/portal" />);
+    render(<TotpSetup next="/portal" showSensitiveWait={false} />);
     expect(await screen.findByText("Finishing setup signs you out on other devices that haven’t done this step.")).toBeTruthy();
   });
 
-  it("warns that a new or changed authenticator waits a day before it opens sensitive folders", async () => {
-    render(<TotpSetup next="/portal" />);
-    expect(
-      await screen.findByText("A new or changed authenticator can’t open sensitive folders until a day after you set it up."),
-    ).toBeTruthy();
+  const WAIT = "A new or changed authenticator can’t open sensitive folders until a day after you set it up.";
+
+  it("warns people who can open sensitive folders that a new authenticator waits a day", async () => {
+    render(<TotpSetup next="/portal" showSensitiveWait />);
+    expect(await screen.findByText(WAIT)).toBeTruthy();
+  });
+
+  it("leaves the sensitive-folder line out for everyone else", async () => {
+    render(<TotpSetup next="/portal" showSensitiveWait={false} />);
+    await screen.findByText("Finishing setup signs you out on other devices that haven’t done this step.");
+    expect(screen.queryByText(WAIT)).toBeNull();
   });
 });

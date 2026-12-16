@@ -25,3 +25,11 @@ export function mfaErrorMessage(error: unknown): string {
 export function isSixDigitCode(value: string): boolean {
   return /^\d{6}$/.test(value);
 }
+
+type AccessLike = { status: string; church_role: string; sensitive_member: boolean };
+
+/** Can open sensitive folders: an approved super admin, or a member of a ministry that has one. */
+export function opensSensitiveFolders(access: AccessLike | null | undefined): boolean {
+  if (!access || access.status !== "approved") return false;
+  return access.church_role === "super_admin" || access.sensitive_member === true;
+}

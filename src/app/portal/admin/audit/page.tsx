@@ -20,6 +20,11 @@ const ACTION_LABELS: Record<string, string> = {
   "email.declined": "Decline email",
   "digest.manual_send": "Digest sent by hand",
   "folder.sensitive": "Sensitive folder switched",
+  "mfa.factor_added": "Authenticator added",
+  "mfa.factor_removed": "Authenticator removed",
+  "mfa.factor_unledgered": "Unrecorded authenticator found",
+  "mfa.alert_failed": "Authenticator alert failed",
+  "mfa.alert_undelivered": "Authenticator alert not delivered",
 };
 
 export default async function AuditPage() {

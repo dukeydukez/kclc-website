@@ -41,6 +41,30 @@ describe("/portal/admin/audit", () => {
     expect(screen.getByText("Sensitive folder switched")).toBeTruthy();
   });
 
+  it("labels the five authenticator alert actions in plain words", async () => {
+    loadAudit.mockResolvedValue({
+      kind: "ok",
+      data: [
+        row("m-1", "mfa.factor_added"),
+        row("m-2", "mfa.factor_removed"),
+        row("m-3", "mfa.factor_unledgered"),
+        row("m-4", "mfa.alert_failed"),
+        row("m-5", "mfa.alert_undelivered"),
+      ],
+    });
+    render(await AuditPage());
+    for (const label of [
+      "Authenticator added",
+      "Authenticator removed",
+      "Unrecorded authenticator found",
+      "Authenticator alert failed",
+      "Authenticator alert not delivered",
+    ]) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+    expect(screen.queryByText(/^mfa\./)).toBeNull();
+  });
+
   it("guard: shows an unknown action as it is written", async () => {
     loadAudit.mockResolvedValue({ kind: "ok", data: [row("a-3", "something.new")] });
     render(await AuditPage());
