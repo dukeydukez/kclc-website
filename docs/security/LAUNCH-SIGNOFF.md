@@ -329,7 +329,7 @@ Decision pending: budget. Whether the December 31 launch goes ahead before the p
 Open items. None are FAILs in the checks above, but each one should be closed or consciously accepted before December 31, 2026:
 
 1. **Pen test.** Not booked; budget decision pending (E10).
-2. **Supabase Pro upgrade.** The project is on the Free plan: no backups, no Supabase-side session timeout (a stolen session token outlives the 12-hour idle rule), and leaked-password protection (E2) is unavailable. Due before December 31.
+2. **Supabase Pro upgrade: done December 16, 2026.** The Kingsway Community Life Centre organization is on Pro ($25 a month plus 13% tax; first invoice $28.25, paid; renews January 16). Spend cap is on, so usage above the plan's quota is never billed. The Pro compute credit covers `kclc-portal`; the empty test project `kclc-portal-staging` was moved to a separate free organization, "KCLC Testing", so it costs nothing. Daily backups (7 days) come with Pro. Still to switch on, each a settings change that needs your OK: the Supabase-side inactivity timeout (12 hours) and 30-day time-box, leaked-password protection (E2), and moving `kclc-portal` from Nano to Micro compute (same price, short restart, outside service hours).
 3. **Access policy: closed.** The pastors approved it on December 16, 2026, including its phone-alerts lines (`docs/portal/ACCESS-POLICY.md`, on `main`). It's the only control keeping children's details and pastoral notes out of free text and uploads, so share it with staff at launch.
 4. **Pastors' review of the `/privacy` wording.**
 5. **beehiiv confirmation email branding.** New subscribers get beehiiv's double opt-in email; check it carries KCLC's name and branding, not a generic beehiiv template.
