@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isCronAuthorized } from "@/lib/portal/cron-auth";
 import { logPortalFailure } from "@/lib/portal/log";
-import { drainPushOutbox } from "@/lib/portal/push/drain";
+import { CRON_DRAIN_BUDGET_MS, drainPushOutbox } from "@/lib/portal/push/drain";
 import { createPortalAdminClient } from "@/lib/portal/supabase/admin";
 
 // The per-minute alert sweep, called by Vercel Cron (vercel.json) with
@@ -29,7 +29,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   // With the switch off the drain skips due rows and sends nothing.
-  const counts = await drainPushOutbox({ now: new Date() });
+  const counts = await drainPushOutbox({ now: new Date(), budgetMs: CRON_DRAIN_BUDGET_MS });
   return NextResponse.json(counts, { headers: NO_STORE });
 }
 

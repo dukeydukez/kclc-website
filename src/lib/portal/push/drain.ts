@@ -37,6 +37,12 @@ export type DrainOptions = { now?: Date; budgetMs?: number; deps?: Partial<Drain
 
 export const DRAIN_BATCH = 50;
 export const MAX_IN_FLIGHT = 6;
+/**
+ * The cron route's budget. The drain stops starting rows after this; a send
+ * already running can take up to 10 s more (send.ts), then finish_push runs,
+ * so the route stays under its maxDuration of 30 s.
+ */
+export const CRON_DRAIN_BUDGET_MS = 15_000;
 
 const DEFAULT_DEPS: DrainDeps = { client: createPortalAdminClient, send: sendToDevice, clock: () => Date.now() };
 const ZERO: DrainCounts = { claimed: 0, sent: 0, retried: 0, dead: 0, skippedRows: 0, skipped: null };

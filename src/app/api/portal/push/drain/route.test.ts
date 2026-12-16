@@ -66,6 +66,10 @@ afterEach(() => {
 });
 
 describe("route config", () => {
+  it("exports only Next route fields and handlers", () => {
+    expect(Object.keys(route).sort()).toEqual(["DELETE", "GET", "PATCH", "POST", "PUT", "dynamic", "maxDuration", "runtime"]);
+  });
+
   it("runs on Node, never cached, with a 30 second limit", () => {
     expect(route.runtime).toBe("nodejs");
     expect(route.dynamic).toBe("force-dynamic");
@@ -108,6 +112,15 @@ describe("GET /api/portal/push/drain", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.json()).toEqual({ claimed: 1, sent: 1, retried: 0, dead: 0, skippedRows: 0, skipped: null });
     expect(names()[0]).toBe("push_due");
+  });
+
+  it("drains with a 15 second budget, so a 10 second send tail and finish_push stay under maxDuration", async () => {
+    const drain = await import("@/lib/portal/push/drain");
+    const spy = vi.spyOn(drain, "drainPushOutbox");
+    expect(drain.CRON_DRAIN_BUDGET_MS).toBe(15_000);
+    expect(drain.CRON_DRAIN_BUDGET_MS + 10_000).toBeLessThan(route.maxDuration * 1000);
+    await call(`Bearer ${SECRET}`);
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ budgetMs: 15_000 }));
   });
 
   it("with the switch off, due rows are skipped and nothing is sent", async () => {
