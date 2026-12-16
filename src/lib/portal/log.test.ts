@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { errorCode, logPortalFailure, logPortalNotice } from "./log";
+import { errorCode, logPortalFailure, logPortalNotice, logPortalNoticeOnce, resetPortalNoticesForTests } from "./log";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -19,5 +19,17 @@ describe("portal logger", () => {
     const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
     logPortalNotice("home events hit the cap");
     expect(spy).toHaveBeenCalledWith("[portal] home events hit the cap");
+  });
+
+  it("logs a once-notice a single time per process, until reset", () => {
+    resetPortalNoticesForTests();
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    logPortalNoticeOnce("migration not applied");
+    logPortalNoticeOnce("migration not applied");
+    logPortalNoticeOnce("another notice");
+    expect(spy).toHaveBeenCalledTimes(2);
+    resetPortalNoticesForTests();
+    logPortalNoticeOnce("migration not applied");
+    expect(spy).toHaveBeenCalledTimes(3);
   });
 });

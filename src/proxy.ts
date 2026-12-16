@@ -16,7 +16,7 @@ import {
   torontoDate,
 } from "@/lib/portal/access";
 import type { Database } from "@/lib/portal/database.types";
-import { logPortalNotice } from "@/lib/portal/log";
+import { logPortalNoticeOnce } from "@/lib/portal/log";
 import { portalPublicEnv, portalSupabaseUrlOrUndefined } from "@/lib/portal/env";
 import { portalContentSecurityPolicy } from "@/lib/portal/security-headers";
 import { portalCookieOptions } from "@/lib/portal/session-cookies";
@@ -44,12 +44,13 @@ function pageCsp(request: NextRequest): string | null {
 /**
  * Whether the person has answered About you. A row without the key means the
  * migration isn't applied yet: count it as answered (and say so) so the portal
- * stays usable. A missing row is false; the pending rule decides that case.
+ * stays usable. The notice is logged once per process, not on every request.
+ * A missing row is false; the pending rule decides that case.
  */
 export function detailsAnsweredFrom(row: Record<string, unknown> | null | undefined): boolean {
   if (!row) return false;
   if (!("details_answered_at" in row)) {
-    logPortalNotice("my_access has no details_answered_at; migration not applied");
+    logPortalNoticeOnce("my_access has no details_answered_at; migration not applied");
     return true;
   }
   return Boolean(row.details_answered_at);

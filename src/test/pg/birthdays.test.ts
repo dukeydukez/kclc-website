@@ -268,6 +268,30 @@ describe("set_my_details", () => {
     expect(await fields(me)).toMatchObject({ preferred_name: "Sis. Monique" });
   });
 
+  it("refuses U+0085, U+2028 and U+2029 with 22023", async () => {
+    const me = await person("me@example.com");
+    const q = await asUser(db, me);
+    for (const name of ["Sis\u0085Ray", "Sis\u2028Ray", "Sis\u2029Ray", "Sis\u0080"]) {
+      await expect(q(SET, [name, null, null, null])).rejects.toMatchObject({ code: "22023" });
+    }
+  });
+
+  it("stores a name of only Unicode spaces as null and trims them from the ends", async () => {
+    const me = await person("me@example.com");
+    const q = await asUser(db, me);
+    await q(SET, ["\u00a0\u00a0", null, null, null]);
+    expect(await fields(me)).toMatchObject({ preferred_name: null });
+    await q(SET, ["\u2003\u202fSis. Ray\u3000\u205f\u00a0", null, null, null]);
+    expect(await fields(me)).toMatchObject({ preferred_name: "Sis. Ray" });
+  });
+
+  it("guard: accepts an accented name", async () => {
+    const me = await person("me@example.com");
+    const q = await asUser(db, me);
+    await q(SET, ["Zo\u00eb", null, null, null]);
+    expect(await fields(me)).toMatchObject({ preferred_name: "Zo\u00eb" });
+  });
+
   it("writes one profile.details audit row with no name or date in detail", async () => {
     const me = await person("me@example.com");
     await db.query("delete from public.audit_log");

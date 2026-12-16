@@ -21,8 +21,6 @@ import { portalEnv } from "../env";
 import { CALENDAR_EVENT_COLUMNS, type CalendarEventRow, gridWindow, seriesWindow } from "./view";
 import { seriesReachingFilter } from "./series-filter";
 import { readBirthdayPeople } from "../birthdays/people";
-import type { BirthdayPerson } from "../birthdays/dates";
-import { logPortalFailure } from "../log";
 
 export type CalendarLoad<T> =
   | { kind: "ok"; data: T }
@@ -81,11 +79,8 @@ export function loadMonth(month: string, now: Date): Promise<CalendarLoad<MonthS
       ministriesOf(c),
       locationsOf(c),
       c.supabase.from("key_dates").select("date, label, is_blackout").eq("is_blackout", true),
-      // Cosmetic: a failed read shows the month without birthdays.
-      readBirthdayPeople(c.supabase).catch((err: unknown): BirthdayPerson[] => {
-        logPortalFailure("calendar birthday read", err);
-        return [];
-      }),
+      // Cosmetic: readBirthdayPeople logs its own failures and returns nobody.
+      readBirthdayPeople(c.supabase),
     ]);
     return {
       results: [events, ministries, locations, keyDates],

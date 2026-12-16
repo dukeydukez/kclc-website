@@ -52,6 +52,20 @@ describe("detailsSchemaFor", () => {
     expect(schema.safeParse({ ...yes(), preferredName: "Mo\u200Bnique" }).success).toBe(false);
     expect(INVISIBLE.test("plain")).toBe(false);
   });
+
+  it("refuses C1 controls and the Unicode line and paragraph separators", () => {
+    for (const name of ["Mo\u0080nique", "Mo\u0085nique", "Mo\u009Fnique", "Mo\u2028nique", "Mo\u2029nique"]) {
+      expect(schema.safeParse({ ...yes(), preferredName: name }).success).toBe(false);
+    }
+  });
+
+  it("guard: accepts accented names and stores a name of only no-break spaces as none", () => {
+    const zoe = schema.safeParse({ ...yes(), preferredName: "Zo\u00EB" });
+    expect(zoe.success && zoe.data.preferredName).toBe("Zo\u00EB");
+    const blank = schema.safeParse({ ...yes(), preferredName: "\u00A0\u00A0\u3000" });
+    expect(blank.success).toBe(true);
+    if (blank.success) expect(blank.data.preferredName).toBeNull();
+  });
 });
 
 describe("detailsInputFromForm", () => {

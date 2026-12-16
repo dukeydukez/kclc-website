@@ -13,6 +13,7 @@ export function BirthdayShoutout({ people }: { people: HomeBirthday[] }) {
   if (people.length === 0) return null;
   return (
     <div role="status" className="mb-6 min-w-0">
+      <h2 className="sr-only">Birthdays today</h2>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {people.map((p) => (
           <li

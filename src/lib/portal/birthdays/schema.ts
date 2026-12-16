@@ -6,7 +6,7 @@ const YEAR_MIN = 1900;
 
 /** Control, invisible-format and bidi characters. Mirrors portal.set_my_details. */
 export const INVISIBLE =
-  /[\u0000-\u001f\u007f\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]/;
+  /[\u0000-\u001f\u007f-\u009f\u00AD\u061C\u180E\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]/;
 
 const preferredName = z
   .string()

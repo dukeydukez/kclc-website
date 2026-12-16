@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import type { ChurchRole } from "@/lib/portal/database.aliases";
 import { FEED_BIRTHDAY_COLUMNS, FEED_EVENT_COLUMNS, type FeedDeps, type FeedEventRow, feedResponse } from "@/lib/portal/calendar/feed";
 import { type BirthdayRow, toBirthdayPeople } from "@/lib/portal/birthdays/dates";
+import { BIRTHDAY_LIMIT } from "@/lib/portal/birthdays/people";
+import { logPortalNoticeOnce } from "@/lib/portal/log";
 import { portalEnv } from "@/lib/portal/env";
 import { createPortalAdminClient } from "@/lib/portal/supabase/admin";
 import { seriesReachingFilter } from "@/lib/portal/calendar/series-filter";
@@ -12,6 +14,8 @@ import { seriesReachingFilter } from "@/lib/portal/calendar/series-filter";
 export const dynamic = "force-dynamic";
 
 const SERIES_LIMIT = 2000;
+/** Postgres undefined_column: the birthdays migration isn't applied yet. */
+const UNDEFINED_COLUMN = "42703";
 
 function adminDeps(): FeedDeps {
   const admin = createPortalAdminClient();
@@ -23,6 +27,13 @@ function adminDeps(): FeedDeps {
         .select("profile_id, ministry_ids, include_birthdays")
         .eq("token", token)
         .maybeSingle();
+      if (error?.code === UNDEFINED_COLUMN) {
+        // Before the birthdays migration: serve events, never birthdays.
+        logPortalNoticeOnce("calendar_feeds has no include_birthdays; migration not applied");
+        const retry = await admin.from("calendar_feeds").select("profile_id, ministry_ids").eq("token", token).maybeSingle();
+        if (retry.error) throw retry.error;
+        return retry.data ? { profileId: retry.data.profile_id, ministryIds: retry.data.ministry_ids, includeBirthdays: false } : null;
+      }
       if (error) throw error;
       return data ? { profileId: data.profile_id, ministryIds: data.ministry_ids, includeBirthdays: data.include_birthdays === true } : null;
     },
@@ -56,7 +67,8 @@ function adminDeps(): FeedDeps {
         .from("profiles")
         .select(FEED_BIRTHDAY_COLUMNS)
         .eq("status", "approved")
-        .not("birthday_month", "is", null);
+        .not("birthday_month", "is", null)
+        .limit(BIRTHDAY_LIMIT);
       if (error) throw error;
       return toBirthdayPeople((data ?? []) as BirthdayRow[]);
     },

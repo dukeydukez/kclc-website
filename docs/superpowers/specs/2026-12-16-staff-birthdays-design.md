@@ -209,7 +209,9 @@ The feed URL is a bearer token and can be forwarded. These controls answer that:
    - `select * from portal.my_access() limit 0;` must list `details_answered_at`;
    - `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name in ('preferred_name','birthday_month','birthday_day','birth_year','details_answered_at');` must return 5 rows;
    - `select has_column_privilege('authenticated', 'public.profiles', 'birth_year', 'select');` must be `false`.
-4. Only then merge and deploy the app. The proxy's fail-soft rule covers a mistake in that order.
+4. Only then merge and deploy the app. The migration must be applied and verified before the app is merged to main, because merging to main deploys.
+
+Fail-soft is narrow. It covers only the proxy's About you gate (`detailsAnsweredFrom` counts a missing key as answered, and logs once) and the cosmetic birthday reads (home, calendar, and the feed's `include_birthdays` read, which falls back to no birthdays on 42703). The Directory and My account (including the feed's birthday switch) select the new columns directly and fail without the migration. Fail-soft is not a substitute for step 3.
 
 ## Tests that prove the rules
 **PGlite**

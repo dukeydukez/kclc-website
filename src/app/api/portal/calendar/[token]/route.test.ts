@@ -8,6 +8,9 @@ let tables: Record<string, Row[]> = {};
 let eqCalls: { table: string; column: string; value: unknown }[] = [];
 let notCalls: { table: string; column: string; op: string; value: unknown }[] = [];
 let selects: { table: string; columns: string }[] = [];
+let limits: { table: string; n: number }[] = [];
+// Simulates the migration not being applied: selecting this column errors with 42703.
+let missingColumn: string | null = null;
 let factors: { data: { factors: { factor_type: string; status: string }[] } | null; error: { message: string } | null } = { data: { factors: [] }, error: null };
 const listFactors = vi.fn(async (_params: { userId: string }) => factors);
 
@@ -16,9 +19,15 @@ const listFactors = vi.fn(async (_params: { userId: string }) => factors);
 function builder(table: string) {
   let rows = [...(tables[table] ?? [])];
   const chain: Record<string, unknown> = {};
-  for (const op of ["neq", "lt", "or", "order", "limit"]) chain[op] = () => chain;
+  let selected = "";
+  for (const op of ["neq", "lt", "or", "order"]) chain[op] = () => chain;
+  chain.limit = (n: number) => {
+    limits.push({ table, n });
+    return chain;
+  };
   chain.select = (columns: string) => {
     selects.push({ table, columns });
+    selected = columns;
     return chain;
   };
   chain.not = (column: string, op: string, value: unknown) => {
@@ -31,7 +40,12 @@ function builder(table: string) {
     rows = rows.filter((r) => r[column] === value);
     return chain;
   };
-  chain.maybeSingle = () => Promise.resolve({ data: rows[0] ?? null, error: null });
+  chain.maybeSingle = () =>
+    Promise.resolve(
+      missingColumn && selected.includes(missingColumn)
+        ? { data: null, error: { code: "42703", message: `column ${missingColumn} does not exist` } }
+        : { data: rows[0] ?? null, error: null },
+    );
   chain.then = (resolve: (r: unknown) => void) => resolve({ data: rows, error: null });
   return chain;
 }
@@ -46,7 +60,8 @@ vi.mock("@/lib/portal/supabase/admin", () => ({
 
 const { GET } = await import("./route");
 const { FEED_BIRTHDAY_COLUMNS } = await import("@/lib/portal/calendar/feed");
-const { BIRTHDAY_COLUMNS } = await import("@/lib/portal/birthdays/people");
+const { BIRTHDAY_COLUMNS, BIRTHDAY_LIMIT } = await import("@/lib/portal/birthdays/people");
+const { resetPortalNoticesForTests } = await import("@/lib/portal/log");
 
 const TOKEN = "q7Vb1XyZ0aB_c-DeFgHiJkLmNoPqRsTuVwXyZ012345";
 const call = (segment: string) => GET(new Request(`http://localhost/api/portal/calendar/${segment}`), { params: Promise.resolve({ token: segment }) });
@@ -78,6 +93,9 @@ beforeEach(() => {
   eqCalls = [];
   notCalls = [];
   selects = [];
+  limits = [];
+  missingColumn = null;
+  resetPortalNoticesForTests();
   factors = { data: { factors: [] }, error: null };
   listFactors.mockClear();
   tables = {
@@ -220,6 +238,28 @@ describe("GET /api/portal/calendar/[token] birthdays", () => {
     expect(selects).toContainEqual({ table: "profiles", columns: FEED_BIRTHDAY_COLUMNS });
     expect(eqCalls).toContainEqual({ table: "profiles", column: "status", value: "approved" });
     expect(notCalls).toContainEqual({ table: "profiles", column: "birthday_month", op: "is", value: null });
+  });
+
+  it("caps the birthday read at the Directory's limit", async () => {
+    tables.calendar_feeds = [{ token: TOKEN, profile_id: "p1", ministry_ids: null, include_birthdays: true }];
+    expect((await call(TOKEN)).status).toBe(200);
+    expect(BIRTHDAY_LIMIT).toBe(1000);
+    expect(limits).toContainEqual({ table: "profiles", n: BIRTHDAY_LIMIT });
+  });
+
+  it("before the migration (42703 on include_birthdays): events, no birthdays, one notice", async () => {
+    tables.calendar_feeds = [{ token: TOKEN, profile_id: "p1", ministry_ids: null, include_birthdays: true }];
+    missingColumn = "include_birthdays";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await call(TOKEN);
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toContain("Sunday prayer");
+    expect(body).not.toContain("Birthday");
+    expect(selects).toContainEqual({ table: "calendar_feeds", columns: "profile_id, ministry_ids" });
+    expect((await call(TOKEN)).status).toBe(200);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("[portal] calendar_feeds has no include_birthdays; migration not applied");
   });
 
   it("guard: an unknown token is a 404 with no birthday read", async () => {

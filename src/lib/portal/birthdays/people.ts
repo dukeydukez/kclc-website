@@ -12,8 +12,8 @@ type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
 
 export const BIRTHDAY_COLUMNS = "id, full_name, preferred_name, birthday_month, birthday_day, status";
 
-/** Same cap as the Directory. */
-const BIRTHDAY_LIMIT = 1000;
+/** Same cap as the Directory. The feed uses it too. */
+export const BIRTHDAY_LIMIT = 1000;
 
 /**
  * Everyone approved with a shared birthday. The status filter is explicit, since

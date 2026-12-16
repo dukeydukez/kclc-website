@@ -172,6 +172,17 @@ describe("CalendarView birthdays", () => {
     expect(live.textContent).toMatch(/^\d+ events? shown$/);
   });
 
+  it("says no events match a ministry filter, and still lists that month's birthdays", () => {
+    // A ministry with nothing on the calendar this month.
+    const month = previewMonth();
+    const prayer = { id: "00000000-0000-4000-8000-000000000999", name: "Prayer" };
+    render(<CalendarView screen={{ ...month, ministries: [...month.ministries, prayer] }} view="agenda" />);
+    const option = screen.getByRole("option", { name: "Prayer" });
+    fireEvent.change(screen.getByLabelText("Ministry"), { target: { value: option.getAttribute("value") } });
+    expect(screen.getByText("No events match in March 2027")).toBeTruthy();
+    expect(screen.getByText(NAME)).toBeTruthy();
+  });
+
   it("renders the chip as text, never a link, with a decorative mark", () => {
     render(<CalendarView screen={previewMonth()} view="month" />);
     choose(/Monday, March 15, 2027/);

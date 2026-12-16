@@ -27,6 +27,13 @@ describe("BirthdayShoutout", () => {
     expect(status.textContent).not.toContain("from all of us");
   });
 
+  it("names the list with a visually hidden heading for screen readers", () => {
+    render(<BirthdayShoutout people={[{ id: "a", name: "Ann", isViewer: false }]} />);
+    const heading = screen.getByRole("heading", { name: "Birthdays today" });
+    expect(heading.className).toMatch(/\bsr-only\b/);
+    expect(within(screen.getByRole("status")).getByRole("heading", { name: "Birthdays today" })).toBe(heading);
+  });
+
   it("adds a line from the church on the viewer's own card only", () => {
     render(
       <BirthdayShoutout

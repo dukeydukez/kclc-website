@@ -512,11 +512,11 @@
 
 - [ ] **Step 1:** Confirm `fix/security-launch` and its migrations (`20261222000100` to `000900`) are live in the Canada Central project: `npx supabase migration list`.
 - [ ] **Step 2:** With Dwayne's approval, push `20261223000100_portal_staff_birthdays.sql` (`npx supabase db push`).
-- [ ] **Step 3:** Verify the schema before any app deploy. In the SQL editor:
+- [ ] **Step 3 (hard pre-merge gate):** Verify the schema before any app deploy. Merging to `main` deploys, so Step 4 doesn't start until all three checks below pass and the result is recorded. Fail-soft covers only the proxy gate and the cosmetic birthday reads; the Directory and My account (including the feed's birthday switch) break without the migration. In the SQL editor:
   - `select * from portal.my_access() limit 0;` must list `details_answered_at`;
   - `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name in ('preferred_name','birthday_month','birthday_day','birth_year','details_answered_at');` must return 5 rows;
   - `select has_column_privilege('authenticated', 'public.profiles', 'birth_year', 'select');` must be `false`.
-- [ ] **Step 4:** Only then merge `feat/staff-birthdays` to `main` (`git remote -v` first) and let Vercel deploy. Check the deployment is Ready.
+- [ ] **Step 4:** Gate: Step 3 passed (migration applied and verified with the Step 3 SQL). Only then merge `feat/staff-birthdays` to `main` (`git remote -v` first) and let Vercel deploy. Check the deployment is Ready.
 - [ ] **Step 5:** Smoke test production as a staff account:
   - `/portal` redirects to `/portal/about-you`;
   - answering returns to the portal;

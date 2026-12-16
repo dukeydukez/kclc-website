@@ -580,6 +580,13 @@ describe("decidePortalAccess: About you gate", () => {
     expect(decidePortalAccess(staff("/portal/security/setup", { detailsAnswered: false }))).toEqual({ kind: "allow" });
   });
 
+  it("guard: a lookalike path is gated, and a path under about-you is allowed, for an unanswered person", () => {
+    for (const path of ["/portal/about-you-x", "/portal/about-youx"]) {
+      expect(decidePortalAccess(staff(path, { detailsAnswered: false }))).toMatchObject({ kind: "redirect", reason: "details_required" });
+    }
+    expect(decidePortalAccess(staff("/portal/about-you/anything", { detailsAnswered: false }))).toEqual({ kind: "allow" });
+  });
+
   it("an admin with two-step due and unanswered goes to MFA setup first", () => {
     const d = decidePortalAccess(
       staff("/portal/calendar", { churchRole: "admin", mfaRequiredFrom: "2027-01-15", detailsAnswered: false }),

@@ -89,6 +89,10 @@ function Agenda({ screen, items, birthdays }: { screen: MonthScreen; items: Cale
   const grouped = byDay(inMonth);
   return (
     <div className="space-y-6">
+      {/* Birthdays ignore the filters, so a month can show them with no event left. */}
+      {inMonth.length === 0 ? (
+        <EmptyState title={`No events match in ${screen.label}`}>Try another month or clear the filters.</EmptyState>
+      ) : null}
       {days.map((day) => (
         <section key={day} aria-labelledby={`agenda-${day}`}>
           <h2 id={`agenda-${day}`} className="mb-2 border-b border-silver/70 pb-1 text-xs font-semibold uppercase tracking-label text-burgundy">

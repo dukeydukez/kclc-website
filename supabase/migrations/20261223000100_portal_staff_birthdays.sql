@@ -152,7 +152,10 @@ as $$
 declare
   caller uuid := (select auth.uid());
   toronto_year int := extract(year from (now() at time zone 'America/Toronto'))::int;
-  name text := nullif(btrim(p_preferred_name), '');
+  -- Trim every Unicode space, not only ASCII: a name of only no-break spaces is no name.
+  name text := nullif(regexp_replace(p_preferred_name,
+    '^[\s\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+|[\s\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+$',
+    '', 'g'), '');
   was_name text;
   was_answered timestamptz;
 begin
@@ -165,7 +168,7 @@ begin
       raise exception 'a preferred name is at most 60 characters' using errcode = '22023';
     end if;
     if name ~ '[[:cntrl:]]'
-       or name ~ '[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]' then
+       or name ~ '[\u0080-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2028\u2029\u2060-\u2064\u2066-\u206f\ufeff]' then
       raise exception 'a preferred name can''t hold control or invisible characters' using errcode = '22023';
     end if;
   end if;

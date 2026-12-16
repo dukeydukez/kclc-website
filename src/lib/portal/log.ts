@@ -13,3 +13,17 @@ export function logPortalFailure(where: string, err: unknown): void {
 export function logPortalNotice(message: string): void {
   console.warn(`[portal] ${message}`);
 }
+
+const noticed = new Set<string>();
+
+/** A notice that would repeat on every request (a missing migration): logged once per process. */
+export function logPortalNoticeOnce(message: string): void {
+  if (noticed.has(message)) return;
+  noticed.add(message);
+  logPortalNotice(message);
+}
+
+/** Tests only: forget which once-notices were logged. */
+export function resetPortalNoticesForTests(): void {
+  noticed.clear();
+}

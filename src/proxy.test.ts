@@ -30,6 +30,7 @@ vi.mock("@supabase/ssr", () => ({
 }));
 
 const { proxy, detailsAnsweredFrom } = await import("./proxy");
+const { resetPortalNoticesForTests } = await import("@/lib/portal/log");
 
 const NO_STORE = "private, no-store";
 const request = (path: string, cookies: Record<string, string> = {}) => {
@@ -208,12 +209,21 @@ describe("proxy About you gate", () => {
   });
 
   it("a row without the key allows /portal and logs a notice", async () => {
+    resetPortalNoticesForTests();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     signedIn();
     access = { status: "approved", church_role: "staff", mfa_required_from: null };
     const res = await proxy(request("/portal"));
     expect(res.headers.get("x-middleware-next")).toBe("1");
     expect(warn).toHaveBeenCalledWith("[portal] my_access has no details_answered_at; migration not applied");
+  });
+
+  it("logs the migration notice once per process, however many requests hit it", () => {
+    resetPortalNoticesForTests();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(detailsAnsweredFrom({ status: "approved" })).toBe(true);
+    expect(detailsAnsweredFrom({ status: "approved" })).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it("detailsAnsweredFrom(undefined) and detailsAnsweredFrom(null) return false", () => {
