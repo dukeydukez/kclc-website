@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -84,18 +85,28 @@ function scopedQuery(db: PGlite, role: string, claims: Record<string, unknown>):
 }
 
 /**
+ * The session id asUser puts in the claims when the test doesn't pick one:
+ * fixed per user, so a test can stage rows keyed to it.
+ */
+export function defaultSessionId(userId: string): string {
+  const hex = createHash("sha256").update(`session:${userId}`).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
+/**
  * Runs each query in its own transaction as the `authenticated` role with the
- * JWT claims PostgREST would set for this user.
+ * JWT claims PostgREST would set for this user, including `session_id`.
  */
 export async function asUser(
   db: PGlite,
   userId: string,
-  opts: { aal?: Aal } = {},
+  opts: { aal?: Aal; sessionId?: string } = {},
 ): Promise<Query> {
   return scopedQuery(db, "authenticated", {
     sub: userId,
     role: "authenticated",
     aal: opts.aal ?? "aal1",
+    session_id: opts.sessionId ?? defaultSessionId(userId),
   });
 }
 

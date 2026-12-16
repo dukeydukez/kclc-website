@@ -298,4 +298,4 @@ Migration before app is safe: no folder is sensitive until a super admin flips o
 - A Design Office round on the unlock screen and its states, the locked card, the admin switch and the record page, at 390 and 1440 px.
 
 ## Open questions for Dwayne
-None. All five were answered on December 16, 2026: yes to 1 to 4, and Updates, events and forum posts stay visible for now. The planner decisions above still need Dwayne's Gate 1 approval.
+None. All five were answered on December 16, 2026: yes to 1 to 4, and Updates, events and forum posts stay visible for now. Dwayne approved Gate 1, including the planner decisions above as written, on December 16, 2026.
