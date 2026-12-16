@@ -96,6 +96,14 @@ describe("Privacy page", () => {
     );
   });
 
+  it("says opening a sensitive folder is recorded, who sees the record and when it's deleted", () => {
+    render(<PrivacyPage />);
+    const heading = screen.getByRole("heading", { level: 3, name: "The staff portal" });
+    expect(heading.nextElementSibling?.textContent).toContain(
+      "If you open a sensitive folder in the staff portal, we record your name, what you opened and when. Super admins can see that record, and we delete it after 24 months.",
+    );
+  });
+
   it("lists the push services as processors", () => {
     render(<PrivacyPage />);
     const list = screen.getByRole("heading", { level: 2, name: "Who we share it with" }).parentElement?.textContent ?? "";

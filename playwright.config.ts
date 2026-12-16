@@ -3,9 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 // Two projects, both kept out of `npm test` (Vitest only collects src/**):
 // - overflow: the layout regression guard on the local dev server, because the
 //   fixture preview routes only exist under `next dev`;
-// - portal: the end-to-end flow against a staging deployment (E2E_BASE_URL).
-//   It skips itself when the staging variables are absent, so the default run
-//   stays green without staging.
+// - portal: the end-to-end flows against a staging deployment (E2E_BASE_URL,
+//   and E2E_STAGING_* for sensitive folders). Each spec skips itself when its
+//   staging variables are absent, so the default run stays green without staging.
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
@@ -22,7 +22,7 @@ export default defineConfig({
     { name: "push", testMatch: /push\.spec\.ts$/ },
     {
       name: "portal",
-      testMatch: /portal\.spec\.ts$/,
+      testMatch: /(portal|sensitive)\.spec\.ts$/,
       timeout: 120_000,
       use: { ...devices["Desktop Chrome"], ...(process.env.E2E_BASE_URL ? { baseURL: process.env.E2E_BASE_URL } : {}) },
     },

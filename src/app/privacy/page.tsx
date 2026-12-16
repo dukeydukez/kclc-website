@@ -29,7 +29,7 @@ const collected = [
   },
   {
     title: "The staff portal",
-    text: "The staff portal is only for approved staff and ministry leaders. Volunteers don't get accounts. If you have one, we keep your name, email, optional phone number, role, ministries, optional profile picture, your settings, and what you post or upload there. We also keep your birthday (month and day, and the year only if you choose to give it) and the name you like to be called, if you share them. We use it to run the portal, to show you the right ministries, and to send portal emails you've chosen to receive. If you turn on alerts, we keep a push address for each device you choose, so we can send the alerts you asked for. Alerts never show what was written, only what kind of thing happened.",
+    text: "The staff portal is only for approved staff and ministry leaders. Volunteers don't get accounts. If you have one, we keep your name, email, optional phone number, role, ministries, optional profile picture, your settings, and what you post or upload there. We also keep your birthday (month and day, and the year only if you choose to give it) and the name you like to be called, if you share them. We use it to run the portal, to show you the right ministries, and to send portal emails you've chosen to receive. If you turn on alerts, we keep a push address for each device you choose, so we can send the alerts you asked for. Alerts never show what was written, only what kind of thing happened. If you open a sensitive folder in the staff portal, we record your name, what you opened and when. Super admins can see that record, and we delete it after 24 months.",
   },
   {
     title: "Security checks",

@@ -365,6 +365,9 @@ const TAB_WALKS: [route: string, minStops: number][] = [
   ["/portal/preview/account", 9],
   ["/portal/preview/admin/person", 4],
   ["/portal/preview/admin/digest", 8],
+  ["/portal/preview/files/sensitive", 2],
+  ["/portal/preview/files/sensitive?state=unlocked", 4],
+  ["/portal/preview/admin/sensitive-access", 4],
 ];
 const MAX_STOPS = 300;
 
