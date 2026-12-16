@@ -24,9 +24,10 @@
 --     retention. Nobody writes to it once the app is reverted. The pg_cron
 --     job 'portal-prune-sensitive' and portal.prune_sensitive_access_log()
 --     (part 3) stay, so the record still ages out on time.
---   * portal.folder_orphan_paths() (part 3) and the storage sweep's use of
---     it: it lists folder uploads with no files row, which is right with or
---     without sensitive folders.
+--   * portal.folder_orphan_paths() and portal.upload_too_old() (part 3) and
+--     the storage sweep's use of the first: it lists only sensitive folders'
+--     uploads with no files row, so with every flag off it lists nothing.
+--     Normal folders' orphans stay on the manual monthly sweep.
 --   * The part 2 functions (log_sensitive_access, the ticket checks, the
 --     attempt limit, and grant_sensitive_unlock and lock_my_sensitive_folders
 --     as recreated there). With every flag off and the policies above

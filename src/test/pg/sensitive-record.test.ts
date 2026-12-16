@@ -279,6 +279,29 @@ describe("tickets", () => {
     expect(await removeObject()).toHaveLength(1);
   });
 
+  it("guard: another person's ticket on the same path doesn't pass", async () => {
+    await unlock(f.team, f.folder);
+    await unlock(f.lead, f.folder);
+    await log(await aal2(f.lead), "download", f.folder, f.fileA);
+    expect(await canSelectObject(await aal2(f.lead), f.pathA)).toBe(true);
+    expect(await canSelectObject(await aal2(f.team), f.pathA)).toBe(false);
+  });
+
+  it("a member can't get an upload ticket for another member's pending upload (42501) and can't read it", async () => {
+    await unlock(f.team, f.folder);
+    await unlock(f.lead, f.folder);
+    const path = `${f.folder}/${crypto.randomUUID()}-pending.pdf`;
+    await object(path, f.team);
+    const lead = await aal2(f.lead);
+    expect(await sqlState(log(lead, "upload", f.folder, null, path))).toBe("42501");
+    expect(await canSelectObject(lead, path)).toBe(false);
+    expect(
+      await lead("delete from storage.objects where bucket_id = $1 and name = $2 returning name", [BUCKET, path]),
+    ).toHaveLength(0);
+    // The uploader still can.
+    expect(await sqlState(log(await aal2(f.team), "upload", f.folder, null, path))).toBeUndefined();
+  });
+
   it("guard: a non-sensitive folder's objects and forum objects are untouched by the sensitive storage policies", async () => {
     const { rows } = await db.query<{ id: string }>(
       "insert into public.folders (name, ministry_id, visibility) values ('Rotas', $1, 'ministry') returning id",
@@ -358,10 +381,16 @@ describe("throttle", () => {
 
   it("begin_sensitive_unlock_attempt returns true five times, then false", async () => {
     const q = await aal2(f.team);
+    // Failures and other people's attempts don't count toward the limit.
+    await q("select portal.record_sensitive_unlock_failure($1)", [f.folder]);
+    await (await aal2(f.lead))(BEGIN, [f.folder]);
     const results: boolean[] = [];
     for (let i = 0; i < 6; i++) results.push((await q<{ v: boolean }>(BEGIN, [f.folder]))[0].v);
     expect(results).toEqual([true, true, true, true, true, false]);
-    const { rows } = await db.query("select 1 from public.sensitive_access_log where kind = 'unlock_attempt'");
+    const { rows } = await db.query(
+      "select 1 from public.sensitive_access_log where kind = 'unlock_attempt' and actor_id = $1",
+      [f.team],
+    );
     expect(rows).toHaveLength(5);
   });
 
@@ -489,17 +518,61 @@ describe("retention", () => {
 });
 
 describe("folder orphan listing", () => {
-  it("folder_orphan_paths lists folder objects with no files row older than 3 hours, and only to service_role", async () => {
+  it("folder_orphan_paths lists sensitive-folder objects with no files row older than 3 hours, not normal folders' orphans, and only to service_role", async () => {
     const stale = `${f.folder}/${crypto.randomUUID()}-stale.pdf`;
     const fresh = `${f.folder}/${crypto.randomUUID()}-fresh.pdf`;
     await object(stale, f.team, 4);
     await object(fresh, f.team, 1);
     await object(`forum/${crypto.randomUUID()}/x.pdf`, f.team, 4);
+    // A normal folder's stale orphan stays (SECURITY-PLAN: normal orphans are swept by hand monthly).
+    const { rows: normal } = await db.query<{ id: string }>(
+      "insert into public.folders (name, ministry_id, visibility) values ('Rotas', $1, 'ministry') returning id",
+      [f.altar],
+    );
+    await object(`${normal[0].id}/${crypto.randomUUID()}-old.pdf`, f.team, 4);
     await db.query("update storage.objects set created_at = now() - interval '4 hours' where name = $1", [f.pathA]);
 
     const rows = await (await asService(db))<{ p: string }>("select portal.folder_orphan_paths() as p");
     expect(rows.map((r) => r.p)).toEqual([stale]);
     expect(await sqlState((await aal2(f.superAdmin))("select portal.folder_orphan_paths()"))).toBe("42501");
+  });
+});
+
+describe("sweep race", () => {
+  it("a files row can't be added in a sensitive folder for an object older than the 150-minute finish limit, so a listed orphan never gains a row", async () => {
+    await unlock(f.team, f.folder);
+    const q = await aal2(f.team);
+    const insert = (path: string) =>
+      q(
+        `insert into public.files (folder_id, storage_path, name, size_bytes, mime, uploaded_by)
+         values ($1, $2, 'late.pdf', 10, 'application/pdf', $3)`,
+        [f.folder, path, f.team],
+      );
+    const stale = `${f.folder}/${crypto.randomUUID()}-late.pdf`;
+    await object(stale, f.team, 3);
+    expect(await sqlState(insert(stale))).toBe("42501");
+    const fresh = `${f.folder}/${crypto.randomUUID()}-ontime.pdf`;
+    await object(fresh, f.team, 2);
+    expect(await sqlState(insert(fresh))).toBeUndefined();
+  });
+
+  it("guard: a normal folder still takes a files row for an old object", async () => {
+    const { rows } = await db.query<{ id: string }>(
+      "insert into public.folders (name, ministry_id, visibility) values ('Rotas', $1, 'ministry') returning id",
+      [f.altar],
+    );
+    const path = `${rows[0].id}/${crypto.randomUUID()}-old.pdf`;
+    await object(path, f.team, 5);
+    const q = await aal2(f.team);
+    expect(
+      await sqlState(
+        q(
+          `insert into public.files (folder_id, storage_path, name, size_bytes, mime, uploaded_by)
+           values ($1, $2, 'old.pdf', 10, 'application/pdf', $3)`,
+          [rows[0].id, path, f.team],
+        ),
+      ),
+    ).toBeUndefined();
   });
 });
 

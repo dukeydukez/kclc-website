@@ -8,15 +8,26 @@
 --    Returns how many rows it deleted from both. It doesn't recreate
 --    prune_stale_records() or prune_logs(), so it can't collide with another
 --    branch.
--- 2. portal.folder_orphan_paths(): names of portal-files objects in a folder
---    path (<folder_id>/<name>, portal.path_folder) with no files row, more
---    than 3 hours old (the signed upload token lasts 2). service_role only. It
---    deletes nothing; the hourly /api/portal/storage-sweep route removes them
---    through the Storage API, beside portal.forum_orphan_paths() and
---    portal.avatar_orphan_paths(). This covers an upload finished after a
---    sensitive folder relocked (the files row and the object check need a
---    live unlock, so it is never listed) and any abandoned folder upload.
--- 3. pg_cron job 'portal-prune-sensitive' at 08:35 UTC daily, inside the same
+-- 2. portal.folder_orphan_paths(): names of portal-files objects in a
+--    sensitive folder (<folder_id>/<name>, portal.path_folder) with no files
+--    row, more than 3 hours old (the signed upload token lasts 2).
+--    service_role only. It deletes nothing; the hourly
+--    /api/portal/storage-sweep route removes them through the Storage API,
+--    beside portal.forum_orphan_paths() and portal.avatar_orphan_paths(). It
+--    covers an upload finished after a sensitive folder relocked (the files
+--    row and the object check need a live unlock, so it is never listed) and
+--    an abandoned sensitive upload. Normal folders' orphans are left to the
+--    manual monthly sweep in SECURITY-PLAN, as before.
+-- 3. Sweep race: the sweep lists, then removes. If finishUpload added a files
+--    row in between, the object would go while its row stayed. So
+--    files_sensitive_insert (20261225000100) is altered: in a sensitive folder
+--    a files row can't be added for a portal-files object older than 150
+--    minutes (portal.upload_too_old). The sweep only lists objects older than
+--    3 hours, so a listed object can never gain a row; the 30 minutes between
+--    covers a transaction that started just before the limit. The upload
+--    token lasts 2 hours, so a real finish is never refused. Same policy name,
+--    so the eleven '%sensitive%' policies are unchanged.
+-- 4. pg_cron job 'portal-prune-sensitive' at 08:35 UTC daily, inside the same
 --    pg_available_extensions check as 20261222000900_portal_schedule_prune_logs.sql
 --    (PGlite has no pg_cron: it warns and skips). cron.schedule() upserts by
 --    job name, so a re-run replaces the job. After pushing, confirm:
@@ -51,7 +62,7 @@ as $$
   select o.name
   from storage.objects o
   where o.bucket_id = 'portal-files'
-    and portal.path_folder(o.name) is not null
+    and portal.folder_is_sensitive(portal.path_folder(o.name))
     and o.created_at < now() - interval '3 hours'
     and not exists (select 1 from public.files fi where fi.storage_path = o.name)
   order by o.name
@@ -67,6 +78,33 @@ grant execute on function
 to service_role;
 
 -- 3 ---------------------------------------------------------------------------
+create function portal.upload_too_old(path text)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from storage.objects o
+    where o.bucket_id = 'portal-files'
+      and o.name = path
+      and o.created_at < now() - interval '150 minutes'
+  )
+$$;
+
+revoke all on function portal.upload_too_old(text) from public, anon, authenticated, service_role;
+grant execute on function portal.upload_too_old(text) to authenticated, service_role;
+
+alter policy files_sensitive_insert on public.files
+  with check (
+    not portal.folder_is_sensitive(folder_id)
+    or (
+      portal.can_open_sensitive(folder_id)
+      and post_id is null
+      and not portal.upload_too_old(storage_path)
+    )
+  );
+
+-- 4 ---------------------------------------------------------------------------
 do $$
 begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then

@@ -34,7 +34,9 @@
 --        path comes from that row, never the caller; delete also needs
 --        can_manage_folder (42501). upload: path_folder(path) must be the
 --        folder (which also checks the <folder_id>/<name> shape) and no files
---        row may have the path (22023). Any other kind: 22023.
+--        row may have the path (22023); an object already at that path must
+--        be the caller's (owner_id), else 42501, so nobody can mint a ticket
+--        for another member's pending upload. Any other kind: 22023.
 --      begin_sensitive_unlock_attempt(folder) returns boolean  42501 unless
 --        the folder is sensitive and the caller can see it. Takes
 --        pg_advisory_xact_lock on the caller, then one insert of an
@@ -195,6 +197,15 @@ begin
     end if;
     if exists (select 1 from public.files fi where fi.storage_path = p_path) then
       raise exception 'that upload is already finished' using errcode = '22023';
+    end if;
+    -- Only the uploader can hold a ticket for an object already sent.
+    if exists (
+      select 1 from storage.objects o
+      where o.bucket_id = 'portal-files'
+        and o.name = p_path
+        and o.owner_id is distinct from me::text
+    ) then
+      raise exception 'that upload isn''t yours' using errcode = '42501';
     end if;
     v_path := p_path;
     v_file_name := split_part(p_path, '/', 2);

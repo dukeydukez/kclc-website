@@ -51,7 +51,8 @@ export async function GET(request: Request): Promise<Response> {
   // Each listing runs whatever happens to the others, so one failure can't strand the others' orphans.
   const forum = await sweepLogged("forum", "forum_orphan_paths", "portal-files");
   const avatars = await sweepLogged("avatars", "avatar_orphan_paths", "portal-avatars");
-  // Folder uploads with no files row: abandoned, or finished after a sensitive folder relocked.
+  // Sensitive-folder uploads with no files row: abandoned, or finished after the folder relocked.
+  // Normal folders' orphans stay on the manual monthly sweep (SECURITY-PLAN).
   const folders = await sweepLogged("folders", "folder_orphan_paths", "portal-files");
   if (forum === null || avatars === null || folders === null) {
     // 500 so the Vercel cron log shows a failed run; the next hourly run retries.
