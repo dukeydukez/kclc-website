@@ -26,7 +26,7 @@ export function SensitiveAccessScreen({ basePath, data }: { basePath: string; da
     <div className="rounded-lg bg-white p-4 shadow-sm sm:p-6">
       <p className="mb-4 max-w-[64ch] text-sm text-subtext">
         Every code attempt, open, view, download, upload and delete in a sensitive folder, newest first, 100 at a time. Times are
-        Toronto time. Names are as they were at the time.
+        Toronto time. Names are as they were at the time; the email under each name is the person’s sign-in email now.
       </p>
       <form method="get" action={basePath} className="mb-5 flex flex-wrap items-end gap-3">
         <div className="min-w-0">
@@ -65,7 +65,10 @@ export function SensitiveAccessScreen({ basePath, data }: { basePath: string; da
             {data.entries.map((e) => (
               <tr key={e.id} className="border-t border-silver align-top max-sm:block max-sm:py-3">
                 <Cell label="When">{when(e.at)}</Cell>
-                <Cell label="Who">{e.actorName}</Cell>
+                <Cell label="Who">
+                  {e.actorName}
+                  <span className="block text-xs text-subtext">{e.actorEmail ?? "Email not on file"}</span>
+                </Cell>
                 <Cell label="What happened">{SENSITIVE_KIND_LABELS[e.kind] ?? e.kind}</Cell>
                 <Cell label="Folder">{e.folderName}</Cell>
                 <Cell label="File" last>

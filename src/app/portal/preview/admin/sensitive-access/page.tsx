@@ -24,6 +24,8 @@ const entry = (id: number, at: string, actorName: string, kind: SensitiveAccessE
   id,
   at,
   actorName,
+  // A long address, to check the cell wraps at 390.
+  actorEmail: actorName.startsWith("Pastor") ? "marcus.reid.pastoral.care@kclcministries.org" : "odette.fraser@kclc.test",
   kind,
   folderName: FOLDERS.find((f) => f.id === folder)?.name ?? "",
   fileName,
@@ -40,6 +42,7 @@ const ENTRIES = [
   entry(312, "2026-12-16T20:26:00Z", "Odette Fraser", "unlock_attempt", ALTAR),
   entry(311, "2026-12-15T15:02:00Z", "Pastor Marcus Reid", "upload", NOTES, "Hospital visit notes for the week of December 14 (Brampton Civic and Sunnybrook).docx"),
   entry(310, "2026-12-15T14:58:00Z", "Pastor Marcus Reid", "delete", NOTES, "Old prayer list.pdf"),
+  entry(309, "2026-12-14T19:02:00Z", "Odette Fraser", "unlock_refused", ALTAR),
 ];
 
 export default async function SensitiveAccessPreviewPage({ searchParams }: { searchParams: SearchParams }) {

@@ -19,8 +19,8 @@ afterEach(cleanup);
 const FOLDER = "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f";
 const data = (over: Partial<SensitiveAccessData> = {}): SensitiveAccessData => ({
   entries: [
-    { id: 301, at: "2026-12-16T20:27:00Z", actorName: "Odette Fraser", kind: "download", folderName: "Altar Call", fileName: "names.pdf" },
-    { id: 300, at: "2026-12-16T20:20:00Z", actorName: "Odette Fraser", kind: "unlock", folderName: "Altar Call", fileName: null },
+    { id: 301, at: "2026-12-16T20:27:00Z", actorName: "Odette Fraser", actorEmail: "odette@kclc.test", kind: "download", folderName: "Altar Call", fileName: "names.pdf" },
+    { id: 300, at: "2026-12-16T20:20:00Z", actorName: "Odette Fraser", actorEmail: null, kind: "unlock", folderName: "Altar Call", fileName: null },
   ],
   folders: [{ id: FOLDER, name: "Altar Call" }],
   folderId: null,
@@ -29,6 +29,13 @@ const data = (over: Partial<SensitiveAccessData> = {}): SensitiveAccessData => (
 });
 
 describe("SensitiveAccessScreen", () => {
+  it("M3: shows the sign-in email beside the name snapshot, so a renamed profile can't pass as someone else", () => {
+    render(<SensitiveAccessScreen basePath="/portal/admin/sensitive-access" data={data()} />);
+    const [, first, second] = screen.getAllByRole("row");
+    expect(within(first).getByText("odette@kclc.test")).toBeTruthy();
+    expect(within(second).getByText("Email not on file")).toBeTruthy();
+  });
+
   it("keeps each phone column label readable by screen readers (hidden from sm up by CSS only)", () => {
     render(<SensitiveAccessScreen basePath="/portal/admin/sensitive-access" data={data()} />);
     const cells = within(screen.getAllByRole("row")[1]).getAllByRole("cell");

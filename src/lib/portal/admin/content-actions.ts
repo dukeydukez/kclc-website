@@ -37,10 +37,14 @@ type Outcome = { error: DbError; count?: number | null; audit?: PublicCopyAudit 
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
 
+/** A check after the admin gate and before the work: refusal copy, or null to go on. */
+type PreCheck<T> = (session: AdminSession, data: T) => Promise<string | null>;
+
 /**
  * Validate, gate, run, then map the database outcome to plain copy.
  * `publicCopy` marks a change to names the public /events page shows: it also
- * needs aal2, writes the work's audit row and refreshes /events.
+ * needs aal2, writes the work's audit row and refreshes /events. `pre` runs
+ * after the gate and can refuse before any table call.
  */
 async function run<S extends z.ZodType>(
   schema: S,
@@ -49,12 +53,15 @@ async function run<S extends z.ZodType>(
   work: (session: AdminSession, data: z.output<S>) => PromiseLike<Outcome>,
   copy: { ok: string; duplicate?: string; inUse?: string; refused?: string },
   publicCopy = false,
+  pre?: PreCheck<z.output<S>>,
 ): Promise<ActionResult> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? GENERIC);
   const session = await requireAdmin();
   if (!session) return fail(NOT_ADMIN);
   if (publicCopy && !(await requireAal2(session))) return fail(NEEDS_AAL2);
+  const refused = pre ? await pre(session, parsed.data) : null;
+  if (refused) return fail(refused);
   try {
     const { error, count, audit } = await work(session, parsed.data);
     if (error?.code === "23505" && copy.duplicate) return fail(copy.duplicate);
@@ -124,12 +131,29 @@ export async function setMinistryArchived(id: string, archived: boolean): Promis
   { ok: archived ? "Ministry archived." : "Ministry restored." }, true);
 }
 
+/**
+ * Security review M1: a sensitive ministry's members change only from a
+ * session at aal2, whatever the two-step date says. The membership guard in
+ * the database (portal.can_manage_sensitive) refuses anyone else. Fails closed.
+ */
+async function sensitiveMembersCheck(session: AdminSession, data: { ministryId: string }): Promise<string | null> {
+  const { data: sensitive, error } = await session.supabase
+    .schema("portal")
+    .rpc("ministry_has_sensitive_folder", { p_ministry: data.ministryId });
+  if (error) {
+    logFailure("sensitive ministry check", error);
+    return GENERIC;
+  }
+  if (sensitive !== true) return null;
+  return (await requireAal2(session)) ? null : NEEDS_AAL2;
+}
+
 export async function addMinistryMember(input: z.input<typeof memberSchema>): Promise<ActionResult> {
   return run(memberSchema, input, "member add", (s, d) =>
     s.supabase
       .from("ministry_members")
       .upsert({ ministry_id: d.ministryId, profile_id: d.profileId, role: d.role }, { onConflict: "ministry_id,profile_id" }),
-  { ok: "Member saved.", refused: SENSITIVE_COPY.membersLocked });
+  { ok: "Member saved.", refused: SENSITIVE_COPY.membersLocked }, false, sensitiveMembersCheck);
 }
 
 export async function removeMinistryMember(ministryId: string, profileId: string): Promise<ActionResult> {
@@ -139,7 +163,7 @@ export async function removeMinistryMember(ministryId: string, profileId: string
       .delete({ count: "exact" })
       .eq("ministry_id", d.ministryId)
       .eq("profile_id", d.profileId),
-  { ok: "Member removed.", refused: SENSITIVE_COPY.membersLocked });
+  { ok: "Member removed.", refused: SENSITIVE_COPY.membersLocked }, false, sensitiveMembersCheck);
 }
 
 const DUP_FOLDER = "There’s already a folder with that name here.";
@@ -182,6 +206,8 @@ export async function setFolderSensitive(folderId: string, on: boolean): Promise
   if (!parsed.success) return fail(GENERIC);
   const session = await requireSuperAdmin();
   if (!session) return fail(NOT_SUPER_ADMIN);
+  // Security review M1: aal2 explicitly, whatever the two-step date says.
+  if (!(await requireAal2(session))) return fail(NEEDS_AAL2);
   try {
     const { error } = await session.supabase
       .schema("portal")

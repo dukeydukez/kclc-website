@@ -197,6 +197,43 @@ describe("sensitive folders", () => {
     });
   });
 
+  const NEEDS_AAL2 = "Turn on two-step sign-in for your account before using this action.";
+
+  it("M1: setFolderSensitive needs the super admin's own session at aal2, before the database call", async () => {
+    rpc.mockImplementation(async (fn: string) => ({ data: fn !== "session_aal2", error: null }));
+    expect(await setFolderSensitive(ID, false)).toEqual({ ok: false, error: NEEDS_AAL2 });
+    expect(rpc.mock.calls.map((c) => c[0])).not.toContain("set_folder_sensitive");
+  });
+
+  it("M1: changing a sensitive ministry's members needs aal2, before any table call", async () => {
+    rpc.mockImplementation(async (fn: string) => ({ data: fn !== "session_aal2", error: null }));
+    expect(await addMinistryMember({ ministryId: ID, profileId: ID, role: "team" })).toEqual({ ok: false, error: NEEDS_AAL2 });
+    expect(await removeMinistryMember(ID, ID)).toEqual({ ok: false, error: NEEDS_AAL2 });
+    expect(rpc).toHaveBeenCalledWith("ministry_has_sensitive_folder", { p_ministry: ID });
+    expect(calls).toEqual([]);
+  });
+
+  it("M1: a ministry with no sensitive folder keeps working at aal1", async () => {
+    rpc.mockImplementation(async (fn: string) => ({
+      data: fn !== "session_aal2" && fn !== "ministry_has_sensitive_folder",
+      error: null,
+    }));
+    next = { error: null, count: 1 };
+    expect(await addMinistryMember({ ministryId: ID, profileId: ID, role: "team" })).toMatchObject({ ok: true });
+    expect(await removeMinistryMember(ID, ID)).toMatchObject({ ok: true });
+  });
+
+  it("M1: a failed sensitive-ministry check fails closed", async () => {
+    rpc.mockImplementation(async (fn: string) =>
+      fn === "ministry_has_sensitive_folder" ? { data: null, error: { code: "500" } } : { data: true, error: null },
+    );
+    expect(await addMinistryMember({ ministryId: ID, profileId: ID, role: "team" })).toEqual({
+      ok: false,
+      error: "Something went wrong. Please try again.",
+    });
+    expect(calls).toEqual([]);
+  });
+
   it("maps a 42501 from the membership guard to the members-locked copy", async () => {
     next = { error: { code: "42501" } };
     expect(await addMinistryMember({ ministryId: ID, profileId: ID, role: "team" })).toEqual({ ok: false, error: MEMBERS_LOCKED });
