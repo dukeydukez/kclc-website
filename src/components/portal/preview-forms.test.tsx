@@ -64,6 +64,7 @@ vi.mock("@/lib/portal/admin/actions", () => ({
   resetTwoFactor: vi.fn(async () => ({ ok: true, message: "Reset." })),
   setPlanApprover: vi.fn(async () => ({ ok: true, message: "Saved." })),
   setMinistryWritesPlan: vi.fn(async () => ({ ok: true, message: "Saved." })),
+  clearPreferredName: vi.fn(async () => ({ ok: true, message: "Cleared." })),
 }));
 vi.mock("@/lib/portal/plans/actions", () => ({ setPlanDates: vi.fn(async () => ({ ok: true, message: "Plan dates saved." })) }));
 vi.mock("@/lib/portal/admin/digest-actions", () => ({ sendDigestNow: vi.fn(async () => ({ ok: true, message: "Sent." })) }));
@@ -231,11 +232,20 @@ const CASES: Case[] = [
     name: "PersonScreen: Can approve plans switch",
     actions: () => [adminActions.setPlanApprover as Mock],
     run: async (preview) => {
-      const person = { id: "p-k", fullName: "Keisha Campbell-Richards", status: "approved" as const, avatarUrl: null, hasPicture: false, churchRole: "leadership" as const, approvesPlans: false };
+      const person = { id: "p-k", fullName: "Keisha Campbell-Richards", status: "approved" as const, avatarUrl: null, hasPicture: false, churchRole: "leadership" as const, approvesPlans: false, preferredName: null, birthday: "Not answered yet" };
       render(<PersonScreen data={{ person, isSelf: false }} preview={preview} />);
       await act(async () => {
         fireEvent.click(screen.getByRole("switch", { name: "Can approve plans" }));
       });
+    },
+  },
+  {
+    name: "PersonScreen: Clear preferred name",
+    actions: () => [adminActions.clearPreferredName as Mock],
+    run: async (preview) => {
+      const person = { id: "p-k", fullName: "Keisha Campbell-Richards", status: "approved" as const, avatarUrl: null, hasPicture: false, churchRole: "staff" as const, approvesPlans: false, preferredName: "Pastor Keisha", birthday: "March 4" };
+      render(<PersonScreen data={{ person, isSelf: false }} preview={preview} />);
+      await click("Clear preferred name");
     },
   },
   {
@@ -300,7 +310,7 @@ const CASES: Case[] = [
     name: "PersonScreen passes preview to the two-step reset",
     actions: () => [adminActions.resetTwoFactor as Mock],
     run: async (preview) => {
-      const person = { id: "p-bo", fullName: "Bo Chen", status: "approved" as const, avatarUrl: null, hasPicture: false, churchRole: "staff" as const, approvesPlans: false };
+      const person = { id: "p-bo", fullName: "Bo Chen", status: "approved" as const, avatarUrl: null, hasPicture: false, churchRole: "staff" as const, approvesPlans: false, preferredName: null, birthday: "Not answered yet" };
       render(<PersonScreen data={{ person, isSelf: false }} preview={preview} />);
       await click("Reset two-step sign-in");
       await click("Confirm");
@@ -364,7 +374,7 @@ const CASES: Case[] = [
     name: "PersonScreen passes preview to the picture editor",
     actions: () => [avatarActions.removeAdminAvatar as Mock],
     run: async (preview) => {
-      const person = { id: "p-j", fullName: "Jordan Clarke", status: "approved" as const, avatarUrl: null, hasPicture: true, churchRole: "staff" as const, approvesPlans: false };
+      const person = { id: "p-j", fullName: "Jordan Clarke", status: "approved" as const, avatarUrl: null, hasPicture: true, churchRole: "staff" as const, approvesPlans: false, preferredName: null, birthday: "Not answered yet" };
       render(<PersonScreen data={{ person, isSelf: false }} preview={preview} />);
       await click(/^Remove picture/);
       await click("Yes, remove");

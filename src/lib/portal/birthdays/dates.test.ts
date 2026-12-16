@@ -115,6 +115,12 @@ describe("formatBirthday", () => {
     expect(formatBirthday(12, 31)).toBe("December 31");
   });
 
+  it("is empty for a month outside 1 to 12, never \"undefined 4\"", () => {
+    expect(formatBirthday(13, 4)).toBe("");
+    expect(formatBirthday(0, 4, 1980)).toBe("");
+    expect(formatBirthday(4, 31)).toBe("");
+  });
+
   it("is the same in a UTC+14 time zone", () => {
     const before = process.env.TZ;
     process.env.TZ = "Pacific/Kiritimati";
@@ -149,5 +155,15 @@ describe("toBirthdayPeople", () => {
       row({ id: "noday", birthday_day: null }),
     ]);
     expect(out).toEqual([{ id: "ok", fullName: "Ann Lee", preferredName: "Annie", month: 3, day: 4 }]);
+  });
+
+  it("drops a row that isn't a real calendar day, so April 31 is never rendered", () => {
+    const out = toBirthdayPeople([
+      row({ id: "apr31", birthday_month: 4, birthday_day: 31 }),
+      row({ id: "m13", birthday_month: 13, birthday_day: 1 }),
+      row({ id: "d0", birthday_day: 0 }),
+      row({ id: "feb29", birthday_month: 2, birthday_day: 29 }),
+    ]);
+    expect(out.map((p) => p.id)).toEqual(["feb29"]);
   });
 });

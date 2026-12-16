@@ -1,14 +1,56 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { assembleDirectory } = await import("./load");
+type Result = { data: unknown; error: { code?: string } | null };
+let tableResults: Record<string, Result> = {};
+let rpcResults: Record<string, Result> = {};
+const rpcCalls: string[] = [];
+const selects: Record<string, string> = {};
+const requireAdmin = vi.fn();
+
+function table(name: string) {
+  const chain: Record<string, unknown> = {};
+  for (const op of ["select", "eq", "order", "limit"]) {
+    chain[op] = (...args: unknown[]) => {
+      if (op === "select") selects[name] = String(args[0]);
+      return chain;
+    };
+  }
+  chain.then = (resolve: (r: Result) => void) => resolve(tableResults[name] ?? { data: [], error: null });
+  return chain;
+}
+
+const db = {
+  from: (name: string) => table(name),
+  schema: () => ({
+    rpc: async (fn: string) => {
+      rpcCalls.push(fn);
+      return rpcResults[fn] ?? { data: [], error: null };
+    },
+  }),
+};
+
+vi.mock("@/lib/portal/calendar/session", () => ({ calendarCaller: async () => ({ supabase: db, uid: "me" }) }));
+vi.mock("@/lib/portal/admin/guard", () => ({ requireAdmin, requireSuperAdmin: requireAdmin }));
+vi.mock("@/lib/portal/avatars/sign", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
+  signAvatarUrls: async () => new Map(),
+}));
+
+const { assembleDirectory, loadDirectory } = await import("./load");
 
 const profile = (
   id: string,
   name: string,
   flags: Partial<{ e: boolean; p: boolean }> = {},
-  over: Partial<{ status: "approved" | "suspended" | "pending"; avatar_path: string | null }> = {},
+  over: Partial<{
+    status: "approved" | "suspended" | "pending";
+    avatar_path: string | null;
+    preferred_name: string | null;
+    birthday_month: number | null;
+    birthday_day: number | null;
+  }> = {},
 ) => ({
   id,
   full_name: name,
@@ -17,6 +59,9 @@ const profile = (
   directory_show_phone: flags.p ?? false,
   status: "approved" as const,
   avatar_path: null,
+  preferred_name: null,
+  birthday_month: null,
+  birthday_day: null,
   ...over,
 });
 
@@ -97,5 +142,50 @@ describe("assembleDirectory", () => {
       new Map([["s/1.webp", "https://x.test/s"]]),
     );
     expect(out.cards[0].avatarUrl).toBeNull();
+  });
+});
+
+describe("loadDirectory birthdays", () => {
+  const monique = profile("m", "Monique Brown", {}, { preferred_name: "Sis. Monique", birthday_month: 3, birthday_day: 4 });
+  const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+  beforeEach(() => {
+    tableResults = { profiles: { data: [monique], error: null } };
+    rpcResults = {};
+    rpcCalls.length = 0;
+    requireAdmin.mockReset();
+    errorSpy.mockClear();
+  });
+
+  it("reads the month, day and preferred name, never the year column", async () => {
+    await loadDirectory();
+    expect(selects.profiles).toContain("preferred_name, birthday_month, birthday_day");
+    expect(selects.profiles).not.toContain("birth_year");
+  });
+
+  it("gives staff the month and day and the preferred name, with no year", async () => {
+    const out = await loadDirectory();
+    expect(out.kind === "ok" && out.data.cards[0]).toMatchObject({ birthday: "March 4", preferredName: "Sis. Monique", birthYear: null });
+  });
+
+  it("makes exactly one birth_years call and never asks requireAdmin", async () => {
+    await loadDirectory();
+    expect(rpcCalls.filter((f) => f === "birth_years")).toHaveLength(1);
+    expect(rpcCalls).not.toContain("can_administer");
+    expect(requireAdmin).not.toHaveBeenCalled();
+  });
+
+  it("adds the year when birth_years returns a row (super admins)", async () => {
+    rpcResults = { birth_years: { data: [{ profile_id: "m", birth_year: 1980 }], error: null } };
+    const out = await loadDirectory();
+    expect(out.kind === "ok" && out.data.cards[0]).toMatchObject({ birthday: "March 4", birthYear: 1980 });
+  });
+
+  it("leaves the years out and logs, without failing the directory, when birth_years errors", async () => {
+    rpcResults = { birth_years: { data: null, error: { code: "42501" } } };
+    const out = await loadDirectory();
+    expect(out.kind).toBe("ok");
+    expect(out.kind === "ok" && out.data.cards[0]).toMatchObject({ birthday: "March 4", birthYear: null });
+    expect(errorSpy).toHaveBeenCalledWith("[portal] birth years read failed", "42501");
   });
 });

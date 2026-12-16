@@ -48,6 +48,27 @@ describe("directoryCard", () => {
     expect(card).toMatchObject({ id: "a", name: "Ada Nwosu", roleTitle: "", canContact: true });
   });
 
+  it("carries the birthday as month and day, the preferred name, and no year by default", () => {
+    const card = directoryCard({ ...ada, birthdayMonth: 3, birthdayDay: 4, preferredName: "Sis. Monique" }, []);
+    expect(card).toMatchObject({ birthday: "March 4", preferredName: "Sis. Monique", birthYear: null });
+  });
+
+  it("carries the year only when one was read (super admins), and only with a birthday", () => {
+    expect(directoryCard({ ...ada, birthdayMonth: 3, birthdayDay: 4, birthYear: 1980 }, []).birthYear).toBe(1980);
+    expect(directoryCard({ ...ada, birthYear: 1980 }, [])).toMatchObject({ birthday: null, birthYear: null });
+  });
+
+  it("has no birthday or preferred name when none was shared, or when the day isn't real", () => {
+    expect(directoryCard(ada, [])).toMatchObject({ birthday: null, preferredName: null, birthYear: null });
+    expect(directoryCard({ ...ada, birthdayMonth: 4, birthdayDay: 31 }, []).birthday).toBeNull();
+  });
+
+  it("drops a preferred name that is blank or the same as the full name, and puts it on one line", () => {
+    expect(directoryCard({ ...ada, preferredName: "  " }, []).preferredName).toBeNull();
+    expect(directoryCard({ ...ada, preferredName: "Ada Nwosu" }, []).preferredName).toBeNull();
+    expect(directoryCard({ ...ada, preferredName: "Sis.\nAda\u200B" }, []).preferredName).toBe("Sis. Ada");
+  });
+
   it("doesn't change the memberships it was given", () => {
     const given = [youthTeam, worshipLead];
     directoryCard(ada, given);

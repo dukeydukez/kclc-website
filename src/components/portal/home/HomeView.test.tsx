@@ -38,6 +38,7 @@ const base: HomeData = {
   quickLinks: quickLinks({ brandFolderId: "f1" }),
   people: [],
   plan: null,
+  birthdays: [],
   whatsNew: {
     items: [{ section: "forum", id: "t1", title: "Parking after service", createdAt: new Date("2027-01-03T15:00:00Z"), href: "/portal/forum/t1" }],
     more: 0,
@@ -45,6 +46,16 @@ const base: HomeData = {
 };
 
 describe("HomeView", () => {
+  it("shows the birthday shout-out under the greeting on the day", () => {
+    render(<HomeView data={{ ...base, birthdays: [{ id: "x", name: "Sis. Monique", isViewer: false }] }} />);
+    expect(within(screen.getByRole("status")).getByText("Happy Birthday, Sis. Monique!")).toBeTruthy();
+  });
+
+  it("guard: has no shout-out on a day without birthdays", () => {
+    render(<HomeView data={base} />);
+    expect(screen.queryByText(/Happy Birthday/)).toBeNull();
+  });
+
   it("shows the month's theme with the Manifest priorities", () => {
     render(<HomeView data={base} />);
     const hero = screen.getByRole("region", { name: "Consecration" });

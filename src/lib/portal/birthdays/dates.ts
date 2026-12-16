@@ -89,8 +89,12 @@ export function birthdayOccurrences(
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "en-CA"));
 }
 
-/** "March 4", or "March 4, 1980" with a year. A static table, so no time zone can shift it. */
+/**
+ * "March 4", or "March 4, 1980" with a year. A static table, so no time zone can
+ * shift it. Empty for a day that isn't real, so a bad row never shows "undefined 4".
+ */
 export function formatBirthday(month: number, day: number, year?: number | null): string {
+  if (!isValidMonthDay(month, day)) return "";
   const base = `${MONTHS[month - 1]} ${day}`;
   return year ? `${base}, ${year}` : base;
 }
@@ -104,11 +108,16 @@ export type BirthdayRow = {
   status: string;
 };
 
-/** Approved rows with a month and day only. The status check is explicit: a super admin's RLS also returns suspended rows. */
+/**
+ * Approved rows with a real month and day only. The status check is explicit: a
+ * super admin's RLS also returns suspended rows. Birthdays are cosmetic, so a row
+ * that isn't a real calendar day (April 31) is skipped, never rendered.
+ */
 export function toBirthdayPeople(rows: readonly BirthdayRow[]): BirthdayPerson[] {
   const out: BirthdayPerson[] = [];
   for (const r of rows) {
     if (r.status !== "approved" || r.birthday_month == null || r.birthday_day == null) continue;
+    if (!isValidMonthDay(r.birthday_month, r.birthday_day)) continue;
     out.push({
       id: r.id,
       fullName: r.full_name,

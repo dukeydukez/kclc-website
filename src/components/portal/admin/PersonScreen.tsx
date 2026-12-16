@@ -4,6 +4,7 @@ import { AvatarEditor } from "../account/AvatarEditor";
 import { Empty } from "./AdminFrame";
 import { PersonAccountActions } from "./PersonAccountActions";
 import { PlanSwitch } from "./PlanSwitch";
+import { PreferredNameLine } from "./PreferredNameLine";
 import { STATUS_LABELS } from "./format";
 
 /** Who "Can approve plans" can be turned on for: they carry two-factor. portal.set_plan_approver checks again. */
@@ -41,6 +42,15 @@ export function PersonScreen({ data, preview = false }: { data: PersonPageData; 
           hasPicture={person.hasPicture}
           preview={preview}
         />
+      </section>
+      <section aria-labelledby="person-about" className="mb-6 rounded-lg bg-white p-6 shadow-sm">
+        <h2 id="person-about" className="mb-4 font-[family-name:var(--font-display)] text-xl text-navy">
+          About them
+        </h2>
+        <p className="text-sm text-darktext">
+          Birthday: <strong className="text-navy">{person.birthday}</strong>
+        </p>
+        <PreferredNameLine key={person.preferredName ?? ""} profileId={person.id} initial={person.preferredName} preview={preview} />
       </section>
       {data.isSelf || person.status === "pending" ? null : (
         <section aria-labelledby="person-account" className="mb-6 rounded-lg bg-white p-6 shadow-sm">

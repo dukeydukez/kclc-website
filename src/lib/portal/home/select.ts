@@ -1,10 +1,13 @@
 // Pure selection for the portal home. No I/O: load.ts reads the rows.
+import { torontoDate } from "../access";
+import { type BirthdayPerson, birthdaysOn, displayName, safeName } from "../birthdays/dates";
 import { expandOccurrences } from "../calendar/occurrences";
 import { formatTorontoDate, formatTorontoRange } from "../calendar/format";
 import { type MonthTheme, themeFor } from "../calendar/themes";
 import type { EventSeries } from "../calendar/types";
 import type { ManifestPriority, PlanReviewState, PlanStatus, Tables } from "../database.aliases";
 import { type PlanDatesRow, nextPlanDateLine, planLabel, planPath } from "../plans/view";
+import { firstName } from "../names";
 import type { MoreBySection, WhatsNewItem } from "../seen/sections";
 import { type QuickLink, quickLinks } from "./links";
 
@@ -43,6 +46,12 @@ export type HomeRaw = {
   brandFolderId: string | null;
   /** The signed-in person's name, for the greeting. Missing is fine. */
   fullName?: string | null;
+  /** Their preferred name, used whole in the greeting. Missing is fine. */
+  preferredName?: string | null;
+  /** The signed-in person's id, to mark their own birthday. */
+  viewerId?: string | null;
+  /** Approved people with a shared birthday (readBirthdayPeople). Missing means none. */
+  birthdays?: BirthdayPerson[];
   /** What's new since the last visit. Missing means nothing new. */
   whatsNew?: { items: WhatsNewItem[]; more: number; moreBySection?: MoreBySection; latestChange?: { title: string } | null };
   /** Admin viewers only. Missing means none. */
@@ -74,6 +83,8 @@ export type WeekEvent = {
 };
 export type HomePost = { id: string; title: string; excerpt: string; date: string; ministry: string };
 export type HomeKeyDate = { id: string; date: string; label: string; proposed: boolean; blackout: boolean };
+/** One person celebrated today. isViewer marks the signed-in person's own birthday. */
+export type HomeBirthday = { id: string; name: string; isViewer: boolean };
 
 export type HomeData = {
   todayLabel: string;
@@ -89,6 +100,8 @@ export type HomeData = {
   people: OnlinePerson[];
   /** Null unless the viewer writes a 2027 plan and plans are open to staff. */
   plan: HomePlanCard | null;
+  /** Birthdays celebrated today, by Toronto date. Empty on most days. */
+  birthdays: HomeBirthday[];
 };
 
 /** Now to now + 7 days. */
@@ -169,12 +182,24 @@ function splitProposed(label: string): { label: string; proposed: boolean } {
 
 const HOUR_FORMAT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", hour: "numeric", hourCycle: "h23" });
 
-/** "Good morning, Keisha" by the Toronto hour: morning to noon, afternoon to 5 PM, then evening. */
-export function greetingFor(now: Date, fullName: string | null | undefined): string {
+/**
+ * "Good morning, Keisha" by the Toronto hour: morning to noon, afternoon to 5 PM,
+ * then evening. The whole preferred name when there is one, else the first name.
+ */
+export function greetingFor(now: Date, fullName: string | null | undefined, preferredName?: string | null): string {
   const hour = Number(HOUR_FORMAT.format(now));
   const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
-  const first = fullName?.trim().split(/\s+/)[0];
-  return first ? `Good ${part}, ${first}` : `Good ${part}`;
+  const name = (preferredName ? safeName(preferredName) : "") || (fullName ? firstName(fullName) : null);
+  return name ? `Good ${part}, ${name}` : `Good ${part}`;
+}
+
+/** Today's birthdays by Toronto date, by display name, with the viewer's own marked. */
+export function todaysBirthdays(people: readonly BirthdayPerson[], viewerId: string | null | undefined, now: Date): HomeBirthday[] {
+  return birthdaysOn(torontoDate(now.getTime()), people).map((p) => ({
+    id: p.id,
+    name: displayName(p.preferredName, p.fullName),
+    isViewer: p.id === viewerId,
+  }));
 }
 
 /** Post body as one plain line: link text kept, simple formatting marks removed. */
@@ -227,7 +252,7 @@ export function buildHome(raw: HomeRaw, now: Date): HomeData {
   const names = new Map(raw.ministries.map((m) => [m.id, m.name]));
   return {
     todayLabel: formatTorontoDate(now),
-    greeting: greetingFor(now, raw.fullName),
+    greeting: greetingFor(now, raw.fullName, raw.preferredName),
     theme: themeFor(now),
     events: selectWeekEvents(raw.events, now, names),
     churchPosts: toPosts(raw.churchPosts, CHURCH_POST_LIMIT, names),
@@ -237,5 +262,6 @@ export function buildHome(raw: HomeRaw, now: Date): HomeData {
     whatsNew: raw.whatsNew ?? { items: [], more: 0 },
     people: raw.people ?? [],
     plan: planCard(raw, now),
+    birthdays: todaysBirthdays(raw.birthdays ?? [], raw.viewerId, now),
   };
 }

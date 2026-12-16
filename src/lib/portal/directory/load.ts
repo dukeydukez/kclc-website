@@ -7,6 +7,7 @@ import { unstable_rethrow } from "next/navigation";
 import { servedAvatarUrl, shownAvatarPath, signAvatarUrls } from "../avatars/sign";
 import { calendarCaller } from "../calendar/session";
 import type { AccountStatus } from "../database.aliases";
+import { logPortalFailure } from "../log";
 import { type DirectoryCard, type MinistryRole, type ProfileMembership, directoryCards } from "./view";
 
 export type DirectoryData = {
@@ -25,10 +26,27 @@ type ProfileRow = {
   directory_show_phone: boolean;
   status: AccountStatus;
   avatar_path: string | null;
+  preferred_name: string | null;
+  birthday_month: number | null;
+  birthday_day: number | null;
 };
 type MinistryRow = { id: string; name: string; archived: boolean };
 type MemberRow = { ministry_id: string; profile_id: string; role: MinistryRole };
 type ContactRow = { profile_id: string; email: string | null; phone: string | null };
+type BirthYearRow = { profile_id: string; birth_year: number };
+
+/**
+ * Birth years for the cards. portal.birth_years() returns rows for super admins
+ * only, so there's no separate admin check. Cosmetic: a failed read logs and
+ * leaves every year out rather than failing the directory.
+ */
+function birthYears(res: { data: unknown; error: { code?: string } | null }): Map<string, number> {
+  if (res.error) {
+    logPortalFailure("birth years read", res.error);
+    return new Map();
+  }
+  return new Map(((res.data ?? []) as BirthYearRow[]).map((r) => [r.profile_id, r.birth_year]));
+}
 
 /** At ~60 people this is generous; a full page means someone should paginate. */
 const PEOPLE_LIMIT = 1000;
@@ -52,6 +70,8 @@ export function assembleDirectory(
   contacts: readonly ContactRow[],
   /** Signed picture links by path, from signAvatarUrls. */
   avatars: ReadonlyMap<string, string> = new Map(),
+  /** Birth years by profile id, from portal.birth_years(): super admins only, else empty. */
+  years: ReadonlyMap<string, number> = new Map(),
 ): DirectoryData {
   const live = new Map(ministries.filter((m) => !m.archived).map((m) => [m.id, m.name]));
   const byId = new Map(contacts.map((c) => [c.profile_id, c]));
@@ -70,6 +90,10 @@ export function assembleDirectory(
       phone: byId.get(p.id)?.phone ?? null,
       // Approved only, a second lock behind the approved-only read.
       avatarUrl: servedAvatarUrl(p, avatars),
+      preferredName: p.preferred_name,
+      birthdayMonth: p.birthday_month,
+      birthdayDay: p.birthday_day,
+      birthYear: years.get(p.id) ?? null,
     })),
     memberships,
   );
@@ -88,16 +112,19 @@ export async function loadDirectory(): Promise<DirectoryLoad> {
     const caller = await calendarCaller();
     if (!caller) return { kind: "signed_out" };
     const db = caller.supabase;
-    const [profiles, ministries, members, contacts] = await Promise.all([
+    const [profiles, ministries, members, contacts, years] = await Promise.all([
       db
         .from("profiles")
-        .select("id, full_name, role_title, directory_show_email, directory_show_phone, status, avatar_path")
+        .select(
+          "id, full_name, role_title, directory_show_email, directory_show_phone, status, avatar_path, preferred_name, birthday_month, birthday_day",
+        )
         .eq("status", "approved")
         .order("full_name")
         .limit(PEOPLE_LIMIT),
       db.from("ministries").select("id, name, archived"),
       db.from("ministry_members").select("ministry_id, profile_id, role"),
       db.schema("portal").rpc("directory_contacts"),
+      db.schema("portal").rpc("birth_years"),
     ]);
     const people = must<ProfileRow[]>("profiles", profiles);
     const avatars = await signAvatarUrls(db, people.map(shownAvatarPath));
@@ -110,6 +137,7 @@ export async function loadDirectory(): Promise<DirectoryLoad> {
         must<MemberRow[]>("members", members),
         must<ContactRow[]>("contacts", contacts),
         avatars,
+        birthYears(years),
       ),
     };
   } catch (err) {

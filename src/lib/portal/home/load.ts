@@ -3,6 +3,7 @@ import { torontoDate } from "../access";
 import { logPortalFailure, logPortalNotice } from "../log";
 import { requireAdmin } from "../admin/guard";
 import { shownAvatarPath, signAvatarUrls } from "../avatars/sign";
+import { readBirthdayPeople } from "../birthdays/people";
 import type { PlanDatesRow } from "../plans/view";
 import { PLANS_OPEN_TO_STAFF } from "../plans/release";
 import { createPortalServerClient } from "../supabase/server";
@@ -24,21 +25,27 @@ import { seriesReachingFilter } from "../calendar/series-filter";
 
 type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
 
-/** The signed-in person's own name for the greeting. Cosmetic: any failure means no name. */
-async function readOwnName(supabase: PortalClient): Promise<string | null> {
+type OwnName = { viewerId: string | null; fullName: string | null; preferredName: string | null };
+const NO_NAME: OwnName = { viewerId: null, fullName: null, preferredName: null };
+
+/**
+ * The signed-in person's id and own names for the greeting and their birthday
+ * card. Cosmetic: a failed read means no name, but the id still marks their card.
+ */
+async function readOwnName(supabase: PortalClient): Promise<OwnName> {
   try {
     const { data: auth } = await supabase.auth.getUser();
     const uid = auth?.user?.id;
-    if (!uid) return null;
-    const { data, error } = await supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle();
+    if (!uid) return NO_NAME;
+    const { data, error } = await supabase.from("profiles").select("full_name, preferred_name").eq("id", uid).maybeSingle();
     if (error) {
       logPortalFailure("home name read", error);
-      return null;
+      return { ...NO_NAME, viewerId: uid };
     }
-    return data?.full_name ?? null;
+    return { viewerId: uid, fullName: data?.full_name ?? null, preferredName: data?.preferred_name ?? null };
   } catch (err) {
     logPortalFailure("home name read", err);
-    return null;
+    return NO_NAME;
   }
 }
 
@@ -130,7 +137,7 @@ export async function loadHome(now: Date = new Date(), openToStaff: boolean = PL
   try {
     const supabase = await createPortalServerClient();
     const { from, to } = weekWindow(now);
-    const [events, churchPosts, ministryPosts, keyDates, ministries, folders, fullName, whatsNew, people, plans] = await Promise.all([
+    const [events, churchPosts, ministryPosts, keyDates, ministries, folders, own, whatsNew, people, plans, birthdays] = await Promise.all([
       supabase
         .from("events")
         .select(EVENT_COLUMNS)
@@ -164,6 +171,8 @@ export async function loadHome(now: Date = new Date(), openToStaff: boolean = PL
       loadWhatsNew(now),
       readPeople(supabase),
       readMyPlans(supabase, openToStaff),
+      // Never throws: a failed read is no shout-out, not a broken Home.
+      readBirthdayPeople(supabase),
     ]);
 
     const failed = [events, churchPosts, ministryPosts, keyDates, ministries, folders].find((r) => r.error);
@@ -183,7 +192,8 @@ export async function loadHome(now: Date = new Date(), openToStaff: boolean = PL
       keyDates: (keyDates.data ?? []) as RawKeyDate[],
       ministries: ministries.data ?? [],
       brandFolderId: folders.data?.[0]?.id ?? null,
-      fullName,
+      ...own,
+      birthdays,
       whatsNew,
       people,
       ...plans,

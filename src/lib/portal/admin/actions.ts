@@ -325,3 +325,27 @@ export async function setMinistryWritesPlan(ministryId: string, on: boolean): Pr
     on ? "This ministry now writes a 2027 plan." : "This ministry no longer writes a 2027 plan.",
   );
 }
+
+/**
+ * Clears a person's preferred name, as the super admin's own session. The RPC
+ * checks can_manage_people() again and writes the audit row. 22023 means no
+ * such person. Database text never reaches the screen.
+ */
+export async function clearPreferredName(profileId: string): Promise<ActionResult> {
+  const id = profileIdSchema.safeParse(profileId);
+  if (!id.success) return fail(NOT_FOUND);
+  const session = await requireSuperAdmin();
+  if (!session) return fail(NOT_SUPER_ADMIN);
+  try {
+    const { error } = await session.supabase.schema("portal").rpc("admin_clear_preferred_name", { p_profile: id.data });
+    if (error) {
+      logFailure("clear preferred name", error);
+      return fail(error.code === "22023" ? NOT_FOUND : GENERIC);
+    }
+  } catch (err) {
+    logFailure("clear preferred name", err);
+    return fail(GENERIC);
+  }
+  revalidatePath(`/portal/admin/people/${id.data}`);
+  return done("Preferred name cleared. They’ll be greeted by their first name.");
+}

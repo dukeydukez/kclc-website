@@ -49,8 +49,15 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
         <div className="min-w-0">
           <h2 className="text-lg font-semibold text-navy [overflow-wrap:anywhere]">{unbreakableName(card.name)}</h2>
           {card.roleTitle ? <p className="text-sm text-subtext">{card.roleTitle}</p> : null}
+          {card.preferredName ? <p className="text-sm text-subtext [overflow-wrap:anywhere]">Goes by {card.preferredName}</p> : null}
         </div>
       </div>
+      {card.birthday ? (
+        <p className="mt-3 text-sm text-navy">
+          <span className="font-semibold text-burgundy">Birthday:</span> {card.birthday}
+          {card.birthYear ? `, ${card.birthYear}` : null}
+        </p>
+      ) : null}
       {card.ministries.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label={`${card.name}’s ministries`}>
           {card.ministries.map((m) => (

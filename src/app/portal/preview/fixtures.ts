@@ -97,12 +97,32 @@ const PLAN_CARD: Pick<HomeRaw, "myPlans" | "planDates"> = {
   planDates: { initial_due: "2027-01-11", revised_due: "2027-02-01", board_signoff: "2027-03-07" },
 };
 
+/** Who has a birthday on the full home's day (January 4): nobody, two colleagues, or the viewer and one colleague. */
+export type BirthdayState = "none" | "others" | "mine";
+
+const bday = (id: string, fullName: string, preferredName: string | null) => ({ id, fullName, preferredName, month: 1, day: 4 });
+
+function birthdaysFor(state: BirthdayState): Pick<HomeRaw, "birthdays" | "viewerId"> {
+  if (state === "none") return {};
+  const others = [bday("p-sam", "Samuel Osei", null), bday("p-grace", "Grace Adeyemi-Williamson", "Sis. Grace")];
+  return {
+    viewerId: PREVIEW_VIEWER.id,
+    birthdays: state === "mine" ? [bday(PREVIEW_VIEWER.id, PREVIEW_VIEWER.fullName, null), others[0]] : others,
+  };
+}
+
 /**
  * "full" (January 4, 2027, 10 AM, every section filled) or "empty" (December 14, 2026, 7 PM, what RLS-empty looks like).
  * `whatsNew` only varies the "New since your last visit" card on the full home. `plan` adds the "2027 plan" card.
+ * `birthdays` adds the birthday shout-out to the full home.
  */
-export function previewHome(state: "full" | "empty", whatsNew: WhatsNewState = "overflow", plan = false): HomeData {
+export function previewHome(
+  state: "full" | "empty",
+  whatsNew: WhatsNewState = "overflow",
+  plan = false,
+  birthdays: BirthdayState = "none",
+): HomeData {
   return state === "empty"
     ? buildHome({ ...EMPTY, ...(plan ? PLAN_CARD : {}) }, new Date("2026-12-15T00:00:00Z"))
-    : buildHome({ ...FULL, whatsNew: whatsNewFor(whatsNew), ...(plan ? PLAN_CARD : {}) }, PREVIEW_NOW);
+    : buildHome({ ...FULL, whatsNew: whatsNewFor(whatsNew), ...(plan ? PLAN_CARD : {}), ...birthdaysFor(birthdays) }, PREVIEW_NOW);
 }

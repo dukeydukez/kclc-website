@@ -188,6 +188,29 @@ describe("buildHome", () => {
     expect(buildHome({ ...raw, fullName: "Keisha Campbell-Richards" }, NOW).greeting).toBe("Good morning, Keisha");
   });
 
+  const bday = (id: string, month: number, day: number, preferredName: string | null = null) => ({
+    id,
+    fullName: `Person ${id}`,
+    preferredName,
+    month,
+    day,
+  });
+
+  it("lists today's birthdays by display name, marking the viewer's own", () => {
+    const home = buildHome(
+      { ...raw, viewerId: "me", birthdays: [bday("me", 1, 4, "Sis. Monique"), bday("x", 1, 4), bday("y", 1, 5)] },
+      NOW,
+    );
+    expect(home.birthdays).toEqual([
+      { id: "x", name: "Person x", isViewer: false },
+      { id: "me", name: "Sis. Monique", isViewer: true },
+    ]);
+  });
+
+  it("has no birthdays by default", () => {
+    expect(buildHome(raw, NOW).birthdays).toEqual([]);
+  });
+
   it("copes with empty reads (RLS returning nothing)", () => {
     const home = buildHome(
       { events: [], churchPosts: [], ministryPosts: [], keyDates: [], ministries: [], brandFolderId: null },
@@ -242,6 +265,19 @@ describe("greetingFor", () => {
 
   it("uses only the first name", () => {
     expect(greetingFor(at("2027-01-04T15:00:00Z"), "  Mary Anne   Fraser ")).toBe("Good morning, Mary");
+  });
+
+  it("uses the whole preferred name when there is one", () => {
+    expect(greetingFor(at("2027-01-04T15:00:00Z"), "Monique Brown", "Sis. Monique")).toBe("Good morning, Sis. Monique");
+  });
+
+  it("guard: falls back to the first name without a preferred name", () => {
+    expect(greetingFor(at("2027-01-04T15:00:00Z"), "Monique Brown", null)).toBe("Good morning, Monique");
+    expect(greetingFor(at("2027-01-04T15:00:00Z"), "Monique Brown", "  ")).toBe("Good morning, Monique");
+  });
+
+  it("puts a preferred name on one line, with invisible characters removed", () => {
+    expect(greetingFor(at("2027-01-04T15:00:00Z"), "Monique Brown", "Sis.\nMo\u200Bnique")).toBe("Good morning, Sis. Monique");
   });
 
   it("drops the name when it's missing", () => {

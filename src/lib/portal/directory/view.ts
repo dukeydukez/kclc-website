@@ -2,6 +2,7 @@
 // a card may show. Contact values come only from portal.directory_contacts
 // (portal.profile_contact per person); the flag check below is a second lock,
 // so a card never shows a field its owner didn't opt into.
+import { formatBirthday, isValidMonthDay, safeName } from "../birthdays/dates";
 
 export type MinistryRole = "lead" | "team";
 
@@ -16,6 +17,12 @@ export type DirectoryProfile = {
   phone?: string | null;
   /** A signed picture link from the loader, or null for initials. */
   avatarUrl?: string | null;
+  /** The shared birthday, month and day. */
+  birthdayMonth?: number | null;
+  birthdayDay?: number | null;
+  preferredName?: string | null;
+  /** From portal.birth_years() only, which returns rows for super admins alone. */
+  birthYear?: number | null;
 };
 
 export type DirectoryMembership = { ministryId: string; ministryName: string; role: MinistryRole };
@@ -29,6 +36,12 @@ export type DirectoryCard = {
   email?: string;
   phone?: string;
   avatarUrl: string | null;
+  /** "March 4", or null when none was shared. */
+  birthday: string | null;
+  /** Shown as "Goes by …". Null when blank or the same as the full name. */
+  preferredName: string | null;
+  /** Super admins only; null for everyone else and without a birthday. */
+  birthYear: number | null;
   canContact: true;
 };
 
@@ -46,6 +59,18 @@ const shown = (flag: boolean, value: string | null | undefined): string | undefi
   return flag && v ? v : undefined;
 };
 
+/** "March 4" for a real shared day, else null. */
+function birthdayOf(profile: DirectoryProfile): string | null {
+  const { birthdayMonth: m, birthdayDay: d } = profile;
+  return m != null && d != null && isValidMonthDay(m, d) ? formatBirthday(m, d) : null;
+}
+
+/** The preferred name on one line, or null when blank or the same as the full name. */
+function preferredOf(profile: DirectoryProfile): string | null {
+  const p = profile.preferredName ? safeName(profile.preferredName) : "";
+  return p && p !== safeName(profile.fullName) ? p : null;
+}
+
 /** One person's card. Email and phone appear only when their own flag is on. */
 export function directoryCard(profile: DirectoryProfile, memberships: readonly DirectoryMembership[]): DirectoryCard {
   const ministries = [...memberships]
@@ -53,6 +78,7 @@ export function directoryCard(profile: DirectoryProfile, memberships: readonly D
     .map((m) => ({ id: m.ministryId, name: m.ministryName, role: m.role }));
   const email = shown(profile.showEmail, profile.email);
   const phone = shown(profile.showPhone, profile.phone);
+  const birthday = birthdayOf(profile);
   return {
     id: profile.id,
     name: profile.fullName,
@@ -61,6 +87,9 @@ export function directoryCard(profile: DirectoryProfile, memberships: readonly D
     ...(email ? { email } : {}),
     ...(phone ? { phone } : {}),
     avatarUrl: profile.avatarUrl ?? null,
+    birthday,
+    preferredName: preferredOf(profile),
+    birthYear: birthday ? (profile.birthYear ?? null) : null,
     canContact: true,
   };
 }

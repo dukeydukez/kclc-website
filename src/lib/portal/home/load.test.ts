@@ -11,7 +11,8 @@ let clientThrows = false;
 let user: { id: string } | null = { id: "u1" };
 
 // Chainable stand-in. A chain resolves with results["<table>:<tag>"], where the
-// tag tells the two posts reads apart ("church" or "ministry").
+// tag tells the two posts reads apart ("church" or "ministry"), and the
+// birthday read ("profiles:birthdays") from the other profiles reads.
 function builder(table: string) {
   let tag = "";
   const chain: Record<string, unknown> = {};
@@ -20,6 +21,7 @@ function builder(table: string) {
       calls.push({ table, op, args });
       if (table === "posts" && op === "is") tag = "church";
       if (table === "posts" && op === "not") tag = "ministry";
+      if (table === "profiles" && op === "not") tag = "birthdays";
       return chain;
     };
   }
@@ -218,10 +220,18 @@ describe("loadHome", () => {
   });
 
   it("greets by the person's first name from their own profile", async () => {
-    results = { profiles: { data: { full_name: "Keisha Campbell-Richards" }, error: null } };
+    results = { profiles: { data: { full_name: "Keisha Campbell-Richards", preferred_name: null }, error: null } };
     const out = await loadHome(NOW);
     expect(calls).toContainEqual({ table: "profiles", op: "eq", args: ["id", "u1"] });
     expect(out.kind === "ok" && out.data.greeting).toBe("Good morning, Keisha");
+  });
+
+  it("greets by the whole preferred name, read with the full name", async () => {
+    results = { profiles: { data: { full_name: "Monique Brown", preferred_name: "Sis. Monique" }, error: null } };
+    const out = await loadHome(NOW);
+    const select = calls.find((c) => c.table === "profiles" && c.op === "select" && String(c.args[0]).startsWith("full_name"));
+    expect(select?.args[0]).toBe("full_name, preferred_name");
+    expect(out.kind === "ok" && out.data.greeting).toBe("Good morning, Sis. Monique");
   });
 
   it("drops the name, without failing the page, when the profile read errors", async () => {
@@ -235,7 +245,8 @@ describe("loadHome", () => {
     user = null;
     const out = await loadHome(NOW);
     expect(out.kind === "ok" && out.data.greeting).toBe("Good morning");
-    expect(calls.some((c) => c.table === "profiles")).toBe(false);
+    // No own-name read; the birthday read (RLS-scoped) is separate.
+    expect(calls.some((c) => c.table === "profiles" && c.op === "eq" && c.args[0] === "id")).toBe(false);
   });
 });
 
@@ -254,7 +265,8 @@ describe("loadHome people for Online now", () => {
     results = rows;
     const out = await loadHome(NOW);
     expect(out.kind === "ok" && out.data.people).toEqual([]);
-    expect(calls.filter((c) => c.table === "profiles" && c.op === "eq" && c.args[0] === "status")).toEqual([]);
+    // The birthday read also filters on status; the Online now read is the one that selects avatar_path.
+    expect(calls.filter((c) => c.table === "profiles" && c.op === "select" && String(c.args[0]).includes("avatar_path"))).toEqual([]);
   });
 
   it("lists approved people with a signed picture link for an admin", async () => {
@@ -273,5 +285,63 @@ describe("loadHome people for Online now", () => {
     results = { profiles: { data: null, error: { code: "42501" } } };
     const out = await loadHome(NOW);
     expect(out.kind === "ok" && out.data.people).toEqual([]);
+  });
+});
+
+describe("loadHome birthday shout-out", () => {
+  type Row = { id: string; full_name: string; preferred_name: string | null; birthday_month: number; birthday_day: number; status: string };
+  const row = (id: string, month: number, day: number, status = "approved", preferred: string | null = null): Row => ({
+    id,
+    full_name: `Person ${id}`,
+    preferred_name: preferred,
+    birthday_month: month,
+    birthday_day: day,
+    status,
+  });
+  const withRows = (rows: Row[]) => {
+    results = { "profiles:birthdays": { data: rows, error: null } };
+  };
+
+  it("reads approved people with a shared birthday, never the year", async () => {
+    await loadHome(NOW);
+    const bdays = calls.filter((c) => c.table === "profiles" && c.op === "select" && String(c.args[0]).includes("birthday_month"));
+    expect(bdays).toHaveLength(1);
+    expect(String(bdays[0].args[0])).not.toContain("birth_year");
+    expect(calls).toContainEqual({ table: "profiles", op: "not", args: ["birthday_month", "is", null] });
+  });
+
+  it("on February 28, 2027 lists a February 29 person and never a suspended February 28 row", async () => {
+    withRows([row("leap", 2, 29), row("sus", 2, 28, "suspended")]);
+    const out = await loadHome(new Date("2027-02-28T15:00:00Z"));
+    expect(out.kind === "ok" && out.data.birthdays.map((b) => b.id)).toEqual(["leap"]);
+  });
+
+  it("at 11:30 p.m. Toronto on March 3 (04:30 UTC March 4) doesn't list a March 4 person yet", async () => {
+    withRows([row("m4", 3, 4)]);
+    const out = await loadHome(new Date("2027-03-04T04:30:00Z"));
+    expect(out.kind === "ok" && out.data.birthdays).toEqual([]);
+  });
+
+  it("never lists a declined or pending person", async () => {
+    withRows([row("dec", 1, 4, "declined"), row("pen", 1, 4, "pending"), row("ok", 1, 4)]);
+    const out = await loadHome(NOW);
+    expect(out.kind === "ok" && out.data.birthdays.map((b) => b.id)).toEqual(["ok"]);
+  });
+
+  it("marks the viewer's own birthday and uses their preferred name", async () => {
+    withRows([row("u1", 1, 4, "approved", "Sis. Monique"), row("u2", 1, 4)]);
+    const out = await loadHome(NOW);
+    expect(out.kind === "ok" && out.data.birthdays).toEqual([
+      { id: "u2", name: "Person u2", isViewer: false },
+      { id: "u1", name: "Sis. Monique", isViewer: true },
+    ]);
+  });
+
+  it("is cosmetic: a failed birthday read still renders Home, without the card, and logs", async () => {
+    results = { "profiles:birthdays": { data: null, error: { code: "42501" } } };
+    const out = await loadHome(NOW);
+    expect(out.kind).toBe("ok");
+    expect(out.kind === "ok" && out.data.birthdays).toEqual([]);
+    expect(errorSpy).toHaveBeenCalledWith("[portal] birthday read failed", "42501");
   });
 });

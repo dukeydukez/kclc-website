@@ -14,6 +14,8 @@ import { unbreakableName } from "@/lib/portal/names";
 // line, no Account card) and pending a pending applicant (no Account card).
 // Jordan is leadership, so the Can approve plans switch shows; approver turns it
 // on, staff shows a staff profile without it.
+// ?state=about shows a preferred name (with the Clear button) and a birthday
+// with its year; every other state shows "Not answered yet".
 // The editor runs in preview mode and calls no server action.
 export const dynamic = "force-dynamic";
 
@@ -32,13 +34,15 @@ function previewPerson(state: string | undefined): PersonPageData {
         hasPicture: false,
         churchRole: "admin",
         approvesPlans: false,
+        preferredName: null,
+        birthday: "Not answered yet",
       },
       isSelf: true,
     };
   }
   if (state === "pending") {
     return {
-      person: { id: JORDAN, fullName: "Jordan Clarke", status: "pending", avatarUrl: null, hasPicture: false, churchRole: "staff", approvesPlans: false },
+      person: { id: JORDAN, fullName: "Jordan Clarke", status: "pending", avatarUrl: null, hasPicture: false, churchRole: "staff", approvesPlans: false, preferredName: null, birthday: "Not answered yet" },
       isSelf: false,
     };
   }
@@ -53,6 +57,8 @@ function previewPerson(state: string | undefined): PersonPageData {
       // ?state=staff shows a staff profile, without the approver switch.
       churchRole: state === "staff" ? "staff" : "leadership",
       approvesPlans: state === "approver",
+      preferredName: state === "about" ? "Bro. Jordan" : null,
+      birthday: state === "about" ? "March 4, 1980" : "Not answered yet",
     },
     isSelf: false,
   };

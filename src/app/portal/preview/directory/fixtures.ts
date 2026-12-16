@@ -20,18 +20,23 @@ const PREVIEW_VIEWER = VIEWER.id;
 /** The person the contact-dialog states open on: the longest name, never the viewer. */
 export const PREVIEW_CONTACT = "p-grace";
 
-export function previewDirectory(empty = false): DirectoryData {
+/** Shared birthdays for some of the cast. `years` adds birth years, as birth_years() would for a super admin. */
+function birthday(month: number, day: number, year: number, years: boolean) {
+  return { birthdayMonth: month, birthdayDay: day, ...(years ? { birthYear: year } : {}) };
+}
+
+export function previewDirectory(empty = false, years = false): DirectoryData {
   if (empty) return { cards: [], ministries: [], viewerId: PREVIEW_VIEWER };
   const cards = directoryCards(
     [
       { id: PREVIEW_VIEWER, fullName: VIEWER.fullName, roleTitle: VIEWER.roleTitle, showEmail: true, showPhone: true, email: "keisha.campbell-richards@example.test", phone: "416-555-0142", avatarUrl: PREVIEW_AVATARS.arches },
-      { id: "p-marcus", fullName: "Marcus Reid", roleTitle: "Executive Pastor", showEmail: true, showPhone: false, email: "marcus.reid@example.test", phone: null, avatarUrl: PREVIEW_AVATARS.rays },
+      { id: "p-marcus", fullName: "Marcus Reid", roleTitle: "Executive Pastor", showEmail: true, showPhone: false, email: "marcus.reid@example.test", phone: null, avatarUrl: PREVIEW_AVATARS.rays, preferredName: "Pastor Marcus", ...birthday(3, 4, 1975, years) },
       { id: "p-odette", fullName: "Odette Fraser", roleTitle: "Operations Coordinator", showEmail: false, showPhone: true, phone: "416-555-0187" },
       { id: "p-bo", fullName: "Bo Chen", roleTitle: "Camera Operator", showEmail: true, showPhone: false, email: "bo.chen.media.department@example.test", phone: null },
       { id: "p-chloe", fullName: "Chloé Dubois", roleTitle: null, showEmail: false, showPhone: false },
       { id: "p-jordan", fullName: "Jordan Clarke", roleTitle: "Media Lead", showEmail: false, showPhone: true, phone: "705-555-0199", avatarUrl: PREVIEW_AVATARS.weave },
-      { id: "p-grace", fullName: "Grace Adeyemi-Williamson", roleTitle: "Children’s Ministry Coordinator and Curriculum Lead", showEmail: false, showPhone: false, avatarUrl: PREVIEW_AVATARS.dots },
-      { id: "p-sam", fullName: "Samuel Osei", roleTitle: "Worship Leader", showEmail: false, showPhone: true, phone: "647-555-0110" },
+      { id: "p-grace", fullName: "Grace Adeyemi-Williamson", roleTitle: "Children’s Ministry Coordinator and Curriculum Lead", showEmail: false, showPhone: false, avatarUrl: PREVIEW_AVATARS.dots, preferredName: "Sis. Grace", ...birthday(1, 4, 1988, years) },
+      { id: "p-sam", fullName: "Samuel Osei", roleTitle: "Worship Leader", showEmail: false, showPhone: true, phone: "647-555-0110", ...birthday(2, 29, 1992, years) },
       // A long first name, so the Home row's truncated label gets looked at.
       { id: "p-oluwaseun", fullName: "Oluwaseun Adebayo-Clarke", roleTitle: "Hospitality Volunteer", showEmail: false, showPhone: false },
     ],

@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { BirthdayShoutout } from "./BirthdayShoutout";
+
+afterEach(cleanup);
+
+describe("BirthdayShoutout", () => {
+  it("renders nothing when nobody has a birthday today", () => {
+    const { container } = render(<BirthdayShoutout people={[]} />);
+    expect(container.innerHTML).toBe("");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("wishes each person happy birthday by name, inside one status region", () => {
+    render(
+      <BirthdayShoutout
+        people={[
+          { id: "a", name: "Sis. Monique", isViewer: false },
+          { id: "b", name: "Samuel Osei", isViewer: false },
+        ]}
+      />,
+    );
+    const status = screen.getByRole("status");
+    expect(within(status).getByText("Happy Birthday, Sis. Monique!")).toBeTruthy();
+    expect(within(status).getByText("Happy Birthday, Samuel Osei!")).toBeTruthy();
+    expect(status.textContent).not.toContain("from all of us");
+  });
+
+  it("adds a line from the church on the viewer's own card only", () => {
+    render(
+      <BirthdayShoutout
+        people={[
+          { id: "me", name: "Keisha", isViewer: true },
+          { id: "b", name: "Samuel Osei", isViewer: false },
+        ]}
+      />,
+    );
+    const mine = screen.getByText("Happy Birthday, Keisha!").closest("li") as HTMLElement;
+    expect(within(mine).getByText("Happy birthday from all of us at Kingsway.")).toBeTruthy();
+    const theirs = screen.getByText("Happy Birthday, Samuel Osei!").closest("li") as HTMLElement;
+    expect(theirs.textContent).not.toContain("from all of us");
+  });
+
+  it("animates only transform and opacity, and holds still for reduced motion", () => {
+    render(<BirthdayShoutout people={[{ id: "a", name: "Ann", isViewer: false }]} />);
+    const html = screen.getByRole("status").outerHTML;
+    expect(html).not.toMatch(/transition-all/);
+    expect(html).toMatch(/motion-safe:animate-/);
+    expect(html).not.toMatch(/(^|\s)animate-/);
+  });
+});

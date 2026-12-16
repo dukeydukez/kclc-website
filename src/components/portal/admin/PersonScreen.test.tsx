@@ -13,7 +13,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/portal/avatars/actions", () => ({}));
 const resetTwoFactor = vi.fn(async (_id: string) => ({ ok: true as const, message: "Reset." }));
 const setPlanApprover = vi.fn(async (_id: string, on: boolean) => ({ ok: true as const, message: on ? "They can now approve plans." : "They can no longer approve plans." }));
+const clearPreferredName = vi.fn(async (_id: string) => ({ ok: true as const, message: "Preferred name cleared." }));
 vi.mock("@/lib/portal/admin/actions", () => ({
+  clearPreferredName: (id: string) => clearPreferredName(id),
   resetTwoFactor: (id: string) => resetTwoFactor(id),
   setPlanApprover: (id: string, on: boolean) => setPlanApprover(id, on),
   setMinistryWritesPlan: vi.fn(),
@@ -26,7 +28,14 @@ const { AdminFrame } = await import("./AdminFrame");
 const JORDAN = "33333333-3333-4333-8333-333333333333";
 const person = (
   status: AccountStatus,
-  extra: Partial<{ avatarUrl: string | null; hasPicture: boolean; churchRole: ChurchRole; approvesPlans: boolean }> = {},
+  extra: Partial<{
+    avatarUrl: string | null;
+    hasPicture: boolean;
+    churchRole: ChurchRole;
+    approvesPlans: boolean;
+    preferredName: string | null;
+    birthday: string;
+  }> = {},
 ) => ({
   id: JORDAN,
   fullName: "Jordan Clarke",
@@ -35,6 +44,8 @@ const person = (
   hasPicture: false,
   churchRole: "staff" as ChurchRole,
   approvesPlans: false,
+  preferredName: null as string | null,
+  birthday: "Not answered yet",
   ...extra,
 });
 
@@ -118,6 +129,29 @@ describe("PersonScreen", () => {
     });
     expect(screen.getByRole("switch", { name: "Can approve plans" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByRole("alert").textContent).toContain("Only approved leadership and admins can approve plans.");
+  });
+
+  it("shows the birthday line and the preferred name", () => {
+    render(<PersonScreen data={{ person: person("approved", { birthday: "March 4, 1980", preferredName: "Sis. Monique" }), isSelf: false }} />);
+    const panel = screen.getByRole("region", { name: "About them" });
+    expect(panel.textContent).toContain("Birthday: March 4, 1980");
+    expect(panel.textContent).toContain("Preferred name: Sis. Monique");
+  });
+
+  it("says Not answered yet, with no clear button when there's no preferred name", () => {
+    render(<PersonScreen data={{ person: person("approved"), isSelf: false }} />);
+    const panel = screen.getByRole("region", { name: "About them" });
+    expect(panel.textContent).toContain("Birthday: Not answered yet");
+    expect(within(panel).queryByRole("button")).toBeNull();
+  });
+
+  it("clears a preferred name through clearPreferredName", async () => {
+    render(<PersonScreen data={{ person: person("approved", { preferredName: "Sis. Monique", birthday: "Not shared" }), isSelf: false }} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Clear preferred name" }));
+    });
+    expect(clearPreferredName).toHaveBeenCalledWith(JORDAN);
+    expect(screen.getByText("Preferred name cleared.")).toBeTruthy();
   });
 
   it("says when the person can't be found", () => {

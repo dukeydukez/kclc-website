@@ -46,7 +46,8 @@ vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient }));
 
 const sendPortalEmail = vi.fn();
 vi.mock("@/lib/portal/email/send", () => ({ sendPortalEmail }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const revalidatePath = vi.hoisted(() => vi.fn());
+vi.mock("next/cache", () => ({ revalidatePath }));
 
 const actions = await import("./actions");
 const {
@@ -59,6 +60,7 @@ const {
   resetTwoFactor,
   setPlanApprover,
   setMinistryWritesPlan,
+  clearPreferredName,
 } = actions;
 
 const ME = "11111111-1111-4111-8111-111111111111";
@@ -610,5 +612,44 @@ describe("plan switches", () => {
   it("maps any other refusal to the generic line", async () => {
     asAdmin({ refusal: { code: "42501", message: "you cannot change this plan" } });
     expect(await setMinistryWritesPlan(MIN, true)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+  });
+});
+
+describe("clearPreferredName", () => {
+  function asSuper(opts: { superAdmin?: boolean; refusal?: { code: string; message: string } } = {}) {
+    getUser.mockResolvedValue({ data: { user: { id: ME } }, error: null });
+    rpc.mockImplementation(async (_schema: string, fn: string) => {
+      if (fn === "can_manage_people") return { data: opts.superAdmin ?? true, error: null };
+      if (fn === "admin_clear_preferred_name" && opts.refusal) return { data: null, error: opts.refusal };
+      return { data: null, error: null };
+    });
+  }
+
+  it("refuses anyone who isn't a super admin, before the RPC", async () => {
+    asSuper({ superAdmin: false });
+    expect(await clearPreferredName(OTHER)).toEqual({ ok: false, error: "Only a super admin can do that." });
+    expect(rpcCalls("admin_clear_preferred_name")).toEqual([]);
+  });
+
+  it("refuses a bad id without any call", async () => {
+    asSuper();
+    expect(await clearPreferredName("not-a-uuid")).toEqual({ ok: false, error: "We couldn’t find that person." });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("calls admin_clear_preferred_name as the super admin's own session, which audits, and refreshes the person page", async () => {
+    asSuper();
+    expect(await clearPreferredName(OTHER)).toMatchObject({ ok: true });
+    expect(rpcCalls("admin_clear_preferred_name")).toEqual([["portal", "admin_clear_preferred_name", { p_profile: OTHER }]]);
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
+    expect(tableCalls()).toEqual([]);
+    expect(revalidatePath).toHaveBeenCalledWith(`/portal/admin/people/${OTHER}`);
+  });
+
+  it("maps an unknown person to the not-found line and anything else to the generic line, never the database text", async () => {
+    asSuper({ refusal: { code: "22023", message: "no such person" } });
+    expect(await clearPreferredName(OTHER)).toEqual({ ok: false, error: "We couldn’t find that person." });
+    asSuper({ refusal: { code: "42501", message: "only a super admin can clear a preferred name" } });
+    expect(await clearPreferredName(OTHER)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
   });
 });
