@@ -29,6 +29,8 @@ const PENDING = "/portal/pending";
 const SECURITY = "/portal/security";
 const MFA_SETUP = "/portal/security/setup";
 const MFA_VERIFY = "/portal/security/verify";
+/** The one-time "About you" screen every approved person answers once. */
+export const ABOUT_YOU = "/portal/about-you";
 const AUTH_LINKS = "/portal/auth";
 const CALENDAR_FEED_PREFIX = "/api/portal/calendar/";
 const DIGEST_ROUTE = "/api/portal/digest";
@@ -51,6 +53,8 @@ export type AccessInput = {
   status?: AccountStatus;
   churchRole?: ChurchRole;
   mfaRequiredFrom?: string | null;
+  /** my_access().details_answered_at is set. Undefined or false means not answered. */
+  detailsAnswered?: boolean;
   /** Toronto calendar day, YYYY-MM-DD. */
   today: string;
   aal?: { current: AalLevel; next: AalLevel };
@@ -72,7 +76,9 @@ export type DenyReason =
   | "pending"
   | "approved"
   | "mfa_setup"
-  | "mfa_verify";
+  | "mfa_verify"
+  | "details_required"
+  | "details_done";
 
 export type AccessDecision =
   | { kind: "allow" }
@@ -194,6 +200,10 @@ function approvedDecision(i: AccessInput): AccessDecision {
       ? redirect(withNext(MFA_VERIFY, i), "mfa_verify")
       : redirect(withNext(MFA_SETUP, i), "mfa_setup");
   }
+  if (!i.detailsAnswered) {
+    return under(i.path, ABOUT_YOU) ? ALLOW : redirect(withNext(ABOUT_YOU, i), "details_required");
+  }
+  if (under(i.path, ABOUT_YOU)) return redirect(PORTAL_HOME, "details_done");
   return ALLOW;
 }
 

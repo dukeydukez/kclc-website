@@ -70,6 +70,7 @@ describe("showsPortalShell", () => {
       "/portal/reset",
       "/portal/auth/confirm",
       "/portal/pending",
+      "/portal/about-you",
       "/portal/security/setup",
       "/portal/security/verify",
       "/portal/preview",

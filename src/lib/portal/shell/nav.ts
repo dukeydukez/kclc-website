@@ -1,6 +1,6 @@
 // Pure navigation rules for the signed-in portal shell.
 import { CHANGES_PATH } from "../changes/path";
-import { DEV_PREVIEW_PATH, isPublicPortalPath } from "../access";
+import { ABOUT_YOU, DEV_PREVIEW_PATH, isPublicPortalPath } from "../access";
 import type { OnlineMe } from "../online/presence";
 import { SEEN_SECTIONS, type SeenSection, type UnreadFlags } from "../seen/sections";
 
@@ -33,7 +33,7 @@ const CHANGES_ITEM: NavItem = { key: "changes", href: CHANGES_PATH, label: "What
 const MOBILE_TAB_COUNT = 4;
 
 /** Screens that must stay bare: blocked people reach these, or they carry their own frame. */
-const BARE_PREFIXES = ["/portal/pending", "/portal/security", DEV_PREVIEW_PATH] as const;
+const BARE_PREFIXES = ["/portal/pending", ABOUT_YOU, "/portal/security", DEV_PREVIEW_PATH] as const;
 
 function under(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(`${prefix}/`);

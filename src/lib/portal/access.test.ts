@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type AccessInput,
+  ABOUT_YOU,
   IDLE_LIMIT_MS,
   PORTAL_MODE_COOKIE,
   PORTAL_SEEN_COOKIE,
@@ -35,6 +36,7 @@ const staff = (path: string, extra: Partial<AccessInput> = {}): AccessInput => (
   status: "approved",
   churchRole: "staff",
   mfaRequiredFrom: null,
+  detailsAnswered: true,
   today: "2027-03-01",
   aal: { current: "aal1", next: "aal1" },
   sessionMode: "shared",
@@ -548,5 +550,90 @@ describe("decidePortalAccess: dev-only preview route", () => {
   it("skips the access lookup error in development too", () => {
     const d = decidePortalAccess(staff("/portal/preview", { nodeEnv: "development", accessError: true }));
     expect(d).toEqual({ kind: "allow" });
+  });
+});
+
+describe("decidePortalAccess: About you gate", () => {
+  const ABOUT = "/portal/about-you";
+
+  it("unanswered on /portal/calendar redirects to /portal/about-you?next=%2Fportal%2Fcalendar", () => {
+    expect(ABOUT_YOU).toBe(ABOUT);
+    expect(decidePortalAccess(staff("/portal/calendar", { detailsAnswered: false }))).toEqual({
+      kind: "redirect",
+      to: "/portal/about-you?next=%2Fportal%2Fcalendar",
+      reason: "details_required",
+    });
+  });
+
+  it("detailsAnswered undefined is not answered", () => {
+    const d = decidePortalAccess(staff("/portal/calendar", { detailsAnswered: undefined }));
+    expect(d).toMatchObject({ kind: "redirect", reason: "details_required" });
+  });
+
+  it("detailsAnswered false is not answered", () => {
+    const d = decidePortalAccess(staff("/portal", { detailsAnswered: false }));
+    expect(d).toMatchObject({ kind: "redirect", reason: "details_required" });
+  });
+
+  it("unanswered on /portal/about-you and /portal/security/setup is allowed", () => {
+    expect(decidePortalAccess(staff(ABOUT, { detailsAnswered: false }))).toEqual({ kind: "allow" });
+    expect(decidePortalAccess(staff("/portal/security/setup", { detailsAnswered: false }))).toEqual({ kind: "allow" });
+  });
+
+  it("an admin with two-step due and unanswered goes to MFA setup first", () => {
+    const d = decidePortalAccess(
+      staff("/portal/calendar", { churchRole: "admin", mfaRequiredFrom: "2027-01-15", detailsAnswered: false }),
+    );
+    expect(d).toMatchObject({ kind: "redirect", reason: "mfa_setup" });
+  });
+
+  it("answered on /portal/about-you redirects to /portal", () => {
+    expect(decidePortalAccess(staff(ABOUT, { detailsAnswered: true }))).toEqual({
+      kind: "redirect",
+      to: "/portal",
+      reason: "details_done",
+    });
+  });
+
+  it("pending and unanswered goes to /portal/pending", () => {
+    expect(decidePortalAccess(staff("/portal", { status: "pending", detailsAnswered: false }))).toEqual({
+      kind: "redirect",
+      to: "/portal/pending",
+      reason: "pending",
+    });
+  });
+
+  it("suspended and unanswered is signed out", () => {
+    expect(decidePortalAccess(staff("/portal", { status: "suspended", detailsAnswered: false }))).toMatchObject({
+      kind: "signout",
+      reason: "blocked",
+    });
+  });
+
+  it("unanswered on /api/portal/search gives 403 details_required", () => {
+    expect(apiDenial(decidePortalAccess(staff("/api/portal/search", { detailsAnswered: false })))).toEqual({
+      status: 403,
+      body: { error: "forbidden", reason: "details_required" },
+    });
+  });
+
+  it("guard: the digest, storage sweep, word draft and calendar feed routes stay exempt", () => {
+    for (const path of [
+      "/api/portal/digest",
+      "/api/portal/storage-sweep",
+      "/api/portal/word-drafts",
+      "/api/portal/word-drafts/remind",
+      "/api/portal/calendar/abc.ics",
+    ]) {
+      expect(decidePortalAccess(staff(path, { detailsAnswered: false }))).toEqual({ kind: "allow" });
+    }
+  });
+
+  it("a next of //evil.com is reduced to /portal", () => {
+    expect(decidePortalAccess(staff("//evil.com", { detailsAnswered: false }))).toEqual({
+      kind: "redirect",
+      to: "/portal/about-you?next=%2Fportal",
+      reason: "details_required",
+    });
   });
 });

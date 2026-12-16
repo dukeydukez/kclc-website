@@ -16,6 +16,7 @@ import {
   torontoDate,
 } from "@/lib/portal/access";
 import type { Database } from "@/lib/portal/database.types";
+import { logPortalNotice } from "@/lib/portal/log";
 import { portalPublicEnv, portalSupabaseUrlOrUndefined } from "@/lib/portal/env";
 import { portalContentSecurityPolicy } from "@/lib/portal/security-headers";
 import { portalCookieOptions } from "@/lib/portal/session-cookies";
@@ -38,6 +39,20 @@ function pageCsp(request: NextRequest): string | null {
   request.headers.set("content-security-policy", csp);
   request.headers.set("x-nonce", nonce);
   return csp;
+}
+
+/**
+ * Whether the person has answered About you. A row without the key means the
+ * migration isn't applied yet: count it as answered (and say so) so the portal
+ * stays usable. A missing row is false; the pending rule decides that case.
+ */
+export function detailsAnsweredFrom(row: Record<string, unknown> | null | undefined): boolean {
+  if (!row) return false;
+  if (!("details_answered_at" in row)) {
+    logPortalNotice("my_access has no details_answered_at; migration not applied");
+    return true;
+  }
+  return Boolean(row.details_answered_at);
 }
 
 /** Redirects, denials and anything carrying a cookie must never sit in a shared cache. */
@@ -154,6 +169,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     status: row?.status,
     churchRole: row?.church_role,
     mfaRequiredFrom: row?.mfa_required_from ?? null,
+    detailsAnswered: detailsAnsweredFrom(row),
     aal: aal.data ? { current: aal.data.currentLevel, next: aal.data.nextLevel } : undefined,
     sessionMode: parseSessionMode(request.cookies.get(PORTAL_MODE_COOKIE)?.value),
     lastActivityMs: parseLastActivity(request.cookies.get(PORTAL_SEEN_COOKIE)?.value),

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 type CookieSet = { name: string; value: string; options: Record<string, unknown> };
 
 let claims: { claims: { sub: string } } | null = null;
-let access: { status: string; church_role: string; mfa_required_from: string | null } | null = null;
+let access: Record<string, unknown> | null = null;
 let aal = { currentLevel: "aal1", nextLevel: "aal1" };
 let refresh: { cookies: CookieSet[]; headers: Record<string, string> } | null = null;
 
@@ -29,7 +29,7 @@ vi.mock("@supabase/ssr", () => ({
   }),
 }));
 
-const { proxy } = await import("./proxy");
+const { proxy, detailsAnsweredFrom } = await import("./proxy");
 
 const NO_STORE = "private, no-store";
 const request = (path: string, cookies: Record<string, string> = {}) => {
@@ -54,7 +54,12 @@ afterEach(() => {
 
 const signedIn = (role = "staff", mfaFrom: string | null = null) => {
   claims = { claims: { sub: "u1" } };
-  access = { status: "approved", church_role: role, mfa_required_from: mfaFrom };
+  access = {
+    status: "approved",
+    church_role: role,
+    mfa_required_from: mfaFrom,
+    details_answered_at: "2026-12-20T00:00:00Z",
+  };
 };
 
 describe("proxy Cache-Control", () => {
@@ -189,5 +194,30 @@ describe("proxy Content-Security-Policy nonce", () => {
     signedIn();
     const res = await proxy(request("/api/portal/files"));
     expect(res.headers.get("content-security-policy")).toBeNull();
+  });
+});
+
+describe("proxy About you gate", () => {
+  it("a row with details_answered_at null redirects to about-you", async () => {
+    signedIn();
+    access = { ...access, details_answered_at: null };
+    const res = await proxy(request("/portal/calendar"));
+    const to = new URL(res.headers.get("location") ?? "");
+    expect(to.pathname).toBe("/portal/about-you");
+    expect(to.searchParams.get("next")).toBe("/portal/calendar");
+  });
+
+  it("a row without the key allows /portal and logs a notice", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    signedIn();
+    access = { status: "approved", church_role: "staff", mfa_required_from: null };
+    const res = await proxy(request("/portal"));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(warn).toHaveBeenCalledWith("[portal] my_access has no details_answered_at; migration not applied");
+  });
+
+  it("detailsAnsweredFrom(undefined) and detailsAnsweredFrom(null) return false", () => {
+    expect(detailsAnsweredFrom(undefined)).toBe(false);
+    expect(detailsAnsweredFrom(null)).toBe(false);
   });
 });
