@@ -83,12 +83,27 @@ export async function removeAbandoned(
   return { ok: true };
 }
 
+/**
+ * Storage answers a policy refusal as 400 "Object not found" (NoSuchKey), not
+ * 403. Only that answer is a refusal; a 5xx or a network failure is not.
+ */
+function isRefusal(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const { status, code } = error as { status?: unknown; code?: unknown };
+  return status === 400 || code === "NoSuchKey";
+}
+
+/** The failure copy: `refused` for a storage refusal when the caller gives one, else the generic copy. */
+function signFailure(error: unknown, refused?: string): DownloadResult {
+  return { ok: false, error: refused && isRefusal(error) ? refused : GENERIC };
+}
+
 /** A 60-second link with no download disposition, so the browser shows the file. */
-export async function signView(caller: FilesCaller, path: string): Promise<DownloadResult> {
+export async function signView(caller: FilesCaller, path: string, refused?: string): Promise<DownloadResult> {
   const signed = await caller.supabase.storage.from(BUCKET).createSignedUrl(path, DOWNLOAD_SECONDS);
   if (signed.error || !signed.data) {
     logFilesFailure("sign view", signed.error);
-    return { ok: false, error: GENERIC };
+    return signFailure(signed.error, refused);
   }
   return { ok: true, url: signed.data.signedUrl };
 }
@@ -110,12 +125,17 @@ export async function signThumbs(caller: FilesCaller, paths: string[]): Promise<
 }
 
 /** A 60-second, download-only link named after the file, not the stored `<uuid>-name` object. */
-export async function signDownload(caller: FilesCaller, path: string, name: string | null | undefined): Promise<DownloadResult> {
+export async function signDownload(
+  caller: FilesCaller,
+  path: string,
+  name: string | null | undefined,
+  refused?: string,
+): Promise<DownloadResult> {
   const downloadName = name?.trim() ? name.trim() : true;
   const signed = await caller.supabase.storage.from(BUCKET).createSignedUrl(path, DOWNLOAD_SECONDS, { download: downloadName });
   if (signed.error || !signed.data) {
     logFilesFailure("sign download", signed.error);
-    return { ok: false, error: GENERIC };
+    return signFailure(signed.error, refused);
   }
   return { ok: true, url: signed.data.signedUrl };
 }

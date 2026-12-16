@@ -70,6 +70,8 @@ export async function unlockSensitiveFolder(input: { folderId: string; code: str
     }
 
     const attempt = await caller.supabase.schema("portal").rpc("begin_sensitive_unlock_attempt", { p_folder: folderId });
+    // 42501: the caller can see the card (leadership, a content admin) but can't open it.
+    if (attempt.error?.code === "42501") return fail("not_found", NOT_FOUND);
     if (attempt.error) throw attempt.error;
     if (attempt.data !== true) return fail("paused", SENSITIVE_COPY.paused);
 

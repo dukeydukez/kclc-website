@@ -113,6 +113,37 @@ describe("unlockSensitiveFolder", () => {
     expect(challengeAndVerify).not.toHaveBeenCalled();
   });
 
+  it("4. a 42501 from the attempt (a leadership or content admin who can see the card) is not found", async () => {
+    rpcResults.begin_sensitive_unlock_attempt = { data: null, error: { code: "42501", message: "this person can't open this folder" } };
+    expect(await unlock()).toEqual({ ok: false, reason: "not_found", message: "We couldn’t find that folder." });
+    expect(listFactors).not.toHaveBeenCalled();
+    expect(challengeAndVerify).not.toHaveBeenCalled();
+  });
+
+  it("guard: 4. any other attempt error is the generic error", async () => {
+    rpcResults.begin_sensitive_unlock_attempt = { data: null, error: { code: "500", message: SECRET_TEXT } };
+    const out = await unlock();
+    expect(out).toMatchObject({ ok: false, reason: "error" });
+    expect(JSON.stringify(out)).not.toContain(SECRET_TEXT);
+  });
+
+  it("guard: the attempt is counted before the factors are listed", async () => {
+    listFactors.mockImplementation(async () => {
+      order.push("listFactors");
+      return { data: { all: [verified], totp: [verified] }, error: null };
+    });
+    await unlock();
+    expect(order.indexOf("begin_sensitive_unlock_attempt")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("begin_sensitive_unlock_attempt")).toBeLessThan(order.indexOf("listFactors"));
+  });
+
+  it("guard: a listFactors error is the generic error, with no code check", async () => {
+    listFactors.mockResolvedValue({ data: null, error: { code: "500", message: SECRET_TEXT } });
+    const out = await unlock();
+    expect(out).toMatchObject({ ok: false, reason: "error", message: "Something went wrong. Please try again." });
+    expect(challengeAndVerify).not.toHaveBeenCalled();
+  });
+
   it("5. no verified TOTP factor is no_factor; an unverified one alone counts as none", async () => {
     const unverified = { id: FACTOR, factor_type: "totp", status: "unverified" };
     listFactors.mockResolvedValue({ data: { all: [unverified], totp: [] }, error: null });
@@ -142,6 +173,12 @@ describe("unlockSensitiveFolder", () => {
 
   it("8. a getClaims sub that isn't the caller is an error, with no grant", async () => {
     getClaims.mockResolvedValue({ data: { claims: { sub: "someone-else", session_id: SESSION } }, error: null });
+    expect(await unlock()).toMatchObject({ ok: false, reason: "error" });
+    expect(adminRpc).not.toHaveBeenCalled();
+  });
+
+  it("guard: 8. claims without a session_id are an error, with no grant", async () => {
+    getClaims.mockResolvedValue({ data: { claims: { sub: UID } }, error: null });
     expect(await unlock()).toMatchObject({ ok: false, reason: "error" });
     expect(adminRpc).not.toHaveBeenCalled();
   });

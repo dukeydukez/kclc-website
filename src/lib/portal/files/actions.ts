@@ -21,7 +21,7 @@ import { GENERIC, NO_UPLOAD, allowed, checkPostAttachment, checkStoredObject, ma
 import { ASK_ADMIN_NOTE } from "./copy";
 import { isSensitiveFolder, logSensitive } from "./record";
 import { displayName, isUploadPathFor, safeNameOf, storagePathFor, validateUpload } from "./rules";
-import { BUCKET, filesCaller, logFilesFailure } from "./session";
+import { BUCKET, type FilesCaller, filesCaller, logFilesFailure } from "./session";
 import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload, signView } from "./upload";
 import { SENSITIVE_COPY } from "./sensitive";
 import { previewOf } from "./view";
@@ -155,15 +155,25 @@ export async function abandonUpload(input: { folderId: string; path: string; nam
 }
 
 /**
+ * A file row the caller can't read. When the screen passed its folder and that
+ * folder really is sensitive and visible to the caller (checked here, never
+ * taken from the client), the row is hidden because the unlock ended: ask for
+ * the code again. Anything else stays "couldn't find that file".
+ */
+async function missingFile(caller: FilesCaller, folderId: string | undefined): Promise<string> {
+  if (!folderId || !id.safeParse(folderId).success) return NOT_FOUND;
+  const folder = folderId.toLowerCase();
+  const relocked = (await allowed(caller, "can_see_folder", folder)) && (await isSensitiveFolder(caller, folder));
+  return relocked ? LOCKED_AGAIN : NOT_FOUND;
+}
+
+/**
+ * A 60-second, download-only link, after checking the caller can see the folder.
+ * `folderId` is the screen's folder, used only to explain a row that vanished.
  * In a sensitive folder a refused link (storage answers 400 "Object not found"
  * when the read ticket is gone) means the unlock ended: ask for the code again.
  */
-function lockedOnRefusal(out: DownloadResult): DownloadResult {
-  return out.ok ? out : { ok: false, error: LOCKED_AGAIN };
-}
-
-/** A 60-second, download-only link, after checking the caller can see the folder. */
-export async function downloadUrl(fileId: string): Promise<DownloadResult> {
+export async function downloadUrl(fileId: string, folderId?: string): Promise<DownloadResult> {
   if (!id.safeParse(fileId).success) return { ok: false, error: NOT_FOUND };
   try {
     const caller = await filesCaller();
@@ -174,10 +184,11 @@ export async function downloadUrl(fileId: string): Promise<DownloadResult> {
       .eq("id", fileId)
       .maybeSingle();
     if (error) throw error;
-    if (!file || !(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
+    if (!file) return { ok: false, error: await missingFile(caller, folderId) };
+    if (!(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
     if (await isSensitiveFolder(caller, file.folder_id)) {
       if (!(await logSensitive(caller, "download", file.folder_id, file.id))) return { ok: false, error: LOCKED_AGAIN };
-      return lockedOnRefusal(await signDownload(caller, file.storage_path, file.name));
+      return await signDownload(caller, file.storage_path, file.name, LOCKED_AGAIN);
     }
     return await signDownload(caller, file.storage_path, file.name);
   } catch (err) {
@@ -187,7 +198,7 @@ export async function downloadUrl(fileId: string): Promise<DownloadResult> {
 }
 
 /** A 60-second link the browser can show (PDFs and images), with the same checks as download. */
-export async function viewUrl(fileId: string): Promise<DownloadResult> {
+export async function viewUrl(fileId: string, folderId?: string): Promise<DownloadResult> {
   if (!id.safeParse(fileId).success) return { ok: false, error: NOT_FOUND };
   try {
     const caller = await filesCaller();
@@ -198,11 +209,12 @@ export async function viewUrl(fileId: string): Promise<DownloadResult> {
       .eq("id", fileId)
       .maybeSingle();
     if (error) throw error;
-    if (!file || !(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
+    if (!file) return { ok: false, error: await missingFile(caller, folderId) };
+    if (!(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
     if (!previewOf(file.mime)) return { ok: false, error: NO_PREVIEW };
     if (await isSensitiveFolder(caller, file.folder_id)) {
       if (!(await logSensitive(caller, "view", file.folder_id, file.id))) return { ok: false, error: LOCKED_AGAIN };
-      return lockedOnRefusal(await signView(caller, file.storage_path));
+      return await signView(caller, file.storage_path, LOCKED_AGAIN);
     }
     return await signView(caller, file.storage_path);
   } catch (err) {
@@ -216,7 +228,7 @@ export async function viewUrl(fileId: string): Promise<DownloadResult> {
  * an admin. The audited row goes first; if the object removal then fails, the
  * file is already gone from the library and the object is logged as an orphan.
  */
-export async function deleteFile(fileId: string): Promise<ActionResult> {
+export async function deleteFile(fileId: string, folderId?: string): Promise<ActionResult> {
   if (!id.safeParse(fileId).success) return { ok: false, error: NOT_FOUND };
   let name: string;
   try {
@@ -228,7 +240,7 @@ export async function deleteFile(fileId: string): Promise<ActionResult> {
       .eq("id", fileId)
       .maybeSingle();
     if (error) throw error;
-    if (!file) return { ok: false, error: NOT_FOUND };
+    if (!file) return { ok: false, error: await missingFile(caller, folderId) };
     const folder = await caller.supabase.from("folders").select("id, ministry_id, sensitive").eq("id", file.folder_id).maybeSingle();
     if (folder.error) throw folder.error;
     if (!folder.data) return { ok: false, error: NOT_FOUND };

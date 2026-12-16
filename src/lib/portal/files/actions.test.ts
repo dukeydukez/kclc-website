@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-type Result = { data?: unknown; error: { code?: string; message?: string } | null };
+type Result = { data?: unknown; error: { code?: string; message?: string; status?: number; statusCode?: string } | null };
 type Call = { table: string; op: string; args: unknown[] };
 
 // Chainable stand-in for the query builder; each await resolves with the next
@@ -558,9 +558,48 @@ describe("sensitive folders", () => {
     });
 
     it("maps a refused link (400 Object not found) to the locked-again copy, never a server error", async () => {
-      results["files.select"] = [file];
-      results["storage.createSignedUrl"] = [{ data: null, error: { message: "Object not found" } }];
+      results["files.select"] = [file, file];
+      results["storage.createSignedUrl"] = [
+        { data: null, error: { message: "Object not found", status: 400, statusCode: "404", code: "NoSuchKey" } },
+        { data: null, error: { message: "Object not found", status: 400 } },
+      ];
       expect(await downloadUrl(FILE)).toEqual({ ok: false, error: "This folder locked again. Enter your code to keep going." });
+      expect(await viewUrl(FILE)).toEqual({ ok: false, error: "This folder locked again. Enter your code to keep going." });
+    });
+
+    it("keeps the generic error for any other signing failure (5xx, network)", async () => {
+      results["files.select"] = [file, file];
+      results["storage.createSignedUrl"] = [
+        { data: null, error: { message: "Internal Server Error", status: 500 } },
+        { data: null, error: { message: "fetch failed" } },
+      ];
+      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+      expect(await viewUrl(FILE)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+    });
+
+    it("a stale list after the folder re-locks gets the locked-again copy when the folder id is passed", async () => {
+      const gone = { data: null, error: null };
+      results["files.select"] = [gone, gone, gone];
+      const LOCKED = "This folder locked again. Enter your code to keep going.";
+      expect(await downloadUrl(FILE, FOLDER)).toEqual({ ok: false, error: LOCKED });
+      expect(await viewUrl(FILE, FOLDER)).toEqual({ ok: false, error: LOCKED });
+      expect(await deleteFile(FILE, FOLDER)).toEqual({ ok: false, error: LOCKED });
+      expect(logs()).toEqual([]);
+      expect(ops("storage", "createSignedUrl")).toEqual([]);
+    });
+
+    it("guard: never trusts the passed folder id: a normal or unseen folder stays not found", async () => {
+      const gone = { data: null, error: null };
+      const NOT_FOUND = "We couldn’t find that file.";
+      rights.folder_is_sensitive = false;
+      results["files.select"] = [gone];
+      expect(await downloadUrl(FILE, FOLDER)).toEqual({ ok: false, error: NOT_FOUND });
+      rights.folder_is_sensitive = true;
+      rights.can_see_folder = false;
+      results["files.select"] = [gone];
+      expect(await viewUrl(FILE, FOLDER)).toEqual({ ok: false, error: NOT_FOUND });
+      results["files.select"] = [gone];
+      expect(await deleteFile(FILE, "not-a-uuid")).toEqual({ ok: false, error: NOT_FOUND });
     });
 
     it("a normal folder never records", async () => {
