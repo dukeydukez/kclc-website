@@ -64,6 +64,12 @@ async function factor(
      values ($1, $2, $3, now() - make_interval(hours => $4)) returning id`,
     [userId, opts.type ?? "totp", opts.status ?? "verified", hoursAgo],
   );
+  // The ledger (20261226000100) holds the verified time; here it matches created_at.
+  await db.query(
+    `insert into portal.mfa_factor_ledger (factor_id, user_id, factor_type, enrolled_at, first_verified_at, source)
+     select id, user_id, factor_type, created_at, created_at, 'backfill' from auth.mfa_factors where id = $1 and status = 'verified'`,
+    [rows[0].id],
+  );
   return rows[0].id;
 }
 

@@ -39,6 +39,17 @@ create table auth.mfa_factors (
   created_at timestamptz not null default now()
 );
 
+-- Supabase Auth writes one row per auth event, in the same transaction as the
+-- change. payload is json (not jsonb) in Auth; MFA events carry
+-- payload->'traits'->>'factor_id' (research note 2026-12-16).
+create table auth.audit_log_entries (
+  instance_id uuid,
+  id uuid primary key default gen_random_uuid(),
+  payload json,
+  created_at timestamptz default now(),
+  ip_address varchar(64) not null default ''
+);
+
 -- Same bodies as Supabase's auth helpers: they read the claims PostgREST sets
 -- per request with set_config('request.jwt.claims', ..., true).
 create function auth.jwt() returns jsonb

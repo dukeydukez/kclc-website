@@ -164,6 +164,12 @@ async function settledFactor(userId: string): Promise<string> {
     "insert into auth.mfa_factors (user_id, factor_type, status, created_at) values ($1, 'totp', 'verified', now() - interval '2 days') returning id",
     [userId],
   );
+  // Verified two days ago too, in the ledger grant_sensitive_unlock reads (20261226000100).
+  await db.query(
+    `insert into portal.mfa_factor_ledger (factor_id, user_id, factor_type, enrolled_at, first_verified_at, source)
+     select id, user_id, factor_type, created_at, created_at, 'backfill' from auth.mfa_factors where id = $1 and status = 'verified'`,
+    [rows[0].id],
+  );
   return rows[0].id;
 }
 
