@@ -145,7 +145,6 @@ describe("church role picker", () => {
       "Admin",
       "Leadership",
       "Staff",
-      "Member",
     ]);
   });
 

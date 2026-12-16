@@ -1,18 +1,25 @@
 "use server";
 
-// Sign-in, sign-up, magic-link and reset throttles use allowRequest: in memory,
-// per serverless instance, best effort. They slow casual abuse on one instance
-// and guarantee nothing across instances. Supabase Auth's own rate limits are
-// the backstop. Durable limits live in the database only where a send reaches
-// other people (portal.record_contact, portal.record_announcement).
+// Sign-up, sign-in, magic-link and reset throttles are durable: each attempt
+// goes through portal.record_auth_attempt() (via the server-only admin client,
+// in ./throttle), which counts across every instance and survives cold starts.
+// Limits per hour: 20 sign-ups per IP (counted only after Turnstile passes, so
+// a shared church Wi-Fi isn't locked out by bots); 10 sign-ins and 5 magic
+// links or resets per IP plus email; and 30 sign-ins per IP across all emails.
+// The key is an HMAC of IP (IPv6 as its /64) and normalized email, so no raw
+// IP or email is stored. If the check can't run it fails closed with a "try
+// again shortly" answer. Supabase Auth's own rate limits stay as the backstop.
+// Refused attempts aren't counted, and no answer here reveals whether an
+// account exists.
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { allowRequest, clientIp } from "@/lib/announcements/rate-limit";
+import { clientIp } from "@/lib/announcements/rate-limit";
 import { verifyTurnstile } from "@/lib/announcements/turnstile";
 import { PORTAL_MODE_COOKIE, PORTAL_SEEN_COOKIE, safePortalNext, type SessionMode } from "../access";
 import { portalEnv } from "../env";
 import { portalCookieOptions } from "../session-cookies";
 import { createPortalServerClient } from "../supabase/server";
+import { allowAuthAttempt, type ThrottleResult } from "./throttle";
 import {
   type ActionResult,
   emailOnlySchema,
@@ -26,6 +33,7 @@ import {
 
 // Copy shown to people. Neutral wording: no message reveals whether an account exists.
 const TOO_MANY = "Too many attempts. Try again in an hour.";
+const THROTTLE_UNAVAILABLE = "We couldn’t check that just now. Please try again shortly.";
 const BAD_SIGN_IN = "That email and password don’t match.";
 const FIX_FIELDS = "Check the highlighted fields.";
 const GENERIC = "Something went wrong. Please try again.";
@@ -40,14 +48,15 @@ const VERIFY_LINK = { href: "/portal/security/verify?next=/portal/reset", label:
 // A session at aal1 with a verified factor can't change its password.
 const STEP_UP = new Set(["insufficient_aal", "reauthentication_needed"]);
 
-const SIGN_UPS_PER_IP_HOUR = 5;
-const SIGN_INS_PER_IP_EMAIL_HOUR = 10;
-const LINKS_PER_IP_EMAIL_HOUR = 5;
 const TURNSTILE_ACTION = "portal-signup";
 const CONFIRM_PATH = "/portal/auth/confirm";
 
 const fail = (error: string, fieldErrors?: Record<string, string>): ActionResult =>
   fieldErrors ? { ok: false, error, fieldErrors } : { ok: false, error };
+
+/** The refusal for a throttle answer other than "allowed" (both fail closed). */
+const refused = (result: Exclude<ThrottleResult, "allowed">): ActionResult =>
+  fail(result === "limited" ? TOO_MANY : THROTTLE_UNAVAILABLE);
 
 async function requestIp(): Promise<string> {
   return clientIp(new Request("http://portal.local", { headers: await headers() }));
@@ -72,7 +81,6 @@ export async function signUp(formData: FormData): Promise<ActionResult> {
   const input = parsed.data;
 
   const ip = await requestIp();
-  if (!allowRequest(`portal-signup:${ip}`, SIGN_UPS_PER_IP_HOUR)) return fail(TOO_MANY);
 
   // Turnstile is checked here, by the portal, and the token is spent. Keep
   // Supabase Auth CAPTCHA off: no auth call passes `captchaToken`, and only this
@@ -83,6 +91,10 @@ export async function signUp(formData: FormData): Promise<ActionResult> {
   const check = await verifyTurnstile(input.turnstileToken, ip, TURNSTILE_ACTION);
   if (check === "fail") return fail("The security check didn’t pass. Please try again.");
   if (check === "unavailable") console.error("[portal signup] Turnstile unavailable, sign-up allowed without a check");
+
+  // Counted after Turnstile, so failed bot attempts don't use up the IP's allowance.
+  const throttle = await allowAuthAttempt("signup", ip);
+  if (throttle !== "allowed") return refused(throttle);
 
   try {
     const supabase = await createPortalServerClient();
@@ -120,7 +132,11 @@ export async function signIn(formData: FormData): Promise<ActionResult> {
   const { email, password, keepSignedIn, next } = parsed.data;
 
   const ip = await requestIp();
-  if (!allowRequest(`portal-signin:${ip}:${email}`, SIGN_INS_PER_IP_EMAIL_HOUR)) return fail(TOO_MANY);
+  // One cap per IP across every email, then one per IP plus email.
+  const perIp = await allowAuthAttempt("signin_ip", ip);
+  if (perIp !== "allowed") return refused(perIp);
+  const perAccount = await allowAuthAttempt("signin", ip, email);
+  if (perAccount !== "allowed") return refused(perAccount);
 
   let signedIn = false;
   try {
@@ -145,7 +161,8 @@ export async function sendMagicLink(formData: FormData): Promise<ActionResult> {
   const { email, next } = parsed.data;
 
   const ip = await requestIp();
-  if (!allowRequest(`portal-magic:${ip}:${email}`, LINKS_PER_IP_EMAIL_HOUR)) return fail(TOO_MANY);
+  const throttle = await allowAuthAttempt("magic_link", ip, email);
+  if (throttle !== "allowed") return refused(throttle);
 
   try {
     const supabase = await createPortalServerClient();
@@ -167,7 +184,8 @@ export async function requestReset(formData: FormData): Promise<ActionResult> {
   const { email } = parsed.data;
 
   const ip = await requestIp();
-  if (!allowRequest(`portal-reset:${ip}:${email}`, LINKS_PER_IP_EMAIL_HOUR)) return fail(TOO_MANY);
+  const throttle = await allowAuthAttempt("reset", ip, email);
+  if (throttle !== "allowed") return refused(throttle);
 
   try {
     const supabase = await createPortalServerClient();

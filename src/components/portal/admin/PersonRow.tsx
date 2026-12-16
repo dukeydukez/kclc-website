@@ -14,7 +14,7 @@ import { Avatar } from "../Avatar";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { useAdminRun } from "./useAdminRun";
-import { INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay, ministryList, roleLine } from "./format";
+import { GRANTABLE_ROLES, INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay, ministryList, roleLine } from "./format";
 import { unbreakableName } from "@/lib/portal/names";
 
 function RoleControl({ person, preview, layout }: { person: PersonEntry; preview: boolean; layout: Layout }) {
@@ -26,7 +26,7 @@ function RoleControl({ person, preview, layout }: { person: PersonEntry; preview
       <label htmlFor={id} className="sr-only">Church role for {person.fullName}</label>
       <div className="flex gap-2">
         <select id={id} className={INPUT} value={role} onChange={(e) => setRole(e.target.value as ChurchRole)}>
-          {(Object.keys(ROLE_LABELS) as ChurchRole[]).map((r) => (
+          {GRANTABLE_ROLES.map((r) => (
             <option key={r} value={r}>{ROLE_LABELS[r]}</option>
           ))}
         </select>

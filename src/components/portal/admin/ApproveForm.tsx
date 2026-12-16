@@ -3,17 +3,17 @@
 import { useState, useTransition } from "react";
 import { approvePerson, declinePerson } from "@/lib/portal/admin/actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
-import type { ChurchRole, MinistryRole } from "@/lib/portal/database.aliases";
+import type { MinistryRole } from "@/lib/portal/database.aliases";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { Field } from "./Field";
-import { INPUT, PRIMARY, ROLE_LABELS } from "./format";
+import { GRANTABLE_ROLES, INPUT, PRIMARY, ROLE_LABELS, type GrantableRole } from "./format";
 
 type Ministry = { id: string; name: string };
 
 /** Church role and ministries for one waiting person, then Approve or Decline. */
 export function ApproveForm({ personId, name, ministries }: { personId: string; name: string; ministries: Ministry[] }) {
-  const [role, setRole] = useState<ChurchRole>("staff");
+  const [role, setRole] = useState<GrantableRole>("staff");
   const [picked, setPicked] = useState<Record<string, MinistryRole | undefined>>({});
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
@@ -34,8 +34,8 @@ export function ApproveForm({ personId, name, ministries }: { personId: string; 
     <div className="space-y-3">
       <FormMessage result={result} />
       <Field label="Church role" htmlFor={roleId}>
-        <select id={roleId} className={INPUT} value={role} onChange={(e) => setRole(e.target.value as ChurchRole)}>
-          {(Object.keys(ROLE_LABELS) as ChurchRole[]).map((r) => (
+        <select id={roleId} className={INPUT} value={role} onChange={(e) => setRole(e.target.value as GrantableRole)}>
+          {GRANTABLE_ROLES.map((r) => (
             <option key={r} value={r}>
               {ROLE_LABELS[r]}
             </option>

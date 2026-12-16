@@ -445,12 +445,14 @@ describe("what offboarding does", () => {
 });
 
 describe("no purge", () => {
-  it("no function in the portal schema deletes from public.profiles or auth.users", async () => {
+  // Offboarding never purges. The one exception is the 24-month retention job
+  // (migration 20261222000400), which deletes long-suspended or declined people.
+  it("no function in the portal schema but the retention job deletes from public.profiles or auth.users", async () => {
     const { rows } = await db.query<{ proname: string }>(
       `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'portal'
          and (p.prosrc ilike '%delete from public.profiles%' or p.prosrc ilike '%delete from auth.users%')`,
     );
-    expect(rows).toEqual([]);
+    expect(rows).toEqual([{ proname: "prune_stale_records" }]);
   });
 });

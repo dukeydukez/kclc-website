@@ -12,8 +12,13 @@ const quickLinks = [
   { label: "Connect", href: "/connect" },
   { label: "Rent Our Space", href: "/rent" },
   { label: "Submit an Announcement", href: "/announcements" },
-  { label: "Staff Portal", href: "/portal" },
+  // A full page load, not a client-side navigation: the portal sends its own
+  // nonce-based CSP, which only applies to a document it served itself.
+  { label: "Staff Portal", href: "/portal", fullPageLoad: true },
 ];
+
+const QUICK_LINK_CLASS =
+  "text-sm text-white/70 transition-colors hover:text-gold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
 export default function Footer() {
   return (
@@ -71,12 +76,15 @@ export default function Footer() {
             <ul className="space-y-3">
               {quickLinks.map((link) => (
                 <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-white/70 transition-colors hover:text-gold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                  >
-                    {link.label}
-                  </Link>
+                  {"fullPageLoad" in link ? (
+                    <a href={link.href} className={QUICK_LINK_CLASS}>
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link href={link.href} className={QUICK_LINK_CLASS}>
+                      {link.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
@@ -149,6 +157,13 @@ export default function Footer() {
             All rights reserved.
           </p>
           <p className="mt-2">
+            <Link
+              href="/privacy"
+              className="text-gold/80 transition-colors hover:text-gold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              Privacy
+            </Link>
+            <span aria-hidden="true"> &middot; </span>
             Designed by{" "}
             <a
               href="https://corexcreative.com"

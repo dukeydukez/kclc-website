@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Actions are pinned to full commit SHAs (tag in the trailing comment) so a
+    # moved or hijacked tag can't change what runs. Dependabot keeps them current.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # gitleaks scans the full history
+          persist-credentials: false # no later step pushes; keep the token out of .git/config
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+
+      # npm ci installs exactly the lockfile; install scripts are the main npm worm route.
+      - run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Tests
+        run: npm test
+
+      - name: Dependency audit (production, high and critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        # No GITLEAKS_LICENSE: the repo belongs to a personal account (dukeydukez),
+        # and gitleaks-action only needs a licence for organization-owned repos.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 28 lint errors predate this workflow (December 16, 2026). Lint reports
+      # but doesn't block until they're fixed; then remove continue-on-error.
+      - name: Lint
+        run: npm run lint
+        continue-on-error: true

@@ -16,10 +16,29 @@ import {
   torontoDate,
 } from "@/lib/portal/access";
 import type { Database } from "@/lib/portal/database.types";
-import { portalPublicEnv } from "@/lib/portal/env";
+import { portalPublicEnv, portalSupabaseUrlOrUndefined } from "@/lib/portal/env";
+import { portalContentSecurityPolicy } from "@/lib/portal/security-headers";
 import { portalCookieOptions } from "@/lib/portal/session-cookies";
 
-type Session = { response: NextResponse; cacheHeaders: Record<string, string> };
+type Session = { response: NextResponse; cacheHeaders: Record<string, string>; csp: string | null };
+
+/**
+ * Portal pages get a CSP with a fresh nonce per request. It goes on the
+ * request too: Next reads it there and adds the nonce to its inline bootstrap
+ * scripts. API paths keep the static, nonce-free policy from next.config.ts.
+ */
+function pageCsp(request: NextRequest): string | null {
+  if (isPortalApiPath(request.nextUrl.pathname)) return null;
+  const nonce = btoa(crypto.randomUUID());
+  const csp = portalContentSecurityPolicy({
+    supabaseUrl: portalSupabaseUrlOrUndefined(),
+    dev: process.env.NODE_ENV === "development",
+    nonce,
+  });
+  request.headers.set("content-security-policy", csp);
+  request.headers.set("x-nonce", nonce);
+  return csp;
+}
 
 /** Redirects, denials and anything carrying a cookie must never sit in a shared cache. */
 const NO_STORE = "private, no-store";
@@ -60,6 +79,7 @@ function finish(
   if (decision.kind !== "allow" || out.cookies.getAll().length > 0) {
     out.headers.set("Cache-Control", NO_STORE);
   }
+  if (session.csp) out.headers.set("Content-Security-Policy", session.csp);
   return out;
 }
 
@@ -76,7 +96,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const nowMs = Date.now();
   const base = { path: pathname, search, today: torontoDate(nowMs), nowMs, nodeEnv: process.env.NODE_ENV };
-  const session: Session = { response: NextResponse.next({ request }), cacheHeaders: {} };
+  // Before the first NextResponse.next(): it copies the request headers.
+  const csp = pageCsp(request);
+  const session: Session = { response: NextResponse.next({ request }), cacheHeaders: {}, csp };
 
   let env: ReturnType<typeof portalPublicEnv>;
   try {

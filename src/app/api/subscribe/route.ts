@@ -1,14 +1,37 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { clientIp } from "@/lib/announcements/rate-limit";
+import { EMAIL_MAX } from "@/lib/contact/limits";
+import { allowFormSubmission } from "@/lib/portal/auth/throttle";
 
 const BEEHIIV_API_KEY = process.env.BEEHIIV_API_KEY ?? "";
 const BEEHIIV_PUBLICATION_ID = process.env.BEEHIIV_PUBLICATION_ID ?? "";
 
+const INVALID = "Valid email required";
+const THROTTLE_UNAVAILABLE = "We couldn't send that right now. Please try again in a few minutes.";
+
+const subscribeSchema = z.object({
+  email: z.string(INVALID).trim().toLowerCase().max(EMAIL_MAX, INVALID).pipe(z.email(INVALID)),
+});
+
 export async function POST(request: Request) {
   try {
-    const { email } = await request.json();
+    let json: unknown;
+    try {
+      json = await request.json();
+    } catch {
+      return NextResponse.json({ error: INVALID }, { status: 400 });
+    }
+    const parsed = subscribeSchema.safeParse(json);
+    if (!parsed.success) return NextResponse.json({ error: INVALID }, { status: 400 });
 
-    if (!email || typeof email !== "string" || !email.includes("@")) {
-      return NextResponse.json({ error: "Valid email required" }, { status: 400 });
+    // Durable per-IP limit (5 an hour). Fails closed: see allowFormSubmission.
+    const throttle = await allowFormSubmission("subscribe", clientIp(request));
+    if (throttle === "limited") {
+      return NextResponse.json({ error: "Too many sign-ups. Please try again later." }, { status: 429 });
+    }
+    if (throttle !== "allowed") {
+      return NextResponse.json({ error: THROTTLE_UNAVAILABLE }, { status: 503 });
     }
 
     const res = await fetch(
@@ -20,8 +43,12 @@ export async function POST(request: Request) {
           Authorization: `Bearer ${BEEHIIV_API_KEY}`,
         },
         body: JSON.stringify({
-          email: email.toLowerCase().trim(),
-          reactivate_existing: true,
+          email: parsed.data.email,
+          // CASL: never silently re-add someone who unsubscribed, and make every
+          // new subscriber confirm by email. double_opt_override "on" is from
+          // https://developers.beehiiv.com/api-reference/subscriptions/create
+          reactivate_existing: false,
+          double_opt_override: "on",
           send_welcome_email: true,
         }),
       },

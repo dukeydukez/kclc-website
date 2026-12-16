@@ -29,6 +29,15 @@ describe("approveSchema", () => {
     expect(approveSchema.safeParse({ profileId: ID, churchRole: "admin", memberships: [] }).success).toBe(true);
   });
 
+  it("never grants the member role: the portal is for approved staff only", () => {
+    expect(churchRoleSchema.safeParse("member").success).toBe(false);
+    expect(
+      approveSchema.safeParse({ profileId: ID, churchRole: "member", memberships: [{ ministryId: MIN, role: "team" }] })
+        .success,
+    ).toBe(false);
+    expect(churchRoleSchema.options).toEqual(["super_admin", "admin", "leadership", "staff"]);
+  });
+
   it("rejects unknown church_role", () => {
     expect(churchRoleSchema.safeParse("owner").success).toBe(false);
     expect(

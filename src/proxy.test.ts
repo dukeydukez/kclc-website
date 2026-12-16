@@ -150,3 +150,44 @@ describe("proxy NODE_ENV", () => {
     expect(prod.headers.get("location")).toContain("/portal/sign-in");
   });
 });
+
+describe("proxy Content-Security-Policy nonce", () => {
+  const nonceOf = (csp: string | null) => csp?.match(/'nonce-([^']+)'/)?.[1];
+
+  it("gives a portal page a CSP with a fresh nonce and no inline scripts", async () => {
+    signedIn();
+    const res = await proxy(request("/portal/files"));
+    const csp = res.headers.get("content-security-policy");
+    const script = csp?.split(";").find((d) => d.trim().startsWith("script-src")) ?? "";
+    expect(nonceOf(csp)).toMatch(/^[A-Za-z0-9+/=]{20,}$/);
+    expect(script).toContain("'strict-dynamic'");
+    expect(script).not.toContain("'unsafe-inline'");
+  });
+
+  it("hands Next the same nonce on the request, so its bootstrap scripts carry it", async () => {
+    signedIn();
+    const res = await proxy(request("/portal/files"));
+    const forwarded = res.headers.get("x-middleware-request-content-security-policy");
+    expect(nonceOf(forwarded)).toBe(nonceOf(res.headers.get("content-security-policy")));
+    expect(res.headers.get("x-middleware-request-x-nonce")).toBe(nonceOf(forwarded));
+  });
+
+  it("never reuses a nonce across requests", async () => {
+    signedIn();
+    const a = nonceOf((await proxy(request("/portal/files"))).headers.get("content-security-policy"));
+    const b = nonceOf((await proxy(request("/portal/files"))).headers.get("content-security-policy"));
+    expect(a).not.toBe(b);
+  });
+
+  it("keeps the CSP on the signed-out redirect to sign-in", async () => {
+    const res = await proxy(request("/portal/files"));
+    expect(res.status).toBe(307);
+    expect(nonceOf(res.headers.get("content-security-policy"))).toBeDefined();
+  });
+
+  it("leaves portal API responses to the static, nonce-free policy", async () => {
+    signedIn();
+    const res = await proxy(request("/api/portal/files"));
+    expect(res.headers.get("content-security-policy")).toBeNull();
+  });
+});

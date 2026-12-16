@@ -13,6 +13,13 @@ const cookieSet = vi.fn();
 let ipCounter = 0;
 let requestHeaders = new Headers();
 
+const rpc = vi.fn();
+const schema = vi.fn(() => ({ rpc }));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/portal/supabase/admin", () => ({
+  createPortalAdminClient: () => ({ schema }),
+}));
 vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({ auth }),
 }));
@@ -51,9 +58,13 @@ describe("portal auth actions", () => {
     vi.stubEnv("PORTAL_EMAIL_FROM", "portal@kclcministries.org");
     vi.stubEnv("PORTAL_SITE_URL", "https://kclcministries.org/");
     vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "service-secret");
     requestHeaders = new Headers({ "x-forwarded-for": `10.0.0.${++ipCounter}` });
     for (const fn of Object.values(auth)) fn.mockReset();
     cookieSet.mockReset();
+    rpc.mockReset();
+    rpc.mockResolvedValue({ data: true, error: null });
+    schema.mockClear();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
@@ -109,14 +120,6 @@ describe("portal auth actions", () => {
       expect(auth.signUp).not.toHaveBeenCalled();
     });
 
-    it("allows 5 sign-ups an hour per IP", async () => {
-      auth.signUp.mockResolvedValue({ data: { user: { id: "u1", identities: [{}] } }, error: null });
-      for (let i = 0; i < 5; i += 1) expect((await signUp(form(signUpFields))).ok).toBe(true);
-      expect(await signUp(form(signUpFields))).toEqual({
-        ok: false,
-        error: "Too many attempts. Try again in an hour.",
-      });
-    });
   });
 
   describe("signIn", () => {
@@ -147,13 +150,6 @@ describe("portal auth actions", () => {
       expect(cookieSet).toHaveBeenCalledWith("portal_mode", "shared", expect.any(Object));
     });
 
-    it("allows 10 attempts an hour per IP plus email", async () => {
-      auth.signInWithPassword.mockResolvedValue({ data: { user: null }, error: { code: "invalid_credentials" } });
-      const attempt = () => signIn(form({ email: "m@example.com", password: "pw" }));
-      for (let i = 0; i < 10; i += 1) await attempt();
-      expect(await attempt()).toEqual({ ok: false, error: "Too many attempts. Try again in an hour." });
-      expect(auth.signInWithPassword).toHaveBeenCalledTimes(10);
-    });
   });
 
   describe("magic link and reset", () => {
@@ -179,6 +175,131 @@ describe("portal auth actions", () => {
       });
     });
   });
+  describe("durable throttle", () => {
+    const TOO_MANY = { ok: false, error: "Too many attempts. Try again in an hour." };
+    const UNAVAILABLE = { ok: false, error: "We couldn’t check that just now. Please try again shortly." };
+    const cases = [
+      { name: "signUp", action: "signup", run: () => signUp(form(signUpFields)), call: auth.signUp },
+      { name: "signIn", action: "signin", run: () => signIn(form({ email: "m@example.com", password: "pw" })), call: auth.signInWithPassword },
+      { name: "sendMagicLink", action: "magic_link", run: () => sendMagicLink(form({ email: "m@example.com" })), call: auth.signInWithOtp },
+      { name: "requestReset", action: "reset", run: () => requestReset(form({ email: "m@example.com" })), call: auth.resetPasswordForEmail },
+    ];
+
+    beforeEach(() => {
+      auth.signUp.mockResolvedValue({ data: { user: { id: "u1", identities: [{}] } }, error: null });
+      auth.signInWithPassword.mockResolvedValue({ data: { user: null }, error: { code: "invalid_credentials" } });
+      auth.signInWithOtp.mockResolvedValue({ data: {}, error: null });
+      auth.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
+    });
+
+    it.each(cases)("$name asks portal.record_auth_attempt with a hashed key, then proceeds", async ({ action, run, call }) => {
+      await run();
+      expect(schema).toHaveBeenCalledWith("portal");
+      expect(rpc).toHaveBeenCalledWith("record_auth_attempt", { p_action: action, p_key_hash: expect.stringMatching(/^[0-9a-f]{64}$/) });
+      const args = JSON.stringify(rpc.mock.calls);
+      expect(args).not.toContain("m@example.com");
+      expect(args).not.toContain("odette@example.com");
+      expect(args).not.toContain(`10.0.0.${ipCounter}`);
+      expect(call).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(cases)("$name refuses when the database says the limit is reached", async ({ run, call }) => {
+      rpc.mockResolvedValue({ data: false, error: null });
+      expect(await run()).toEqual(TOO_MANY);
+      expect(call).not.toHaveBeenCalled();
+    });
+
+    it.each(cases)("$name fails closed when the database call errors", async ({ run, call }) => {
+      rpc.mockResolvedValue({ data: null, error: { code: "PGRST301", message: "m@example.com 10.0.0.1" } });
+      expect(await run()).toEqual(UNAVAILABLE);
+      expect(call).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalled();
+      expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("example.com");
+    });
+
+    it.each(cases)("$name fails closed when the database call throws", async ({ run, call }) => {
+      rpc.mockRejectedValue(new TypeError("fetch failed"));
+      expect(await run()).toEqual(UNAVAILABLE);
+      expect(call).not.toHaveBeenCalled();
+    });
+
+    it("fails closed when the service key is missing", async () => {
+      vi.stubEnv("SUPABASE_SECRET_KEY", "");
+      expect(await requestReset(form({ email: "m@example.com" }))).toEqual(UNAVAILABLE);
+      expect(rpc).not.toHaveBeenCalled();
+      expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
+    });
+
+    const keysFor = (action: string) =>
+      rpc.mock.calls
+        .map(([, args]) => args as { p_action: string; p_key_hash: string })
+        .filter((args) => args.p_action === action)
+        .map((args) => args.p_key_hash);
+
+    it("keys on IP plus normalized email, so case doesn't dodge the limit", async () => {
+      await signIn(form({ email: "M@Example.com", password: "pw" }));
+      await signIn(form({ email: "m@example.com", password: "pw" }));
+      requestHeaders = new Headers({ "x-forwarded-for": "198.51.100.7" });
+      await signIn(form({ email: "m@example.com", password: "pw" }));
+      await signIn(form({ email: "other@example.com", password: "pw" }));
+      const keys = keysFor("signin");
+      expect(keys[0]).toBe(keys[1]);
+      expect(new Set(keys).size).toBe(3);
+    });
+
+    it("also caps sign-ins per IP across every email", async () => {
+      await signIn(form({ email: "a@example.com", password: "pw" }));
+      await signIn(form({ email: "b@example.com", password: "pw" }));
+      const ipKeys = keysFor("signin_ip");
+      expect(ipKeys).toHaveLength(2);
+      expect(ipKeys[0]).toBe(ipKeys[1]);
+      expect(keysFor("signin")).not.toContain(ipKeys[0]);
+    });
+
+    it("refuses a sign-in when the per-IP cap is reached, whatever the email", async () => {
+      rpc.mockImplementation(async (_fn: string, args: { p_action: string }) => ({
+        data: args.p_action !== "signin_ip",
+        error: null,
+      }));
+      expect(await signIn(form({ email: "new@example.com", password: "pw" }))).toEqual(TOO_MANY);
+      expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it("checks Turnstile before counting a sign-up, so a failed check doesn't use up the IP's allowance", async () => {
+      vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+      const fetchMock = vi.fn(async () => Response.json({ success: false, "error-codes": ["invalid-input-response"] }));
+      vi.stubGlobal("fetch", fetchMock);
+      try {
+        const result = await signUp(form({ ...signUpFields, turnstileToken: "tok" }));
+        expect(result).toEqual({ ok: false, error: "The security check didn’t pass. Please try again." });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(rpc).not.toHaveBeenCalled();
+        expect(auth.signUp).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("counts a sign-up after Turnstile passes", async () => {
+      vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json({ success: true, action: "portal-signup" })));
+      try {
+        await signUp(form({ ...signUpFields, turnstileToken: "tok" }));
+        expect(keysFor("signup")).toHaveLength(1);
+        expect(auth.signUp).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("gives each action its own key for the same IP and email", async () => {
+      await sendMagicLink(form({ email: "m@example.com" }));
+      await requestReset(form({ email: "m@example.com" }));
+      const [magic, reset] = rpc.mock.calls.map(([, args]) => (args as { p_key_hash: string }).p_key_hash);
+      expect(magic).not.toBe(reset);
+    });
+  });
+
   describe("updatePassword", () => {
     const fields = { password: "a-long-pass", confirmPassword: "a-long-pass" };
 

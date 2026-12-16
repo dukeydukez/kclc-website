@@ -37,7 +37,11 @@ A profile picture is a clear photo of you. No children, no group shots, no logos
 
 When a person steps down from a role or leaves the church, we suspend their portal account within a week. A suspended person can't sign in or see anything. Their past posts and files stay where they are so the team keeps its history.
 
-We keep a suspended account rather than deleting it, so the record of who did what stays intact. An admin can reinstate it if the person returns.
+We keep a suspended account for 24 months, so the record of who did what stays intact and an admin can reinstate it if the person returns. After 24 months with no sign-in, the account and its personal details are deleted. Anything the person posted stays, with no name on it.
+
+The portal is for approved staff only. Volunteers and congregation members don't get accounts, and there's no role for them.
+
+Old material goes too. Forum threads, calendar events, plan comments and Word This Week drafts are deleted once they've been quiet for 24 months, and so is the record of account changes.
 
 Leads, please tell an admin as soon as someone on your team steps down. We'd rather hear it twice than not at all.
 

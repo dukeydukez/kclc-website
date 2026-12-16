@@ -18,7 +18,10 @@ export function formatStamp(iso: string): string {
   return `${stampDay.format(at)}, ${formatTorontoTime(at)}`;
 }
 
-export const ROLE_LABELS = { super_admin: "Super admin", admin: "Admin", leadership: "Leadership", staff: "Staff", member: "Member" } as const;
+/** The roles an admin can grant, in the order the role pickers list them. No `member`: the portal is staff only. */
+export const ROLE_LABELS = { super_admin: "Super admin", admin: "Admin", leadership: "Leadership", staff: "Staff" } as const;
+export type GrantableRole = keyof typeof ROLE_LABELS;
+export const GRANTABLE_ROLES = Object.keys(ROLE_LABELS) as GrantableRole[];
 export const STATUS_LABELS = { pending: "Waiting", approved: "Approved", declined: "Declined", suspended: "Suspended" } as const;
 export const VISIBILITY_LABELS = { all: "All staff", leadership: "Leadership only", ministry: "Ministry members" } as const;
 

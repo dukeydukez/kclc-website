@@ -328,7 +328,7 @@ describe("approvePerson", () => {
   it("still approves when the email fails, and says so", async () => {
     queueProfiles(target({ status: "pending" }));
     sendPortalEmail.mockResolvedValue(false);
-    const result = await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] });
+    const result = await approvePerson({ profileId: OTHER, churchRole: "staff", memberships: [{ ministryId: MIN, role: "team" }] });
     expect(result).toMatchObject({ ok: true });
     expect(JSON.stringify(result)).toMatch(/email/i);
     expect(updates("profiles")).toHaveLength(1);
@@ -336,7 +336,7 @@ describe("approvePerson", () => {
 
   it("only approves someone who is waiting", async () => {
     queueProfiles(target({ status: "suspended" }));
-    expect(await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] })).toMatchObject({ ok: false });
+    expect(await approvePerson({ profileId: OTHER, churchRole: "staff", memberships: [{ ministryId: MIN, role: "team" }] })).toMatchObject({ ok: false });
     expect(updates("profiles")).toEqual([]);
   });
 });
@@ -395,7 +395,7 @@ describe("service-role actions need the caller at aal2", () => {
   it("approvals and role changes still work at aal1", async () => {
     sessionAal2 = false;
     queueProfiles(target({ status: "pending" }));
-    expect(await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] })).toMatchObject({ ok: true });
+    expect(await approvePerson({ profileId: OTHER, churchRole: "staff", memberships: [{ ministryId: MIN, role: "team" }] })).toMatchObject({ ok: true });
     calls = [];
     queueProfiles(target({ church_role: "member" }));
     expect(await setChurchRole(OTHER, "staff")).toMatchObject({ ok: true });
@@ -485,26 +485,26 @@ describe("status transitions", () => {
   it("refuses approving a declined person whose sign-in is still blocked", async () => {
     queueProfiles(target({ status: "declined" }));
     getUserById.mockResolvedValue({ data: { user: { id: OTHER, banned_until: "2126-01-01T00:00:00Z" } }, error: null });
-    expect(await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] })).toMatchObject({ ok: false });
+    expect(await approvePerson({ profileId: OTHER, churchRole: "staff", memberships: [{ ministryId: MIN, role: "team" }] })).toMatchObject({ ok: false });
     expect(updates("profiles")).toEqual([]);
   });
 
   it("refuses approving a declined person when the block can't be checked", async () => {
     queueProfiles(target({ status: "declined" }));
     getUserById.mockResolvedValue({ data: { user: null }, error: { code: "x" } });
-    expect(await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] })).toMatchObject({ ok: false });
+    expect(await approvePerson({ profileId: OTHER, churchRole: "staff", memberships: [{ ministryId: MIN, role: "team" }] })).toMatchObject({ ok: false });
     expect(updates("profiles")).toEqual([]);
   });
 
   it("approves a declined person who isn't blocked", async () => {
     queueProfiles(target({ status: "declined" }));
-    expect(await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] })).toMatchObject({ ok: true });
+    expect(await approvePerson({ profileId: OTHER, churchRole: "staff", memberships: [{ ministryId: MIN, role: "team" }] })).toMatchObject({ ok: true });
     expect(getUserById).toHaveBeenCalledWith(OTHER);
   });
 
   it("never checks Auth when approving a pending person", async () => {
     queueProfiles(target({ status: "pending" }));
-    await approvePerson({ profileId: OTHER, churchRole: "member", memberships: [] });
+    await approvePerson({ profileId: OTHER, churchRole: "staff", memberships: [{ ministryId: MIN, role: "team" }] });
     expect(getUserById).not.toHaveBeenCalled();
   });
 
@@ -530,7 +530,7 @@ describe("target read (admin_profile_facts)", () => {
   it("fails closed when the facts come back empty", async () => {
     queueProfiles(target());
     facts = [];
-    expect(await setChurchRole(OTHER, "member")).toEqual({ ok: false, error: "We couldn’t find that person." });
+    expect(await setChurchRole(OTHER, "leadership")).toEqual({ ok: false, error: "We couldn’t find that person." });
     expect(updates("profiles")).toEqual([]);
   });
 });
@@ -548,9 +548,9 @@ describe("database two-step date refusal", () => {
   });
 
   it("treats a refused own-row change as a generic failure", async () => {
-    queueProfiles(target());
+    queueProfiles(target({ church_role: "leadership", mfa_required_from: "2026-12-20" }));
     results["profiles.update"] = [{ data: null, error: { code: "42501", message: "You can't change your own two-step sign-in date." } }];
-    expect(await setChurchRole(OTHER, "member")).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+    expect(await setChurchRole(OTHER, "staff")).toEqual({ ok: false, error: "Something went wrong. Please try again." });
   });
 });
 

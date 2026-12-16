@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatStamp, ministryList, roleLine } from "./format";
+import { ROLE_LABELS, formatDay, formatStamp, ministryList, roleLine } from "./format";
 
 describe("admin date formatting", () => {
   it("reads Month Day, Year without shifting date-only values", () => {
@@ -40,5 +40,11 @@ describe("roleLine", () => {
     expect(roleLine("Youth Pastor", false)).toBe("Youth Pastor");
     expect(roleLine(null, true)).toBe("You");
     expect(roleLine("  ", false)).toBeNull();
+  });
+});
+
+describe("ROLE_LABELS", () => {
+  it("offers only the staff roles an admin can grant, never member", () => {
+    expect(Object.keys(ROLE_LABELS)).toEqual(["super_admin", "admin", "leadership", "staff"]);
   });
 });

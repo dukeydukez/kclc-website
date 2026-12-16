@@ -23,7 +23,8 @@ export async function verifyTurnstile(token: unknown, ip: string, expectedAction
     const res = await fetch(SITEVERIFY, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ secret, response: token, ...(ip !== "unknown" ? { remoteip: ip } : {}) }),
+      // remoteip is optional; clientIp() gives IPv6 as a "/64" key, not an address, so leave those out.
+      body: JSON.stringify({ secret, response: token, ...(ip !== "unknown" && !ip.includes("/") ? { remoteip: ip } : {}) }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) {

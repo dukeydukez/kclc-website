@@ -61,6 +61,28 @@ export type Database = {
         }
         Relationships: []
       }
+      auth_attempt_log: {
+        Row: {
+          action: string
+          attempted_at: string
+          id: number
+          key_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          attempted_at?: string
+          id?: never
+          key_hash: string
+        }
+        Update: {
+          action?: string
+          attempted_at?: string
+          id?: never
+          key_hash?: string
+        }
+        Relationships: []
+      }
       contact_log: {
         Row: {
           id: number
@@ -282,6 +304,7 @@ export type Database = {
         }[]
       }
       prune_logs: { Args: Record<PropertyKey, never>; Returns: undefined }
+      prune_stale_records: { Args: Record<PropertyKey, never>; Returns: Json }
       public_calendar: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -299,6 +322,10 @@ export type Database = {
       }
       record_announcement: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      record_auth_attempt: {
+        Args: { p_action: string; p_key_hash: string }
         Returns: boolean
       }
       record_contact: { Args: { p_to: string }; Returns: boolean }
@@ -1333,6 +1360,7 @@ export type Database = {
           role_title: string | null
           show_online: boolean
           status: Database["public"]["Enums"]["account_status"]
+          status_changed_at: string
         }
         ComputedFields: never
         Insert: {
@@ -1357,6 +1385,7 @@ export type Database = {
           role_title?: string | null
           show_online?: boolean
           status?: Database["public"]["Enums"]["account_status"]
+          status_changed_at?: string
         }
         Update: {
           approved_at?: string | null
@@ -1380,6 +1409,7 @@ export type Database = {
           role_title?: string | null
           show_online?: boolean
           status?: Database["public"]["Enums"]["account_status"]
+          status_changed_at?: string
         }
         Relationships: [
           {

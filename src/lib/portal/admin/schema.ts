@@ -17,7 +17,12 @@ export const PENDING_OFFBOARD_DB_MESSAGE = "pending applicants cannot be offboar
 
 const uuid = z.uuid("Choose a valid record.");
 
-export const churchRoleSchema = z.enum(["super_admin", "admin", "leadership", "staff", "member"], {
+/**
+ * The roles an admin can grant. `member` is retired: the portal is for approved staff only,
+ * never volunteers or congregation members. The database enum keeps the value (Postgres can't
+ * drop it) but a check constraint refuses it (migration 20261222000300).
+ */
+export const churchRoleSchema = z.enum(["super_admin", "admin", "leadership", "staff"], {
   error: "Choose a church role.",
 });
 export const ministryRoleSchema = z.enum(["lead", "team"], { error: "Choose lead or team." });

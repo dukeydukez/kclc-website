@@ -84,8 +84,8 @@ describe("two-step date for admin and leadership (S2)", () => {
     await expect(
       svc("update public.profiles set church_role = 'leadership', mfa_required_from = null where id = $1", [staff]),
     ).rejects.toThrow(/check constraint/);
-    // Staff and members may still have no date.
-    await db.query("update public.profiles set church_role = 'member', mfa_required_from = null where id = $1", [staff]);
+    // Staff may still have no date (the member role is retired, migration 20261222000300).
+    await db.query("update public.profiles set church_role = 'staff', mfa_required_from = null where id = $1", [staff]);
   }, BUILD_TIMEOUT);
 });
 

@@ -1,20 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
-
-const services = [
-  { id: "counselling", label: "Pastoral Counselling", description: "One-on-one spiritual guidance and support" },
-  { id: "marriage", label: "Marriage Counselling", description: "Pre-marital and marriage support" },
-  { id: "grief", label: "Grief & Bereavement Support", description: "Walking with you through loss" },
-  { id: "prayer", label: "Personal Prayer", description: "Dedicated prayer with a ministry leader" },
-  { id: "baptism", label: "Baptism", description: "Ready to take the next step in your faith" },
-  { id: "dedication", label: "Child Dedication", description: "Dedicate your child before the Lord" },
-  { id: "space-rental", label: "Space Rental", description: "Rent our facilities for your event" },
-  { id: "funeral", label: "Funeral / Memorial Service", description: "Honouring your loved one" },
-  { id: "wedding", label: "Wedding Ceremony", description: "Celebrate your union at Kingsway" },
-  { id: "hospital", label: "Hospital / Home Visit", description: "We come to you when you can\u2019t come to us" },
-  { id: "other", label: "Other", description: "Something else we can help with" },
-];
+import { SERVICES as services } from "@/lib/contact/services";
+import { EMAIL_MAX, NAME_MAX, TEXT_MAX } from "@/lib/contact/limits";
+import { NEWSLETTER_CONSENT_NOTICE } from "@/lib/contact/casl";
 
 // Services with an application form. Two kinds:
 //  - "download": a PDF the person fills out and uploads back (upload required to submit)
@@ -43,13 +32,21 @@ const SERVICE_FORMS: Record<string, ServiceForm> = {
 };
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4MB (Vercel serverless body limit)
+// Legacy .doc isn't accepted (macro risk). The server also checks each file's first bytes.
+const ALLOWED_UPLOAD_EXTENSIONS = ["pdf", "docx", "jpg", "jpeg", "png"];
 const ALLOWED_UPLOAD_TYPES = [
   "application/pdf",
-  "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "image/jpeg",
   "image/png",
 ];
+
+/** Allowed extension, and a listed MIME type or none (Windows often leaves it empty). */
+function isAllowedPick(file: File): boolean {
+  const dot = file.name.lastIndexOf(".");
+  const extension = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : "";
+  return ALLOWED_UPLOAD_EXTENSIONS.includes(extension) && (file.type === "" || ALLOWED_UPLOAD_TYPES.includes(file.type));
+}
 
 export default function ServiceRequestForm() {
   const [selected, setSelected] = useState<string[]>([]);
@@ -60,14 +57,19 @@ export default function ServiceRequestForm() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [honeypot, setHoneypot] = useState("");
+  const [newsletter, setNewsletter] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState("");
-  const formLoadedAt = useRef(Date.now());
+  // Set after mount: the spam check compares it with the submit time.
+  const formLoadedAt = useRef(0);
 
   // Deep link: /connect?service=space-rental#services arrives with that service ticked.
   useEffect(() => {
+    formLoadedAt.current = Date.now();
     const requested = new URLSearchParams(window.location.search).get("service");
     if (requested && services.some((s) => s.id === requested)) {
+      // The query string only exists in the browser, so it's read once after mount.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelected((prev) => (prev.includes(requested) ? prev : [...prev, requested]));
     }
   }, []);
@@ -95,9 +97,9 @@ export default function ServiceRequestForm() {
       setFileError("That file is over 4MB. Please upload a smaller file (PDF works best).");
       return;
     }
-    if (!ALLOWED_UPLOAD_TYPES.includes(picked.type)) {
+    if (!isAllowedPick(picked)) {
       setFile(null);
-      setFileError("Please upload a PDF, Word document, or image.");
+      setFileError("Please upload a PDF, a Word document (.docx), or a JPG or PNG image.");
       return;
     }
     setFile(picked);
@@ -134,6 +136,7 @@ export default function ServiceRequestForm() {
       payload.append("services", JSON.stringify(serviceLabels));
       payload.append("details", details);
       payload.append("formType", "service-request");
+      payload.append("newsletter", String(newsletter));
       payload.append("website", honeypot);
       payload.append("_ts", String(formLoadedAt.current));
       if (file) {
@@ -251,6 +254,7 @@ export default function ServiceRequestForm() {
               </label>
               <input
                 id="service-name"
+                maxLength={NAME_MAX}
                 type="text"
                 required
                 value={name}
@@ -265,6 +269,7 @@ export default function ServiceRequestForm() {
               </label>
               <input
                 id="service-email"
+                maxLength={EMAIL_MAX}
                 type="email"
                 required
                 value={email}
@@ -280,6 +285,7 @@ export default function ServiceRequestForm() {
             </label>
             <textarea
               id="service-details"
+              maxLength={TEXT_MAX}
               rows={3}
               value={details}
               onChange={(e) => setDetails(e.target.value)}
@@ -324,7 +330,7 @@ export default function ServiceRequestForm() {
                 <input
                   id="service-upload"
                   type="file"
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  accept={ALLOWED_UPLOAD_EXTENSIONS.map((ext) => `.${ext}`).join(",")}
                   onChange={handleFileChange}
                   className="mt-1.5 block w-full text-sm text-subtext file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-gold file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-navy hover:file:bg-gold-dark"
                 />
@@ -335,11 +341,30 @@ export default function ServiceRequestForm() {
                 )}
                 {fileError && <p className="mt-2 text-xs text-red-600">{fileError}</p>}
                 <p className="mt-2 text-xs text-subtext">
-                  PDF, Word, or image, up to 4MB. Download the form above, fill it out, and upload it to submit your request.
+                  PDF, Word (.docx), JPG or PNG, up to 4MB. Download the form above, fill it out, and upload it to submit your request.
                 </p>
               </div>
             </div>
           )}
+
+          <div>
+            <div className="flex items-center gap-3">
+              <input
+                id="service-newsletter"
+                type="checkbox"
+                checked={newsletter}
+                onChange={(e) => setNewsletter(e.target.checked)}
+                aria-describedby="service-newsletter-notice"
+                className="h-4 w-4 shrink-0 rounded border-silver/60 accent-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+              />
+              <label htmlFor="service-newsletter" className="text-sm text-navy">
+                Send me the KCLC newsletter
+              </label>
+            </div>
+            <p id="service-newsletter-notice" className="mt-1.5 pl-7 text-xs leading-relaxed text-subtext">
+              {NEWSLETTER_CONSENT_NOTICE}
+            </p>
+          </div>
 
           {/* Honeypot - hidden from real users, bots auto-fill it */}
           <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", top: "-9999px" }}>

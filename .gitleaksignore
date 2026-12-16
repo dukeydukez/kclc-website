@@ -1,0 +1,2 @@
+# Synthetic calendar-feed token in a unit test, not a credential (reviewed December 16, 2026).
+d7b7df969d2e423ec33958b576fb2dc2a697907f:src/app/api/portal/calendar/[token]/route.test.ts:generic-api-key:36

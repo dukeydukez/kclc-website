@@ -37,6 +37,13 @@ describe("verifyTurnstile", () => {
     expect(sent).toEqual({ secret: "secret", response: "tok", remoteip: "1.2.3.4" });
   });
 
+  it("leaves remoteip out for an IPv6 /64 key or an unknown IP", async () => {
+    reply({ success: true, action: "announcement" });
+    await verifyTurnstile("tok", "2001:db8:0:0::/64", "announcement");
+    await verifyTurnstile("tok", "unknown", "announcement");
+    for (const call of fetchMock.mock.calls) expect(JSON.parse(call[1].body)).not.toHaveProperty("remoteip");
+  });
+
   it("fails a token minted for another action", async () => {
     reply({ success: true, action: "contact" });
     expect(await verifyTurnstile("tok", "1.2.3.4", "announcement")).toBe("fail");

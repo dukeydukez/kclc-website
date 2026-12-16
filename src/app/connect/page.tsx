@@ -2,11 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useRef, type FormEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import PageHero from "@/components/PageHero";
 import FadeIn from "@/components/FadeIn";
+import { EMAIL_MAX, NAME_MAX, TEXT_MAX } from "@/lib/contact/limits";
 import ServiceRequestForm from "@/components/ServiceRequestForm";
 import AnnouncementDeadlineLine from "@/components/announcements/AnnouncementDeadlineLine";
+import { NEWSLETTER_CONSENT_NOTICE } from "@/lib/contact/casl";
 
 const involvementCards = [
   {
@@ -84,7 +86,12 @@ export default function ConnectPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [honeypot, setHoneypot] = useState("");
-  const formLoadedAt = useRef(Date.now());
+  const [newsletter, setNewsletter] = useState(false);
+  // Set after mount: the spam check compares it with the submit time.
+  const formLoadedAt = useRef(0);
+  useEffect(() => {
+    formLoadedAt.current = Date.now();
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -100,6 +107,7 @@ export default function ConnectPage() {
           email: formState.email,
           message: formState.message,
           formType: "message",
+          newsletter,
           website: honeypot,
           _ts: formLoadedAt.current,
         }),
@@ -281,6 +289,7 @@ export default function ConnectPage() {
                       </label>
                       <input
                         id="name"
+                        maxLength={NAME_MAX}
                         type="text"
                         required
                         value={formState.name}
@@ -300,6 +309,7 @@ export default function ConnectPage() {
                       </label>
                       <input
                         id="email"
+                        maxLength={EMAIL_MAX}
                         type="email"
                         required
                         value={formState.email}
@@ -319,6 +329,7 @@ export default function ConnectPage() {
                       </label>
                       <textarea
                         id="message"
+                        maxLength={TEXT_MAX}
                         required
                         rows={5}
                         value={formState.message}
@@ -328,6 +339,24 @@ export default function ConnectPage() {
                         className="mt-1.5 w-full resize-none rounded-lg border border-silver/60 bg-white px-4 py-3 text-sm text-darktext outline-none transition-colors focus:border-gold focus:ring-2 focus:ring-gold/20"
                         placeholder="How can we help?"
                       />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-3">
+                        <input
+                          id="newsletter"
+                          type="checkbox"
+                          checked={newsletter}
+                          onChange={(e) => setNewsletter(e.target.checked)}
+                          aria-describedby="newsletter-notice"
+                          className="h-4 w-4 shrink-0 rounded border-silver/60 accent-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        />
+                        <label htmlFor="newsletter" className="text-sm text-navy">
+                          Send me the KCLC newsletter
+                        </label>
+                      </div>
+                      <p id="newsletter-notice" className="mt-1.5 pl-7 text-xs leading-relaxed text-subtext">
+                        {NEWSLETTER_CONSENT_NOTICE}
+                      </p>
                     </div>
                     {/* Honeypot - hidden from real users, bots auto-fill it */}
                     <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", top: "-9999px" }}>
