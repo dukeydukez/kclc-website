@@ -20,8 +20,8 @@ import {
   unsubscribeQuietly,
   writeStored,
 } from "./browser";
+import { GENERIC_ERROR as GENERIC } from "./copy";
 
-const GENERIC = "Something went wrong. Please try again.";
 
 export type PushDevice = {
   /** Null while the device is still being checked. */

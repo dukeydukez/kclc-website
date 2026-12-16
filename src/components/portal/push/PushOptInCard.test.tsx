@@ -159,6 +159,24 @@ describe("PushOptInCard", () => {
     }
   });
 
+  it("the iPhone guide sits “Not now” closer than the ready card's button row, keeping the 44px target", () => {
+    render(<PushOptInCard enabled vapidKey={TEST_VAPID_KEY} preview="ios-add-to-home-screen" />);
+    const guideRow = screen.getByRole("button", { name: "Not now" }).parentElement!;
+    expect(guideRow.className).toMatch(/\bmt-1\b/);
+    expect(screen.getByRole("button", { name: "Not now" }).className).toMatch(/\bmin-h-11\b/);
+    cleanup();
+    render(<PushOptInCard enabled vapidKey={TEST_VAPID_KEY} preview="ready" />);
+    expect(screen.getByRole("button", { name: "Not now" }).parentElement!.className).toMatch(/\bmt-4\b/);
+  });
+
+  it("a save that throws shows the generic copy", async () => {
+    stubPushBrowser({ permission: "granted" });
+    savePushSubscription.mockRejectedValue(new Error("network"));
+    card();
+    fireEvent.click(await screen.findByRole("button", { name: "Turn on alerts" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("We couldn’t do that. Try again.");
+  });
+
   it("a permission reset to default clears the stale flag and offers the first-time button", async () => {
     stubPushBrowser({ permission: "default" });
     localStorage.setItem(OPTED_IN_KEY, "1");

@@ -43,7 +43,7 @@ beforeEach(() => {
   actions.setPushPref.mockResolvedValue({ ok: true });
   actions.removePushDevice.mockResolvedValue({ ok: true });
   actions.forgetPushDevice.mockResolvedValue({ ok: true });
-  actions.sendTestPush.mockResolvedValue({ ok: true, message: "Sent. It should arrive in a few seconds." });
+  actions.sendTestPush.mockResolvedValue({ ok: true, message: "Sent. Look for it in a few seconds." });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -72,6 +72,16 @@ describe("PushSettingsSection: each state", () => {
     expect(
       screen.getByText("Alerts stopped on this device. Turn them back on to keep hearing about your events and replies."),
     ).toBeTruthy();
+  });
+
+  it("ready and lost carry the quiet line in subtext grey, said once", () => {
+    for (const state of ["ready", "lost"] as const) {
+      render(<PushSettingsSection settings={settings()} preview={state} />);
+      const quiet = screen.getByText("Alerts stay quiet during Sunday service and overnight, and never show what was written.");
+      expect(quiet.className).toMatch(/\btext-subtext\b/);
+      expect(document.body.textContent?.match(/never show what was written/g)).toHaveLength(1);
+      cleanup();
+    }
   });
 
   it("Remove buttons name their device in visible text, in burgundy like Turn off", () => {
@@ -162,9 +172,9 @@ describe("PushSettingsSection: live", () => {
 
   it("puts a switch back and says why when the save fails", async () => {
     await subscribed();
-    actions.setPushPref.mockResolvedValue({ ok: false, error: "Something went wrong. Please try again." });
+    actions.setPushPref.mockResolvedValue({ ok: false, error: "We couldn’t do that. Try again." });
     fireEvent.click(screen.getByRole("switch", { name: /New updates/ }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
+    expect((await screen.findByRole("alert")).textContent).toContain("We couldn’t do that");
     expect(screen.getByRole("switch", { name: /New updates/ }).getAttribute("aria-checked")).toBe("true");
   });
 
@@ -183,10 +193,17 @@ describe("PushSettingsSection: live", () => {
     expect(localStorage.getItem(OPTED_IN_KEY)).toBeNull();
   });
 
+  it("a switch whose action throws shows the generic copy", async () => {
+    await subscribed();
+    actions.setPushPref.mockRejectedValue(new Error("network"));
+    fireEvent.click(screen.getAllByRole("switch")[0]);
+    expect((await screen.findByRole("alert")).textContent).toBe("We couldn’t do that. Try again.");
+  });
+
   it("“Send me a test” confirms on success", async () => {
     await subscribed();
     fireEvent.click(screen.getByRole("button", { name: "Send me a test" }));
-    expect(await screen.findByText("Sent. It should arrive in a few seconds.")).toBeTruthy();
+    expect(await screen.findByText("Sent. Look for it in a few seconds.")).toBeTruthy();
   });
 
   it("shows the 54000 copy at the limit", async () => {

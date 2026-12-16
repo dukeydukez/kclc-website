@@ -11,9 +11,9 @@ import { deviceLabelFrom } from "./device-label";
 import { nudgePushDrain } from "./nudge";
 import { deviceIdSchema, prefInputSchema, pushEndpointSchema, subscriptionInputSchema } from "./schema";
 import { z } from "zod";
+import { GENERIC_ERROR as GENERIC, TEST_SENT } from "@/components/portal/push/copy";
 
 // Neutral copy only: database text never reaches the page. Endpoints and keys are never logged.
-const GENERIC = "Something went wrong. Please try again.";
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const COPY_BY_CODE: Readonly<Record<string, string>> = {
   "42501": SIGNED_OUT,
@@ -21,7 +21,6 @@ const COPY_BY_CODE: Readonly<Record<string, string>> = {
   "23514": "You have 10 devices with alerts. Remove one first.",
   "54000": "You’ve sent three tests this hour. Try again later.",
 };
-const TEST_SENT = "Sent. It should arrive in a few seconds.";
 const SAVE_LIMITED = "You’ve tried this a lot in the last hour. Try again later.";
 const SAVE_UNAVAILABLE = "Alerts can’t be set up right now. Try again in a few minutes.";
 

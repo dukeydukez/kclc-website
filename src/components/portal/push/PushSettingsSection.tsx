@@ -9,12 +9,10 @@ import type { PushUserCategory } from "@/lib/portal/push/payload";
 import { describeQuietHours } from "@/lib/portal/push/quiet-hours";
 import { Badge, Button } from "../ui";
 import { AddToHomeScreenGuide } from "./AddToHomeScreenGuide";
-import { LOST_BODY } from "./copy";
+import { GENERIC_ERROR as GENERIC, LOST_BODY, QUIET_LINE, TEST_SENT as PREVIEW_TEST_SENT } from "./copy";
 import { DeniedHelp } from "./DeniedHelp";
 import { usePushDevice } from "./usePushDevice";
 
-const GENERIC = "Something went wrong. Please try again.";
-const PREVIEW_TEST_SENT = "Sent. It should arrive in a few seconds.";
 
 const SWITCHES: readonly { category: PushUserCategory; label: string; help?: string; superAdminOnly?: boolean }[] = [
   { category: "updates", label: "New updates and announcements" },
@@ -223,14 +221,17 @@ export function PushSettingsSection({ settings, preview }: { settings: PushSetti
       {context === "denied" ? <DeniedHelp ios={device.ios} /> : null}
       {context === "ready" || context === "lost" ? (
         <div>
-          <p className="mb-4 text-sm text-darktext">
+          <p className="text-sm text-darktext">
             {context === "lost"
               ? LOST_BODY
-              : "Get a buzz on this device when your event is decided, someone replies to you, or a new update goes out. Alerts never show what was written."}
+              : "Get a buzz on this device when your event is decided, someone replies to you, or a new update goes out."}
           </p>
-          <Button onClick={turnOn} disabled={busy}>
-            {context === "lost" ? "Turn alerts back on" : "Turn on alerts"}
-          </Button>
+          <p className="mt-2 text-sm text-subtext">{QUIET_LINE}</p>
+          <div className="mt-4">
+            <Button onClick={turnOn} disabled={busy}>
+              {context === "lost" ? "Turn alerts back on" : "Turn on alerts"}
+            </Button>
+          </div>
         </div>
       ) : null}
       {context === "subscribed" ? (

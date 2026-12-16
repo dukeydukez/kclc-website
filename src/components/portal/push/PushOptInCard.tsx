@@ -6,12 +6,11 @@ import { Button, Card } from "../ui";
 import { AddToHomeScreenGuide } from "./AddToHomeScreenGuide";
 import { CARD_DISMISSED_KEY, CARD_DISMISS_MS, readStored, writeStored } from "./browser";
 import { DeniedHelp } from "./DeniedHelp";
-import { LOST_BODY } from "./copy";
+import { LOST_BODY, QUIET_LINE } from "./copy";
 import { usePushDevice } from "./usePushDevice";
 
 const DISMISS_EVENT = "kclc-push-card-dismissed";
 const READY_BODY = "Know when your event is approved or someone replies to you.";
-const QUIET_LINE = "Alerts stay quiet during Sunday service and overnight, and never show what was written.";
 
 function subscribeDismissed(onChange: () => void): () => void {
   window.addEventListener(DISMISS_EVENT, onChange);
@@ -77,7 +76,9 @@ export function PushOptInCard({
           ) : null}
         </>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      {/* Under the guide only the quiet "Not now" follows. Its 44px box has 12px above the text, */}
+      {/* so mt-1 puts the text 16px below the guide, the gap the ready card leaves above its buttons. */}
+      <div className={`${context === "ios-add-to-home-screen" ? "mt-1" : "mt-4"} flex flex-wrap items-center gap-3`}>
         {context === "ready" || context === "lost" ? (
           <Button onClick={turnOn} disabled={device.busy}>
             {context === "lost" ? "Turn alerts back on" : "Turn on alerts"}

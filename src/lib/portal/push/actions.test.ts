@@ -99,7 +99,7 @@ describe("savePushSubscription", () => {
     ["42501", "Your session has ended. Sign in again to continue."],
     ["22023", "We couldn’t save this device. Try again."],
     ["23514", "You have 10 devices with alerts. Remove one first."],
-    ["XX000", "Something went wrong. Please try again."],
+    ["XX000", "We couldn’t do that. Try again."],
   ])("maps %s to its copy and never leaks database text", async (code, copy) => {
     rpc.mockResolvedValue({ data: null, error: { code, message: "secret database text" } });
     const out = await actions.savePushSubscription(SUB);
@@ -161,7 +161,7 @@ describe("removePushDevice", () => {
 
   it("maps a refused delete to the generic copy", async () => {
     deleteResult = { data: null, error: { code: "XX000", message: "boom" } };
-    expect(await actions.removePushDevice({ id: DEVICE_ID })).toEqual({ ok: false, error: "Something went wrong. Please try again." });
+    expect(await actions.removePushDevice({ id: DEVICE_ID })).toEqual({ ok: false, error: "We couldn’t do that. Try again." });
   });
 });
 
@@ -194,7 +194,7 @@ describe("touchPushDevice", () => {
 
 describe("sendTestPush", () => {
   it("queues the test and nudges the drain once", async () => {
-    expect(await actions.sendTestPush()).toEqual({ ok: true, message: "Sent. It should arrive in a few seconds." });
+    expect(await actions.sendTestPush()).toEqual({ ok: true, message: "Sent. Look for it in a few seconds." });
     expect(rpc).toHaveBeenCalledWith("queue_test_push", undefined);
     expect(nudgePushDrain).toHaveBeenCalledTimes(1);
   });
