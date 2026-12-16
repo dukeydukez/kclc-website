@@ -122,4 +122,13 @@ describe("filterCards", () => {
   it("combines ministry and name", () => {
     expect(filterCards(cards, { ministryId: "y", query: "chen" })).toEqual([]);
   });
+
+  it("finds people by the name they go by as well as their full name", () => {
+    const withPreferred = directoryCards(
+      [{ id: "m", fullName: "Monique Brown", roleTitle: null, showEmail: false, showPhone: false, preferredName: "Sis. Monique" }],
+      [],
+    );
+    expect(filterCards(withPreferred, { query: "sis." }).map((c) => c.id)).toEqual(["m"]);
+    expect(filterCards(withPreferred, { query: "brown" }).map((c) => c.id)).toEqual(["m"]);
+  });
 });

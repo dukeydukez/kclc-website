@@ -150,7 +150,7 @@ Who appears: status `approved`, with month and day set. Every query filters `sta
 | Home greeting | Signed-in user | "Good morning, Sis. Monique": the whole preferred name, or else the first name from `firstName(fullName)` |
 | Staff calendar | Signed-in user | All-day chips showing the name and a cake mark (screen readers hear "<name>, birthday"; Design Office round 1, Dec 16) in the month grid, the day panel and the agenda. They're kept apart from events: not links, and left out of priorities, clashes, the queue and "N events shown". The screen-reader day summary counts them, empty states account for them, and the month legend explains the chip |
 | Private feed `/api/portal/calendar/[token]` | Service role (the token is the credential) | Only when the owner turned on "Include birthdays". One VEVENT per person per year: `DTSTART;VALUE=DATE`, an exclusive `DTEND` (the next day), UID `birthday-<profile id>-<yyyy>@kclcministries.org`, title only. The select list never names `birth_year` |
-| Directory card | Signed-in user | "Birthday: March 4", plus the preferred name ("Goes by Sis. Monique") when set. Super admins also see the year |
+| Directory card | Signed-in user | "Birthday: March 4". When a preferred name is set it leads the card ("Sis. Monique") with the full name underneath, and search matches either (Dwayne, Dec 16). Super admins also see the year |
 | Admin person page | Super admin | The birthday with the year, "Not shared" or "Not answered yet", the preferred name, and a "Clear preferred name" button |
 | Public `/events` and `portal.public_calendar` | Never | Birthdays aren't rows in `events`. Tests prove it (below) |
 

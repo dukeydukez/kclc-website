@@ -60,14 +60,21 @@ describe("DirectoryScreen birthdays", () => {
     ministries: [],
     viewerId: "me",
   });
-  const cardFor = () => screen.getByRole("heading", { name: "Monique Brown" }).closest("li") as HTMLElement;
+  const cardFor = () => screen.getByRole("heading", { name: "Sis. Monique" }).closest("li") as HTMLElement;
 
-  it("shows staff the birthday as month and day, and the preferred name", () => {
+  it("shows staff the birthday as month and day", () => {
     render(<DirectoryScreen data={withBirthday()} preview={{ themeDate: new Date("2027-01-04T15:00:00Z") }} />);
     const card = cardFor();
     expect(card.textContent).toContain("Birthday: March 4");
     expect(card.textContent).not.toMatch(/March 4, \d{4}/);
-    expect(within(card).getByText("Goes by Sis. Monique")).toBeTruthy();
+  });
+
+  it("leads with the preferred name and keeps the full name underneath", () => {
+    render(<DirectoryScreen data={withBirthday()} preview={{ themeDate: new Date("2027-01-04T15:00:00Z") }} />);
+    const card = cardFor();
+    expect(within(card).getByRole("heading").textContent).toBe("Sis. Monique");
+    expect(within(card).getByText("Monique Brown")).toBeTruthy();
+    expect(card.textContent).not.toContain("Goes by");
   });
 
   it("adds the year when the loader read one (super admins)", () => {
@@ -79,7 +86,7 @@ describe("DirectoryScreen birthdays", () => {
     render(<DirectoryScreen data={data()} preview={{ themeDate: new Date("2027-01-04T15:00:00Z") }} />);
     const card = screen.getByRole("heading", { name: "Samuel Osei" }).closest("li") as HTMLElement;
     expect(card.textContent).not.toContain("Birthday");
-    expect(card.textContent).not.toContain("Goes by");
+    expect(within(card).getAllByText("Samuel Osei")).toHaveLength(1);
   });
 });
 

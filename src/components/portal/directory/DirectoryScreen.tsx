@@ -42,14 +42,15 @@ const CONTACT_LINK =
 
 function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: boolean; onContact: (el: HTMLButtonElement) => void }) {
   const online = useOnline()?.has(card.id) ?? false;
+  const shownName = card.preferredName ?? card.name;
   return (
     <li id={`person-${card.id}`} className="flex min-w-0 scroll-mt-24 flex-col rounded-lg bg-white p-5 shadow-sm ring-1 ring-navy/5">
       <div className="flex items-center gap-4">
         <Avatar name={card.name} src={card.avatarUrl} size="lg" online={online} />
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-navy [overflow-wrap:anywhere]">{unbreakableName(card.name)}</h2>
+          <h2 className="text-lg font-semibold text-navy [overflow-wrap:anywhere]">{unbreakableName(shownName)}</h2>
+          {card.preferredName ? <p className="text-sm text-subtext [overflow-wrap:anywhere]">{unbreakableName(card.name)}</p> : null}
           {card.roleTitle ? <p className="text-sm text-subtext">{card.roleTitle}</p> : null}
-          {card.preferredName ? <p className="text-sm text-subtext [overflow-wrap:anywhere]">Goes by {card.preferredName}</p> : null}
         </div>
       </div>
       {card.birthday ? (
@@ -59,7 +60,7 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
         </p>
       ) : null}
       {card.ministries.length > 0 ? (
-        <ul className="mt-3 flex flex-wrap gap-2" aria-label={`${card.name}’s ministries`}>
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label={`${shownName}’s ministries`}>
           {card.ministries.map((m) => (
             <li key={m.id}>
               <Badge tone={m.role === "lead" ? "gold" : "neutral"} dot={m.role === "lead"}>
@@ -105,7 +106,7 @@ function PersonCard({ card, self, onContact }: { card: DirectoryCard; self: bool
         ) : (
           <Button variant="secondary" onClick={(e) => onContact(e.currentTarget)}>
             {/* The accessible name starts with the visible label (WCAG 2.5.3): "Contact me: Name". */}
-            Contact me<span className="sr-only">: {card.name}</span>
+            Contact me<span className="sr-only">: {shownName}</span>
           </Button>
         )}
       </div>
@@ -119,7 +120,7 @@ export function DirectoryScreen({ data, preview, initialOnlineOnly = false, onli
   const [query, setQuery] = useState("");
   const [ministryId, setMinistryId] = useState("");
   const initial = preview?.openFor ? data.cards.find((c) => c.id === preview.openFor) : undefined;
-  const [target, setTarget] = useState<ContactTarget | null>(initial ? { id: initial.id, name: initial.name } : null);
+  const [target, setTarget] = useState<ContactTarget | null>(initial ? { id: initial.id, name: initial.preferredName ?? initial.name } : null);
   const opener = useRef<HTMLElement | null>(null);
   // The filter exists only for viewers who can see who is online (admins); for everyone else the param is ignored.
   const [onlineOnly, setOnlineOnly] = useState(initialOnlineOnly);
@@ -212,7 +213,7 @@ export function DirectoryScreen({ data, preview, initialOnlineOnly = false, onli
               self={card.id === data.viewerId}
               onContact={(el) => {
                 opener.current = el;
-                setTarget({ id: card.id, name: card.name });
+                setTarget({ id: card.id, name: card.preferredName ?? card.name });
               }}
             />
           ))}

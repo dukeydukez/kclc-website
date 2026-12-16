@@ -38,7 +38,7 @@ export type DirectoryCard = {
   avatarUrl: string | null;
   /** "March 4", or null when none was shared. */
   birthday: string | null;
-  /** Shown as "Goes by …". Null when blank or the same as the full name. */
+  /** Leads the card, with the full name underneath. Null when blank or the same as the full name. */
   preferredName: string | null;
   /** Super admins only; null for everyone else and without a birthday. */
   birthYear: number | null;
@@ -104,13 +104,13 @@ export function directoryCards(
     .map((p) => directoryCard(p, memberships.filter((m) => m.profileId === p.id)));
 }
 
-/** Ministry filter plus a name search that ignores case and accents. */
+/** Ministry filter plus a name search (full or preferred) that ignores case and accents. */
 export function filterCards(cards: readonly DirectoryCard[], filter: DirectoryFilter): DirectoryCard[] {
   const query = fold(filter.query ?? "");
   return cards.filter(
     (c) =>
       (!filter.ministryId || c.ministries.some((m) => m.id === filter.ministryId)) &&
-      (!query || fold(c.name).includes(query)),
+      (!query || fold(c.name).includes(query) || (c.preferredName !== null && fold(c.preferredName).includes(query))),
   );
 }
 
