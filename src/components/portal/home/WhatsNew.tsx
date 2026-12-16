@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { CHANGES_PATH } from "@/lib/portal/changes/path";
+import { applyBadge } from "@/lib/portal/push/badge";
 import { markAllSeen } from "@/lib/portal/seen/actions";
 import { SEEN_EVENT, type SeenDetail } from "@/lib/portal/seen/events";
 import { formatWhatsNewStamp } from "@/lib/portal/seen/format";
@@ -56,6 +57,7 @@ export function WhatsNew({ items, more, moreBySection = NO_MORE, latestChange = 
         const res = await markAllSeen();
         if (!res.ok) return;
         setCleared(true);
+        void applyBadge(res.badge ?? null);
         const detail: SeenDetail = { sections: [...SEEN_SECTIONS] };
         window.dispatchEvent(new CustomEvent(SEEN_EVENT, { detail }));
       } catch {

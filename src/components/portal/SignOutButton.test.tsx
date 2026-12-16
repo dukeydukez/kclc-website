@@ -1,16 +1,21 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const signOut = vi.fn();
 vi.mock("@/lib/portal/auth/actions", () => ({ signOut }));
 
 const { SignOutButton } = await import("./SignOutButton");
+const { OPTED_IN_KEY } = await import("./push/browser");
+const { TEST_ENDPOINT, TEST_KEYS, restorePushBrowser, stubPushBrowser } = await import("./push/testing");
 
 const M = "22222222-2222-4222-8222-222222222222";
 
 beforeEach(() => localStorage.clear());
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  restorePushBrowser();
+});
 
 describe("SignOutButton", () => {
   it("clears every plan copy kept on this device when someone signs out, and nothing else", () => {
@@ -29,5 +34,53 @@ describe("SignOutButton", () => {
     render(<SignOutButton preview />);
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(localStorage.getItem(`kclc-plan-draft:u1:${M}`)).toBe("{}");
+  });
+});
+
+describe("SignOutButton and alerts", () => {
+  const field = (name: string) => document.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`);
+
+  it("fills all three hidden push fields from this device's subscription", async () => {
+    stubPushBrowser({ permission: "granted", subscribed: true });
+    render(<SignOutButton />);
+    await waitFor(() => expect(field("push_endpoint")?.value).toBe(TEST_ENDPOINT));
+    expect(field("push_p256dh")?.value).toBe(TEST_KEYS.p256dh);
+    expect(field("push_auth")?.value).toBe(TEST_KEYS.auth);
+  });
+
+  it("on submit unsubscribes, clears the badge and the opt-in flag", async () => {
+    const env = stubPushBrowser({ permission: "granted", subscribed: true });
+    const live = env.state.subscription;
+    localStorage.setItem(OPTED_IN_KEY, "1");
+    render(<SignOutButton />);
+    await waitFor(() => expect(field("push_endpoint")?.value).toBe(TEST_ENDPOINT));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(live?.unsubscribe).toHaveBeenCalled());
+    expect(env.clearAppBadge).toHaveBeenCalled();
+    expect(localStorage.getItem(OPTED_IN_KEY)).toBeNull();
+  });
+
+  it("leaves the fields empty with no subscription", async () => {
+    const env = stubPushBrowser({ permission: "granted" });
+    render(<SignOutButton />);
+    await waitFor(() => expect(env.getSubscription).toHaveBeenCalled());
+    expect(field("push_endpoint")?.value ?? "").toBe("");
+  });
+
+  it("no service worker: no throw, the submit proceeds", () => {
+    Reflect.deleteProperty(navigator, "serviceWorker");
+    expect(() => render(<SignOutButton />)).not.toThrow();
+    const form = screen.getByRole("button", { name: "Sign out" }).closest("form");
+    const submitted = vi.fn((e: Event) => e.preventDefault());
+    form?.addEventListener("submit", submitted);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(submitted).toHaveBeenCalled();
+  });
+
+  it("a preview reads nothing from the browser", async () => {
+    const env = stubPushBrowser({ permission: "granted", subscribed: true });
+    render(<SignOutButton preview />);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(env.getRegistration).not.toHaveBeenCalled();
   });
 });

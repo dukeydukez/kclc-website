@@ -4,6 +4,7 @@ import { signAvatarUrl } from "../avatars/sign";
 import { planTotpSetup } from "../security/factors";
 import { type MyDetails, toMyDetails } from "../birthdays/load";
 import { createPortalServerClient } from "../supabase/server";
+import { type PushSettings, loadPushSettings } from "../push/load";
 import type { ChurchRole } from "../database.aliases";
 
 export type AccountView = {
@@ -30,6 +31,8 @@ export type AccountView = {
   /** The caller's own About you answers, read through portal.my_details(). */
   details: MyDetails;
   ministries: { id: string; name: string }[];
+  /** The Alerts section (enabled: false when the switch is off), or null when it couldn't load. */
+  alerts: PushSettings | null;
 };
 
 export type AccountLoad = { kind: "ok"; view: AccountView } | { kind: "signed_out" } | { kind: "error" };
@@ -42,7 +45,7 @@ export async function loadAccount(): Promise<AccountLoad> {
     const uid = userData?.user?.id;
     if (!uid) return { kind: "signed_out" };
 
-    const [profile, access, contact, factors, feed, ministries, online, details] = await Promise.all([
+    const [profile, access, contact, factors, feed, ministries, online, details, alerts] = await Promise.all([
       // Only the shared columns are selectable by `authenticated` (migration 0800): the
       // two-step date and email preferences come from my_access(), contact from the rpc.
       supabase
@@ -59,6 +62,8 @@ export async function loadAccount(): Promise<AccountLoad> {
       supabase.schema("portal").rpc("my_show_online"),
       // The year is the caller's own: no column grant, only this rpc.
       supabase.schema("portal").rpc("my_details"),
+      // Never throws. The one place the alert tables are read; a failure hides only that section.
+      loadPushSettings(),
     ]);
     const failed = [profile, access, contact, factors, feed, ministries, online, details].find((r) => r.error);
     const own = access.data?.[0];
@@ -97,6 +102,7 @@ export async function loadAccount(): Promise<AccountLoad> {
         },
         details: toMyDetails(mine),
         ministries: ministries.data ?? [],
+        alerts: alerts.kind === "ok" ? alerts : null,
       },
     };
   } catch (err) {

@@ -62,6 +62,26 @@ describe("MarkSeen", () => {
     stop();
   });
 
+  it("applies the badge the action returns", async () => {
+    const setAppBadge = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "setAppBadge", { value: setAppBadge, configurable: true });
+    markSeen.mockResolvedValue({ ok: true, badge: 3 });
+    render(<MarkSeen section="forum" />);
+    await waitFor(() => expect(setAppBadge).toHaveBeenCalledWith(3));
+    Reflect.deleteProperty(navigator, "setAppBadge");
+  });
+
+  it("leaves the badge alone when the action returns none", async () => {
+    const setAppBadge = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "setAppBadge", { value: setAppBadge, configurable: true });
+    markSeen.mockResolvedValue({ ok: true, badge: null });
+    render(<MarkSeen section="forum" />);
+    await waitFor(() => expect(markSeen).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 10));
+    expect(setAppBadge).not.toHaveBeenCalled();
+    Reflect.deleteProperty(navigator, "setAppBadge");
+  });
+
   it("doesn't mark twice under StrictMode", async () => {
     markSeen.mockResolvedValue({ ok: true });
     render(

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { PROPOSE_EVENT_ENABLED } from "@/lib/portal/home/links";
 import type { HomeData, HomePost } from "@/lib/portal/home/select";
 import { DRAFT_LABEL } from "@/lib/portal/plans/view";
+import type { PushContext } from "@/lib/portal/push/context";
+import type { PushClientConfig } from "@/lib/portal/push/load";
+import { PushOptInCard } from "../push/PushOptInCard";
 import { Badge, ButtonLink, Card, EmptyState, pageClass } from "../ui";
 import { BirthdayShoutout } from "./BirthdayShoutout";
 import { OnlineNow } from "./OnlineNow";
@@ -188,8 +191,22 @@ function PostsCard({ id, title, posts, empty, more }: PostsCardProps) {
   );
 }
 
+const NO_PUSH: PushClientConfig = { enabled: false, vapidKey: null };
+
 /** The portal home. Presentational: the page and the preview pass the data in. */
-export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { data: HomeData; proposeEnabled?: boolean }) {
+export function HomeView({
+  data,
+  proposeEnabled = PROPOSE_EVENT_ENABLED,
+  push = NO_PUSH,
+  alertsPreview,
+}: {
+  data: HomeData;
+  proposeEnabled?: boolean;
+  /** The alerts switch and public key; off unless the page passes it. */
+  push?: PushClientConfig;
+  /** Dev preview only: freeze the alerts card in a state. */
+  alertsPreview?: PushContext;
+}) {
   return (
     <div className={pageClass()}>
       <header className="mb-4 sm:mb-6">
@@ -198,6 +215,11 @@ export function HomeView({ data, proposeEnabled = PROPOSE_EVENT_ENABLED }: { dat
       </header>
       <BirthdayShoutout people={data.birthdays} />
       <OnlineNow people={data.people} />
+      {push.enabled ? (
+        <div className="mb-6 min-w-0 empty:hidden">
+          <PushOptInCard enabled vapidKey={push.vapidKey} preview={alertsPreview} />
+        </div>
+      ) : null}
       <div className="mb-6 min-w-0">
         <WhatsNew items={data.whatsNew.items} more={data.whatsNew.more} moreBySection={data.whatsNew.moreBySection} latestChange={data.whatsNew.latestChange} />
       </div>

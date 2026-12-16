@@ -24,10 +24,39 @@ describe("RegisterWorker", () => {
     expect(register).toHaveBeenCalledWith("/portal-sw.js", { scope: "/portal", updateViaCache: "none" });
   });
 
-  it("does nothing when disabled", () => {
+  it("never registers when disabled", () => {
     setSupport(true);
     render(<RegisterWorker enabled={false} />);
     expect(register).not.toHaveBeenCalled();
+  });
+
+  it("removes an installed worker when the switch is off", async () => {
+    const unregister = vi.fn(async () => true);
+    const getRegistration = vi.fn(async () => ({ unregister }));
+    Object.defineProperty(navigator, "serviceWorker", { value: { register, getRegistration }, configurable: true });
+    render(<RegisterWorker enabled={false} />);
+    await vi.waitFor(() => expect(unregister).toHaveBeenCalledTimes(1));
+    expect(getRegistration).toHaveBeenCalledWith("/portal");
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it("does nothing more when the switch is off and no worker is installed", async () => {
+    const getRegistration = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "serviceWorker", { value: { register, getRegistration }, configurable: true });
+    expect(() => render(<RegisterWorker enabled={false} />)).not.toThrow();
+    await vi.waitFor(() => expect(getRegistration).toHaveBeenCalled());
+  });
+
+  it("never throws when removing fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const getRegistration = vi.fn(async () => ({ unregister: vi.fn(async () => Promise.reject(new Error("x"))) }));
+    Object.defineProperty(navigator, "serviceWorker", { value: { register, getRegistration }, configurable: true });
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    render(<RegisterWorker enabled={false} />);
+    await vi.waitFor(() => expect(error).toHaveBeenCalled());
+    expect(unhandled).not.toHaveBeenCalled();
+    process.off("unhandledRejection", unhandled);
   });
 
   it("does nothing when service workers are unsupported", () => {

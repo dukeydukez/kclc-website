@@ -121,6 +121,16 @@ describe("WhatsNew", () => {
     window.removeEventListener(SEEN_EVENT, on);
   });
 
+  it("applies the badge Mark all as seen returns", async () => {
+    const clearAppBadge = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clearAppBadge", { value: clearAppBadge, configurable: true });
+    markAllSeen.mockResolvedValue({ ok: true, badge: 0 });
+    render(<WhatsNew items={[event, post]} more={0} now={NOW} />);
+    fireEvent.click(screen.getByRole("button", { name: "Mark all as seen" }));
+    await waitFor(() => expect(clearAppBadge).toHaveBeenCalled());
+    Reflect.deleteProperty(navigator, "clearAppBadge");
+  });
+
   it("keeps the items and stays quiet when markAllSeen fails or rejects", async () => {
     const heard: unknown[] = [];
     const on = (e: Event) => heard.push((e as CustomEvent).detail);

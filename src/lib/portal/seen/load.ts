@@ -177,3 +177,22 @@ export async function loadNewEvents(now: Date = new Date()): Promise<NewEvents> 
     return none;
   }
 }
+
+/**
+ * The signed-in person's app-icon count, from portal.my_badge_count() (the same
+ * filters as newItems, in SQL). Fails quiet to null: the badge is left alone.
+ */
+export async function loadBadgeCount(): Promise<number | null> {
+  try {
+    const supabase = await createPortalServerClient();
+    const { data, error } = await supabase.schema("portal").rpc("my_badge_count");
+    if (error) {
+      logPortalFailure("badge count", error);
+      return null;
+    }
+    return typeof data === "number" && Number.isFinite(data) ? data : null;
+  } catch (err) {
+    logPortalFailure("badge count", err);
+    return null;
+  }
+}

@@ -1,6 +1,8 @@
 // Fixture rows for the dev-only preview. Run through the same buildHome as the real page.
 import { CHANGES } from "@/lib/portal/changes/entries";
 import { type HomeData, type HomeRaw, buildHome } from "@/lib/portal/home/select";
+import type { PushContext } from "@/lib/portal/push/context";
+import type { PushSettings } from "@/lib/portal/push/load";
 import { PREVIEW_VIEWER } from "./viewer";
 
 /**
@@ -125,4 +127,37 @@ export function previewHome(
   return state === "empty"
     ? buildHome({ ...EMPTY, ...(plan ? PLAN_CARD : {}) }, new Date("2026-12-15T00:00:00Z"))
     : buildHome({ ...FULL, whatsNew: whatsNewFor(whatsNew), ...(plan ? PLAN_CARD : {}), ...birthdaysFor(birthdays) }, PREVIEW_NOW);
+}
+
+/** ?alerts= on the Account preview, mapped to the Alerts section's states. */
+export const ACCOUNT_ALERT_STATES = {
+  ready: "ready",
+  subscribed: "subscribed",
+  denied: "denied",
+  guide: "ios-add-to-home-screen",
+  update: "ios-needs-update",
+  unsupported: "unsupported",
+  lost: "lost",
+} as const satisfies Record<string, PushContext>;
+
+/** ?alerts= on the Home preview: the opt-in card or the iPhone guide. */
+export const HOME_ALERT_STATES = { card: "ready", guide: "ios-add-to-home-screen" } as const satisfies Record<string, PushContext>;
+
+export function previewAlertState<T extends Record<string, PushContext>>(states: T, value: unknown): PushContext | undefined {
+  return typeof value === "string" && Object.hasOwn(states, value) ? states[value as keyof T] : undefined;
+}
+
+/** The Alerts section's data for the Account preview: two devices, the first marked as this one. */
+export function previewPushSettings(isSuperAdmin: boolean): PushSettings {
+  return {
+    kind: "ok",
+    enabled: true,
+    prefs: { updates: true, forum_replies: true, event_decisions: true, plan_reviews: false, admin_signups: true, birthdays: false },
+    devices: [
+      { id: "preview-device-iphone", label: "iPhone", createdAt: "2026-12-01T15:00:00Z", lastSeenAt: "2027-01-04T14:30:00Z" },
+      { id: "preview-device-mac", label: "Mac", createdAt: "2026-11-20T15:00:00Z", lastSeenAt: "2026-12-30T18:00:00Z" },
+    ],
+    isSuperAdmin,
+    vapidKey: null,
+  };
 }

@@ -1,11 +1,14 @@
 "use server";
 
 import { z } from "zod";
+import { pushEnabled } from "../env";
 import { logPortalFailure } from "../log";
 import { createPortalServerClient } from "../supabase/server";
+import { loadBadgeCount } from "./load";
 import { SEEN_SECTIONS, type SeenSection } from "./sections";
 
-type SeenResult = { ok: boolean };
+/** `badge` is the app-icon count after the stamp, or null when alerts are off or it couldn't be read. */
+type SeenResult = { ok: boolean; badge: number | null };
 
 const sectionSchema = z.enum(SEEN_SECTIONS);
 
@@ -16,19 +19,20 @@ async function record(sections: SeenSection[], where: string): Promise<SeenResul
     const { error } = await supabase.schema("portal").rpc("mark_seen", { p_sections: sections });
     if (error) {
       logPortalFailure(where, error);
-      return { ok: false };
+      return { ok: false, badge: null };
     }
-    return { ok: true };
   } catch (err) {
     logPortalFailure(where, err);
-    return { ok: false };
+    return { ok: false, badge: null };
   }
+  // Only with alerts on: otherwise no extra query runs. loadBadgeCount never throws.
+  return { ok: true, badge: pushEnabled() ? await loadBadgeCount() : null };
 }
 
 /** Stamps one section as seen for the signed-in person. Never throws. */
 export async function markSeen(section: SeenSection): Promise<SeenResult> {
   const parsed = sectionSchema.safeParse(section);
-  if (!parsed.success) return { ok: false };
+  if (!parsed.success) return { ok: false, badge: null };
   return record([parsed.data], "mark seen");
 }
 

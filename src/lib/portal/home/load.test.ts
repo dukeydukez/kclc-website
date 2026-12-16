@@ -345,3 +345,21 @@ describe("loadHome birthday shout-out", () => {
     expect(errorSpy).toHaveBeenCalledWith("[portal] birthday read failed", "42501");
   });
 });
+
+describe("loadHome alerts config", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("passes the switch with the VAPID public key, so the card's tap can subscribe", async () => {
+    vi.stubEnv("PORTAL_PUSH_ENABLED", "true");
+    vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "BPublicKey");
+    const out = await loadHome(NOW);
+    expect(out.kind === "ok" && out.push).toEqual({ enabled: true, vapidKey: "BPublicKey" });
+  });
+
+  it("is off, with no key, when the switch is off", async () => {
+    vi.stubEnv("PORTAL_PUSH_ENABLED", "");
+    vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "BPublicKey");
+    const out = await loadHome(NOW);
+    expect(out.kind === "ok" && out.push).toEqual({ enabled: false, vapidKey: null });
+  });
+});

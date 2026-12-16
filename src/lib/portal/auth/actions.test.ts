@@ -14,6 +14,7 @@ let ipCounter = 0;
 let requestHeaders = new Headers();
 
 const rpc = vi.fn();
+const serverRpc = vi.fn();
 const schema = vi.fn(() => ({ rpc }));
 
 vi.mock("server-only", () => ({}));
@@ -21,7 +22,7 @@ vi.mock("@/lib/portal/supabase/admin", () => ({
   createPortalAdminClient: () => ({ schema }),
 }));
 vi.mock("@/lib/portal/supabase/server", () => ({
-  createPortalServerClient: async () => ({ auth }),
+  createPortalServerClient: async () => ({ auth, schema: () => ({ rpc: serverRpc }) }),
 }));
 vi.mock("next/headers", () => ({
   headers: async () => requestHeaders,
@@ -33,7 +34,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { signUp, signIn, sendMagicLink, requestReset, updatePassword } = await import("./actions");
+const { signUp, signIn, sendMagicLink, requestReset, updatePassword, signOut } = await import("./actions");
 
 function form(values: Record<string, string>): FormData {
   const fd = new FormData();
@@ -318,5 +319,62 @@ describe("portal auth actions", () => {
         expect(cookieSet).not.toHaveBeenCalled();
       },
     );
+  });
+});
+
+describe("signOut", () => {
+  const ENDPOINT = "https://web.push.apple.com/QGx1";
+  const P256DH = "B".repeat(87);
+  const AUTH = "a".repeat(22);
+  const order: string[] = [];
+
+  beforeEach(() => {
+    order.length = 0;
+    auth.signOut.mockReset();
+    auth.signOut.mockImplementation(async () => {
+      order.push("signOut");
+      return { error: null };
+    });
+    serverRpc.mockReset();
+    serverRpc.mockImplementation(async () => {
+      order.push("forget");
+      return { data: null, error: null };
+    });
+    cookieSet.mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const push = (overrides: Record<string, string> = {}) =>
+    form({ push_endpoint: ENDPOINT, push_p256dh: P256DH, push_auth: AUTH, ...overrides });
+
+  it("forgets this device's endpoint with both keys before signing out", async () => {
+    await expect(signOut(push())).rejects.toThrow("REDIRECT:/portal/sign-in");
+    expect(serverRpc).toHaveBeenCalledWith("forget_push_endpoint", { p_endpoint: ENDPOINT, p_p256dh: P256DH, p_auth: AUTH });
+    expect(order).toEqual(["forget", "signOut"]);
+  });
+
+  it.each([
+    ["a bad endpoint", { push_endpoint: "https://evil.test/x" }],
+    ["a missing key", { push_auth: "" }],
+  ])("skips the RPC with %s and still signs out", async (_name, overrides) => {
+    await expect(signOut(push(overrides))).rejects.toThrow("REDIRECT:/portal/sign-in");
+    expect(serverRpc).not.toHaveBeenCalled();
+    expect(auth.signOut).toHaveBeenCalled();
+  });
+
+  it("signs out with no form at all", async () => {
+    await expect(signOut()).rejects.toThrow("REDIRECT:/portal/sign-in");
+    expect(serverRpc).not.toHaveBeenCalled();
+    expect(auth.signOut).toHaveBeenCalled();
+  });
+
+  it("still signs out when the forget is refused or throws", async () => {
+    serverRpc.mockResolvedValueOnce({ data: null, error: { code: "42501" } });
+    await expect(signOut(push())).rejects.toThrow("REDIRECT:/portal/sign-in");
+    expect(auth.signOut).toHaveBeenCalledTimes(1);
+    serverRpc.mockRejectedValueOnce(new Error("network"));
+    await expect(signOut(push())).rejects.toThrow("REDIRECT:/portal/sign-in");
+    expect(auth.signOut).toHaveBeenCalledTimes(2);
   });
 });

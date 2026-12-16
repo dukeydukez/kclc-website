@@ -16,6 +16,8 @@ vi.mock("@/lib/portal/online/useOnlinePresence", () => ({
 const { PortalShell } = await import("./PortalShell");
 const registerWorker = vi.fn((_props: { enabled: boolean }) => null);
 vi.mock("./push/RegisterWorker", () => ({ RegisterWorker: (props: { enabled: boolean }) => registerWorker(props) }));
+vi.mock("./push/BadgeSync", () => ({ BadgeSync: () => null }));
+vi.mock("./push/PushDeviceCheck", () => ({ PushDeviceCheck: () => null }));
 const { PortalFrame } = await import("./PortalFrame");
 const { SEEN_EVENT } = await import("@/lib/portal/seen/events");
 const { ONLINE_PREF_EVENT } = await import("@/lib/portal/online/presence");
@@ -399,14 +401,18 @@ describe("PortalFrame worker registration", () => {
     expect(registerWorker).toHaveBeenCalledWith({ enabled: true });
   });
 
-  it("does not mount it when push is off, or on other bare screens", () => {
-    pathname = "/portal";
-    render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
-    cleanup();
+  it("does not mount it on other bare screens", () => {
     pathname = "/portal/pending";
     render(<PortalFrame viewer={NONE} pushEnabled><p>body</p></PortalFrame>);
     expect(registerWorker).not.toHaveBeenCalled();
     pathname = "/portal";
+  });
+
+  it("with push off, mounts it only to remove an installed worker, never to register", () => {
+    pathname = "/portal";
+    render(<PortalFrame viewer={NONE}><p>body</p></PortalFrame>);
+    expect(registerWorker).toHaveBeenCalledWith({ enabled: false });
+    expect(registerWorker).not.toHaveBeenCalledWith({ enabled: true });
   });
 });
 

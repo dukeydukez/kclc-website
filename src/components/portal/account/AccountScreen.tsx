@@ -5,9 +5,11 @@ import { AvatarEditor } from "./AvatarEditor";
 import { CalendarFeedSection } from "./CalendarFeedSection";
 import { ProfileForm } from "./ProfileForm";
 import { ShowOnlineSwitch } from "./ShowOnlineSwitch";
+import { PushSettingsSection } from "../push/PushSettingsSection";
 import { TextLink } from "../auth/fields";
 import { pageClass } from "../ui";
 import type { AccountLoad, AccountView } from "@/lib/portal/account/load";
+import type { PushContext } from "@/lib/portal/push/context";
 
 const SETUP_HREF = `/portal/security/setup?next=${encodeURIComponent("/portal/account")}`;
 
@@ -49,12 +51,29 @@ function TwoStepStatus({ view }: { view: AccountView }) {
   );
 }
 
+/** Shown only with the alerts switch on. `#alerts` is the test alert's deep link. */
+function AlertsSection({ alerts, preview }: { alerts: AccountView["alerts"]; preview?: PushContext }) {
+  if (alerts && !alerts.enabled) return null;
+  return (
+    <Section id="alerts" title="Alerts">
+      {alerts ? (
+        <PushSettingsSection settings={alerts} preview={preview} />
+      ) : (
+        <p role="alert" className="rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
+          We couldn’t load your alert settings. Please refresh the page.
+        </p>
+      )}
+    </Section>
+  );
+}
+
 /** My account: two-step status, picture, profile and email choices, calendar link, sign out. */
 export function AccountScreen({
   loaded,
   preview = false,
   previewCrop = false,
   previewOnline,
+  previewAlerts,
 }: {
   loaded: Exclude<AccountLoad, { kind: "signed_out" }>;
   preview?: boolean;
@@ -62,6 +81,8 @@ export function AccountScreen({
   previewCrop?: boolean;
   /** Dev preview only: freeze the Online status switch in a saved, error or pending state. */
   previewOnline?: "saved" | "error" | "pending";
+  /** Dev preview only: freeze the Alerts section in a state. */
+  previewAlerts?: PushContext;
 }) {
   return (
     <div className={pageClass("3xl")}>
@@ -106,6 +127,7 @@ export function AccountScreen({
           <Section id="online" title="Online status">
             <ShowOnlineSwitch initial={loaded.view.showOnline} preview={preview} previewState={previewOnline} />
           </Section>
+          <AlertsSection alerts={loaded.view.alerts} preview={previewAlerts} />
           <Section id="calendar-link" title="Calendar link">
             <CalendarFeedSection
               hasFeed={loaded.view.feed.exists}

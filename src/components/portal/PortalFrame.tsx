@@ -10,6 +10,8 @@ import { DEV_PREVIEW_PATH } from "@/lib/portal/access";
 import { type ShellViewer, showsPortalShell } from "@/lib/portal/shell/nav";
 import { OnlineProvider } from "./online/OnlineContext";
 import { PortalShell } from "./PortalShell";
+import { BadgeSync } from "./push/BadgeSync";
+import { PushDeviceCheck } from "./push/PushDeviceCheck";
 import { RegisterWorker } from "./push/RegisterWorker";
 
 const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD, me: null };
@@ -115,18 +117,27 @@ export function PortalFrame({
   const current = useShellViewer(viewer, pathname, inShell);
   // The worker belongs to the signed-in shell. The dev preview renders bare but
   // registers it too, so the Playwright check can see it; nothing ever subscribes there.
-  const worker = pushEnabled && (inShell || pathname === DEV_PREVIEW_PATH || !!pathname?.startsWith(`${DEV_PREVIEW_PATH}/`));
+  // With the switch off, RegisterWorker removes a worker installed earlier.
+  const isPreview = pathname === DEV_PREVIEW_PATH || !!pathname?.startsWith(`${DEV_PREVIEW_PATH}/`);
+  const worker = pushEnabled ? (inShell || isPreview ? <RegisterWorker enabled /> : null) : <RegisterWorker enabled={false} />;
   if (!inShell) {
     return (
       <>
-        {worker ? <RegisterWorker enabled /> : null}
+        {worker}
         {children}
       </>
     );
   }
+  // Shell only: the badge and the handover check run on every signed-in page, never on the bare routes.
   return (
     <OnlineProvider me={current.me} canSee={current.admin}>
-      {worker ? <RegisterWorker enabled /> : null}
+      {worker}
+      {pushEnabled ? (
+        <>
+          <BadgeSync enabled />
+          <PushDeviceCheck enabled />
+        </>
+      ) : null}
       <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
         {children}
       </PortalShell>

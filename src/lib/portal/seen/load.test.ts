@@ -33,8 +33,10 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({
     auth: { getUser: async () => ({ data: { user }, error: null }) },
     from: (table: string) => builder(table),
+    schema: () => ({ rpc: badgeRpc }),
   }),
 }));
+const badgeRpc = vi.fn(async (_fn: string): Promise<{ data: unknown; error: unknown }> => ({ data: 7, error: null }));
 
 const { loadNewEvents, loadUnread, loadWhatsNew } = await import("./load");
 const { NO_UNREAD } = await import("./sections");
@@ -244,5 +246,17 @@ describe("loadNewEvents", () => {
   it("returns nothing when signed out", async () => {
     user = null;
     expect(await loadNewEvents(NOW)).toEqual({ items: [], more: 0 });
+  });
+});
+
+describe("loadBadgeCount", () => {
+  it("returns my_badge_count, or null on any failure", async () => {
+    const { loadBadgeCount } = await import("./load");
+    expect(await loadBadgeCount()).toBe(7);
+    expect(badgeRpc).toHaveBeenCalledWith("my_badge_count");
+    badgeRpc.mockResolvedValueOnce({ data: null, error: { code: "42501" } });
+    expect(await loadBadgeCount()).toBeNull();
+    badgeRpc.mockRejectedValueOnce(new Error("x"));
+    expect(await loadBadgeCount()).toBeNull();
   });
 });

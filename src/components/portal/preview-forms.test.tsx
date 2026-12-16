@@ -35,6 +35,11 @@ import { ModerationBar } from "./forum/ModerationBar";
 import { ReplyForm } from "./forum/ReplyForm";
 import { ThreadForm } from "./forum/ThreadForm";
 import { SignOutButton } from "./SignOutButton";
+import { ACCOUNT_ALERT_STATES, HOME_ALERT_STATES, previewPushSettings } from "@/app/portal/preview/fixtures";
+import * as pushActions from "@/lib/portal/push/actions";
+import { PushOptInCard } from "./push/PushOptInCard";
+import { PushSettingsSection } from "./push/PushSettingsSection";
+import { TEST_VAPID_KEY, restorePushBrowser, stubPushBrowser } from "./push/testing";
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
@@ -102,6 +107,15 @@ vi.mock("@/lib/portal/forum/attachments", () => ({
   abandonForumAttachment: vi.fn(),
   forumAttachmentUrl: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
 }));
+vi.mock("@/lib/portal/push/actions", () => ({
+  savePushSubscription: vi.fn(async () => ({ ok: true, deviceId: null })),
+  forgetPushDevice: vi.fn(async () => ({ ok: true })),
+  removePushDevice: vi.fn(async () => ({ ok: true })),
+  setPushPref: vi.fn(async () => ({ ok: true })),
+  sendTestPush: vi.fn(async () => ({ ok: true, message: "Sent." })),
+  touchPushDevice: vi.fn(async () => ({ ok: true, owned: true })),
+  loadMyBadge: vi.fn(async () => null),
+}));
 vi.mock("@/lib/portal/supabase/browser", () => ({ createPortalBrowserClient: vi.fn() }));
 vi.mock("@/lib/portal/files/actions", () => ({ downloadUrl: vi.fn(async () => ({ ok: false, error: "Stopped in test." })) }));
 
@@ -134,6 +148,19 @@ const click = async (name: string | RegExp) => {
 };
 
 type Case = { name: string; actions: () => Mock[]; run: (preview: boolean) => Promise<void> };
+
+/** Live: a subscribed (or ready) browser and the real hook. Preview: a frozen state and no browser. */
+async function renderAlerts(preview: boolean, state: "subscribed" | "ready") {
+  const settings = { ...previewPushSettings(true), vapidKey: TEST_VAPID_KEY };
+  if (preview) {
+    render(<PushSettingsSection settings={settings} preview={state} />);
+    return;
+  }
+  stubPushBrowser({ permission: state === "subscribed" ? "granted" : "default", subscribed: state === "subscribed" });
+  render(<PushSettingsSection settings={settings} />);
+  await screen.findByRole("button", { name: state === "subscribed" ? "Send me a test" : "Turn on alerts" });
+}
+const settle = () => act(async () => new Promise((r) => setTimeout(r, 10)));
 
 const CASES: Case[] = [
   {
@@ -389,6 +416,64 @@ const CASES: Case[] = [
     },
   },
   {
+    name: "PushSettingsSection: a switch",
+    actions: () => [pushActions.setPushPref as Mock],
+    run: async (preview) => {
+      await renderAlerts(preview, "subscribed");
+      await act(async () => {
+        fireEvent.click(screen.getByRole("switch", { name: /Staff birthdays/ }));
+      });
+      await settle();
+    },
+  },
+  {
+    name: "PushSettingsSection: send me a test",
+    actions: () => [pushActions.sendTestPush as Mock],
+    run: async (preview) => {
+      await renderAlerts(preview, "subscribed");
+      await click("Send me a test");
+      await settle();
+    },
+  },
+  {
+    name: "PushSettingsSection: remove a device",
+    actions: () => [pushActions.removePushDevice as Mock],
+    run: async (preview) => {
+      await renderAlerts(preview, "subscribed");
+      await click(/^Remove Mac/);
+      await settle();
+    },
+  },
+  {
+    name: "PushSettingsSection: turn off on this device",
+    actions: () => [pushActions.forgetPushDevice as Mock],
+    run: async (preview) => {
+      await renderAlerts(preview, "subscribed");
+      await click("Turn off on this device");
+      await settle();
+    },
+  },
+  {
+    name: "PushSettingsSection: turn on alerts",
+    actions: () => [pushActions.savePushSubscription as Mock],
+    run: async (preview) => {
+      await renderAlerts(preview, "ready");
+      await click("Turn on alerts");
+      await settle();
+    },
+  },
+  {
+    name: "PushOptInCard: turn on alerts",
+    actions: () => [pushActions.savePushSubscription as Mock],
+    run: async (preview) => {
+      if (!preview) stubPushBrowser();
+      render(<PushOptInCard enabled vapidKey={TEST_VAPID_KEY} preview={preview ? "ready" : undefined} />);
+      await screen.findByRole("button", { name: "Turn on alerts" });
+      await click("Turn on alerts");
+      await settle();
+    },
+  },
+  {
     name: "ThreadForm: new thread",
     actions: () => [forumActions.createThread as Mock],
     run: async (preview) => {
@@ -468,6 +553,8 @@ beforeAll(() => {
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => {
   cleanup();
+  restorePushBrowser();
+  localStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -482,5 +569,27 @@ describe("preview forms never call server actions", () => {
       await run(true);
       for (const a of actions()) expect(a).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("alert preview states never call the server or read the browser", () => {
+  const all = () => Object.values(pushActions).filter((v): v is Mock => typeof v === "function");
+
+  it.each(Object.entries(ACCOUNT_ALERT_STATES))("Account ?alerts=%s", async (_param, state) => {
+    const env = stubPushBrowser({ permission: "granted", subscribed: true });
+    render(<PushSettingsSection settings={previewPushSettings(true)} preview={state} />);
+    await settle();
+    expect(document.body.textContent).not.toBe("");
+    expect(env.getRegistration).not.toHaveBeenCalled();
+    for (const fn of all()) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it.each(Object.entries(HOME_ALERT_STATES))("Home ?alerts=%s", async (_param, state) => {
+    const env = stubPushBrowser();
+    render(<PushOptInCard enabled vapidKey={null} preview={state} />);
+    await settle();
+    expect(screen.getByText("Get alerts on your phone")).toBeTruthy();
+    expect(env.getRegistration).not.toHaveBeenCalled();
+    for (const fn of all()) expect(fn).not.toHaveBeenCalled();
   });
 });

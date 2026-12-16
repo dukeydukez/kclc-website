@@ -21,6 +21,7 @@ import {
   weekWindow,
 } from "./select";
 import { loadWhatsNew } from "../seen/load";
+import { type PushClientConfig, pushClientConfig } from "../push/load";
 import { seriesReachingFilter } from "../calendar/series-filter";
 
 type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
@@ -116,7 +117,8 @@ async function readMyPlans(supabase: PortalClient, openToStaff: boolean): Promis
   }
 }
 
-export type HomeLoad = { kind: "ok"; data: HomeData } | { kind: "error" };
+/** `push`: the alerts switch with the public key, so the home card's tap can subscribe. */
+export type HomeLoad = { kind: "ok"; data: HomeData; push: PushClientConfig } | { kind: "error" };
 
 /** Seeded in 20261214000200_portal_content.sql; looked up by name, never by id. */
 export const BRAND_FOLDER_NAME = "Brand & Media";
@@ -198,7 +200,7 @@ export async function loadHome(now: Date = new Date(), openToStaff: boolean = PL
       people,
       ...plans,
     };
-    return { kind: "ok", data: buildHome(raw, now) };
+    return { kind: "ok", data: buildHome(raw, now), push: pushClientConfig() };
   } catch (err) {
     logPortalFailure("home load", err);
     return { kind: "error" };

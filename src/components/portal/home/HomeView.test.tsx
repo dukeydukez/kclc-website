@@ -9,6 +9,7 @@ import { HomeView } from "./HomeView";
 // Records which hrefs went through next/link (client navigation, prefetch).
 const linked = vi.hoisted(() => [] as string[]);
 vi.mock("@/lib/portal/seen/actions", () => ({ markAllSeen: vi.fn() }));
+vi.mock("@/lib/portal/push/actions", () => ({ savePushSubscription: vi.fn(), forgetPushDevice: vi.fn() }));
 vi.mock("next/link", async (importOriginal) => {
   const real = (await importOriginal()) as { default: ElementType };
   return {
@@ -274,5 +275,15 @@ describe("HomeView", () => {
     expect(links[0].parentElement?.className).toBe("hidden sm:inline-flex");
     expect(links[1].parentElement?.className).toMatch(/\bsm:hidden\b/);
   });
-});
 
+  it("shows no alerts card with the switch off", () => {
+    render(<HomeView data={base} />);
+    expect(screen.queryByText("Get alerts on your phone")).toBeNull();
+  });
+
+  it("shows the alerts card when the page passes the switch on", () => {
+    render(<HomeView data={base} push={{ enabled: true, vapidKey: null }} alertsPreview="ready" />);
+    expect(screen.getByRole("region", { name: "Get alerts on your phone" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Turn on alerts" })).toBeTruthy();
+  });
+});

@@ -17,6 +17,8 @@ import { clientIp } from "@/lib/announcements/rate-limit";
 import { verifyTurnstile } from "@/lib/announcements/turnstile";
 import { PORTAL_MODE_COOKIE, PORTAL_SEEN_COOKIE, safePortalNext, type SessionMode } from "../access";
 import { portalEnv } from "../env";
+import { logPortalFailure } from "../log";
+import { subscriptionInputSchema } from "../push/schema";
 import { portalCookieOptions } from "../session-cookies";
 import { createPortalServerClient } from "../supabase/server";
 import { allowAuthAttempt, type ThrottleResult } from "./throttle";
@@ -221,9 +223,42 @@ export async function updatePassword(formData: FormData): Promise<ActionResult> 
   redirect("/portal");
 }
 
-export async function signOut(): Promise<void> {
+/**
+ * The hidden push fields SignOutButton fills, parsed with the same schema as a
+ * save. Null when any is missing or malformed: the forget is then skipped.
+ */
+function pushFieldsOf(formData: FormData | undefined) {
+  if (!formData) return null;
+  const parsed = subscriptionInputSchema.safeParse({
+    endpoint: formData.get("push_endpoint"),
+    keys: { p256dh: formData.get("push_p256dh"), auth: formData.get("push_auth") },
+  });
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Tapped Sign out. While the session still exists, forgets this device's alert
+ * subscription (never blocking: a refused forget self-heals, because the device
+ * has already unsubscribed and the next send gets 410). Idle sign-out never
+ * comes through here, so it keeps alerts. Two-step is never skipped to make
+ * the forget succeed.
+ */
+export async function signOut(formData?: FormData): Promise<void> {
+  const device = pushFieldsOf(formData instanceof FormData ? formData : undefined);
   try {
     const supabase = await createPortalServerClient();
+    if (device) {
+      try {
+        const { error } = await supabase.schema("portal").rpc("forget_push_endpoint", {
+          p_endpoint: device.endpoint,
+          p_p256dh: device.keys.p256dh,
+          p_auth: device.keys.auth,
+        });
+        if (error) logPortalFailure("signout push forget", error);
+      } catch (err) {
+        logPortalFailure("signout push forget", err);
+      }
+    }
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) console.error("[portal signout] failed", error.code ?? error.name);
   } catch (err) {

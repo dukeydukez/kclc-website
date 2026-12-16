@@ -14,5 +14,5 @@ export default async function PortalHomePage() {
       </div>
     );
   }
-  return <HomeView data={load.data} />;
+  return <HomeView data={load.data} push={load.push} />;
 }

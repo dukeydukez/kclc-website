@@ -20,7 +20,7 @@ export type PushContextInput = {
 };
 
 /** iPhone, iPad and iPod, plus an iPad in desktop mode (Macintosh with a touch screen). */
-function isIos(userAgent: string, maxTouchPoints: number): boolean {
+export function isIos(userAgent: string, maxTouchPoints: number): boolean {
   if (/iPhone|iPad|iPod/.test(userAgent)) return true;
   return /Macintosh/.test(userAgent) && maxTouchPoints > 1;
 }

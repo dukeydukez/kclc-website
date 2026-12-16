@@ -65,6 +65,9 @@ const client = {
 };
 
 vi.mock("../supabase/server", () => ({ createPortalServerClient: async () => client }));
+let pushLoad: unknown = { kind: "ok", enabled: false };
+const loadPushSettings = vi.fn(async () => pushLoad);
+vi.mock("../push/load", () => ({ loadPushSettings }));
 
 const { loadAccount } = await import("./load");
 vi.spyOn(console, "error").mockImplementation(() => {});
@@ -122,5 +125,21 @@ describe("loadAccount details and feed birthdays", () => {
     const loaded = await loadAccount();
     expect(feedSelect.mock.calls[0][0]).toContain("include_birthdays");
     expect(loaded.kind === "ok" && loaded.view.feed).toEqual({ exists: true, ministryIds: [], includeBirthdays: true });
+  });
+
+  it("nests the Alerts settings from loadPushSettings, its one query site", async () => {
+    const settings = { kind: "ok", enabled: true, prefs: {}, devices: [], isSuperAdmin: false, vapidKey: "k" };
+    pushLoad = settings;
+    const loaded = await loadAccount();
+    expect(loadPushSettings).toHaveBeenCalled();
+    expect(loaded.kind === "ok" && loaded.view.alerts).toEqual(settings);
+  });
+
+  it("keeps the account when the Alerts settings fail, with alerts null", async () => {
+    pushLoad = { kind: "error" };
+    const loaded = await loadAccount();
+    expect(loaded.kind).toBe("ok");
+    expect(loaded.kind === "ok" && loaded.view.alerts).toBeNull();
+    pushLoad = { kind: "ok", enabled: false };
   });
 });

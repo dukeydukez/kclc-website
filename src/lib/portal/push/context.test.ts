@@ -69,3 +69,15 @@ describe("detectPushContext", () => {
     expect(detectPushContext({ ...full, hasNotification: false })).toBe("unsupported");
   });
 });
+
+describe("detectPushContext after a handover or a permission reset", () => {
+  it("granted, not subscribed and no opt-in flag (handover cleared it) is ready", () => {
+    expect(detectPushContext({ ...full, permission: "granted", subscribed: false, optedInBefore: false })).toBe("ready");
+  });
+  it("permission reset to default with the flag still set is ready, never lost", () => {
+    expect(detectPushContext({ ...full, permission: "default", subscribed: false, optedInBefore: true })).toBe("ready");
+  });
+  it("granted with the flag and no subscription is lost", () => {
+    expect(detectPushContext({ ...full, permission: "granted", subscribed: false, optedInBefore: true })).toBe("lost");
+  });
+});
