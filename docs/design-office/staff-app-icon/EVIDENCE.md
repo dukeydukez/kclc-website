@@ -1,6 +1,6 @@
 # Design Office evidence pack: KCLC Staff home-screen icon
 
-Status: not yet reviewed (round 2). Branch `feat/portal-app-icon` (local, not pushed). Round 1: Mark head REVISE (I4 O5 C4 S4 C3), canon REVISE (I4 O4 C4 S2 C3). Code review APPROVE.
+Status: Design Office SHIP, December 16, 2026 (Mark head r2, canon r3). Was round 2: Branch `feat/portal-app-icon` (local, not pushed). Round 1: Mark head REVISE (I4 O5 C4 S4 C3), canon REVISE (I4 O4 C4 S2 C3). Code review APPROVE.
 
 ## Brief
 
@@ -37,7 +37,7 @@ No new mark was drawn, and no sketches were made: the logo is fixed. The design 
 | Mark 4: 06 was the coloured icon, not a strip | 06 is now the bare shield, black on white and white on black, no field (one colour from the file's own alpha) |
 | Canon 6: blank neighbour tiles | 02 and 03 now place it among drawn stand-ins for Mail, Calendar, Photos, Maps, Notes, Messages and Settings, with real glyphs and colours. These are still mocks, not Apple's icons. |
 | Canon 7: no unexpected element | Answered by canon ruling 1 below; no change to the mark |
-| Canon 29 / Mark 5: no real-device proof | **Still open.** No iOS Simulator or Android emulator on this Mac. It needs a Vercel preview, which needs a push and Dwayne's OK. |
+| Canon 29 / Mark 5: no real-device proof | **iPhone: done.** Dwayne approved the push (/allow-push, December 16); preview built from 9cc33d2; Dwayne added it to his iPhone home screen (iOS 26, dark wallpaper) and sent 07-iphone-home-screen.png. Icon, crown and the full "KCLC Staff" label render intact beside real third-party icons. **Android: not provided.** No Android device to hand. |
 
 ## Surprise, answered by canon ruling 1
 
@@ -59,6 +59,7 @@ Canon ruling 1: identity follows modernist order; campaigns get the controlled b
 | 04-small-sizes.png | 16, 29, 32, 40, 48, 56, 87 px, full colour and one colour |
 | 05-routes-and-one-colour.png | the four field routes, plus a one-colour version (shield in white from its own alpha, on navy), at 62% (round 1 scale, kept for route comparison only) |
 | 06-strip-white-black.png | the bare shield, black on white and white on black, no field |
+| 07-iphone-home-screen.png | Dwayne's real iPhone home screen after Add to Home Screen from the preview |
 | make-proofs.py | rebuilds every sheet from the shipped files |
 | ../../../public/staff-app/*.png | the shipped files at real size |
 
@@ -66,4 +67,4 @@ Canon ruling 1: identity follows modernist order; campaigns get the controlled b
 
 - No claims, no copy beyond "KCLC Staff" / "KCLC Staff Portal" (Dwayne's wording).
 - No photography, no faces; consent not applicable.
-- Not tested yet on a real device: an iPhone "Add to Home Screen" screenshot and an Android install screenshot are still owed (the dev server is local; the branch is not deployed).
+- Real device: iPhone tested December 16 from the Vercel preview (07-iphone-home-screen.png). Android not tested; the install check on one Android phone is a follow-up before the December 31 public launch.
