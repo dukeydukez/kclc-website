@@ -20,7 +20,7 @@
 - **Approved staff only, never volunteers.** Pending, declined and suspended people match nothing.
 - **Who can open:** for a sensitive folder, `portal.is_member(ministry) or portal.is_super_admin()`, and `portal.current_unlock(folder) is not null`. Leadership and content admins don't match.
 - **Only the unlock screen unlocks.** A `sensitive_unlocks` row is written only by `portal.grant_sensitive_unlock`, `service_role` only, called by `unlockSensitiveFolder` after `challengeAndVerify` succeeds. A sign-in code, a cookie or a client value never unlocks anything. The window is fixed at 15 minutes from `unlocked_at` (database time).
-- **Membership of a sensitive ministry is super-admin only** (`guard_sensitive_membership`), pending Dwayne's Gate 1 answer.
+- **Membership of a sensitive ministry is super-admin only** (`guard_sensitive_membership`), confirmed by Dwayne on December 16, 2026.
 - **No signed link without a record.** `downloadUrl`, `viewUrl`, `finishUpload`, `abandonUpload` and `deleteFile` call `log_sensitive_access` first; if it fails they stop.
 - **No names out of context.** A sensitive folder's file names never reach search, What's new, the digest, push alerts, emails, page titles or any logger. Folder names reach only members and super admins.
 - **The admin client is used for exactly one call:** `grant_sensitive_unlock`. Every other read and write uses the cookie-bound client so RLS decides.

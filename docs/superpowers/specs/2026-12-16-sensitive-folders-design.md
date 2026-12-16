@@ -15,12 +15,12 @@ Some ministry folders hold pastoral detail: names and prayer needs from the alta
 - **No leaks:** sensitive folder names and file names never appear in portal search, What's new, push alerts or emails for people without access.
 - **Access:** approved staff only, never volunteers. Canadian English, no em dashes.
 
-**Defaults pending Dwayne (Gate 1 asks him to confirm or change each)**
+**Confirmed by Dwayne, December 16, 2026 ("yes to all five, keep updates visible for now")**
 1. **Membership of a ministry that owns a sensitive folder can be changed only by a super admin.** Otherwise a content admin could add themselves to Altar Call and read it. Enforced by a trigger on `ministry_members`.
 2. **Leadership and pastors who aren't on the ministry team lose sight of a sensitive folder.** Today every ministry folder is visible to all leadership. Dwayne's rule ("only that ministry's approved members, plus super admins") narrows that. Turning the flag off restores the old rule.
 3. **Two-step sign-in becomes required for every approved member of a ministry that owns a sensitive folder,** from their next portal visit, whatever their role. Their sessions are then always `aal2`, which avoids a side effect described under "The unlock flow".
 4. **The record is kept 24 months,** the Corex default.
-5. **Scope:** only Files are locked. Updates, events and forum posts from these ministries stay visible to all approved staff in this version, as they are today. Whether to lock those too is a follow-up for Dwayne.
+5. **Scope:** only Files are locked. Updates, events and forum posts from these ministries stay visible to all approved staff in this version, as they are today. Dwayne confirmed: keep them visible for now; locking them is a possible later follow-up.
 
 **Decided by the planner (flagged for Dwayne; each is a Gate 1 line he can overrule)**
 1. **The unlock lasts exactly 15 minutes from the moment the code is accepted,** doesn't extend with use, and covers only the folder it was entered for, on that one signed-in session.
@@ -290,8 +290,4 @@ Migration before app is safe: no folder is sensitive until a super admin flips o
 - A Design Office round on the unlock screen and its states, the locked card, the admin switch and the record page, at 390 and 1440 px.
 
 ## Open questions for Dwayne
-1. Membership of a sensitive ministry changed by super admins only: yes?
-2. Leadership and pastors who aren't on the team lose sight of the folder: yes?
-3. Two-step required for every member of a sensitive ministry: yes?
-4. Keep the record 24 months: yes?
-5. Updates, events and forum posts from these ministries stay visible to all staff for now: yes, or lock those too in a follow-up?
+None. All five were answered on December 16, 2026: yes to 1 to 4, and Updates, events and forum posts stay visible for now. The planner decisions above still need Dwayne's Gate 1 approval.
