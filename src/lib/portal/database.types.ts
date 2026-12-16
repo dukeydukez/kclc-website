@@ -7,8 +7,10 @@
 // - Function Args and Returns under `portal` are typed non-null even where the
 //   SQL accepts or returns null: my_access.mfa_required_from,
 //   admin_profile_facts, the email and phone fields of profile_contact and
-//   directory_contacts, and the ministry arg of can_pin and can_post_to (null
-//   means church-wide). Treat those as nullable at call sites.
+//   directory_contacts, the ministry arg of can_pin and can_post_to (null
+//   means church-wide), and the uuid save_push_subscription returns (null when
+//   the endpoint is someone else's and the keys don't match). Treat those as
+//   nullable at call sites.
 // - Hand-restored after each regenerate (the generator drops null): p_path and
 //   the return of admin_set_avatar and set_own_avatar (null removes the
 //   picture), avatar_path_owner's return, and log_admin_event p_target_id.

@@ -53,8 +53,8 @@ const FORGET = "select portal.forget_push_endpoint($1, $2, $3) as r";
 const TOUCH = "select portal.touch_push_subscription($1) as owned";
 const SET_PREF = "select portal.set_push_pref($1::public.push_category, $2)";
 
-async function save(q: Query, endpoint: string, p256 = P256(), auth = AUTH(), label = "iPhone"): Promise<string> {
-  const rows = await q<{ id: string }>(SAVE, [endpoint, p256, auth, label]);
+async function save(q: Query, endpoint: string, p256 = P256(), auth = AUTH(), label = "iPhone"): Promise<string | null> {
+  const rows = await q<{ id: string | null }>(SAVE, [endpoint, p256, auth, label]);
   return rows[0].id;
 }
 
@@ -308,14 +308,14 @@ describe("forget_push_endpoint", () => {
 });
 
 describe("save_push_subscription takeover", () => {
-  it("another person's endpoint with wrong keys raises 22023 and changes nothing", async () => {
+  it("another person's endpoint with wrong keys returns null without raising and leaves their row alone", async () => {
     const a = await person("a@kclc.test");
     const b = await person("b@kclc.test");
     await save(await asUser(db, a), APPLE("shared"), P256("K"), AUTH("k"));
     const before = await subs();
     const qb = await asUser(db, b);
-    expect(await sqlState(save(qb, APPLE("shared"), P256("X"), AUTH("k")))).toBe("22023");
-    expect(await sqlState(save(qb, APPLE("shared"), P256("K"), AUTH("x")))).toBe("22023");
+    expect(await save(qb, APPLE("shared"), P256("X"), AUTH("k"))).toBeNull();
+    expect(await save(qb, APPLE("shared"), P256("K"), AUTH("x"))).toBeNull();
     expect(await subs()).toEqual(before);
   });
 

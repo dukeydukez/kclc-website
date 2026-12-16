@@ -10,7 +10,7 @@ import { portalEnv } from "../env";
 
 export type AuthThrottleAction = "signup" | "signin" | "signin_ip" | "magic_link" | "reset";
 export type FormThrottleAction = "contact" | "subscribe";
-type ThrottleAction = AuthThrottleAction | FormThrottleAction;
+type ThrottleAction = AuthThrottleAction | FormThrottleAction | "push_save";
 
 /**
  * "allowed": under the limit, and now counted. "limited": the limit is reached.
@@ -65,4 +65,12 @@ export function allowAuthAttempt(action: AuthThrottleAction, ip: string, email?:
  */
 export function allowFormSubmission(action: FormThrottleAction, ip: string): Promise<ThrottleResult> {
   return allowAttempt(action, ip);
+}
+
+/**
+ * Per-person limit for saving an alert subscription (10 an hour), keyed on the
+ * signed-in person's id, never an IP. Fails closed like the others.
+ */
+export function allowPushSave(userId: string): Promise<ThrottleResult> {
+  return allowAttempt("push_save", "", userId);
 }

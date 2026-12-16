@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import type { ActionResult } from "../auth/schema";
+import { allowPushSave } from "../auth/throttle";
 import { pushEnabled } from "../env";
 import { errorCode, logPortalFailure } from "../log";
 import { loadBadgeCount } from "../seen/load";
@@ -16,11 +17,13 @@ const GENERIC = "Something went wrong. Please try again.";
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const COPY_BY_CODE: Readonly<Record<string, string>> = {
   "42501": SIGNED_OUT,
-  "22023": "That device couldn’t be saved. Try again.",
+  "22023": "We couldn’t save this device. Try again.",
   "23514": "You have 10 devices with alerts. Remove one first.",
   "54000": "You’ve sent three tests this hour. Try again later.",
 };
 const TEST_SENT = "Sent. It should arrive in a few seconds.";
+const SAVE_LIMITED = "You’ve tried this a lot in the last hour. Try again later.";
+const SAVE_UNAVAILABLE = "Alerts can’t be set up right now. Try again in a few minutes.";
 
 export type SaveSubscriptionResult = { ok: true; deviceId: string | null } | { ok: false; error: string };
 export type TouchResult = { ok: true; owned: boolean } | { ok: false };
@@ -40,9 +43,13 @@ function refused(where: string, err: unknown): { ok: false; error: string } {
  * again in SQL by each RPC (42501) and by RLS on the table.
  */
 async function session(): Promise<PortalClient | null> {
+  return (await sessionWithUser())?.supabase ?? null;
+}
+
+async function sessionWithUser(): Promise<{ supabase: PortalClient; userId: string } | null> {
   const supabase = await createPortalServerClient();
   const { data } = await supabase.auth.getUser();
-  return data?.user ? supabase : null;
+  return data?.user ? { supabase, userId: data.user.id } : null;
 }
 
 /** Saves this device's subscription. Only ever called from the person's tap on "Turn on alerts". */
@@ -51,8 +58,13 @@ export async function savePushSubscription(input: unknown): Promise<SaveSubscrip
   const parsed = subscriptionInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: COPY_BY_CODE["22023"] };
   try {
-    const supabase = await session();
-    if (!supabase) return { ok: false, error: SIGNED_OUT };
+    const signedIn = await sessionWithUser();
+    if (!signedIn) return { ok: false, error: SIGNED_OUT };
+    const { supabase, userId } = signedIn;
+    // Per person, fails closed: an outage refuses the save rather than skipping the limit.
+    const throttle = await allowPushSave(userId);
+    if (throttle === "limited") return { ok: false, error: SAVE_LIMITED };
+    if (throttle !== "allowed") return { ok: false, error: SAVE_UNAVAILABLE };
     // The label is a fixed word from the user agent; the raw string is never stored or sent on.
     const label = deviceLabelFrom((await headers()).get("user-agent"));
     const { data, error } = await supabase.schema("portal").rpc("save_push_subscription", {
@@ -62,6 +74,7 @@ export async function savePushSubscription(input: unknown): Promise<SaveSubscrip
       p_device_label: label,
     });
     if (error) return refused("push save", error);
+    // Null when the endpoint is someone else's and the keys don't match: shown as a save, so it can't probe.
     return { ok: true, deviceId: typeof data === "string" ? data : null };
   } catch (err) {
     return refused("push save", err);

@@ -46,6 +46,13 @@ describe("portal.record_auth_attempt for the public forms", () => {
     }
   });
 
+  it("allows push_save 10 times an hour per key, apart from every other action", async () => {
+    for (let i = 0; i < 10; i += 1) expect(await attempt("push_save", KEY_A)).toBe(true);
+    expect(await attempt("push_save", KEY_A)).toBe(false);
+    expect(await attempt("push_save", KEY_B)).toBe(true);
+    expect(await attempt("contact", KEY_A)).toBe(true);
+  });
+
   it("still refuses unknown actions and raw keys", async () => {
     await expect(attempt("newsletter", KEY_A)).rejects.toThrow(/action/);
     await expect(attempt("contact", "203.0.113.9")).rejects.toThrow(/key/);

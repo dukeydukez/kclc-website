@@ -34,6 +34,8 @@ vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
 const nudgePushDrain = vi.fn();
 vi.mock("./nudge", () => ({ nudgePushDrain }));
 const loadBadgeCount = vi.fn(async () => 4);
+const allowPushSave = vi.fn<(id: string) => Promise<"allowed" | "limited" | "unavailable">>(async () => "allowed");
+vi.mock("../auth/throttle", () => ({ allowPushSave }));
 vi.mock("../seen/load", () => ({ loadBadgeCount }));
 
 const actions = await import("./actions");
@@ -51,6 +53,8 @@ beforeEach(() => {
   schema.mockClear();
   nudgePushDrain.mockClear();
   loadBadgeCount.mockClear();
+  allowPushSave.mockReset();
+  allowPushSave.mockResolvedValue("allowed");
   fromCalls.length = 0;
   deleteResult = { data: null, error: null };
   user = { id: "u1" };
@@ -93,7 +97,7 @@ describe("savePushSubscription", () => {
 
   it.each([
     ["42501", "Your session has ended. Sign in again to continue."],
-    ["22023", "That device couldn’t be saved. Try again."],
+    ["22023", "We couldn’t save this device. Try again."],
     ["23514", "You have 10 devices with alerts. Remove one first."],
     ["XX000", "Something went wrong. Please try again."],
   ])("maps %s to its copy and never leaks database text", async (code, copy) => {
@@ -101,6 +105,27 @@ describe("savePushSubscription", () => {
     const out = await actions.savePushSubscription(SUB);
     expect(out).toEqual({ ok: false, error: copy });
     expect(JSON.stringify(out)).not.toContain("secret");
+  });
+
+  it("guard: an endpoint held by someone else (null from the RPC) looks the same as a save", async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    expect(await actions.savePushSubscription(SUB)).toEqual({ ok: true, deviceId: null });
+  });
+
+  it("asks the per-person throttle with the caller's id before the RPC", async () => {
+    rpc.mockResolvedValue({ data: DEVICE_ID, error: null });
+    await actions.savePushSubscription(SUB);
+    expect(allowPushSave).toHaveBeenCalledWith("u1");
+    expect(allowPushSave.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
+  });
+
+  it.each([
+    ["limited", "You’ve tried this a lot in the last hour. Try again later."],
+    ["unavailable", "Alerts can’t be set up right now. Try again in a few minutes."],
+  ] as const)("fails closed when the throttle says %s, with a friendly message and no RPC", async (verdict, copy) => {
+    allowPushSave.mockResolvedValue(verdict);
+    expect(await actions.savePushSubscription(SUB)).toEqual({ ok: false, error: copy });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("refuses a signed-out caller before the RPC", async () => {

@@ -8,7 +8,7 @@ vi.mock("@/lib/portal/supabase/admin", () => ({
   createPortalAdminClient: () => ({ schema }),
 }));
 
-const { allowFormSubmission, allowAuthAttempt } = await import("./throttle");
+const { allowFormSubmission, allowAuthAttempt, allowPushSave } = await import("./throttle");
 
 describe("allowFormSubmission", () => {
   beforeEach(() => {
@@ -70,5 +70,42 @@ describe("allowFormSubmission", () => {
     const [ipOnly, perEmail] = rpc.mock.calls.map(([, args]) => args as { p_action: string; p_key_hash: string });
     expect(ipOnly.p_action).toBe("signin_ip");
     expect(ipOnly.p_key_hash).not.toBe(perEmail.p_key_hash);
+  });
+});
+
+describe("allowPushSave", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "pub");
+    vi.stubEnv("PORTAL_EMAIL_FROM", "portal@kclcministries.org");
+    vi.stubEnv("PORTAL_SITE_URL", "https://kclcministries.org/");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "service-secret");
+    rpc.mockReset();
+    rpc.mockResolvedValue({ data: true, error: null });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("asks record_auth_attempt for push_save with a hashed person key, never the raw id", async () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    expect(await allowPushSave(id)).toBe("allowed");
+    expect(rpc).toHaveBeenCalledWith("record_auth_attempt", {
+      p_action: "push_save",
+      p_key_hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain(id);
+    await allowPushSave("22222222-2222-4222-8222-222222222222");
+    const keys = rpc.mock.calls.map((c) => (c[1] as { p_key_hash: string }).p_key_hash);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+
+  it("fails closed: limited on false, unavailable on an error", async () => {
+    rpc.mockResolvedValueOnce({ data: false, error: null });
+    expect(await allowPushSave("u1")).toBe("limited");
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "XX000" } });
+    expect(await allowPushSave("u1")).toBe("unavailable");
   });
 });

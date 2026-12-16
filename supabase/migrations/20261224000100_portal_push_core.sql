@@ -19,7 +19,9 @@
 --                               by someone else is taken over only when both
 --                               keys match (holding the endpoint and keys
 --                               proves the device is in hand); wrong keys
---                               raise 22023 and change nothing. At most 10
+--                               return null and change nothing, the same
+--                               answer the page gives for a save, so it
+--                               can't probe whose endpoint it is. At most 10
 --                               devices per person (23514).
 --      forget_push_endpoint     deletes the row when it is the caller's, or
 --                               when both keys match. Returns void either
@@ -35,6 +37,9 @@
 -- 5. portal.drop_push_on_status_change: suspending or declining someone
 --    (offboard_person included) deletes their subscriptions at once.
 --    20261224000200 extends it to the outbox.
+-- 6. portal.record_auth_attempt gains 'push_save' (10 an hour per person,
+--    keyed on an HMAC of auth.uid() by the server), which the save action
+--    asks before calling save_push_subscription.
 
 create type public.push_category as enum
   ('updates', 'forum_replies', 'event_decisions', 'plan_reviews', 'admin_signups', 'birthdays', 'test');
@@ -234,7 +239,8 @@ begin
     if v_p256dh = p_p256dh and v_auth = p_auth then
       delete from public.push_subscriptions s where s.endpoint = p_endpoint;
     else
-      raise exception 'subscription not valid' using errcode = '22023';
+      -- No error: a refusal here would tell the caller someone else holds this endpoint.
+      return null;
     end if;
   end if;
 
@@ -260,10 +266,7 @@ begin
     where s.profile_id = v_uid
   returning s.id into v_id;
 
-  -- Someone else saved this endpoint between the check and the insert.
-  if v_id is null then
-    raise exception 'subscription not valid' using errcode = '22023';
-  end if;
+  -- Someone else saved this endpoint between the check and the insert: the same quiet null.
   return v_id;
 end;
 $$;
@@ -387,7 +390,62 @@ create trigger profiles_drop_push
   after update of status on public.profiles
   for each row execute function portal.drop_push_on_status_change();
 
+-- Save throttle -----------------------------------------------------------------
+-- The same log and function as the auth and public-form throttles
+-- (20261222000100, 20261222000200), with 'push_save' added. prune_logs()
+-- already clears portal.auth_attempt_log after a day.
+alter table portal.auth_attempt_log
+  drop constraint auth_attempt_log_action_check;
+alter table portal.auth_attempt_log
+  add constraint auth_attempt_log_action_check
+  check (action in ('signup', 'signin', 'signin_ip', 'magic_link', 'reset', 'contact', 'subscribe', 'push_save'));
+
+-- Same body as 20261222000200, with push_save in the limit table.
+create or replace function portal.record_auth_attempt(p_action text, p_key_hash text)
+returns boolean
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  max_attempts integer;
+  recent integer;
+begin
+  max_attempts := case p_action
+    when 'signup' then 20      -- per IP, after Turnstile
+    when 'signin' then 10      -- per IP + email
+    when 'signin_ip' then 30   -- per IP, across all emails
+    when 'magic_link' then 5   -- per IP + email
+    when 'reset' then 5        -- per IP + email
+    when 'contact' then 5      -- per IP
+    when 'subscribe' then 5    -- per IP
+    when 'push_save' then 10   -- per person (auth.uid())
+  end;
+  if max_attempts is null then
+    raise exception 'unknown auth throttle action' using errcode = '22023';
+  end if;
+  if p_key_hash is null or p_key_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'auth throttle key must be a hex SHA-256 digest' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('portal.auth_attempt_log:' || p_action || ':' || p_key_hash));
+
+  select count(*) into recent
+  from portal.auth_attempt_log l
+  where l.action = p_action
+    and l.key_hash = p_key_hash
+    and l.attempted_at > now() - interval '1 hour';
+  if recent >= max_attempts then
+    return false;
+  end if;
+
+  insert into portal.auth_attempt_log (action, key_hash) values (p_action, p_key_hash);
+  return true;
+end
+$$;
+
 -- Privileges --------------------------------------------------------------------
+revoke all on function portal.record_auth_attempt(text, text) from public, anon, authenticated;
+grant execute on function portal.record_auth_attempt(text, text) to service_role;
 revoke all on function portal.save_push_subscription(text, text, text, text) from public, anon, authenticated, service_role;
 revoke all on function portal.forget_push_endpoint(text, text, text) from public, anon, authenticated, service_role;
 revoke all on function portal.touch_push_subscription(text) from public, anon, authenticated, service_role;
