@@ -69,16 +69,24 @@ function Choice({ value, label, checked, onPick }: { value: "yes" | "no"; label:
   );
 }
 
-function DateFields({ defaults, errors }: { defaults: Defaults; errors: { month?: string; day?: string; year?: string } }) {
-  const [month, setMonth] = useState(defaults.month);
-  const [day, setDay] = useState(defaults.day);
-  const m = Number(month);
-  const days = month ? DAYS.filter((d) => isValidMonthDay(m, d)) : DAYS;
+type DateValues = { month: string; day: string; year: string };
+
+function DateFields({
+  values,
+  onChange,
+  errors,
+}: {
+  values: DateValues;
+  onChange: (next: DateValues) => void;
+  errors: { month?: string; day?: string; year?: string };
+}) {
+  const { month, day, year } = values;
+  const days = month ? DAYS.filter((d) => isValidMonthDay(Number(month), d)) : DAYS;
 
   function pickMonth(value: string) {
-    setMonth(value);
     // Keep the day only if the new month has it.
-    if (value && day && !isValidMonthDay(Number(value), Number(day))) setDay("");
+    const keepDay = !value || !day || isValidMonthDay(Number(value), Number(day));
+    onChange({ ...values, month: value, day: keepDay ? day : "" });
   }
 
   return (
@@ -113,7 +121,7 @@ function DateFields({ defaults, errors }: { defaults: Defaults; errors: { month?
           id="about-day"
           name="day"
           value={day}
-          onChange={(e) => setDay(e.target.value)}
+          onChange={(e) => onChange({ ...values, day: e.target.value })}
           aria-invalid={errors.day ? true : undefined}
           aria-describedby={errors.day ? "about-day-error" : undefined}
           className={inputClass(errors.day)}
@@ -138,7 +146,8 @@ function DateFields({ defaults, errors }: { defaults: Defaults; errors: { month?
           inputMode="numeric"
           autoComplete="bday-year"
           maxLength={4}
-          defaultValue={defaults.year}
+          value={year}
+          onChange={(e) => onChange({ ...values, year: e.target.value })}
           aria-invalid={errors.year ? true : undefined}
           aria-describedby={errors.year ? "about-year-error" : undefined}
           className={inputClass(errors.year)}
@@ -164,6 +173,9 @@ export function AboutYouForm({ mode, fullName, initial, next, preview = false }:
         }
       : initialDefaults(initial, fullName);
   const [share, setShare] = useState<Share>(defaults.share);
+  // Held here, not in DateFields, so switching to not sharing and back keeps what was typed.
+  // DateFields unmounts on "no", so a hidden birthday is never posted.
+  const [date, setDate] = useState<DateValues>({ month: defaults.month, day: defaults.day, year: defaults.year });
   const [blocked, setBlocked] = useState(false);
   const shown = blocked ? null : result;
   const nameError = fieldError(shown, "preferredName");
@@ -221,7 +233,8 @@ export function AboutYouForm({ mode, fullName, initial, next, preview = false }:
         <FieldError id="about-share-error" message={shareError} />
         {share === "yes" ? (
           <DateFields
-            defaults={defaults}
+            values={date}
+            onChange={setDate}
             errors={{ month: fieldError(shown, "month"), day: fieldError(shown, "day"), year: fieldError(shown, "year") }}
           />
         ) : null}

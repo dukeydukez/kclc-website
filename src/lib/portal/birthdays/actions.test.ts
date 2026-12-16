@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.fn();
 const getUser = vi.fn();
 const revalidatePath = vi.fn();
+const profileSelect = vi.fn();
+const profileEq = vi.fn();
+let profile: { data: unknown; error: unknown } = { data: { full_name: "Monique Smith" }, error: null };
 
 class Redirect extends Error {
   constructor(readonly to: string) {
@@ -16,6 +19,20 @@ const redirect = vi.fn((to: string) => {
 vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({
     auth: { getUser },
+    from: (table: string) => {
+      const q = {
+        select: (cols: string) => {
+          profileSelect(table, cols);
+          return q;
+        },
+        eq: (col: string, val: unknown) => {
+          profileEq(col, val);
+          return q;
+        },
+        maybeSingle: async () => profile,
+      };
+      return q;
+    },
     schema: (name: string) => ({ rpc: (fn: string, args?: unknown) => rpc(name, fn, args) }),
   }),
 }));
@@ -43,6 +60,9 @@ beforeEach(() => {
   getUser.mockReset();
   getUser.mockResolvedValue({ data: { user: { id: UID } }, error: null });
   revalidatePath.mockReset();
+  profileSelect.mockReset();
+  profileEq.mockReset();
+  profile = { data: { full_name: "Monique Smith" }, error: null };
   redirect.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -154,5 +174,36 @@ describe("saveMyDetails", () => {
       error: FIX,
       fieldErrors: { preferredName: "Use 60 characters or fewer.", day: "That isn\u2019t a real date." },
     });
+  });
+
+  it("saves null when the pre-filled full name is left untouched, read from the caller's own row", async () => {
+    await saveMyDetails(form({ preferredName: "Monique Smith", share: "no", fullName: "Someone Else" }));
+    expect(profileSelect).toHaveBeenCalledWith("profiles", "full_name");
+    expect(profileEq).toHaveBeenCalledWith("id", UID);
+    expect(rpc).toHaveBeenCalledWith("portal", "set_my_details", expect.objectContaining({ p_preferred_name: null }));
+  });
+
+  it("saves null when the full name is posted with surrounding spaces", async () => {
+    profile = { data: { full_name: " Monique Smith " }, error: null };
+    await saveMyDetails(form({ preferredName: "  Monique Smith  ", share: "no" }));
+    expect(rpc).toHaveBeenCalledWith("portal", "set_my_details", expect.objectContaining({ p_preferred_name: null }));
+  });
+
+  it("guard: saves a different name as given", async () => {
+    await saveMyDetails(form({ preferredName: "Mo", share: "no" }));
+    expect(rpc).toHaveBeenCalledWith("portal", "set_my_details", expect.objectContaining({ p_preferred_name: "Mo" }));
+  });
+
+  it("returns the generic copy when the full name can't be read", async () => {
+    profile = { data: null, error: { code: "XX000", message: "secret" } };
+    expect(await saveMyDetails(form({ preferredName: "Mo", share: "no" }))).toEqual({ ok: false, error: GENERIC });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("checks the session before validating, so a signed-out poster gets the session-ended copy", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    const result = await saveMyDetails(form({ preferredName: "Jo" }));
+    expect(result).toEqual({ ok: false, error: SIGNED_OUT });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

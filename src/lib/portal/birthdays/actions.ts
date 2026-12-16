@@ -54,20 +54,34 @@ function detailsFieldErrors(error: z.ZodError, currentYear: number): Record<stri
  */
 export async function saveMyDetails(formData: FormData): Promise<ActionResult> {
   const currentYear = Number(torontoDate(Date.now()).slice(0, 4));
-  const parsed = detailsSchemaFor(currentYear).safeParse(detailsInputFromForm(formData));
-  if (!parsed.success) {
-    return { ok: false, error: FIX_FIELDS, fieldErrors: detailsFieldErrors(parsed.error, currentYear) };
-  }
-  const { preferredName, birthday } = parsed.data;
   const rawNext = formData.get("next");
   const next = typeof rawNext === "string" ? safePortalNext(rawNext) : null;
 
   try {
+    // Session first, so a signed-out poster gets the session-ended copy, not field errors.
     const supabase = await createPortalServerClient();
     const { data: userData } = await supabase.auth.getUser();
-    if (!userData?.user) return { ok: false, error: SIGNED_OUT };
+    const uid = userData?.user?.id;
+    if (!uid) return { ok: false, error: SIGNED_OUT };
+
+    const parsed = detailsSchemaFor(currentYear).safeParse(detailsInputFromForm(formData));
+    if (!parsed.success) {
+      return { ok: false, error: FIX_FIELDS, fieldErrors: detailsFieldErrors(parsed.error, currentYear) };
+    }
+    const { preferredName, birthday } = parsed.data;
+
+    // The form pre-fills the full name. Saved untouched, it would shadow the
+    // first-name fallback and any later correction, so it's stored as no
+    // preferred name. The full name comes from the caller's own row, never the post.
+    const own = await supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle();
+    if (own.error || !own.data) {
+      logPortalFailure("about you full name", own.error ?? new Error("no profile row"));
+      return { ok: false, error: GENERIC };
+    }
+    const sameAsFullName = preferredName !== null && preferredName === own.data.full_name.trim();
+
     const { error } = await supabase.schema("portal").rpc("set_my_details", {
-      p_preferred_name: preferredName,
+      p_preferred_name: sameAsFullName ? null : preferredName,
       p_month: birthday.share ? birthday.month : null,
       p_day: birthday.share ? birthday.day : null,
       p_year: birthday.share ? (birthday.year ?? null) : null,

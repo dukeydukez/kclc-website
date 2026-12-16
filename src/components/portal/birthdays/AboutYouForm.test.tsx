@@ -127,4 +127,32 @@ describe("AboutYouForm", () => {
     await save("Save about you");
     expect(saveMyDetails.mock.calls[0][0].get("next")).toBeNull();
   });
+
+  it("keeps the date typed when switching to rather not share and back", () => {
+    render(<AboutYouForm mode="gate" fullName="Grace" initial={BLANK} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Share my birthday" }));
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText(/^Year/), { target: { value: "1980" } });
+    fireEvent.click(screen.getByRole("radio", { name: NOT_SHARE }));
+    fireEvent.click(screen.getByRole("radio", { name: "Share my birthday" }));
+    expect((screen.getByLabelText("Month") as HTMLSelectElement).value).toBe("3");
+    expect((screen.getByLabelText("Day") as HTMLSelectElement).value).toBe("4");
+    expect((screen.getByLabelText(/^Year/) as HTMLInputElement).value).toBe("1980");
+  });
+
+  it("guard: posts no birthday when rather not share is picked after typing one", async () => {
+    render(<AboutYouForm mode="gate" fullName="Grace" initial={BLANK} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Share my birthday" }));
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText(/^Year/), { target: { value: "1980" } });
+    fireEvent.click(screen.getByRole("radio", { name: NOT_SHARE }));
+    await save();
+    const fd = saveMyDetails.mock.calls[0][0];
+    expect(fd.get("share")).toBe("no");
+    expect(fd.get("month")).toBeNull();
+    expect(fd.get("day")).toBeNull();
+    expect(fd.get("year")).toBeNull();
+  });
 });
