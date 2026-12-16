@@ -116,7 +116,7 @@ Do these once, in this order. Nothing ships before Dwayne approves `supabase db 
 
 Phone alerts and the app-icon badge. Do these once, in this order. Nothing ships before Dwayne approves each `supabase db push` and the push to main. The Design Office round on the home opt-in card, the Alerts section on My account, the Add to Home Screen guide and the badge mark gets its SHIP first.
 
-1. [ ] Env names, in `09_Command_Center/.env` and in Vercel (Production and Preview), values never in git: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:admin@kclcministries.org`, never localhost) and `PORTAL_PUSH_ENABLED`. `CRON_SECRET` is reused, not new. Generate the VAPID pair once: every subscription is bound to the public key, so it isn't rotated casually.
+1. [ ] Env names, in `09_Command_Center/.env` and in Vercel (Production and Preview), values never in git: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:admin@kclcministries.org`, never localhost), plus the name `PORTAL_PUSH_ENABLED`, which stays unset in Vercel until step 9. `CRON_SECRET` is reused, not new. Generate the VAPID pair once: every subscription is bound to the public key, so it isn't rotated casually.
 2. [ ] Dwayne approves, then `supabase db push` the two migrations in order: `20261224000100_portal_push_core.sql` and `20261224000200_portal_push_outbox.sql`. Main must not go out before them.
 3. [ ] Confirm the two pg_cron jobs: `select jobname, schedule from cron.job where jobname like 'portal-push-%';` returns `portal-push-birthdays` (`0 * * * *`) and `portal-push-prune` (`30 8 * * *`).
 4. [ ] Confirm the table is closed: `select has_table_privilege('authenticated', 'public.push_outbox', 'select');` is `false`.
@@ -129,8 +129,8 @@ Phone alerts and the app-icon badge. Do these once, in this order. Nothing ships
    ```
 
 6. [ ] Run the end-to-end walk-through against the hosted database from a local `next dev` with the feature on locally and still off in production.
-7. [ ] Confirm the Vercel Cron entry after the deploy: `{ "path": "/api/portal/push/drain", "schedule": "* * * * *" }` in `vercel.json` (Pro plan). `curl -s -o /dev/null -w "%{http_code}" https://kclcministries.org/api/portal/push/drain` returns 401 without the secret.
-8. [ ] Set the VAPID values and subject in Vercel with `PORTAL_PUSH_ENABLED` unset. Merge and deploy. Nothing shows, and the sweep marks any due rows `skipped`.
+7. [ ] Set the VAPID values and subject in Vercel (step 1) with `PORTAL_PUSH_ENABLED` still unset. Merge and deploy. Nothing shows, and the sweep marks any due rows `skipped`.
+8. [ ] Confirm the Vercel Cron entry on what was just deployed: `{ "path": "/api/portal/push/drain", "schedule": "* * * * *" }` in `vercel.json` (Pro plan), listed under Settings > Cron Jobs. `curl -s -o /dev/null -w "%{http_code}" <host>/api/portal/push/drain` returns 401 without the secret, where `<host>` is the preview alias for a pre-merge deploy and `https://kclcministries.org` after the merge.
 9. [ ] Set `PORTAL_PUSH_ENABLED=true` for Dwayne's test, then run the real-device checks on an iPhone on iOS 18 and one on iOS 26 (Home Screen app), an Android phone, and desktop Chrome:
    - [ ] lock-screen wording;
    - [ ] badge number;

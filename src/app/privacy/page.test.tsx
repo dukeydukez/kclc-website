@@ -100,7 +100,7 @@ describe("Privacy page", () => {
     render(<PrivacyPage />);
     const list = screen.getByRole("heading", { level: 2, name: "Who we share it with" }).parentElement?.textContent ?? "";
     expect(list).toContain(
-      "Apple, Google, Mozilla and Microsoft push services: deliver portal alerts to your device. They see an encrypted message they can\u2019t read.",
+      "Apple, Google, Mozilla and Microsoft push services deliver portal alerts to your device. They see an encrypted message they can\u2019t read.",
     );
   });
 

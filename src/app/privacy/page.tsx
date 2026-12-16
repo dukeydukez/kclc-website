@@ -47,7 +47,7 @@ const services = [
   { name: "Google", role: "runs our church email, where your messages and requests arrive. The Visit page shows a Google Map, and Google may collect information when it loads." },
   { name: "beehiiv", role: "holds our newsletter list and sends the newsletter." },
   { name: "Supabase", role: "hosts the staff portal's accounts, data and files." },
-  { name: "Apple, Google, Mozilla and Microsoft push services:", role: "deliver portal alerts to your device. They see an encrypted message they can\u2019t read." },
+  { name: "Apple, Google, Mozilla and Microsoft push services", role: "deliver portal alerts to your device. They see an encrypted message they can\u2019t read." },
   { name: "Cloudflare Turnstile", role: "runs the security check on announcement uploads and staff portal sign-up." },
   { name: "YouTube", role: "plays our videos and live stream. When a video loads, YouTube may set cookies and collect information under its own policy." },
   { name: "Planning Center (Church Center)", role: "handles online giving. Your gift and payment details go straight to them. This site never sees your card or bank details." },
