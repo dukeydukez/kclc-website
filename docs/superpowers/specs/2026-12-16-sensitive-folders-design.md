@@ -236,6 +236,7 @@ The page `<title>` comes from a cached, non-logging read of the folder row (`Rea
 - A content admin creating a same-named folder in that ministry gets "There's already a folder with that name here." They could only guess the name.
 - A signed upload URL lasts 2 hours (the project default; `createSignedUploadUrl` in supabase-js 2.120 takes no expiry). A member who starts an upload just before the lock can finish sending the bytes after it, but the files row and the object check need a current unlock, so the upload is never listed and is swept as an orphan.
 - Members can keep copies of files they download. The lock controls access in the portal, not what a trusted member does with a file afterwards. This is accepted insider risk, made visible by the record.
+- `portal.ministry_has_sensitive_folder` is callable by any approved staff member, so they can learn whether a ministry has a sensitive folder (no folder or file names). Accepted because the membership guard needs the true answer for content admins.
 
 ## Data rules (Gate 1, corex-secure-build)
 `docs/security/SECURITY-PLAN.md` gets:

@@ -69,7 +69,7 @@
 
 **Interfaces:**
 - Produces the spec's "Data rules (Gate 1)" additions verbatim, marked "Proposed, awaiting Dwayne", including the honest trade-off line on the server-written unlock.
-- A "Confirmed by Dwayne, December 16, 2026" box with the five settled rules from the spec (super-admin-only membership, leadership and pastors off the team lose sight, two-step required for sensitive-ministry members, 24-month record, Updates and events stay visible). These are settled, not up for approval.
+- A "Confirmed by Dwayne, December 16, 2026" box with the five settled rules from the spec (super-admin-only membership, leadership and pastors off the team lose sight, two-step required for sensitive-ministry members, 24-month record, Updates, events and forum posts stay visible). These are settled, not up for approval.
 - A "Decided by the planner, for approval" box with the spec's ten planner decisions.
 
 - [ ] **Step 1:** Edit the file.
