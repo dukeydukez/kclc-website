@@ -31,6 +31,9 @@ describe("AboutYouForm", () => {
     const gate = screen.getByLabelText(/What should we call you\?/) as HTMLInputElement;
     expect(gate.value).toBe("");
     expect(gate.placeholder).toBe("Grace Adeyemi");
+    // Italic and still text-subtext (7.3:1), so it never reads as typed text.
+    expect(gate.className).toMatch(/placeholder:italic/);
+    expect(gate.className).toMatch(/placeholder:text-subtext/);
     cleanup();
     render(<AboutYouForm mode="account" fullName="Grace Adeyemi" initial={{ ...BLANK, answered: true }} />);
     const account = screen.getByLabelText(/What should we call you\?/) as HTMLInputElement;

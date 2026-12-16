@@ -237,7 +237,7 @@ export function AboutYouForm({ mode, fullName, initial, next, preview = false }:
           defaultValue={defaults.preferredName}
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? "about-name-hint about-name-error" : "about-name-hint"}
-          className={`${inputClass(nameError)} placeholder:text-subtext`}
+          className={`${inputClass(nameError)} placeholder:italic placeholder:text-subtext`}
         />
         <FieldError id="about-name-error" message={nameError} />
       </div>
