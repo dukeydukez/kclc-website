@@ -420,7 +420,8 @@ test("reinstating the lead brings back sign-in but not their ministries", async 
 
   await leadPage.context().clearCookies();
   await signIn(leadPage, LEAD.email, LEAD.password);
-  await expect(leadPage).toHaveURL(/\/portal\/?$/);
+  // Suspending cleared their About you answer, so the gate asks again.
+  await declineAboutYou(leadPage);
   // No ministries means no lead role, so the plan board is a 404 for them.
   const res = await leadPage.goto("/portal/plans");
   expect(res?.status()).toBe(404);
