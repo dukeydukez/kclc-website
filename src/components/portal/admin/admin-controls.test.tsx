@@ -29,7 +29,7 @@ vi.mock("@/lib/portal/admin/content-actions", () => ({
 
 afterEach(cleanup);
 
-const MINISTRY = { id: "hospitality", slug: "hospitality", name: "Hospitality", description: null, sortOrder: 1, archived: false, writesPlan: true, members: [] };
+const MINISTRY = { id: "hospitality", slug: "hospitality", name: "Hospitality", description: null, sortOrder: 1, archived: false, writesPlan: true, sensitive: false, members: [] };
 
 describe("admin controls", () => {
   it("inputs, selects and every button style are at least 44px tall", () => {
@@ -106,7 +106,7 @@ describe("admin controls", () => {
       </AdminFrame>,
     );
     const links = within(screen.getByRole("navigation", { name: "Admin" })).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Approvals", "People", "Ministries", "Folders", "Key dates", "Digest", "Audit log"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Approvals", "People", "Ministries", "Folders", "Key dates", "Digest", "Audit log", "Sensitive folder record"]);
   });
 
   it("a content admin on a super admin page gets a clean refusal, not the page", () => {
@@ -129,7 +129,7 @@ describe("admin controls", () => {
       </AdminFrame>,
     );
     const links = within(screen.getByRole("navigation", { name: "Admin" })).getAllByRole("link");
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(8);
     for (const l of links) {
       expect(l.className).toMatch(/\bfocus-visible:outline-2\b/);
       expect(l.className).toMatch(/\bfocus-visible:outline-offset-2\b/);

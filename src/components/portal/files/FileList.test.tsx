@@ -65,7 +65,15 @@ describe("FileList previews", () => {
     expect(open).toHaveBeenCalledWith("", "_blank");
     await waitFor(() => expect(tab.location.href).toBe("https://signed/view"));
     expect(tab.opener).toBeNull();
-    expect(viewUrl).toHaveBeenCalledWith("f1");
+    expect(viewUrl).toHaveBeenCalledWith("f1", undefined);
+  });
+
+  it("passes a sensitive folder's id with the download, so a re-locked folder gets the locked-again copy", async () => {
+    downloadUrl.mockResolvedValue({ ok: false, error: "This folder locked again. Enter your code to keep going." });
+    render(<FileList canDelete={false} folderId="s1" files={[entry({ name: "names.pdf" })]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Download names.pdf" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This folder locked again. Enter your code to keep going."));
+    expect(downloadUrl).toHaveBeenCalledWith("f1", "s1");
   });
 
   it("closes the blank tab and shows the error when the link is refused", async () => {

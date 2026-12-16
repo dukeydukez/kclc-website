@@ -8,7 +8,16 @@ import { MinistryMembers } from "./MinistryMembers";
 export type MinistriesData = { ministries: MinistryEntry[]; people: MinistryOption[] };
 
 /** The admin Ministries list: add form, then each ministry with a "No lead" badge when it has none. */
-export function MinistriesScreen({ data, preview = false }: { data: MinistriesData; preview?: boolean }) {
+export function MinistriesScreen({
+  data,
+  superAdmin = false,
+  preview = false,
+}: {
+  data: MinistriesData;
+  /** Only a super admin changes a sensitive ministry's members. */
+  superAdmin?: boolean;
+  preview?: boolean;
+}) {
   return (
     <>
       <Panel title="Add a ministry">
@@ -34,7 +43,7 @@ export function MinistriesScreen({ data, preview = false }: { data: MinistriesDa
                 <MinistryForm ministry={m} preview={preview} />
               </div>
             </details>
-            <MinistryMembers ministry={m} people={data.people} preview={preview} />
+            <MinistryMembers ministry={m} people={data.people} superAdmin={superAdmin} preview={preview} />
             <div className="mt-4 border-t border-silver pt-4">
               <ActionButton
                 label={m.archived ? "Restore ministry" : "Archive ministry"}

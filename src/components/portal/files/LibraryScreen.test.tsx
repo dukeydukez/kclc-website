@@ -5,6 +5,13 @@ import { PHOTOS_URL } from "@/lib/portal/files/external";
 import type { LibraryData } from "@/lib/portal/files/load";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/link", () => ({
+  default: ({ href, prefetch, children, ...rest }: { href: string; prefetch?: boolean; children: import("react").ReactNode }) => (
+    <a href={href} data-prefetch={String(prefetch)} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock("@/lib/portal/files/actions", () => ({ viewUrl: vi.fn(), downloadUrl: vi.fn(), deleteFile: vi.fn() }));
 
 const { LibraryScreen } = await import("./LibraryScreen");
@@ -40,5 +47,26 @@ describe("LibraryScreen Photos card", () => {
 
   it("the URL lives in one constant", () => {
     expect(PHOTOS_URL).toBe("https://drive.google.com/drive/folders/1Vq_o2di5an-9e--9x5q2V0tHzYtgupzQ?usp=drive_link");
+  });
+});
+
+describe("LibraryScreen sensitive folder card", () => {
+  const locked = { id: "s1", name: "Altar Call", owner: "Intercession", churchWide: false, access: "This ministry only", sensitive: true };
+
+  it("shows the lock mark and Needs your code, with no file count and no prefetch", () => {
+    render(<LibraryScreen basePath="/portal/files" data={data({ folders: [folder, locked] })} />);
+    const card = screen.getByRole("link", { name: /Altar Call/ });
+    expect(card.getAttribute("href")).toBe("/portal/files/s1");
+    expect(card.getAttribute("data-prefetch")).toBe("false");
+    expect(card.textContent).toContain("Needs your code");
+    expect(card.textContent).not.toMatch(/\d+ files?/);
+    expect(card.querySelector("[data-mark='lock']")).toBeTruthy();
+  });
+
+  it("guard: a normal folder card keeps the default prefetch and no hint", () => {
+    render(<LibraryScreen basePath="/portal/files" data={data()} />);
+    const card = screen.getByRole("link", { name: /Policies/ });
+    expect(card.getAttribute("data-prefetch")).toBe("undefined");
+    expect(card.textContent).not.toContain("Needs your code");
   });
 });

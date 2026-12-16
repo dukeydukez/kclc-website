@@ -15,7 +15,7 @@ vi.mock("@/lib/portal/admin/actions", () => ({
 const { MinistryForm } = await import("./MinistryForm");
 
 const YOUTH = "22222222-2222-4222-8222-222222222222";
-const MINISTRY = { id: YOUTH, slug: "youth", name: "Youth", description: null, sortOrder: 1, archived: false, writesPlan: false, members: [] };
+const MINISTRY = { id: YOUTH, slug: "youth", name: "Youth", description: null, sortOrder: 1, archived: false, writesPlan: false, sensitive: false, members: [] };
 
 afterEach(cleanup);
 

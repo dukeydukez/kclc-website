@@ -35,6 +35,12 @@ describe("/portal/admin/audit", () => {
     expect(screen.queryByText("profile.details")).toBeNull();
   });
 
+  it("labels the sensitive folder switch", async () => {
+    loadAudit.mockResolvedValue({ kind: "ok", data: [row("a-4", "folder.sensitive")] });
+    render(await AuditPage());
+    expect(screen.getByText("Sensitive folder switched")).toBeTruthy();
+  });
+
   it("guard: shows an unknown action as it is written", async () => {
     loadAudit.mockResolvedValue({ kind: "ok", data: [row("a-3", "something.new")] });
     render(await AuditPage());

@@ -3,6 +3,7 @@ import type { FolderData } from "@/lib/portal/files/load";
 import { FileUpload, type UploadState } from "../FileUpload";
 import { Alert, Badge, Card, EmptyState, pageClass } from "../ui";
 import { FileList } from "./FileList";
+import { UnlockedBanner } from "./UnlockedBanner";
 
 const BACK =
   "inline-flex min-h-11 items-center gap-1 rounded text-sm font-semibold text-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
@@ -13,10 +14,12 @@ type Props = {
   error?: string;
   /** Dev preview only. */
   uploadPreview?: UploadState;
+  /** Dev preview only: the unlocked banner never calls the server or refreshes. */
+  preview?: boolean;
 };
 
 /** One folder: its files, and the upload form for people who may add to it. */
-export function FolderScreen({ basePath, data, error, uploadPreview }: Props) {
+export function FolderScreen({ basePath, data, error, uploadPreview, preview }: Props) {
   return (
     <div className={pageClass()}>
       <Link href={basePath} className={BACK}>
@@ -27,7 +30,14 @@ export function FolderScreen({ basePath, data, error, uploadPreview }: Props) {
           <Alert>{error}</Alert>
         </div>
       ) : null}
-      {data ? <FolderBody data={data} uploadPreview={uploadPreview} /> : null}
+      {data?.lockAt ? (
+        // An unlocked sensitive folder: everything below goes at lockAt.
+        <UnlockedBanner lockAt={data.lockAt} preview={preview}>
+          <FolderBody data={data} uploadPreview={uploadPreview} />
+        </UnlockedBanner>
+      ) : data ? (
+        <FolderBody data={data} uploadPreview={uploadPreview} />
+      ) : null}
     </div>
   );
 }
@@ -50,7 +60,12 @@ function FolderBody({ data, uploadPreview }: { data: FolderData; uploadPreview?:
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card id="files-heading" title="Files">
           {files.length > 0 ? (
-            <FileList files={files} canDelete={data.canDelete} deleteNote={data.deleteNote} />
+            <FileList
+              files={files}
+              canDelete={data.canDelete}
+              deleteNote={data.deleteNote}
+              folderId={folder.sensitive ? folder.id : undefined}
+            />
           ) : (
             <EmptyState title="Nothing in this folder yet.">
               {data.canUpload ? "Upload the first file with the form." : "Files appear here once someone uploads them."}

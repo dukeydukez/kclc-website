@@ -255,6 +255,16 @@ describe("PersonScreen account actions (moved from the People row)", () => {
   });
 });
 
+describe("AdminFrame sensitive folder record link", () => {
+  it("shows the link to super admins only", () => {
+    render(<AdminFrame title="Ministries" current="/portal/admin/ministries" load={{ kind: "ok", superAdmin: true }}>x</AdminFrame>);
+    expect(screen.getByRole("link", { name: "Sensitive folder record" }).getAttribute("href")).toBe("/portal/admin/sensitive-access");
+    cleanup();
+    render(<AdminFrame title="Ministries" current="/portal/admin/ministries" load={{ kind: "ok", superAdmin: false }}>x</AdminFrame>);
+    expect(screen.queryByRole("link", { name: "Sensitive folder record" })).toBeNull();
+  });
+});
+
 describe("AdminFrame header avatar", () => {
   it("puts the leading avatar beside the page title", () => {
     render(

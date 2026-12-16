@@ -151,7 +151,8 @@ const file = (n: number, name: string, size: number, mime: string, at: string): 
 /** A fixed "now" so the preview is stable: December 13, 2026, noon in Toronto. */
 export const PREVIEW_NOW = new Date("2026-12-13T17:00:00Z");
 
-export function previewMinistry(): MinistryData {
+/** `sensitive` adds a sensitive folder the viewer can see but hasn't unlocked. */
+export function previewMinistry(sensitive = false): MinistryData {
   const window = { from: PREVIEW_NOW, to: new Date(PREVIEW_NOW.getTime() + 30 * DAY_MS) };
   const events = buildItems(
     [
@@ -178,7 +179,9 @@ export function previewMinistry(): MinistryData {
     ministry: { id: YOUTH, name: "Youth", slug: "youth", description: "Youth night, retreats and mentoring for ages 12 to 18." },
     posts: entries(POSTS.filter((p) => p.ministry_id === YOUTH)),
     folders: [folder],
-    lockedFolders: [],
+    lockedFolders: sensitive
+      ? [folderCard({ id: id(310), name: "Youth leaders’ pastoral notes", ministry_id: YOUTH, visibility: "ministry", sort_order: 1, sensitive: true }, new Map([[YOUTH, "Youth"]]))]
+      : [],
     events,
     canPost: true,
   };

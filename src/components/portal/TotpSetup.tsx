@@ -76,6 +76,8 @@ export function TotpSetup({ next }: { next: string }) {
         <li>Scan this QR code, or type the setup key into the app.</li>
         <li>Enter the 6-digit code the app shows.</li>
       </ol>
+      {/* Supabase signs out the person's other sessions still at aal1 on the first verify. */}
+      <p className="-mt-2 mb-5 text-sm text-subtext">Finishing setup signs you out on other devices that haven’t done this step.</p>
       <div className="mb-4 flex justify-center">
         {/* Supabase returns the QR code as an SVG data URI. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

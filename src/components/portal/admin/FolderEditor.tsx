@@ -8,6 +8,7 @@ import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { Field } from "./Field";
 import { INPUT, PRIMARY, SECONDARY, VISIBILITY_LABELS } from "./format";
+import { PlanSwitch } from "./PlanSwitch";
 import { useAdminRun } from "./useAdminRun";
 
 export function NewFolderForm({ ministries }: { ministries: MinistryOption[] }) {
@@ -54,7 +55,16 @@ export function NewFolderForm({ ministries }: { ministries: MinistryOption[] }) 
   );
 }
 
-export function FolderRow({ folder, ministryName }: { folder: FolderEntry; ministryName: string }) {
+export function FolderRow({
+  folder,
+  ministryName,
+  superAdmin = false,
+}: {
+  folder: FolderEntry;
+  ministryName: string;
+  /** The Sensitive switch shows to super admins only, on ministry folders only. */
+  superAdmin?: boolean;
+}) {
   const [name, setName] = useState(folder.name);
   const [sortOrder, setSortOrder] = useState(String(folder.sortOrder));
   const { result, pending, run } = useAdminRun();
@@ -64,6 +74,11 @@ export function FolderRow({ folder, ministryName }: { folder: FolderEntry; minis
         <label htmlFor={`fn-${folder.id}`} className="sr-only">Folder name</label>
         <input id={`fn-${folder.id}`} className={INPUT} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         <FormMessage result={result} />
+        {superAdmin && folder.visibility === "ministry" ? (
+          <div className="mt-3 max-w-md">
+            <PlanSwitch kind="sensitive" targetId={folder.id} initial={folder.sensitive} />
+          </div>
+        ) : null}
       </td>
       <td className="py-2 pr-3 text-sm">{VISIBILITY_LABELS[folder.visibility]}</td>
       <td className="py-2 pr-3 text-sm">{ministryName}</td>

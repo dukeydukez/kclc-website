@@ -19,6 +19,7 @@ const ACTION_LABELS: Record<string, string> = {
   "email.approved": "Approval email",
   "email.declined": "Decline email",
   "digest.manual_send": "Digest sent by hand",
+  "folder.sensitive": "Sensitive folder switched",
 };
 
 export default async function AuditPage() {

@@ -1,11 +1,14 @@
 "use client";
 
-// The two 2027 plan switches in Admin: "Can approve plans" on a person and
-// "Writes a 2027 plan" on a ministry. Each saves as soon as it's flipped and
-// flips back if the server refuses. Both actions need an admin at aal2.
+// The Admin on/off switches: "Can approve plans" on a person, "Writes a 2027
+// plan" on a ministry (both need an admin at aal2) and "Sensitive" on a
+// ministry folder (super admins only). Each saves as soon as it's flipped and
+// flips back if the server refuses.
 import { useState, useTransition } from "react";
 import { setMinistryWritesPlan, setPlanApprover } from "@/lib/portal/admin/actions";
+import { setFolderSensitive } from "@/lib/portal/admin/content-actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
+import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 import { FormMessage } from "../auth/fields";
 
 const GENERIC = "Something went wrong. Please try again.";
@@ -17,6 +20,7 @@ const SWITCHES = {
     save: setPlanApprover,
   },
   writesPlan: { label: "Writes a 2027 plan", help: null, save: setMinistryWritesPlan },
+  sensitive: { label: SENSITIVE_COPY.adminSwitchLabel, help: SENSITIVE_COPY.adminSwitchHint, save: (id: string, on: boolean) => setFolderSensitive(id, on) },
 } as const;
 
 export function PlanSwitch({
@@ -26,7 +30,7 @@ export function PlanSwitch({
   preview = false,
 }: {
   kind: keyof typeof SWITCHES;
-  /** The profile (approver) or ministry (writesPlan) the switch belongs to. */
+  /** The profile (approver), ministry (writesPlan) or folder (sensitive) the switch belongs to. */
   targetId: string;
   initial: boolean;
   /** Dev preview only: flips locally and never calls the server. */

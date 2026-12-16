@@ -1,10 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { z } from "zod";
+import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
 import type { Json } from "../database.types";
-import { type AdminSession, GENERIC, NEEDS_AAL2, NOT_ADMIN, logAdminEvent, logFailure, requireAal2, requireAdmin } from "./guard";
+import { SENSITIVE_COPY } from "../files/sensitive";
+import {
+  type AdminSession,
+  GENERIC,
+  NEEDS_AAL2,
+  NOT_ADMIN,
+  NOT_SUPER_ADMIN,
+  logAdminEvent,
+  logFailure,
+  requireAal2,
+  requireAdmin,
+  requireSuperAdmin,
+} from "./guard";
 import {
   folderSchema,
   folderUpdateSchema,
@@ -35,7 +47,7 @@ async function run<S extends z.ZodType>(
   input: unknown,
   where: string,
   work: (session: AdminSession, data: z.output<S>) => PromiseLike<Outcome>,
-  copy: { ok: string; duplicate?: string; inUse?: string },
+  copy: { ok: string; duplicate?: string; inUse?: string; refused?: string },
   publicCopy = false,
 ): Promise<ActionResult> {
   const parsed = schema.safeParse(input);
@@ -47,6 +59,7 @@ async function run<S extends z.ZodType>(
     const { error, count, audit } = await work(session, parsed.data);
     if (error?.code === "23505" && copy.duplicate) return fail(copy.duplicate);
     if (error?.code === "23503" && copy.inUse) return fail(copy.inUse);
+    if (error?.code === "42501" && copy.refused) return fail(copy.refused);
     if (error) {
       logFailure(where, error);
       return fail(GENERIC);
@@ -116,7 +129,7 @@ export async function addMinistryMember(input: z.input<typeof memberSchema>): Pr
     s.supabase
       .from("ministry_members")
       .upsert({ ministry_id: d.ministryId, profile_id: d.profileId, role: d.role }, { onConflict: "ministry_id,profile_id" }),
-  { ok: "Member saved." });
+  { ok: "Member saved.", refused: SENSITIVE_COPY.membersLocked });
 }
 
 export async function removeMinistryMember(ministryId: string, profileId: string): Promise<ActionResult> {
@@ -126,7 +139,7 @@ export async function removeMinistryMember(ministryId: string, profileId: string
       .delete({ count: "exact" })
       .eq("ministry_id", d.ministryId)
       .eq("profile_id", d.profileId),
-  { ok: "Member removed." });
+  { ok: "Member removed.", refused: SENSITIVE_COPY.membersLocked });
 }
 
 const DUP_FOLDER = "There’s already a folder with that name here.";
@@ -150,6 +163,45 @@ export async function deleteFolder(id: string): Promise<ActionResult> {
   return run(profileIdSchema, id, "folder delete", (s, d) =>
     s.supabase.from("folders").delete({ count: "exact" }).eq("id", d),
   { ok: "Folder deleted.", inUse: "This folder still has files. Delete or move them first." });
+}
+
+const sensitiveSchema = z.object({ folderId: z.uuid(), on: z.boolean() });
+const SENSITIVE_ERRORS: Record<string, string> = {
+  "42501": NOT_SUPER_ADMIN,
+  "22023": "Only a ministry folder can be sensitive.",
+  "23514": "This folder holds attachments from Updates or a plan’s Word file. Move or remove them first.",
+};
+
+/**
+ * The Sensitive switch on a ministry folder: super admins only. The database
+ * checks again (portal.set_folder_sensitive) and writes the folder.sensitive
+ * audit row itself.
+ */
+export async function setFolderSensitive(folderId: string, on: boolean): Promise<ActionResult> {
+  const parsed = sensitiveSchema.safeParse({ folderId, on });
+  if (!parsed.success) return fail(GENERIC);
+  const session = await requireSuperAdmin();
+  if (!session) return fail(NOT_SUPER_ADMIN);
+  try {
+    const { error } = await session.supabase
+      .schema("portal")
+      .rpc("set_folder_sensitive", { p_folder: parsed.data.folderId.toLowerCase(), p_on: parsed.data.on });
+    if (error) {
+      const known = error.code ? SENSITIVE_ERRORS[error.code] : undefined;
+      if (known) return fail(known);
+      logFailure("folder sensitive", error);
+      return fail(GENERIC);
+    }
+  } catch (err) {
+    logFailure("folder sensitive", err);
+    return fail(GENERIC);
+  }
+  revalidatePath("/portal/admin", "layout");
+  revalidatePath("/portal/files", "layout");
+  return {
+    ok: true,
+    message: parsed.data.on ? "This folder now needs a two-step code to open." : "This folder no longer needs a two-step code.",
+  };
 }
 
 const DUP_DATE = "That date already has a key date with this label.";

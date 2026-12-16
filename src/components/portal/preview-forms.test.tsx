@@ -17,6 +17,7 @@ import * as avatarActions from "@/lib/portal/avatars/actions";
 import * as birthdayActions from "@/lib/portal/birthdays/actions";
 import * as forumActions from "@/lib/portal/forum/actions";
 import * as forumAttachments from "@/lib/portal/forum/attachments";
+import * as unlockActions from "@/lib/portal/files/unlock";
 import { AvatarEditor } from "./account/AvatarEditor";
 import { CalendarFeedSection } from "./account/CalendarFeedSection";
 import { ProfileForm } from "./account/ProfileForm";
@@ -34,6 +35,8 @@ import { ForumAttachments } from "./forum/ForumAttachments";
 import { ModerationBar } from "./forum/ModerationBar";
 import { ReplyForm } from "./forum/ReplyForm";
 import { ThreadForm } from "./forum/ThreadForm";
+import { SensitiveUnlock } from "./files/SensitiveUnlock";
+import { UnlockedBanner } from "./files/UnlockedBanner";
 import { SignOutButton } from "./SignOutButton";
 import { ACCOUNT_ALERT_STATES, HOME_ALERT_STATES, previewPushSettings } from "@/app/portal/preview/fixtures";
 import * as pushActions from "@/lib/portal/push/actions";
@@ -118,6 +121,10 @@ vi.mock("@/lib/portal/push/actions", () => ({
 }));
 vi.mock("@/lib/portal/supabase/browser", () => ({ createPortalBrowserClient: vi.fn() }));
 vi.mock("@/lib/portal/files/actions", () => ({ downloadUrl: vi.fn(async () => ({ ok: false, error: "Stopped in test." })) }));
+vi.mock("@/lib/portal/files/unlock", () => ({
+  unlockSensitiveFolder: vi.fn(async () => ({ ok: false, reason: "wrong_code", message: "Stopped in test." })),
+  lockSensitiveFolders: vi.fn(async () => ({ ok: false, error: "Stopped in test." })),
+}));
 
 const PROFILE = {
   fullName: "Keisha Campbell-Richards",
@@ -128,7 +135,7 @@ const PROFILE = {
   emailAnnouncements: true,
   emailDigest: true,
 };
-const MINISTRY = { id: "youth", slug: "youth", name: "Youth", description: null, sortOrder: 1, archived: false, writesPlan: true, members: [{ profileId: "p-k", fullName: "Keisha Campbell-Richards", role: "lead" as const }] };
+const MINISTRY = { id: "youth", slug: "youth", name: "Youth", description: null, sortOrder: 1, archived: false, writesPlan: true, sensitive: false, members: [{ profileId: "p-k", fullName: "Keisha Campbell-Richards", role: "lead" as const }] };
 const PEOPLE = [{ id: "p-bo", name: "Bo Chen" }];
 const PERSON = { id: "p-j", fullName: "Jordan Clarke" };
 const FILE = { id: "a1", name: "rota.pdf", kind: "PDF", size: "120 KB" };
@@ -162,7 +169,33 @@ async function renderAlerts(preview: boolean, state: "subscribed" | "ready") {
 }
 const settle = () => act(async () => new Promise((r) => setTimeout(r, 10)));
 
+const SENSITIVE_FOLDER = {
+  id: "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f",
+  name: "Altar Call",
+  owner: "Intercession",
+  churchWide: false,
+  access: "This ministry only",
+  sensitive: true,
+};
+
 const CASES: Case[] = [
+  {
+    name: "SensitiveUnlock: unlock folder",
+    actions: () => [unlockActions.unlockSensitiveFolder as Mock],
+    run: async (preview) => {
+      render(<SensitiveUnlock basePath="/portal/files" folder={SENSITIVE_FOLDER} hasFactor preview={preview ? null : undefined} />);
+      fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "123456" } });
+      await click("Unlock folder");
+    },
+  },
+  {
+    name: "UnlockedBanner: Lock now",
+    actions: () => [unlockActions.lockSensitiveFolders as Mock],
+    run: async (preview) => {
+      render(<UnlockedBanner lockAt={new Date(Date.now() + 15 * 60_000).toISOString()} preview={preview} />);
+      await click("Lock now");
+    },
+  },
   {
     name: "DigestSendButton: send after confirm",
     actions: () => [digestActions.sendDigestNow as Mock],

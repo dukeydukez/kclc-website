@@ -37,6 +37,7 @@ export default async function FoldersPage() {
                       <FolderRow
                         key={f.id}
                         folder={f}
+                        superAdmin={load.superAdmin}
                         ministryName={f.ministryId ? (load.data.ministries.find((m) => m.id === f.ministryId)?.name ?? "Archived ministry") : "Church-wide"}
                       />
                     ))}

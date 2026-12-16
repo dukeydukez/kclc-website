@@ -9,6 +9,8 @@ import { Button } from "../ui";
 
 type Props = {
   fileId: string;
+  /** Set in a sensitive folder; the server checks it before using it. */
+  folderId?: string;
   name: string;
   canDelete: boolean;
   /** PDFs and images also get a View button that opens in a new tab. */
@@ -17,7 +19,7 @@ type Props = {
   deleteNote?: string | null;
 };
 
-export function FileActions({ fileId, name, canDelete, viewable = false, deleteNote }: Props) {
+export function FileActions({ fileId, folderId, name, canDelete, viewable = false, deleteNote }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function FileActions({ fileId, name, canDelete, viewable = false, deleteN
   function download() {
     setError(null);
     startTransition(async () => {
-      const out = await downloadUrl(fileId);
+      const out = await downloadUrl(fileId, folderId);
       if (out.ok) window.location.assign(out.url);
       else setError(out.error);
     });
@@ -37,7 +39,7 @@ export function FileActions({ fileId, name, canDelete, viewable = false, deleteN
     const tab = window.open("", "_blank");
     if (tab) tab.opener = null;
     startTransition(async () => {
-      const out = await viewUrl(fileId);
+      const out = await viewUrl(fileId, folderId);
       if (out.ok && tab) tab.location.href = out.url;
       else if (out.ok) window.location.assign(out.url);
       else {
@@ -51,7 +53,7 @@ export function FileActions({ fileId, name, canDelete, viewable = false, deleteN
     if (!window.confirm(`Delete “${name}”? People won’t be able to download it any more.`)) return;
     setError(null);
     startTransition(async () => {
-      const out = await deleteFile(fileId);
+      const out = await deleteFile(fileId, folderId);
       if (out.ok) router.refresh();
       else setError(out.error);
     });

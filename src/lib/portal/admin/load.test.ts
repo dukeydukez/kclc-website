@@ -33,7 +33,12 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: ME } }, error: null }) },
     from: (t: string) => builder(t),
-    schema: () => ({ rpc: async (name: string) => ({ data: name in gates ? gates[name] : (rpcs[name] ?? []), error: null }) }),
+    schema: () => ({
+      rpc: async (name: string, args?: unknown) => {
+        const value = name in gates ? gates[name] : (rpcs[name] ?? []);
+        return { data: typeof value === "function" ? value(args) : value, error: null };
+      },
+    }),
     storage: { from: () => ({ createSignedUrls }) },
   }),
 }));
@@ -153,6 +158,39 @@ describe("loadMinistries writes_plan", () => {
     expect(load.kind === "ok" && load.data.ministries.map((m) => [m.name, m.writesPlan])).toEqual([
       ["Youth", true],
       ["Pastor", false],
+    ]);
+  });
+});
+
+describe("sensitive folders in admin", () => {
+  it("marks each ministry that owns a sensitive folder, asked per ministry", async () => {
+    tables = {
+      ...tables,
+      ministries: [
+        { id: "m1", slug: "intercession", name: "Intercession", description: null, sort_order: 1, archived: false, writes_plan: true },
+        { id: "m2", slug: "youth", name: "Youth", description: null, sort_order: 2, archived: false, writes_plan: true },
+      ],
+    };
+    rpcs = { ...rpcs, ministry_has_sensitive_folder: (args: { p_ministry: string }) => args.p_ministry === "m1" };
+    const load = await loadMinistries();
+    expect(load.kind === "ok" && load.data.ministries.map((m) => [m.name, m.sensitive])).toEqual([
+      ["Intercession", true],
+      ["Youth", false],
+    ]);
+  });
+
+  it("carries each folder's sensitive switch", async () => {
+    tables = {
+      ...tables,
+      folders: [
+        { id: "f1", name: "Altar Call", visibility: "ministry", ministry_id: "m1", sort_order: 0, sensitive: true },
+        { id: "f2", name: "Policies", visibility: "all", ministry_id: null, sort_order: 1, sensitive: false },
+      ],
+    };
+    const load = await loadFolders();
+    expect(load.kind === "ok" && load.data.folders.map((f) => [f.name, f.sensitive])).toEqual([
+      ["Altar Call", true],
+      ["Policies", false],
     ]);
   });
 });

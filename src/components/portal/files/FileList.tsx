@@ -14,9 +14,11 @@ type Props = {
   deleteNote?: string | null;
   /** Search results link to each file's folder. */
   folderHref?: (folderId: string) => string;
+  /** A sensitive folder's id, so a stale list after it re-locks gets the locked-again copy. */
+  folderId?: string;
 };
 
-export function FileList({ files, canDelete, deleteNote, folderHref }: Props) {
+export function FileList({ files, canDelete, deleteNote, folderHref, folderId }: Props) {
   return (
     <ul className="divide-y divide-silver/60">
       {files.map((f) => (
@@ -44,6 +46,7 @@ export function FileList({ files, canDelete, deleteNote, folderHref }: Props) {
           </div>
           <FileActions
             fileId={f.id}
+            folderId={folderId}
             name={f.name}
             viewable={f.preview !== null}
             canDelete={canDelete}

@@ -41,7 +41,7 @@ vi.mock("@/lib/portal/supabase/admin", () => ({
 const auditEvents = () => rpc.mock.calls.filter((c) => c[0] === "log_admin_event").map((c) => c[1]);
 vi.mock("next/cache", () => ({ revalidatePath }));
 
-const { createFolder, deleteFolder, createKeyDate, setMinistryArchived, removeMinistryMember, updateMinistry } =
+const { addMinistryMember, createFolder, deleteFolder, createKeyDate, setFolderSensitive, setMinistryArchived, removeMinistryMember, updateMinistry } =
   await import("./content-actions");
 
 const ID = "22222222-2222-4222-8222-222222222222";
@@ -162,5 +162,44 @@ describe("ministry rename and archive (public copy)", () => {
     rpc.mockImplementation(async (fn: string) => (fn === "log_admin_event" ? { data: null, error: { code: "42501" } } : { data: true, error: null }));
     expect(await setMinistryArchived(ID, true)).toMatchObject({ ok: true });
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("ministry.archive"), "42501");
+  });
+});
+
+describe("sensitive folders", () => {
+  const MEMBERS_LOCKED = "Only a super admin can change who’s on this ministry.";
+
+  it("setFolderSensitive refuses a content admin before the database call", async () => {
+    rpc.mockImplementation(async (fn: string) => ({ data: fn === "can_manage_people" ? false : true, error: null }));
+    expect(await setFolderSensitive(ID, true)).toEqual({ ok: false, error: "Only a super admin can do that." });
+    expect(rpc.mock.calls.map((c) => c[0])).not.toContain("set_folder_sensitive");
+  });
+
+  it("setFolderSensitive validates its input with Zod before the gate", async () => {
+    expect(await setFolderSensitive("not-a-uuid", true)).toMatchObject({ ok: false });
+    expect(await setFolderSensitive(ID, "yes" as unknown as boolean)).toMatchObject({ ok: false });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("setFolderSensitive calls set_folder_sensitive for a super admin and refreshes admin and files", async () => {
+    expect(await setFolderSensitive(ID, true)).toMatchObject({ ok: true });
+    expect(rpc).toHaveBeenCalledWith("set_folder_sensitive", { p_folder: ID, p_on: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/portal/admin", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/portal/files", "layout");
+  });
+
+  it("maps 23514 to the attachments copy", async () => {
+    rpc.mockImplementation(async (fn: string) =>
+      fn === "set_folder_sensitive" ? { data: null, error: { code: "23514", message: "raw" } } : { data: true, error: null },
+    );
+    expect(await setFolderSensitive(ID, true)).toEqual({
+      ok: false,
+      error: "This folder holds attachments from Updates or a plan’s Word file. Move or remove them first.",
+    });
+  });
+
+  it("maps a 42501 from the membership guard to the members-locked copy", async () => {
+    next = { error: { code: "42501" } };
+    expect(await addMinistryMember({ ministryId: ID, profileId: ID, role: "team" })).toEqual({ ok: false, error: MEMBERS_LOCKED });
+    expect(await removeMinistryMember(ID, ID)).toEqual({ ok: false, error: MEMBERS_LOCKED });
   });
 });

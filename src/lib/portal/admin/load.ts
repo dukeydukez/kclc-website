@@ -159,6 +159,8 @@ export type MinistryEntry = {
   archived: boolean;
   /** "Writes a 2027 plan". */
   writesPlan: boolean;
+  /** Owns a sensitive folder: only a super admin may change its members. */
+  sensitive: boolean;
   members: { profileId: string; fullName: string; role: MinistryRole }[];
 };
 
@@ -169,8 +171,14 @@ export function loadMinistries(): Promise<AdminLoad<{ ministries: MinistryEntry[
       s.supabase.from("ministry_members").select("ministry_id, profile_id, role"),
       s.supabase.from("profiles").select("id, full_name").eq("status", "approved").order("full_name"),
     ]);
+    // Per ministry through the definer helper: RLS hides a sensitive folder from a content admin.
+    const rows = ministries.data ?? [];
+    const flags = await Promise.all(
+      rows.map((m) => s.supabase.schema("portal").rpc("ministry_has_sensitive_folder", { p_ministry: m.id })),
+    );
+    const sensitive = new Map(rows.map((m, i) => [m.id, flags[i].data === true]));
     return {
-      results: [ministries, members, people],
+      results: [ministries, members, people, ...flags],
       build: () => {
         const names = new Map((people.data ?? []).map((p) => [p.id, p.full_name]));
         return {
@@ -183,6 +191,7 @@ export function loadMinistries(): Promise<AdminLoad<{ ministries: MinistryEntry[
             sortOrder: m.sort_order,
             archived: m.archived,
             writesPlan: m.writes_plan,
+            sensitive: sensitive.get(m.id) === true,
             members: (members.data ?? [])
               .filter((x) => x.ministry_id === m.id && names.has(x.profile_id))
               .map((x) => ({ profileId: x.profile_id, fullName: names.get(x.profile_id) ?? "", role: x.role }))
@@ -200,12 +209,14 @@ export type FolderEntry = {
   visibility: FolderVisibility;
   ministryId: string | null;
   sortOrder: number;
+  /** Needs the two-step unlock; only super admins see the switch. */
+  sensitive: boolean;
 };
 
 export function loadFolders(): Promise<AdminLoad<{ folders: FolderEntry[]; ministries: MinistryOption[] }>> {
   return adminLoad("folders", async (s) => {
     const [folders, ministries] = await Promise.all([
-      s.supabase.from("folders").select("id, name, visibility, ministry_id, sort_order").order("sort_order").order("name"),
+      s.supabase.from("folders").select("id, name, visibility, ministry_id, sort_order, sensitive").order("sort_order").order("name"),
       activeMinistries(s),
     ]);
     return {
@@ -217,6 +228,7 @@ export function loadFolders(): Promise<AdminLoad<{ folders: FolderEntry[]; minis
           visibility: f.visibility,
           ministryId: f.ministry_id,
           sortOrder: f.sort_order,
+          sensitive: f.sensitive === true,
         })),
         ministries: ministries.data ?? [],
       }),

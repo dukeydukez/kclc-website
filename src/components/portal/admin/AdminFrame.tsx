@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/portal/admin/key-dates", label: "Key dates", superOnly: false },
   { href: "/portal/admin/digest", label: "Digest", superOnly: true },
   { href: "/portal/admin/audit", label: "Audit log", superOnly: true },
+  { href: "/portal/admin/sensitive-access", label: "Sensitive folder record", superOnly: true },
 ] as const;
 
 /** Where a content admin lands: the first tab they can use. */
@@ -49,7 +50,7 @@ export function AdminFrame({
       )}
       <nav aria-label="Admin" className="mb-8 border-b border-silver pb-1 text-sm">
         {/*
-          Seven links for a super admin: two rows of four columns below sm, so nothing sits alone on a
+          Eight links for a super admin: two rows of four columns below sm, so nothing sits alone on a
           third row at 390; three for a content admin, one row. One wrapping row from sm. Every link carries the same 8px padding each side (the -mx-2 keeps
           the first word on the left edge of the page), so the gaps between words are even and each link is
           at least 44px wide and tall.

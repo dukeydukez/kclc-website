@@ -8,7 +8,7 @@ export default async function MinistriesPage() {
   const load = await loadMinistries();
   return (
     <AdminFrame title="Ministries" current="/portal/admin/ministries" load={load}>
-      {load.kind === "ok" ? <MinistriesScreen data={load.data} /> : null}
+      {load.kind === "ok" ? <MinistriesScreen data={load.data} superAdmin={load.superAdmin} /> : null}
     </AdminFrame>
   );
 }

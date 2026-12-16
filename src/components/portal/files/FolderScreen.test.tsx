@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FolderData } from "@/lib/portal/files/load";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/lib/portal/files/actions", () => ({ beginUpload: vi.fn(), finishUpload: vi.fn(), abandonUpload: vi.fn() }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("@/lib/portal/files/actions", () => ({
+  beginUpload: vi.fn(),
+  finishUpload: vi.fn(),
+  abandonUpload: vi.fn(),
+  downloadUrl: vi.fn(),
+  viewUrl: vi.fn(),
+  deleteFile: vi.fn(),
+}));
+vi.mock("@/lib/portal/files/unlock", () => ({ lockSensitiveFolders: vi.fn() }));
 vi.mock("@/lib/portal/supabase/browser", () => ({ createPortalBrowserClient: () => ({}) }));
 
 const { FolderScreen } = await import("./FolderScreen");
@@ -33,5 +42,42 @@ describe("FolderScreen upload help", () => {
     render(<FolderScreen basePath="/portal/files" data={data(true, true)} />);
     expect(screen.getByLabelText("Choose a file")).toBeTruthy();
     expect(screen.queryByText(/ministry leads add files/)).toBeNull();
+  });
+});
+
+describe("FolderScreen for an unlocked sensitive folder", () => {
+  const sensitive = (): FolderData => ({
+    folder: { id: "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f", name: "Altar Call", owner: "Intercession", churchWide: false, access: "This ministry only", sensitive: true },
+    files: [
+      { id: "f1", name: "Prayer requests December.pdf", kind: "PDF", size: "120 KB", uploadedBy: "Odette Fraser", uploadedOn: "December 3, 2026", preview: "pdf" },
+    ],
+    canUpload: true,
+    canDelete: true,
+    deleteNote: null,
+    lockAt: "2026-12-16T20:42:00.000Z",
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("shows the banner with Lock now, then hides file names at lockAt and refreshes", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-16T20:41:00.000Z"));
+    refresh.mockReset();
+    render(<FolderScreen basePath="/portal/files" data={sensitive()} />);
+    expect(screen.getByText("Unlocked until 3:42 p.m. It locks again on its own.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Lock now" })).toBeTruthy();
+    expect(screen.getByText("Prayer requests December.pdf")).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.queryByText("Prayer requests December.pdf")).toBeNull();
+    expect(screen.queryByText("Altar Call")).toBeNull();
+    expect(screen.getByText("This folder locked again. Enter your code to keep going.")).toBeTruthy();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("guard: a normal folder has no banner", () => {
+    render(<FolderScreen basePath="/portal/files" data={{ ...sensitive(), lockAt: null, folder: { ...sensitive().folder, sensitive: false } }} />);
+    expect(screen.queryByRole("button", { name: "Lock now" })).toBeNull();
   });
 });
