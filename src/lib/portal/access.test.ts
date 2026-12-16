@@ -12,6 +12,8 @@ import {
   isDigestRoutePath,
   isStorageSweepRoutePath,
   isPushDrainRoutePath,
+  isSecurityAlertsDrainRoutePath,
+  SECURITY_ALERTS_DRAIN_ROUTE,
   PUSH_DRAIN_ROUTE,
   isWordDraftRoutePath,
   parseLastActivity,
@@ -429,6 +431,16 @@ describe("API paths", () => {
     expect(isPushDrainRoutePath("/api/portal/push/drain/extra")).toBe(false);
     expect(isPushDrainRoutePath("/api/portal/push/other")).toBe(false);
     expect(decidePortalAccess(signedOut("/api/portal/push/drain")).kind).toBe("allow");
+  });
+
+  it("recognizes only the security alert drain route", () => {
+    expect(SECURITY_ALERTS_DRAIN_ROUTE).toBe("/api/portal/security-alerts/drain");
+    expect(isSecurityAlertsDrainRoutePath("/api/portal/security-alerts/drain")).toBe(true);
+    expect(isSecurityAlertsDrainRoutePath("/api/portal/security-alerts/drainx")).toBe(false);
+    expect(isSecurityAlertsDrainRoutePath("/api/portal/security-alerts/drain/extra")).toBe(false);
+    expect(isSecurityAlertsDrainRoutePath("/api/portal/security-alerts")).toBe(false);
+    expect(decidePortalAccess(signedOut("/api/portal/security-alerts/drain")).kind).toBe("allow");
+    expect(decidePortalAccess(signedOut("/api/portal/security-alerts/other")).kind).toBe("redirect");
   });
 
   it("guard: /api/portal/push/other still needs a session", () => {

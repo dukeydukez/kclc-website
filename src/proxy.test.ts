@@ -97,6 +97,13 @@ describe("proxy Cache-Control", () => {
     expect(res.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("passes the security alert drain route through untouched, with no session and no Supabase config", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    const res = await proxy(request("/api/portal/security-alerts/drain"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
   it("does not pass other push paths through", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     const res = await proxy(request("/api/portal/push/other"));

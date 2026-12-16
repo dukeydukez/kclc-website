@@ -258,6 +258,18 @@ export type Database = {
       }
       can_upload_to: { Args: { folder: string }; Returns: boolean }
       claim_digest_week: { Args: { p_week: string }; Returns: boolean }
+      claim_security_alerts: {
+        Args: { p_limit: number }
+        Returns: {
+          admin_emails: string[]
+          event: string
+          factor_type: string | null
+          id: string
+          occurred_at: string
+          person_email: string | null
+          person_name: string | null
+        }[]
+      }
       claim_push_batch: {
         Args: { p_limit: number; p_quiet_until: string | null }
         Returns: {
@@ -313,6 +325,10 @@ export type Database = {
         Returns: undefined
       }
       finish_push: { Args: { p_results: Json }; Returns: undefined }
+      finish_security_alert: {
+        Args: { p_id: string; p_sent: boolean }
+        Returns: undefined
+      }
       forget_push_endpoint: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
         Returns: undefined
@@ -423,6 +439,7 @@ export type Database = {
       }
       prune_logs: { Args: Record<PropertyKey, never>; Returns: undefined }
       prune_push: { Args: Record<PropertyKey, never>; Returns: Json }
+      prune_security_alerts: { Args: Record<PropertyKey, never>; Returns: number }
       prune_stale_records: { Args: Record<PropertyKey, never>; Returns: Json }
       public_calendar: {
         Args: { p_from: string; p_to: string }
@@ -440,6 +457,11 @@ export type Database = {
         }[]
       }
       push_due: { Args: Record<PropertyKey, never>; Returns: boolean }
+      reconcile_mfa_factor_ledger: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      security_alerts_due: { Args: Record<PropertyKey, never>; Returns: boolean }
       push_pref_on: {
         Args: {
           p_category: Database["public"]["Enums"]["push_category"]
@@ -1810,6 +1832,7 @@ export type Database = {
           folder_name: string
           id: number
           kind: Database["public"]["Enums"]["sensitive_access_kind"]
+          session_id: string | null
           storage_path: string | null
           unlock_id: string | null
         }
@@ -1824,6 +1847,7 @@ export type Database = {
           folder_name: string
           id?: never
           kind: Database["public"]["Enums"]["sensitive_access_kind"]
+          session_id?: string | null
           storage_path?: string | null
           unlock_id?: string | null
         }
@@ -1837,6 +1861,7 @@ export type Database = {
           folder_name?: string
           id?: never
           kind?: Database["public"]["Enums"]["sensitive_access_kind"]
+          session_id?: string | null
           storage_path?: string | null
           unlock_id?: string | null
         }
