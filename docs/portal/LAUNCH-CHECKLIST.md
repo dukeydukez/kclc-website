@@ -157,6 +157,20 @@ In order, each step independent:
 4. Drop the six source triggers (`drop trigger ... on public.posts` and the rest) so writes no longer queue rows. A forward migration does this if it's ever permanent; the tables can stay until then.
 5. Devices stay subscribed but receive nothing. If the feature is abandoned, a later migration drops the three tables, and the worker file can be replaced by one that calls `self.registration.unregister()`.
 
+## One-time: sensitive folders authenticator alerts (`feat/sensitive-folders`, `20261226000100`)
+
+Each item needs Dwayne's OK before anything hosted changes.
+
+- [ ] Dwayne approves the wording of the four alert emails (`src/lib/portal/security-alerts/emails.ts`) before this ships.
+- [ ] Supabase dashboard, Authentication > Audit Logs: "Write audit logs to the database" is on. Without it the ledger stays empty, every sensitive unlock is refused until the daily check runs, and alerts come only from that check.
+- [ ] Turn on Supabase Auth's built-in security notifications in the hosted dashboard (Authentication > Emails, notifications section): MFA factor enrolled, MFA factor unenrolled, password changed, email changed, with KCLC wording. They go to the account owner only, through the existing Resend SMTP. Needs Dwayne's OK.
+- [ ] TODO: the repo has no `supabase/config.toml`, so these toggles aren't in code. The research confirms only the `[auth.email.notification.mfa_factor_enrolled]` and `[auth.email.notification.mfa_factor_unenrolled]` blocks; the password-changed and email-changed keys are unconfirmed for `config.toml`. If a `config.toml` is ever added, set them there only after checking the CLI docs, and never `supabase config push` without Dwayne.
+- [ ] Check the project's Auth email rate limit with custom SMTP and raise it from the low default, so a flood of reset emails can't crowd out the built-in notifications.
+- [ ] After `supabase db push`: `select jobname, schedule, command from cron.job;` shows `portal-mfa-reconcile` (08:40 UTC) and `portal-prune-security-alerts` (08:45 UTC).
+- [ ] Vercel: the new cron `/api/portal/security-alerts/drain` runs every minute and answers 401 without `CRON_SECRET`.
+- [ ] Regenerate `src/lib/portal/database.types.ts` with `npm run gen:types` (hand-edited for this migration).
+- [ ] Staging proofs, in order (see the factor-alerts report for detail): the trigger can be created on `auth.audit_log_entries`; a real enrol, verify and unenrol write `factor_in_progress`, `verification_attempted` and `factor_unenrolled` rows with `payload->'traits'->>'factor_id'`, and the ledger and outbox fill; a thrown error inside the trigger doesn't block the MFA call; the drain emails arrive; a new factor is refused for 24 hours and then unlocks; an admin "Reset two-step sign-in" sends removal alerts.
+
 ## Every release
 
 - [ ] Staff-visible change? Add an entry to `src/lib/portal/changes/entries.ts` in the same commit, `at` set to the push time, no credit line.
