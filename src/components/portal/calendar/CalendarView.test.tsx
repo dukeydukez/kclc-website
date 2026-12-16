@@ -180,7 +180,34 @@ describe("CalendarView birthdays", () => {
     const option = screen.getByRole("option", { name: "Prayer" });
     fireEvent.change(screen.getByLabelText("Ministry"), { target: { value: option.getAttribute("value") } });
     expect(screen.getByText("No events match in March 2027")).toBeTruthy();
+    expect(screen.getByText("Try another month or clear the filters.")).toBeTruthy();
     expect(screen.getByText(NAME)).toBeTruthy();
+  });
+
+  it("with no filter on, a birthdays-only month says no events and never mentions filters", () => {
+    render(<CalendarView screen={{ ...previewMonth(), items: [] }} view="agenda" />);
+    expect(screen.getByText("No events in March 2027")).toBeTruthy();
+    expect(screen.getByText("Try another month.")).toBeTruthy();
+    expect(screen.queryByText(/match|filters/)).toBeNull();
+    expect(screen.getByText(NAME)).toBeTruthy();
+  });
+
+  it("with no filter on, an empty month suggests another month only", () => {
+    render(<CalendarView screen={{ ...previewMonth(), items: [], birthdays: [] }} view="agenda" />);
+    expect(screen.getByText("Nothing on the calendar in March 2027")).toBeTruthy();
+    expect(screen.getByText("Try another month.")).toBeTruthy();
+    expect(screen.queryByText(/clear the filters/)).toBeNull();
+  });
+
+  it("guard: with a filter on, an empty month suggests clearing the filters", () => {
+    const month = previewMonth();
+    const prayer = { id: "00000000-0000-4000-8000-000000000999", name: "Prayer" };
+    render(<CalendarView screen={{ ...month, birthdays: [], ministries: [...month.ministries, prayer] }} view="agenda" />);
+    fireEvent.change(screen.getByLabelText("Ministry"), {
+      target: { value: screen.getByRole("option", { name: "Prayer" }).getAttribute("value") },
+    });
+    expect(screen.getByText("Nothing on the calendar in March 2027")).toBeTruthy();
+    expect(screen.getByText("Try another month or clear the filters.")).toBeTruthy();
   });
 
   it("renders the chip as text, never a link, with a decorative mark", () => {

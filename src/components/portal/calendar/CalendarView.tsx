@@ -5,7 +5,7 @@ import type { CalendarBirthday, MonthScreen } from "@/lib/portal/calendar/screen
 import { type CalendarFilters as Filters, type CalendarItem, dayLabel, filterItems } from "@/lib/portal/calendar/view";
 import { EmptyState } from "../ui";
 import { BirthdayList } from "./BirthdayChip";
-import { CalendarFilters } from "./CalendarFilters";
+import { CalendarFilters, activeFilterCount } from "./CalendarFilters";
 import { EventRows } from "./EventList";
 import { MonthGrid, birthdayCount } from "./MonthGrid";
 
@@ -75,7 +75,17 @@ function daySummary(date: string, count: number, birthdays: number, blackout?: s
   return `${dayLabel(date)}: ${events}${people ? `, ${people}` : ""}${blackout ? `. Reserved for ${blackout}` : ""}`;
 }
 
-function Agenda({ screen, items, birthdays }: { screen: MonthScreen; items: CalendarItem[]; birthdays: Map<string, CalendarBirthday[]> }) {
+function Agenda({
+  screen,
+  items,
+  birthdays,
+  filtered,
+}: {
+  screen: MonthScreen;
+  items: CalendarItem[];
+  birthdays: Map<string, CalendarBirthday[]>;
+  filtered: boolean;
+}) {
   const inMonth = items.filter((i) => i.dayKeys.some((d) => d.startsWith(screen.month)));
   const days = [
     ...new Set([
@@ -83,15 +93,17 @@ function Agenda({ screen, items, birthdays }: { screen: MonthScreen; items: Cale
       ...[...birthdays.keys()].filter((d) => d.startsWith(screen.month)),
     ]),
   ].sort();
+  // Mention filters only when one is on.
+  const hint = filtered ? "Try another month or clear the filters." : "Try another month.";
   if (days.length === 0) {
-    return <EmptyState title={`Nothing on the calendar in ${screen.label}`}>Try another month or clear the filters.</EmptyState>;
+    return <EmptyState title={`Nothing on the calendar in ${screen.label}`}>{hint}</EmptyState>;
   }
   const grouped = byDay(inMonth);
   return (
     <div className="space-y-6">
       {/* Birthdays ignore the filters, so a month can show them with no event left. */}
       {inMonth.length === 0 ? (
-        <EmptyState title={`No events match in ${screen.label}`}>Try another month or clear the filters.</EmptyState>
+        <EmptyState title={filtered ? `No events match in ${screen.label}` : `No events in ${screen.label}`}>{hint}</EmptyState>
       ) : null}
       {days.map((day) => (
         <section key={day} aria-labelledby={`agenda-${day}`}>
@@ -145,7 +157,7 @@ export function CalendarView({ screen, view }: { screen: MonthScreen; view: "mon
           />
         </div>
       ) : (
-        <Agenda screen={screen} items={items} birthdays={birthdays} />
+        <Agenda screen={screen} items={items} birthdays={birthdays} filtered={activeFilterCount(filters) > 0} />
       )}
     </div>
   );
