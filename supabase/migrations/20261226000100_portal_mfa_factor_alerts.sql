@@ -8,10 +8,17 @@
 --    unenrolled_at. No secrets, no codes. RLS on, no policies; only definer
 --    functions and the service role read it. Kept 24 months after removal.
 -- 2. portal.security_alert_outbox: one row per alert. An event name, the
---    factor type and when it happened; no free text, no factor id in any
---    email. The per-minute Vercel cron (/api/portal/security-alerts/drain)
+--    factor type, when it happened and the person's name as it was then (so a
+--    retry sends the same email under the same Resend key); no factor id in
+--    any email. The per-minute Vercel cron (/api/portal/security-alerts/drain)
 --    emails the person and every approved super admin, then deletes the row.
---    A row that fails five times is kept as dead for 30 days.
+--    A failed send is retried across the whole day (backoff 2, 4, 8, 16, then
+--    every 30 minutes); a failure more than 24 hours after queueing marks the
+--    row dead, kept 30 days, and writes 'mfa.alert_undelivered' to audit_log.
+--    So does a row with nobody to email. At most 3 alerts per person per hour
+--    are emailed; past that, each change still gets its mfa.* audit_log row,
+--    with emailed false. Claims take each person's oldest alert first, so one
+--    person's burst can't hold up anyone else's.
 -- 3. portal.on_auth_mfa_audit(): after insert on auth.audit_log_entries, the
 --    one Auth table hosted projects may put triggers on (auth.mfa_factors is
 --    not allowed). Auth writes these rows in the same transaction as the
@@ -33,19 +40,23 @@
 --    first_verified_at, not auth.mfa_factors.created_at (which starts at
 --    enrolment: an enrolled factor with a parked challenge was never cleaned
 --    up, so it could be verified after a day and pass at once). No ledger row,
---    no verified time, or a removal stamp: refused (fails closed).
+--    no verified time, or a removal stamp: refused (fails closed). Removing a
+--    verified factor restarts the 24 hours for the person's remaining one.
 -- 5. Backfill, once, here: factors already verified when this runs get
---    first_verified_at = created_at (source 'backfill'). Their real verified
---    time isn't recorded anywhere; sensitive folders aren't live yet, so this
---    is safe. Spec Known limits says so.
+--    first_verified_at = now() (source 'backfill'), so they wait a day after
+--    the push like any new factor. Their real verified time isn't recorded
+--    anywhere, and created_at would let a factor enrolled long ago but
+--    verified just before the push through at once. Sensitive folders aren't
+--    live yet, so the day's wait costs nothing. Spec Known limits says so.
 -- 6. portal.reconcile_mfa_factor_ledger() (layer E), daily from pg_cron:
 --    a verified factor with no verified ledger time gets one from now (so it
 --    waits a day), an 'mfa.factor_unledgered' audit_log row and a
 --    super-admin-only alert. A ledger factor gone from Auth is stamped
 --    removed, quietly.
 -- 7. Drain RPCs, service role only: security_alerts_due, claim_security_alerts
---    (reclaims sending rows older than 5 minutes, then claims with
---    for update skip locked), finish_security_alert. Retention:
+--    (reclaims sending rows older than 5 minutes, then claims each person's
+--    oldest alerts first with for update skip locked), finish_security_alert.
+--    Retention:
 --    prune_security_alerts (dead alerts after 30 days, never-verified ledger
 --    rows after 30 days, removed factors 24 months after removal).
 -- 8. N2: public.sensitive_access_log gets session_id. Attempt rows take the
@@ -85,6 +96,7 @@ create table portal.security_alert_outbox (
   factor_type text check (char_length(factor_type) <= 20),
   occurred_at timestamptz not null default now(),
   dedupe_key text not null unique check (char_length(dedupe_key) <= 120),
+  person_name text check (char_length(person_name) <= 200),
   status text not null default 'queued' check (status in ('queued', 'sending', 'dead')),
   attempts smallint not null default 0,
   send_after timestamptz not null default now(),
@@ -105,14 +117,33 @@ returns void
 language plpgsql security definer
 set search_path = ''
 as $$
+declare
+  v_emailed boolean;
 begin
-  insert into public.audit_log (action, target_type, target_id, detail)
-  select 'mfa.' || p_event, 'profile', p_profile, jsonb_build_object('factor_type', p_factor_type)
-  where not exists (select 1 from portal.security_alert_outbox o where o.dedupe_key = p_dedupe);
+  perform pg_advisory_xact_lock(hashtext('security-alert:' || p_profile::text));
+  if exists (select 1 from portal.security_alert_outbox o where o.dedupe_key = p_dedupe) then
+    return;
+  end if;
 
-  insert into portal.security_alert_outbox (profile_id, event, factor_type, dedupe_key)
-  values (p_profile, p_event, p_factor_type, p_dedupe)
-  on conflict (dedupe_key) do nothing;
+  -- Sent rows are deleted, so the hourly cap counts audit rows, not the outbox.
+  v_emailed := (
+    select count(*) from public.audit_log a
+     where a.target_id = p_profile
+       and a.action in ('mfa.factor_added', 'mfa.factor_removed', 'mfa.factor_unledgered')
+       and a.created_at > now() - interval '1 hour'
+       and coalesce(a.detail ->> 'emailed', 'true') = 'true'
+  ) < 3;
+
+  insert into public.audit_log (action, target_type, target_id, detail)
+  values ('mfa.' || p_event, 'profile', p_profile,
+          jsonb_build_object('factor_type', p_factor_type, 'emailed', v_emailed));
+
+  if v_emailed then
+    insert into portal.security_alert_outbox (profile_id, event, factor_type, dedupe_key, person_name)
+    values (p_profile, p_event, p_factor_type, p_dedupe,
+            left((select p.full_name from public.profiles p where p.id = p_profile), 200))
+    on conflict (dedupe_key) do nothing;
+  end if;
 end;
 $$;
 
@@ -225,13 +256,20 @@ as $$
         and l.first_verified_at is not null
         and l.first_verified_at <= now() - interval '24 hours'
     )
+    -- A verified factor removed in the last day restarts the clock.
+    and not exists (
+      select 1 from portal.mfa_factor_ledger r
+      where r.user_id = p_profile
+        and r.first_verified_at is not null
+        and r.unenrolled_at > now() - interval '24 hours'
+    )
 $$;
 
 -- 5 ---------------------------------------------------------------------------
 -- Factors verified before the ledger existed: their verified time was never
--- recorded, so created_at stands in for it, once, here.
+-- recorded, so they count as verified now, once, here, and wait a day.
 insert into portal.mfa_factor_ledger (factor_id, user_id, factor_type, enrolled_at, first_verified_at, source)
-select f.id, f.user_id, left(f.factor_type::text, 20), f.created_at, f.created_at, 'backfill'
+select f.id, f.user_id, left(f.factor_type::text, 20), f.created_at, now(), 'backfill'
 from auth.mfa_factors f
 where f.status = 'verified'
 on conflict (factor_id) do nothing;
@@ -305,12 +343,22 @@ begin
                    for update skip locked);
 
   return query
-  with picked as (
+  with ranked as (
+    -- Each person's oldest alert first, then their next, so no one's backlog
+    -- holds up anyone else's.
+    select o.id
+      from (select x.id, x.created_at,
+                   row_number() over (partition by x.profile_id order by x.created_at) as turn
+              from portal.security_alert_outbox x
+             where x.status = 'queued' and x.send_after <= now()) o
+     order by o.turn, o.created_at
+     limit p_limit
+  ),
+  picked as (
     select o.id
       from portal.security_alert_outbox o
-     where o.status = 'queued' and o.send_after <= now()
-     order by o.created_at
-     limit p_limit
+     where o.id in (select r.id from ranked r)
+       and o.status = 'queued'
      for update skip locked
   ),
   claimed as (
@@ -318,11 +366,11 @@ begin
        set status = 'sending', claimed_at = now(), attempts = o.attempts + 1
       from picked
      where o.id = picked.id
-    returning o.id, o.profile_id, o.event, o.factor_type, o.occurred_at, o.created_at
+    returning o.id, o.profile_id, o.event, o.factor_type, o.occurred_at, o.created_at, o.person_name
   )
   select c.id, c.event, c.factor_type, c.occurred_at,
          nullif((select u.email from auth.users u where u.id = c.profile_id), '')::text,
-         nullif((select p.full_name from public.profiles p where p.id = c.profile_id), '')::text,
+         nullif(c.person_name, '')::text,
          array(select p.email from public.profiles p
                 where p.church_role = 'super_admin' and p.status = 'approved'
                   and p.id <> c.profile_id and p.email <> ''
@@ -332,21 +380,42 @@ begin
 end;
 $$;
 
--- Sent: deleted (nothing to keep). Failed: back off 2, 4, 8, 16 minutes, then dead.
-create function portal.finish_security_alert(p_id uuid, p_sent boolean)
+-- Sent: deleted (nothing to keep); with p_no_recipient (nobody to email) it
+-- also writes 'mfa.alert_undelivered'. Failed: back off 2, 4, 8, 16, then
+-- every 30 minutes; a failure more than 24 hours after queueing is dead and
+-- writes 'mfa.alert_undelivered'. Audit detail: alert id, event, reason only.
+create function portal.finish_security_alert(p_id uuid, p_sent boolean, p_no_recipient boolean default false)
 returns void
 language plpgsql security definer
 set search_path = ''
 as $$
+declare
+  v_profile uuid;
+  v_event text;
+  v_status text;
 begin
   if p_sent then
-    delete from portal.security_alert_outbox o where o.id = p_id and o.status = 'sending';
+    delete from portal.security_alert_outbox o
+     where o.id = p_id and o.status = 'sending'
+    returning o.profile_id, o.event into v_profile, v_event;
+    if found and coalesce(p_no_recipient, false) then
+      insert into public.audit_log (action, target_type, target_id, detail)
+      values ('mfa.alert_undelivered', 'profile', v_profile,
+              jsonb_build_object('alert_id', p_id, 'event', v_event, 'reason', 'no_recipient'));
+    end if;
     return;
   end if;
+
   update portal.security_alert_outbox o
-     set status = case when o.attempts >= 5 then 'dead' else 'queued' end,
-         send_after = now() + make_interval(mins => power(2, o.attempts)::int)
-   where o.id = p_id and o.status = 'sending';
+     set status = case when o.created_at <= now() - interval '24 hours' then 'dead' else 'queued' end,
+         send_after = now() + make_interval(mins => least(power(2, least(o.attempts, 5)), 30)::int)
+   where o.id = p_id and o.status = 'sending'
+  returning o.status, o.profile_id, o.event into v_status, v_profile, v_event;
+  if v_status = 'dead' then
+    insert into public.audit_log (action, target_type, target_id, detail)
+    values ('mfa.alert_undelivered', 'profile', v_profile,
+            jsonb_build_object('alert_id', p_id, 'event', v_event, 'reason', 'retries_ran_out'));
+  end if;
 end;
 $$;
 
@@ -378,14 +447,14 @@ revoke all on function
   portal.reconcile_mfa_factor_ledger(),
   portal.security_alerts_due(),
   portal.claim_security_alerts(int),
-  portal.finish_security_alert(uuid, boolean),
+  portal.finish_security_alert(uuid, boolean, boolean),
   portal.prune_security_alerts()
 from public, anon, authenticated, service_role;
 grant execute on function
   portal.reconcile_mfa_factor_ledger(),
   portal.security_alerts_due(),
   portal.claim_security_alerts(int),
-  portal.finish_security_alert(uuid, boolean),
+  portal.finish_security_alert(uuid, boolean, boolean),
   portal.prune_security_alerts()
 to service_role;
 

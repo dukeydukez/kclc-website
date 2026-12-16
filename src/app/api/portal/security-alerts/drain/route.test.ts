@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,6 +31,8 @@ const finishes = () => rpc.mock.calls.filter((c) => c[0] === "finish_security_al
 const sent = () => sendPortalEmail.mock.calls.map((c) => c[0]);
 
 const ROW = "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e";
+const ROW2 = "2b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e";
+const hashOf = (email: string) => createHash("sha256").update(email.toLowerCase()).digest("hex").slice(0, 32);
 const row = (over: Record<string, unknown> = {}) => ({
   id: ROW,
   event: "factor_added",
@@ -97,15 +100,30 @@ describe("GET /api/portal/security-alerts/drain", () => {
     expect(await res.json()).toEqual({ status: "failed" });
   });
 
-  it("emails the person and the super admins, with per-audience idempotency keys, then finishes as sent", async () => {
+  it("emails the person and each super admin separately, keyed by alert, audience and recipient, then finishes as sent", async () => {
     claims = [{ data: [row()], error: null }];
     const res = await call(`Bearer ${SECRET}`);
     expect(await res.json()).toEqual({ claimed: 1, sent: 1, failed: 0 });
-    expect(sent()).toHaveLength(2);
-    expect(sent()[0]).toMatchObject({ to: "tia@kclc.test", idempotencyKey: `security-alert:${ROW}:person` });
-    expect(sent()[1]).toMatchObject({ to: ["a@kclc.test", "b@kclc.test"], idempotencyKey: `security-alert:${ROW}:admins` });
+    expect(sent()).toHaveLength(3);
+    expect(sent()[0]).toMatchObject({ to: "tia@kclc.test", idempotencyKey: `security-alert:${ROW}:person:${hashOf("tia@kclc.test")}` });
+    expect(sent()[1]).toMatchObject({ to: "a@kclc.test", idempotencyKey: `security-alert:${ROW}:admin:${hashOf("a@kclc.test")}` });
+    expect(sent()[2]).toMatchObject({ to: "b@kclc.test", idempotencyKey: `security-alert:${ROW}:admin:${hashOf("b@kclc.test")}` });
     expect(String(sent()[0].subject)).toBe("Two-step sign-in: a new authenticator was added");
-    expect(finishes()).toEqual([{ p_id: ROW, p_sent: true }]);
+    expect(finishes()).toEqual([{ p_id: ROW, p_sent: true, p_no_recipient: false }]);
+  });
+
+  it("a retry after the admin list changed reuses the keys of admins who stay, and keys carry no address", async () => {
+    claims = [{ data: [row()], error: null }, { data: [], error: null }];
+    await call(`Bearer ${SECRET}`);
+    const first = sent().map((m) => m.idempotencyKey);
+    vi.clearAllMocks();
+    claims = [{ data: [row({ admin_emails: ["b@kclc.test", "c@kclc.test"], person_name: "Renamed" })], error: null }];
+    await call(`Bearer ${SECRET}`);
+    const second = sent().map((m) => m.idempotencyKey);
+    expect(second[0]).toBe(first[0]);
+    expect(second[1]).toBe(first[2]);
+    expect(second[2]).toBe(`security-alert:${ROW}:admin:${hashOf("c@kclc.test")}`);
+    expect([...first, ...second].join(" ")).not.toMatch(/@|kclc/);
   });
 
   it("finishes as not sent when any email fails, so it retries", async () => {
@@ -113,27 +131,42 @@ describe("GET /api/portal/security-alerts/drain", () => {
     sendPortalEmail.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     const res = await call(`Bearer ${SECRET}`);
     expect(await res.json()).toEqual({ claimed: 1, sent: 0, failed: 1 });
-    expect(finishes()).toEqual([{ p_id: ROW, p_sent: false }]);
+    expect(sent()).toHaveLength(3);
+    expect(finishes()).toEqual([{ p_id: ROW, p_sent: false, p_no_recipient: false }]);
   });
 
   it("the daily check's finding goes to super admins only", async () => {
     claims = [{ data: [row({ event: "factor_unledgered" })], error: null }];
     await call(`Bearer ${SECRET}`);
-    expect(sent().map((m) => m.to)).toEqual([["a@kclc.test", "b@kclc.test"]]);
+    expect(sent().map((m) => m.to)).toEqual(["a@kclc.test", "b@kclc.test"]);
   });
 
-  it("a person with no other super admins still hears; nobody to tell counts as sent", async () => {
-    claims = [{ data: [row({ admin_emails: [] }), row({ id: "2b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e", event: "factor_unledgered", admin_emails: [] })], error: null }];
+  it("a person with no other super admins still hears; with nobody to tell, the row is finished as undelivered", async () => {
+    claims = [{ data: [row({ admin_emails: [] }), row({ id: ROW2, event: "factor_unledgered", admin_emails: [] })], error: null }];
     const res = await call(`Bearer ${SECRET}`);
     expect(sent().map((m) => m.to)).toEqual(["tia@kclc.test"]);
     expect(await res.json()).toEqual({ claimed: 2, sent: 2, failed: 0 });
+    expect(finishes()).toEqual([
+      { p_id: ROW, p_sent: true, p_no_recipient: false },
+      { p_id: ROW2, p_sent: true, p_no_recipient: true },
+    ]);
+  });
+
+  it("a row that throws is finished as failed and the rest of the batch still goes", async () => {
+    claims = [{ data: [row({ occurred_at: "not a date" }), row({ id: ROW2 })], error: null }];
+    const res = await call(`Bearer ${SECRET}`);
+    expect(await res.json()).toEqual({ claimed: 2, sent: 1, failed: 1 });
+    expect(finishes()).toEqual([
+      { p_id: ROW, p_sent: false, p_no_recipient: false },
+      { p_id: ROW2, p_sent: true, p_no_recipient: false },
+    ]);
   });
 
   it("an unknown event never sends and retries until the outbox kills it", async () => {
     claims = [{ data: [row({ event: "something_else" })], error: null }];
     await call(`Bearer ${SECRET}`);
     expect(sent()).toEqual([]);
-    expect(finishes()).toEqual([{ p_id: ROW, p_sent: false }]);
+    expect(finishes()).toEqual([{ p_id: ROW, p_sent: false, p_no_recipient: false }]);
   });
 
   it("a claim error ends the run quietly with counts", async () => {

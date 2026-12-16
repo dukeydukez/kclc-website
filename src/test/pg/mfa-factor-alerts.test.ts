@@ -254,6 +254,26 @@ describe("sensitive_factor_ready measures 24 hours from the first verification",
     expect(await grant(id)).toBeNull();
   });
 
+  it("removing a verified authenticator restarts the 24 hours for the one left", async () => {
+    const kept = await verifiedFactor(team, 30);
+    const old = await verifiedFactor(team, 30);
+    await audit("factor_unenrolled", team, { factor_id: old, factor_status: "verified" });
+    await db.query("delete from auth.mfa_factors where id = $1", [old]);
+    expect(await grant(kept)).toBeNull();
+
+    await db.query("update portal.mfa_factor_ledger set unenrolled_at = now() - interval '25 hours' where factor_id = $1", [old]);
+    expect(await grant(kept)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("an abandoned, never-verified enrolment doesn't restart the clock", async () => {
+    const kept = await verifiedFactor(team, 30);
+    const loose = await factor(team);
+    await audit("factor_in_progress", team, { factor_id: loose, factor_type: "totp" });
+    await audit("factor_unenrolled", team, { factor_id: loose, factor_status: "unverified" });
+    await db.query("delete from auth.mfa_factors where id = $1", [loose]);
+    expect(await grant(kept)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
   it("refuses a factor the ledger shows as removed", async () => {
     const id = await verifiedFactor(team, 30);
     await db.query("update portal.mfa_factor_ledger set unenrolled_at = now() where factor_id = $1", [id]);
@@ -262,18 +282,18 @@ describe("sensitive_factor_ready measures 24 hours from the first verification",
 });
 
 describe("backfill: factors verified before the ledger existed", () => {
-  it("seeds verified factors from created_at, once, and skips unverified ones", async () => {
+  it("seeds verified factors as verified now, so they wait a day, and skips unverified ones", async () => {
     db = await createTestDb({ before: MIGRATION });
     const me = await person("team@kclc.test");
     const verified = await factor(me, { status: "verified", hoursAgo: 40 });
     const pending = await factor(me, { status: "unverified", hoursAgo: 40 });
     await applyMigrationsFrom(db, MIGRATION);
-    const row = await db.query<{ same: boolean; source: string }>(
-      `select l.first_verified_at = f.created_at as same, l.source
+    const row = await db.query<{ recent: boolean; enrolled: boolean; source: string }>(
+      `select l.first_verified_at > now() - interval '1 minute' as recent, l.enrolled_at = f.created_at as enrolled, l.source
        from portal.mfa_factor_ledger l join auth.mfa_factors f on f.id = l.factor_id where l.factor_id = $1`,
       [verified],
     );
-    expect(row.rows[0]).toEqual({ same: true, source: "backfill" });
+    expect(row.rows[0]).toEqual({ recent: true, enrolled: true, source: "backfill" });
     expect(await ledger(pending)).toBeUndefined();
     expect(await outbox()).toEqual([]);
   });
@@ -374,7 +394,7 @@ describe("the alert drain RPCs", () => {
     expect(row.admin_emails).toEqual(["super2@kclc.test"]);
   });
 
-  it("a sent alert is deleted; a failed one backs off, then dies after five tries", async () => {
+  it("a sent alert is deleted; a failed one keeps retrying across the day, never more than 30 minutes apart", async () => {
     const svc = await asService(db);
     await verifiedFactor(me);
     let [row] = await svc<Claimed>("select * from portal.claim_security_alerts(10)");
@@ -382,17 +402,92 @@ describe("the alert drain RPCs", () => {
     expect(await outbox()).toMatchObject([{ status: "queued", attempts: 1 }]);
     expect((await svc<{ v: boolean }>("select portal.security_alerts_due() as v"))[0].v).toBe(false);
 
-    for (let i = 2; i <= 5; i += 1) {
+    // A long outage: the tenth failure two hours in is still queued, back in at most 30 minutes.
+    for (let i = 2; i <= 10; i += 1) {
       await db.query("update portal.security_alert_outbox set send_after = now()");
       [row] = await svc<Claimed>("select * from portal.claim_security_alerts(10)");
       await svc("select portal.finish_security_alert($1, false)", [row.id]);
     }
-    expect(await outbox()).toMatchObject([{ status: "dead", attempts: 5 }]);
+    await db.query("update portal.security_alert_outbox set created_at = now() - interval '2 hours'");
+    await db.query("update portal.security_alert_outbox set send_after = now()");
+    [row] = await svc<Claimed>("select * from portal.claim_security_alerts(10)");
+    await svc("select portal.finish_security_alert($1, false)", [row.id]);
+    expect(await outbox()).toMatchObject([{ status: "queued", attempts: 11 }]);
+    const gap = await db.query<{ ok: boolean }>(
+      "select send_after <= now() + interval '30 minutes' and send_after > now() + interval '29 minutes' as ok from portal.security_alert_outbox",
+    );
+    expect(gap.rows[0].ok).toBe(true);
+    expect(await auditActions()).toEqual(["mfa.factor_added"]);
 
     await verifiedFactor(boss);
-    const [next] = await svc<Claimed>("select * from portal.claim_security_alerts(10)");
+    const [next] = (await svc<Claimed>("select * from portal.claim_security_alerts(10)")).filter((r) => r.id !== row.id);
     await svc("select portal.finish_security_alert($1, true)", [next.id]);
-    expect((await outbox()).map((r) => r.status)).toEqual(["dead"]);
+    expect((await outbox()).map((r) => r.profile_id)).toEqual([me]);
+  });
+
+  it("a failure more than 24 hours after the alert was queued kills it and says so in the audit log", async () => {
+    const svc = await asService(db);
+    await verifiedFactor(me);
+    await db.query("update portal.security_alert_outbox set created_at = now() - interval '24 hours 1 minute'");
+    const [row] = await svc<Claimed>("select * from portal.claim_security_alerts(10)");
+    await svc("select portal.finish_security_alert($1, false)", [row.id]);
+    expect(await outbox()).toMatchObject([{ status: "dead" }]);
+    const { rows } = await db.query<{ action: string; target_type: string; target_id: string; detail: Record<string, unknown> }>(
+      "select action, target_type, target_id, detail from public.audit_log where action = 'mfa.alert_undelivered'",
+    );
+    expect(rows).toEqual([
+      { action: "mfa.alert_undelivered", target_type: "profile", target_id: me, detail: { alert_id: row.id, event: "factor_added", reason: "retries_ran_out" } },
+    ]);
+  });
+
+  it("an alert with nobody to email is deleted but leaves an audit row", async () => {
+    const svc = await asService(db);
+    await verifiedFactor(me);
+    const [row] = await svc<Claimed>("select * from portal.claim_security_alerts(10)");
+    await svc("select portal.finish_security_alert($1, true, true)", [row.id]);
+    expect(await outbox()).toEqual([]);
+    const { rows } = await db.query<{ target_id: string; detail: Record<string, unknown> }>(
+      "select target_id, detail from public.audit_log where action = 'mfa.alert_undelivered'",
+    );
+    expect(rows).toEqual([{ target_id: me, detail: { alert_id: row.id, event: "factor_added", reason: "no_recipient" } }]);
+  });
+
+  it("keeps the person's name as it was when queued, so a retry sends the same email", async () => {
+    const svc = await asService(db);
+    await verifiedFactor(me);
+    await db.query("update public.profiles set full_name = 'Renamed' where id = $1", [me]);
+    const [row] = await svc<Claimed>("select * from portal.claim_security_alerts(10)");
+    expect(row.person_name).toBe("Tia Team");
+  });
+
+  it("emails at most 3 alerts per person per hour; the rest are recorded, not dropped", async () => {
+    const svc = await asService(db);
+    for (let i = 0; i < 2; i += 1) await verifiedFactor(me);
+    // Sent alerts still count toward the hour.
+    for (const r of await svc<Claimed>("select * from portal.claim_security_alerts(10)")) {
+      await svc("select portal.finish_security_alert($1, true)", [r.id]);
+    }
+    for (let i = 0; i < 3; i += 1) await verifiedFactor(me);
+    await verifiedFactor(boss);
+    expect((await outbox()).map((r) => r.profile_id)).toEqual([me, boss]);
+    const { rows } = await db.query<{ emailed: boolean }>(
+      "select (detail ->> 'emailed')::boolean as emailed from public.audit_log where action = 'mfa.factor_added' and target_id = $1 order by id",
+      [me],
+    );
+    expect(rows.map((r) => r.emailed)).toEqual([true, true, true, false, false]);
+
+    // An hour later the person can be emailed again.
+    await db.query("update public.audit_log set created_at = now() - interval '61 minutes'");
+    await verifiedFactor(me);
+    expect((await outbox()).filter((r) => r.profile_id === me)).toHaveLength(2);
+  });
+
+  it("one person's backlog can't starve another person's alert", async () => {
+    const svc = await asService(db);
+    for (let i = 0; i < 3; i += 1) await verifiedFactor(me);
+    await verifiedFactor(boss);
+    const claimed = await svc<Claimed>("select * from portal.claim_security_alerts(2)");
+    expect(claimed.map((r) => r.person_email).sort()).toEqual(["super@kclc.test", "team@kclc.test"]);
   });
 
   it("reclaims an alert left in sending for more than 5 minutes", async () => {

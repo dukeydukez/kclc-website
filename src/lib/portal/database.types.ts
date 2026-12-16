@@ -326,7 +326,7 @@ export type Database = {
       }
       finish_push: { Args: { p_results: Json }; Returns: undefined }
       finish_security_alert: {
-        Args: { p_id: string; p_sent: boolean }
+        Args: { p_id: string; p_no_recipient?: boolean; p_sent: boolean }
         Returns: undefined
       }
       forget_push_endpoint: {
