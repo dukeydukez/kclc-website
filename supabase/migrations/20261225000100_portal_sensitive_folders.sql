@@ -69,8 +69,16 @@
 --    folder). The last one isn't in the spec's list: folders_admin_write is
 --    "for all", so it also lets content admins select every folder, and
 --    without it they would still see (and could rename) a sensitive folder.
---    Postgres applies select policies to the rows an update or delete reads,
---    so it hides the folder from their writes too. The files and storage
+--    Postgres applies select policies to an update or delete only when the
+--    statement reads columns (where, returning, or a set expression that
+--    references one), so an update or delete with no where clause would
+--    still reach a sensitive folder through folders_admin_write. Two more
+--    restrictive policies close that: folders_sensitive_write (for update)
+--    and folders_sensitive_delete (for delete), both using the same
+--    condition, which a restrictive policy applies with or without a where
+--    clause. The delete one sits beside guard_folder_sensitive's delete
+--    branch as defence in depth: a sensitive row is filtered out before the
+--    trigger sees it. The files and storage
 --    select policies and the storage delete policy need the access record and
 --    come in part 2.
 -- 8. portal.current_unlock_until(folder): the end of the caller's live unlock
@@ -534,6 +542,14 @@ create trigger guard_sensitive_membership
 -- 7: restrictive policies -----------------------------------------------------
 create policy folders_sensitive_select on public.folders as restrictive
   for select to authenticated
+  using (not sensitive or portal.can_see_folder(id));
+
+create policy folders_sensitive_write on public.folders as restrictive
+  for update to authenticated
+  using (not sensitive or portal.can_see_folder(id));
+
+create policy folders_sensitive_delete on public.folders as restrictive
+  for delete to authenticated
   using (not sensitive or portal.can_see_folder(id));
 
 create policy files_sensitive_insert on public.files as restrictive

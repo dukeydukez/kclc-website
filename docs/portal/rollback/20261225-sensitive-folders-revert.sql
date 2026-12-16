@@ -38,6 +38,8 @@ drop trigger if exists guard_folder_sensitive on public.folders;
 drop trigger if exists guard_sensitive_membership on public.ministry_members;
 
 drop policy if exists folders_sensitive_select on public.folders;
+drop policy if exists folders_sensitive_write on public.folders;
+drop policy if exists folders_sensitive_delete on public.folders;
 drop policy if exists files_sensitive_select on public.files;
 drop policy if exists files_sensitive_insert on public.files;
 drop policy if exists files_sensitive_delete on public.files;

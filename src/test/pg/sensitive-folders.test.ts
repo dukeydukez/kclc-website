@@ -311,10 +311,23 @@ describe("who can see a sensitive folder", () => {
     expect(await bool(await aal2(f.contentAdmin), "portal.can_manage_folder($1)", [f.hospitalityFolder])).toBe(true);
   });
 
-  it("a content admin can't rename a sensitive folder (folders_admin_write is for all, the restrictive select hides it)", async () => {
+  it("guard: a content admin's filtered rename of a sensitive folder matches no row (the restrictive select hides it)", async () => {
     const q = await aal2(f.contentAdmin);
     const renamed = await q("update public.folders set name = 'Renamed' where id = $1 returning id", [f.folder]);
     expect(renamed).toHaveLength(0);
+  });
+
+  it("a content admin's update with no where clause renames no sensitive folder but still renames a non-sensitive one", async () => {
+    const q = await aal2(f.contentAdmin);
+    await q("update public.folders set name = 'PWNED-' || gen_random_uuid()::text");
+    const { rows } = await db.query<{ id: string; name: string }>(
+      "select id, name from public.folders where id = any($1::uuid[])",
+      [[f.folder, f.emptyFolder, f.hospitalityFolder]],
+    );
+    const names = Object.fromEntries(rows.map((r) => [r.id, r.name]));
+    expect(names[f.folder]).toBe("Prayer requests");
+    expect(names[f.emptyFolder]).toBe("Empty locked");
+    expect(names[f.hospitalityFolder]).toMatch(/^PWNED-/);
   });
 
   it("turning sensitive off restores leadership's view", async () => {
@@ -466,6 +479,15 @@ describe("folder guard", () => {
     const sa = await aal2(f.superAdmin);
     const deleted = await sa("delete from public.folders where id = $1 returning id", [f.emptyFolder]);
     expect(deleted).toHaveLength(1);
+  });
+
+  it("a content admin's delete with no where clause leaves every sensitive folder and still deletes a non-sensitive one", async () => {
+    const admin = await aal2(f.contentAdmin);
+    await admin("delete from public.folders");
+    const { rows } = await db.query<{ id: string }>("select id from public.folders where id = any($1::uuid[])", [
+      [f.folder, f.emptyFolder, f.hospitalityFolder],
+    ]);
+    expect(rows.map((r) => r.id).sort()).toEqual([f.folder, f.emptyFolder].sort());
   });
 
   it("guard: a content admin can't delete Altar Call (no delete grant on ministries) and a folder with files can't be deleted by anyone (on delete restrict)", async () => {
@@ -666,14 +688,16 @@ describe("grants", () => {
     }
   });
 
-  it("the four restrictive policies exist", async () => {
+  it("the six restrictive policies exist", async () => {
     const { rows } = await db.query<{ policyname: string; permissive: string }>(
       `select policyname, permissive from pg_policies where policyname like '%sensitive%' order by policyname`,
     );
     expect(rows).toEqual([
       { policyname: "files_sensitive_delete", permissive: "RESTRICTIVE" },
       { policyname: "files_sensitive_insert", permissive: "RESTRICTIVE" },
+      { policyname: "folders_sensitive_delete", permissive: "RESTRICTIVE" },
       { policyname: "folders_sensitive_select", permissive: "RESTRICTIVE" },
+      { policyname: "folders_sensitive_write", permissive: "RESTRICTIVE" },
       { policyname: "portal_files_sensitive_insert", permissive: "RESTRICTIVE" },
     ]);
   });
