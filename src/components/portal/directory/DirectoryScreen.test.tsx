@@ -77,6 +77,16 @@ describe("DirectoryScreen birthdays", () => {
     expect(card.textContent).not.toContain("Goes by");
   });
 
+  it("addresses the contact dialog to the preferred name", () => {
+    // jsdom has no modal dialogs; opening just sets the attribute, as in ContactDialog.test.
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    };
+    render(<DirectoryScreen data={withBirthday()} preview={{ themeDate: new Date("2027-01-04T15:00:00Z") }} />);
+    fireEvent.click(within(cardFor()).getByRole("button", { name: /^Contact me\s*:\s*Sis\.\s+Monique$/ }));
+    expect(screen.getByRole("dialog").textContent?.replace(/\s+/g, " ")).toContain("Contact Sis. Monique");
+  });
+
   it("adds the year when the loader read one (super admins)", () => {
     render(<DirectoryScreen data={withBirthday(1980)} preview={{ themeDate: new Date("2027-01-04T15:00:00Z") }} />);
     expect(cardFor().textContent).toContain("Birthday: March 4, 1980");

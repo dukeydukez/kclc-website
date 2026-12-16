@@ -344,7 +344,7 @@
     - `role="status"`;
     - motion only on `transform` and `opacity`, respecting `prefers-reduced-motion`.
   - **Directory:**
-    - cards gain `birthday: string | null` ("March 4"), `preferredName: string | null` (shown as "Goes by …"), and `birthYear: number | null`;
+    - cards gain `birthday: string | null` ("March 4"), `preferredName: string | null` (shown as "Goes by …"; since Dec 16 it leads the card instead, full name underneath), and `birthYear: number | null`;
     - `loadDirectory` adds the three columns to its select and calls `db.schema("portal").rpc("birth_years")` unconditionally inside its existing `Promise.all`. Only super admins get rows, so there's no `requireAdmin` round trip;
     - a failed `birth_years` read leaves the years null and logs. It doesn't fail the directory.
   - **Admin person page:**
@@ -360,7 +360,7 @@
   - `isViewer` is set;
   - a birthday read failure still renders Home without the card;
   - `BirthdayShoutout` handles empty, two people, and the viewer's own card;
-  - the directory card shows "Birthday: March 4" and "Goes by Sis. Monique" for staff, and "March 4, 1980" when `birth_years` returns a row;
+  - the directory card shows "Birthday: March 4" and "Goes by Sis. Monique" (now: "Sis. Monique" as the heading, full name underneath) for staff, and "March 4, 1980" when `birth_years` returns a row;
   - `loadDirectory` makes exactly one `birth_years` call and no `requireAdmin` call;
   - `BIRTHDAY_COLUMNS` excludes `birth_year`;
   - `loadPerson` maps "Not answered yet";
@@ -489,7 +489,7 @@
   - the My account About you section and the feed switch;
   - home with one shout-out, with two, and with the viewer's own;
   - the calendar month, day panel and agenda with chips and the legend;
-  - a directory card with a birthday and "Goes by";
+  - a directory card with a birthday and a preferred name;
   - the person page.
 
   Then:
