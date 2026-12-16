@@ -3,7 +3,15 @@
 import type { FolderVisibility } from "../database.aliases";
 import { formatBytes } from "./rules";
 
-export type FolderRow = { id: string; name: string; ministry_id: string | null; visibility: FolderVisibility; sort_order: number };
+export type FolderRow = {
+  id: string;
+  name: string;
+  ministry_id: string | null;
+  visibility: FolderVisibility;
+  sort_order: number;
+  /** Needs the two-step unlock to open. Missing means false. */
+  sensitive?: boolean;
+};
 export type FileRow = {
   id: string;
   folder_id: string;
@@ -26,6 +34,8 @@ export type FolderCard = {
   owner: string;
   churchWide: boolean;
   access: string;
+  /** Needs the two-step unlock to open. */
+  sensitive: boolean;
 };
 
 export type FileEntry = {
@@ -85,6 +95,7 @@ export function folderCard(row: FolderRow, ministries: ReadonlyMap<string, strin
     owner: churchWide ? "Church-wide" : (ministries.get(row.ministry_id ?? "") ?? "Ministry"),
     churchWide,
     access: ACCESS[row.visibility],
+    sensitive: row.sensitive === true,
   };
 }
 

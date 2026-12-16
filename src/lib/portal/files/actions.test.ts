@@ -12,6 +12,7 @@ let calls: Call[] = [];
 let results: Record<string, Result[]> = {};
 let role = "staff";
 let rights: Record<string, boolean> = {};
+let rpcErrors: Record<string, { code: string; message?: string }> = {};
 const getUser = vi.fn();
 const rpc = vi.fn();
 
@@ -82,9 +83,20 @@ beforeEach(() => {
   calls = [];
   results = {};
   role = "staff";
-  rights = { can_upload_to: true, can_see_folder: true, can_manage_folder: true, can_post_to: true, record_upload: true };
+  rights = {
+    can_upload_to: true,
+    can_see_folder: true,
+    can_manage_folder: true,
+    can_post_to: true,
+    record_upload: true,
+    folder_is_sensitive: false,
+  };
+  rpcErrors = {};
   rpc.mockReset();
   rpc.mockImplementation(async (_schema: string, fn: string) => {
+    calls.push({ table: "rpc", op: fn, args: [] });
+    if (rpcErrors[fn]) return { data: null, error: rpcErrors[fn] };
+    if (fn === "log_sensitive_access") return { data: null, error: null };
     if (fn === "my_access") return { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null };
     if (fn in rights) return { data: rights[fn], error: null };
     return { data: null, error: { message: "unknown rpc" } };
@@ -506,5 +518,144 @@ describe("deleteFile", () => {
     results["files.delete"] = [{ data: [], error: null }];
     expect((await deleteFile(FILE)).ok).toBe(false);
     expect(ops("storage", "remove")).toEqual([]);
+  });
+});
+
+describe("sensitive folders", () => {
+  const SECRET = "Altar Call names.pdf";
+  const path = storagePathFor(FOLDER, "names.pdf");
+  const logs = () => rpc.mock.calls.filter((c) => c[1] === "log_sensitive_access").map((c) => c[2]);
+  const order = () => calls.filter((c) => c.table === "rpc" || c.table === "storage" || c.op === "insert" || c.op === "delete").map((c) => `${c.table}.${c.op}`);
+
+  beforeEach(() => {
+    rights.folder_is_sensitive = true;
+  });
+
+  describe("downloadUrl / viewUrl", () => {
+    const file = { data: { id: FILE, folder_id: FOLDER, storage_path: path, name: SECRET, mime: PDF }, error: null };
+
+    it("records the download before signing", async () => {
+      results["files.select"] = [file];
+      results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
+      expect(await downloadUrl(FILE)).toEqual({ ok: true, url: "https://signed" });
+      expect(logs()).toEqual([{ p_kind: "download", p_folder: FOLDER, p_file: FILE, p_path: null }]);
+      expect(order().indexOf("rpc.log_sensitive_access")).toBeLessThan(order().indexOf("storage.createSignedUrl"));
+    });
+
+    it("records a view before signing", async () => {
+      results["files.select"] = [file];
+      results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
+      expect(await viewUrl(FILE)).toEqual({ ok: true, url: "https://signed" });
+      expect(logs()).toEqual([{ p_kind: "view", p_folder: FOLDER, p_file: FILE, p_path: null }]);
+    });
+
+    it("never calls createSignedUrl when the record fails, and says the folder locked again", async () => {
+      rpcErrors.log_sensitive_access = { code: "42501", message: "this folder is locked" };
+      results["files.select"] = [file, file];
+      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: "This folder locked again. Enter your code to keep going." });
+      expect(await viewUrl(FILE)).toEqual({ ok: false, error: "This folder locked again. Enter your code to keep going." });
+      expect(ops("storage", "createSignedUrl")).toEqual([]);
+    });
+
+    it("maps a refused link (400 Object not found) to the locked-again copy, never a server error", async () => {
+      results["files.select"] = [file];
+      results["storage.createSignedUrl"] = [{ data: null, error: { message: "Object not found" } }];
+      expect(await downloadUrl(FILE)).toEqual({ ok: false, error: "This folder locked again. Enter your code to keep going." });
+    });
+
+    it("a normal folder never records", async () => {
+      rights.folder_is_sensitive = false;
+      results["files.select"] = [file];
+      results["storage.createSignedUrl"] = [{ data: { signedUrl: "https://signed" }, error: null }];
+      await downloadUrl(FILE);
+      expect(logs()).toEqual([]);
+    });
+  });
+
+  describe("uploads", () => {
+    const input = { folderId: FOLDER, path, name: "names.pdf", size: 2048, mime: PDF };
+
+    it("beginUpload refuses a post attachment for a sensitive folder", async () => {
+      const out = await beginUpload({ folderId: FOLDER, name: "names.pdf", size: 10, mime: PDF, postId: POST });
+      expect(out).toEqual({ ok: false, error: "Files in a locked folder can’t be attached to an update." });
+      expect(storageCalls()).toEqual([]);
+    });
+
+    it("finishUpload records folder_open and the upload before checking the object and inserting", async () => {
+      results["storage.info"] = [{ data: { size: 2048, contentType: PDF }, error: null }];
+      results["files.insert"] = [{ data: { id: FILE }, error: null }];
+      expect((await finishUpload(input)).ok).toBe(true);
+      expect(logs()).toEqual([
+        { p_kind: "folder_open", p_folder: FOLDER, p_file: null, p_path: null },
+        { p_kind: "upload", p_folder: FOLDER, p_file: null, p_path: path },
+      ]);
+      const o = order();
+      expect(o.lastIndexOf("rpc.log_sensitive_access")).toBeLessThan(o.indexOf("storage.info"));
+      expect(o.indexOf("storage.info")).toBeLessThan(o.indexOf("files.insert"));
+    });
+
+    it("finishUpload stops when the record fails", async () => {
+      rpcErrors.log_sensitive_access = { code: "42501" };
+      const out = await finishUpload(input);
+      expect(out.ok).toBe(false);
+      expect(ops("storage", "info")).toEqual([]);
+      expect(ops("files", "insert")).toEqual([]);
+    });
+
+    it("abandonUpload records the upload before removing, and stops when the record fails", async () => {
+      results["files.select"] = [{ data: null, error: null }];
+      results["storage.info"] = [{ data: { createdAt: new Date().toISOString() }, error: null }];
+      results["storage.remove"] = [{ data: [{ name: path }], error: null }];
+      expect(await abandonUpload({ folderId: FOLDER, path, name: "names.pdf" })).toEqual({ ok: true });
+      expect(logs()).toEqual([{ p_kind: "upload", p_folder: FOLDER, p_file: null, p_path: path }]);
+      expect(order().indexOf("rpc.log_sensitive_access")).toBeLessThan(order().indexOf("storage.remove"));
+
+      calls = [];
+      rpcErrors.log_sensitive_access = { code: "42501" };
+      expect((await abandonUpload({ folderId: FOLDER, path, name: "names.pdf" })).ok).toBe(false);
+      expect(ops("storage", "remove")).toEqual([]);
+    });
+  });
+
+  describe("deleteFile", () => {
+    const file = { data: { id: FILE, folder_id: FOLDER, storage_path: path, name: SECRET }, error: null };
+    const folder = { data: { id: FOLDER, ministry_id: YOUTH, sensitive: true }, error: null };
+
+    it("records the delete before the row delete, then removes the object too", async () => {
+      results["files.select"] = [file];
+      results["folders.select"] = [folder];
+      results["files.delete"] = [{ data: [{ id: FILE }], error: null }];
+      results["storage.remove"] = [{ data: [{ name: path }], error: null }];
+      expect((await deleteFile(FILE)).ok).toBe(true);
+      expect(logs()).toEqual([{ p_kind: "delete", p_folder: FOLDER, p_file: FILE, p_path: null }]);
+      const o = order();
+      expect(o.indexOf("rpc.log_sensitive_access")).toBeLessThan(o.indexOf("files.delete"));
+      expect(o.indexOf("files.delete")).toBeLessThan(o.indexOf("storage.remove"));
+    });
+
+    it("deletes nothing when the record fails", async () => {
+      rpcErrors.log_sensitive_access = { code: "42501" };
+      results["files.select"] = [file];
+      results["folders.select"] = [folder];
+      expect((await deleteFile(FILE)).ok).toBe(false);
+      expect(ops("files", "delete")).toEqual([]);
+      expect(ops("storage", "remove")).toEqual([]);
+    });
+  });
+
+  it("guard: no failure path logs a folder or file name", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    rpcErrors.log_sensitive_access = { code: "42501", message: SECRET };
+    results["files.select"] = [
+      { data: { id: FILE, folder_id: FOLDER, storage_path: path, name: SECRET, mime: PDF }, error: null },
+      { data: { id: FILE, folder_id: FOLDER, storage_path: path, name: SECRET, mime: PDF }, error: null },
+      { data: { id: FILE, folder_id: FOLDER, storage_path: path, name: SECRET }, error: null },
+    ];
+    results["folders.select"] = [{ data: { id: FOLDER, ministry_id: YOUTH, sensitive: true }, error: null }];
+    await downloadUrl(FILE);
+    await viewUrl(FILE);
+    await deleteFile(FILE);
+    await finishUpload({ folderId: FOLDER, path, name: "names.pdf", size: 2048, mime: PDF });
+    expect(JSON.stringify(spy.mock.calls)).not.toMatch(/Altar Call|names\.pdf/);
   });
 });

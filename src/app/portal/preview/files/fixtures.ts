@@ -87,5 +87,6 @@ export function previewFolder(viewer: PreviewViewer, empty: boolean): FolderData
     canUpload: true,
     canDelete: admin,
     deleteNote: admin ? null : ASK_ADMIN_NOTE,
+    lockAt: null,
   };
 }

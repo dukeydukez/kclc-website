@@ -83,6 +83,11 @@ describe("attachFolderFor", () => {
     expect(attachFolderFor(WORSHIP, folders)).toBeNull();
     expect(attachFolderFor(null, folders.filter((f) => f.name !== "Templates & Forms"))).toBeNull();
   });
+  it("skips sensitive folders, so attachments never land in one", () => {
+    const withSensitive = [{ ...folder(305, "Altar Call", YOUTH, -1), sensitive: true }, ...folders];
+    expect(attachFolderFor(YOUTH, withSensitive)?.id).toBe(id(304));
+    expect(attachFolderFor(YOUTH, [withSensitive[0]])).toBeNull();
+  });
 });
 
 describe("postEntry", () => {

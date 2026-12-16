@@ -29,7 +29,7 @@ vi.mock("@supabase/ssr", () => ({
   }),
 }));
 
-const { proxy, detailsAnsweredFrom } = await import("./proxy");
+const { proxy, detailsAnsweredFrom, sensitiveMemberFrom } = await import("./proxy");
 const { resetPortalNoticesForTests } = await import("@/lib/portal/log");
 
 const NO_STORE = "private, no-store";
@@ -242,5 +242,32 @@ describe("proxy About you gate", () => {
   it("detailsAnsweredFrom(undefined) and detailsAnsweredFrom(null) return false", () => {
     expect(detailsAnsweredFrom(undefined)).toBe(false);
     expect(detailsAnsweredFrom(null)).toBe(false);
+  });
+});
+
+describe("sensitive ministry members in the proxy", () => {
+  it("sends a staff member of a sensitive ministry at aal1 to two-step setup", async () => {
+    signedIn();
+    access = { ...access, sensitive_member: true };
+    const res = await proxy(request("/portal/files"));
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/portal/security/setup");
+  });
+
+  it("sensitive_member false lets staff through as today", async () => {
+    signedIn();
+    access = { ...access, sensitive_member: false };
+    const res = await proxy(request("/portal/files"));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("a row without the key counts as false and logs a notice once", () => {
+    resetPortalNoticesForTests();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(sensitiveMemberFrom({ status: "approved" })).toBe(false);
+    expect(sensitiveMemberFrom({ status: "approved" })).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("[portal] my_access has no sensitive_member; migration not applied");
+    expect(sensitiveMemberFrom(null)).toBe(false);
+    expect(sensitiveMemberFrom({ sensitive_member: true })).toBe(true);
   });
 });

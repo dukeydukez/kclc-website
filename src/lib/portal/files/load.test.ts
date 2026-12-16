@@ -5,14 +5,19 @@ vi.mock("server-only", () => ({}));
 type Result = { data?: unknown; error: { code?: string } | null };
 let results: Record<string, Result[]> = {};
 let role = "staff";
-let rights: Record<string, boolean> = {};
-const OPS = ["select", "eq", "in", "ilike", "limit", "order", "maybeSingle"];
+let rights: Record<string, unknown> = {};
+let rpcErrors: Record<string, { code: string; message?: string }> = {};
+let tableCalls: { table: string; op: string; args: unknown[] }[] = [];
+const rpcCalls: { fn: string; args: unknown }[] = [];
+const listFactors = vi.fn();
+const OPS = ["select", "eq", "in", "not", "ilike", "limit", "order", "maybeSingle"];
 
 function builder(table: string) {
   let key = "";
   const chain: Record<string, unknown> = {};
   for (const op of OPS) {
-    chain[op] = () => {
+    chain[op] = (...args: unknown[]) => {
+      tableCalls.push({ table, op, args });
       if (!key) key = `${table}.${op}`;
       return chain;
     };
@@ -28,18 +33,20 @@ const storageFrom = vi.fn(() => ({ createSignedUrls }));
 vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({
     storage: { from: storageFrom },
-    auth: { getUser: async () => ({ data: { user: { id: "u1" } }, error: null }) },
+    auth: { getUser: async () => ({ data: { user: { id: "u1" } }, error: null }), mfa: { listFactors } },
     from: (table: string) => builder(table),
     schema: () => ({
-      rpc: async (fn: string) =>
-        fn === "my_access"
-          ? { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null }
-          : { data: rights[fn] ?? false, error: null },
+      rpc: async (fn: string, args?: unknown) => {
+        rpcCalls.push({ fn, args });
+        if (fn === "my_access") return { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null };
+        if (rpcErrors[fn]) return { data: null, error: rpcErrors[fn] };
+        return { data: rights[fn] ?? false, error: null };
+      },
     }),
   }),
 }));
 
-const { loadFolder, loadLibrary } = await import("./load");
+const { loadFolder, loadLibrary, readFolderForMetadata } = await import("./load");
 
 const FOLDER = "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f";
 const folderRow = (ministry_id: string | null) => ({
@@ -51,6 +58,11 @@ beforeEach(() => {
   results = {};
   role = "staff";
   rights = { can_upload_to: true, can_manage_folder: true };
+  rpcErrors = {};
+  tableCalls = [];
+  rpcCalls.length = 0;
+  listFactors.mockReset();
+  listFactors.mockResolvedValue({ data: { all: [{ id: "f1", factor_type: "totp", status: "verified" }] }, error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
   createSignedUrls.mockReset();
   storageFrom.mockClear();
@@ -157,5 +169,104 @@ describe("thumbnails", () => {
     const out = await loadLibrary("a");
     if (out.kind !== "ok") throw new Error("expected ok");
     expect(out.data.results?.[0].thumbUrl).toBe("https://signed/a");
+  });
+});
+
+describe("sensitive folders", () => {
+  const MINISTRY = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d";
+  const SECRET = "Altar Call prayer list.pdf";
+  const sensitiveRow = () => ({
+    data: { id: FOLDER, name: "Altar Call", ministry_id: MINISTRY, visibility: "ministry", sort_order: 0, sensitive: true },
+    error: null,
+  });
+  const fileRow = (id: string, mime: string, folder = FOLDER) => ({
+    id, folder_id: folder, name: SECRET, size_bytes: 10, mime, uploaded_by: null,
+    created_at: "2026-12-01T12:00:00Z", storage_path: `${folder}/${id}`,
+  });
+  const UNTIL = "2026-12-16T20:42:00+00:00";
+
+  it("returns locked, without reading files or logging, when there's no current unlock", async () => {
+    results["folders.select"] = [sensitiveRow()];
+    const out = await loadFolder(FOLDER);
+    expect(out).toMatchObject({ kind: "locked", folder: { id: FOLDER, sensitive: true }, hasFactor: true });
+    expect(tableCalls.some((c) => c.table === "files")).toBe(false);
+    expect(rpcCalls.some((c) => c.fn === "log_sensitive_access")).toBe(false);
+  });
+
+  it("locked reports hasFactor false without a verified TOTP factor", async () => {
+    results["folders.select"] = [sensitiveRow()];
+    listFactors.mockResolvedValue({ data: { all: [{ id: "f1", factor_type: "totp", status: "unverified" }] }, error: null });
+    expect(await loadFolder(FOLDER)).toMatchObject({ kind: "locked", hasFactor: false });
+  });
+
+  it("logs folder_open before reading files when unlocked, and carries lockAt", async () => {
+    results["folders.select"] = [sensitiveRow()];
+    rights.current_unlock_until = UNTIL;
+    results["files.select"] = [{ data: [], error: null }];
+    const out = await loadFolder(FOLDER);
+    expect(out).toMatchObject({ kind: "ok", data: { lockAt: UNTIL } });
+    expect(rpcCalls.find((c) => c.fn === "log_sensitive_access")?.args).toEqual({
+      p_kind: "folder_open", p_folder: FOLDER, p_file: null, p_path: null,
+    });
+    expect(rpcCalls.findIndex((c) => c.fn === "log_sensitive_access")).toBeGreaterThan(-1);
+  });
+
+  it("returns error, not files, when the open log fails", async () => {
+    results["folders.select"] = [sensitiveRow()];
+    rights.current_unlock_until = UNTIL;
+    rpcErrors.log_sensitive_access = { code: "42501", message: "this folder is locked" };
+    results["files.select"] = [{ data: [fileRow("a", "application/pdf")], error: null }];
+    expect(await loadFolder(FOLDER)).toEqual({ kind: "error" });
+    expect(tableCalls.some((c) => c.table === "files")).toBe(false);
+  });
+
+  it("a normal folder has lockAt null and never logs", async () => {
+    results["folders.select"] = [folderRow(null)];
+    expect(await loadFolder(FOLDER)).toMatchObject({ kind: "ok", data: { lockAt: null } });
+    expect(rpcCalls.some((c) => c.fn === "log_sensitive_access" || c.fn === "current_unlock_until")).toBe(false);
+  });
+
+  it("entriesWithThumbs signs nothing for a sensitive row", async () => {
+    results["folders.select"] = [sensitiveRow()];
+    rights.current_unlock_until = UNTIL;
+    results["files.select"] = [{ data: [fileRow("a", "image/png")], error: null }];
+    const out = await loadFolder(FOLDER);
+    expect(createSignedUrls).not.toHaveBeenCalled();
+    if (out.kind !== "ok") throw new Error("expected ok");
+    expect(out.data.files[0].thumbUrl).toBeUndefined();
+  });
+
+  it("loadLibrary search leaves out a sensitive folder's files", async () => {
+    const OTHER = "99999999-9999-4999-8999-999999999999";
+    results["folders.select"] = [{ data: [folderRow(null).data, { ...sensitiveRow().data, id: OTHER }], error: null }];
+    results["files.select"] = [{ data: [], error: null }];
+    await loadLibrary("prayer");
+    expect(tableCalls.find((c) => c.table === "files" && c.op === "not")?.args).toEqual(["folder_id", "in", `(${OTHER})`]);
+  });
+
+  it("loadLibrary search skips the filter when no folder is sensitive", async () => {
+    results["folders.select"] = [{ data: [folderRow(null).data], error: null }];
+    results["files.select"] = [{ data: [], error: null }];
+    await loadLibrary("prayer");
+    expect(tableCalls.some((c) => c.table === "files" && c.op === "not")).toBe(false);
+  });
+
+  it("readFolderForMetadata reads id, name, sensitive and never logs", async () => {
+    results["folders.select"] = [sensitiveRow()];
+    expect(await readFolderForMetadata(FOLDER)).toEqual({ id: FOLDER, name: "Altar Call", sensitive: true });
+    expect(tableCalls.find((c) => c.table === "folders" && c.op === "select")?.args).toEqual(["id, name, sensitive"]);
+    expect(rpcCalls.some((c) => c.fn === "log_sensitive_access")).toBe(false);
+    expect(await readFolderForMetadata("nope")).toBeNull();
+  });
+
+  it("guard: failure paths log no folder or file name", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    results["folders.select"] = [sensitiveRow(), sensitiveRow()];
+    rights.current_unlock_until = UNTIL;
+    rpcErrors.log_sensitive_access = { code: "42501", message: "Altar Call" };
+    await loadFolder(FOLDER);
+    rpcErrors = { current_unlock_until: { code: "500", message: SECRET } };
+    await loadFolder(FOLDER);
+    expect(JSON.stringify(spy.mock.calls)).not.toMatch(/Altar Call/);
   });
 });

@@ -9,14 +9,21 @@
 // policy allows it); the browser also calls abandonUpload on any refusal.
 // Delete: the audited files row goes first; the storage policy only lets an
 // object go once no row points at it.
+//
+// Sensitive folders: every signed link, upload finish, abandon and delete
+// records first (portal.log_sensitive_access) and stops if the record fails.
+// The record is also the key: the files policy needs a folder_open in the
+// current unlock and the storage policies need the ticket each record writes.
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
 import { GENERIC, NO_UPLOAD, allowed, checkPostAttachment, checkStoredObject, mapUploadError } from "./checks";
 import { ASK_ADMIN_NOTE } from "./copy";
+import { isSensitiveFolder, logSensitive } from "./record";
 import { displayName, isUploadPathFor, safeNameOf, storagePathFor, validateUpload } from "./rules";
 import { BUCKET, filesCaller, logFilesFailure } from "./session";
 import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload, signView } from "./upload";
+import { SENSITIVE_COPY } from "./sensitive";
 import { previewOf } from "./view";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
@@ -25,6 +32,8 @@ const NO_PREVIEW = "This file can’t be previewed. Download it instead.";
 const LEAD_ONLY = "Only the ministry lead or an admin can delete this file.";
 const BAD_PATH = "That upload doesn’t match this folder. Please try again.";
 const FILES = "/portal/files";
+const LOCKED_AGAIN = SENSITIVE_COPY.lockedAgain;
+const NO_SENSITIVE_ATTACH = "Files in a locked folder can’t be attached to an update.";
 
 const id = z.uuid();
 const uploadSchema = z.object({
@@ -58,6 +67,7 @@ export async function beginUpload(input: UploadFields): Promise<BeginResult> {
     if (!(await allowed(caller, "can_upload_to", folderId))) return { ok: false, error: NO_UPLOAD };
     // Refuse a post attachment before any bytes move; finishUpload checks again.
     if (checked.fields.postId) {
+      if (await isSensitiveFolder(caller, folderId)) return { ok: false, error: NO_SENSITIVE_ATTACH };
       const refused = await checkPostAttachment(caller, checked.fields.postId, folderId);
       if (refused) return { ok: false, error: refused };
     }
@@ -80,6 +90,13 @@ export async function finishUpload(input: UploadFields & { path: string }): Prom
   try {
     const caller = await filesCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
+    if (await isSensitiveFolder(caller, folderId)) {
+      if (postId) return { ok: false, error: NO_SENSITIVE_ATTACH };
+      // folder_open first: the insert's returning select needs it in this unlock.
+      const recorded =
+        (await logSensitive(caller, "folder_open", folderId)) && (await logSensitive(caller, "upload", folderId, null, path));
+      if (!recorded) return { ok: false, error: LOCKED_AGAIN };
+    }
     const stored = await checkStoredObject(caller, path, mime);
     if (typeof stored === "string") return { ok: false, error: stored };
     if (postId) {
@@ -127,11 +144,22 @@ export async function abandonUpload(input: { folderId: string; path: string; nam
   try {
     const caller = await filesCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
+    if ((await isSensitiveFolder(caller, folderId)) && !(await logSensitive(caller, "upload", folderId, null, path))) {
+      return { ok: false, error: LOCKED_AGAIN };
+    }
     return await removeAbandoned(caller, path, "files", BAD_PATH);
   } catch (err) {
     logFilesFailure("abandon upload", err);
     return { ok: false, error: GENERIC };
   }
+}
+
+/**
+ * In a sensitive folder a refused link (storage answers 400 "Object not found"
+ * when the read ticket is gone) means the unlock ended: ask for the code again.
+ */
+function lockedOnRefusal(out: DownloadResult): DownloadResult {
+  return out.ok ? out : { ok: false, error: LOCKED_AGAIN };
 }
 
 /** A 60-second, download-only link, after checking the caller can see the folder. */
@@ -147,6 +175,10 @@ export async function downloadUrl(fileId: string): Promise<DownloadResult> {
       .maybeSingle();
     if (error) throw error;
     if (!file || !(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
+    if (await isSensitiveFolder(caller, file.folder_id)) {
+      if (!(await logSensitive(caller, "download", file.folder_id, file.id))) return { ok: false, error: LOCKED_AGAIN };
+      return lockedOnRefusal(await signDownload(caller, file.storage_path, file.name));
+    }
     return await signDownload(caller, file.storage_path, file.name);
   } catch (err) {
     logFilesFailure("download link", err);
@@ -168,6 +200,10 @@ export async function viewUrl(fileId: string): Promise<DownloadResult> {
     if (error) throw error;
     if (!file || !(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
     if (!previewOf(file.mime)) return { ok: false, error: NO_PREVIEW };
+    if (await isSensitiveFolder(caller, file.folder_id)) {
+      if (!(await logSensitive(caller, "view", file.folder_id, file.id))) return { ok: false, error: LOCKED_AGAIN };
+      return lockedOnRefusal(await signView(caller, file.storage_path));
+    }
     return await signView(caller, file.storage_path);
   } catch (err) {
     logFilesFailure("view link", err);
@@ -193,11 +229,16 @@ export async function deleteFile(fileId: string): Promise<ActionResult> {
       .maybeSingle();
     if (error) throw error;
     if (!file) return { ok: false, error: NOT_FOUND };
-    const folder = await caller.supabase.from("folders").select("id, ministry_id").eq("id", file.folder_id).maybeSingle();
+    const folder = await caller.supabase.from("folders").select("id, ministry_id, sensitive").eq("id", file.folder_id).maybeSingle();
     if (folder.error) throw folder.error;
     if (!folder.data) return { ok: false, error: NOT_FOUND };
     if (folder.data.ministry_id === null && !caller.admin) return { ok: false, error: ASK_ADMIN_NOTE };
     if (!(await allowed(caller, "can_manage_folder", file.folder_id))) return { ok: false, error: LEAD_ONLY };
+    // The row was readable, so this unlock's folder_open is already recorded.
+    // The delete record writes the ticket the storage delete policy needs.
+    if (folder.data.sensitive === true && !(await logSensitive(caller, "delete", file.folder_id, file.id))) {
+      return { ok: false, error: LOCKED_AGAIN };
+    }
 
     const deleted = await caller.supabase.from("files").delete().eq("id", fileId).select("id");
     if (deleted.error) {

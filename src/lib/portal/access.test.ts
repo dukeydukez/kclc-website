@@ -661,3 +661,32 @@ describe("decidePortalAccess: About you gate", () => {
     });
   });
 });
+
+describe("sensitive ministry members", () => {
+  it("staff in a sensitive ministry at aal1 with a factor go to verify", () => {
+    expect(decidePortalAccess(staff("/portal/files", { sensitiveMember: true, aal: { current: "aal1", next: "aal2" } }))).toMatchObject({
+      kind: "redirect",
+      reason: "mfa_verify",
+      to: "/portal/security/verify?next=%2Fportal%2Ffiles",
+    });
+  });
+
+  it("staff in a sensitive ministry at aal1 without a factor go to setup", () => {
+    expect(decidePortalAccess(staff("/portal/files", { sensitiveMember: true }))).toMatchObject({ kind: "redirect", reason: "mfa_setup" });
+  });
+
+  it("applies regardless of a future MFA date", () => {
+    expect(decidePortalAccess(leader({ sensitiveMember: true, mfaRequiredFrom: "2099-01-01" }))).toMatchObject({ reason: "mfa_setup" });
+  });
+
+  it("is allowed at aal2", () => {
+    expect(decidePortalAccess(staff("/portal/files", { sensitiveMember: true, aal: { current: "aal2", next: "aal2" } }))).toEqual({
+      kind: "allow",
+    });
+  });
+
+  it("sensitiveMember false or missing keeps today's staff behaviour", () => {
+    expect(decidePortalAccess(staff("/portal/files", { sensitiveMember: false }))).toEqual({ kind: "allow" });
+    expect(decidePortalAccess(staff("/portal/files"))).toEqual({ kind: "allow" });
+  });
+});

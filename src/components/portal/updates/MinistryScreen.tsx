@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 import type { MinistryData } from "@/lib/portal/updates/load";
 import { FileList } from "../files/FileList";
 import { Alert, Badge, ButtonLink, Card, EmptyState, pageClass } from "../ui";
@@ -39,7 +40,7 @@ function Events({ data }: { data: MinistryData }) {
 function Files({ data, filesPath }: { data: MinistryData; filesPath: string }) {
   return (
     <Card id="ministry-files" title="Files">
-      {data.folders.length === 0 ? <EmptyState title="This ministry has no folders yet." /> : null}
+      {data.folders.length === 0 && data.lockedFolders.length === 0 ? <EmptyState title="This ministry has no folders yet." /> : null}
       <div className="space-y-6">
         {data.folders.map((f) => (
           <section key={f.folder.id} aria-labelledby={`folder-${f.folder.id}`}>
@@ -56,6 +57,19 @@ function Files({ data, filesPath }: { data: MinistryData; filesPath: string }) {
             ) : (
               <p className="text-sm text-subtext">No files yet.</p>
             )}
+          </section>
+        ))}
+        {data.lockedFolders.map((f) => (
+          <section key={f.id} aria-labelledby={`folder-${f.id}`}>
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+              <h3 id={`folder-${f.id}`} className="font-semibold text-navy [overflow-wrap:anywhere]">
+                {f.name}
+              </h3>
+              <Link href={`${filesPath}/${f.id}`} prefetch={false} className={`inline-flex min-h-11 items-center text-sm ${LINK}`}>
+                Open folder
+              </Link>
+            </div>
+            <p className="text-sm text-subtext">{SENSITIVE_COPY.cardHint}</p>
           </section>
         ))}
       </div>

@@ -57,6 +57,8 @@ export type AccessInput = {
   mfaRequiredFrom?: string | null;
   /** my_access().details_answered_at is set. Undefined or false means not answered. */
   detailsAnswered?: boolean;
+  /** my_access().sensitive_member: in a ministry with a sensitive folder. Undefined means false. */
+  sensitiveMember?: boolean;
   /** Toronto calendar day, YYYY-MM-DD. */
   today: string;
   aal?: { current: AalLevel; next: AalLevel };
@@ -182,7 +184,9 @@ function isIdle(i: AccessInput): boolean {
 
 // Mirrors portal.mfa_satisfied(): for super admin, admin and leadership a missing date
 // means due now (the database also refuses such a row since migration 0800).
+// A member of a ministry with a sensitive folder needs two-step whatever their role or date.
 function mfaDue(i: AccessInput): boolean {
+  if (i.sensitiveMember === true) return true;
   if (!i.churchRole || !MFA_ROLES.includes(i.churchRole)) return false;
   if (!i.mfaRequiredFrom) return true;
   return i.mfaRequiredFrom.slice(0, 10) <= i.today;

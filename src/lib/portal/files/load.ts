@@ -2,9 +2,12 @@ import "server-only";
 
 // Reads for the file library, made as the signed-in person: RLS returns only
 // folders and files they can see. Fails closed: any read error is "error".
+import { cache } from "react";
 import { z } from "zod";
+import { planTotpSetup } from "../security/factors";
 import { allowed } from "./checks";
 import { ASK_ADMIN_NOTE } from "./copy";
+import { logSensitive, unlockUntil } from "./record";
 import { type FilesCaller, filesCaller, logFilesFailure } from "./session";
 import { signThumbs } from "./upload";
 import {
@@ -20,6 +23,9 @@ import {
 } from "./view";
 
 export type FilesLoad<T> = { kind: "ok"; data: T } | { kind: "signed_out" } | { kind: "not_found" } | { kind: "error" };
+/** A sensitive folder with no current unlock: its card and whether the person has a code to enter. */
+export type LockedFolder = { kind: "locked"; folder: FolderCard; hasFactor: boolean };
+export type FolderLoad = FilesLoad<FolderData> | LockedFolder;
 
 export type LibraryData = { folders: FolderCard[]; query: string; results: FileEntry[] | null };
 export type FolderData = {
@@ -30,9 +36,11 @@ export type FolderData = {
   canDelete: boolean;
   /** Shown in place of delete controls in church-wide folders for non-admins. */
   deleteNote: string | null;
+  /** When a sensitive folder's unlock ends (database time); null for every other folder. */
+  lockAt: string | null;
 };
 
-const FOLDER_COLUMNS = "id, name, ministry_id, visibility, sort_order";
+const FOLDER_COLUMNS = "id, name, ministry_id, visibility, sort_order, sensitive";
 const FILE_COLUMNS = "id, folder_id, name, size_bytes, mime, uploaded_by, created_at, storage_path";
 const SEARCH_LIMIT = 50;
 const FOLDER_LIMIT = 500;
@@ -48,7 +56,10 @@ function must<T>(result: { data: T | null; error: unknown }): T {
   return result.data as T;
 }
 
-async function withCaller<T>(where: string, read: (caller: FilesCaller) => Promise<FilesLoad<T>>): Promise<FilesLoad<T>> {
+async function withCaller<R>(
+  where: string,
+  read: (caller: FilesCaller) => Promise<R>,
+): Promise<R | { kind: "signed_out" } | { kind: "error" }> {
   try {
     const caller = await filesCaller();
     if (!caller) return { kind: "signed_out" };
@@ -72,14 +83,21 @@ async function peopleNames(caller: FilesCaller, rows: readonly FileRow[]): Promi
   return new Map((people ?? []).map((p) => [p.id, p.full_name]));
 }
 
-/** Entries for the rows, with one batch of signed thumbnail links for the images. */
+/**
+ * Entries for the rows, with one batch of signed thumbnail links for the
+ * images. Rows in a sensitive folder never get a thumbnail: each view of one
+ * goes through viewUrl and is recorded.
+ */
 async function entriesWithThumbs(
   caller: FilesCaller,
   rows: readonly FileRow[],
   people: ReadonlyMap<string, string>,
+  sensitive: ReadonlySet<string>,
   folders?: ReadonlyMap<string, string>,
 ): Promise<FileEntry[]> {
-  const paths = rows.filter((r) => r.storage_path && previewOf(r.mime) === "image").map((r) => r.storage_path as string);
+  const paths = rows
+    .filter((r) => r.storage_path && previewOf(r.mime) === "image" && !sensitive.has(r.folder_id))
+    .map((r) => r.storage_path as string);
   const thumbs = await signThumbs(caller, paths);
   return rows.map((r) => {
     const thumbUrl = r.storage_path ? thumbs.get(r.storage_path) : undefined;
@@ -90,7 +108,7 @@ async function entriesWithThumbs(
 
 /** Every folder the caller can see, and file-name search results when there's a query. */
 export function loadLibrary(query: string): Promise<FilesLoad<LibraryData>> {
-  return withCaller<LibraryData>("library", async (caller) => {
+  return withCaller("library", async (caller): Promise<FilesLoad<LibraryData>> => {
     const [folders, names] = await Promise.all([
       caller.supabase.from("folders").select(FOLDER_COLUMNS).limit(FOLDER_LIMIT).then(must<FolderRow[]>),
       ministryNames(caller),
@@ -98,14 +116,12 @@ export function loadLibrary(query: string): Promise<FilesLoad<LibraryData>> {
     const sorted = sortFolders(folders ?? []);
     if (!query) return { kind: "ok", data: { folders: sorted.map((f) => folderCard(f, names)), query, results: null } };
 
-    const rows = must<FileRow[]>(
-      await caller.supabase
-        .from("files")
-        .select(FILE_COLUMNS)
-        .ilike("name", likePattern(query))
-        .order("created_at", { ascending: false })
-        .limit(SEARCH_LIMIT),
-    );
+    // Sensitive folders' files never reach search. RLS hides them too unless
+    // the folder is open in the current unlock; this keeps them out even then.
+    const sensitive = new Set(sorted.filter((f) => f.sensitive === true).map((f) => f.id));
+    const search = caller.supabase.from("files").select(FILE_COLUMNS).ilike("name", likePattern(query));
+    const filtered = sensitive.size > 0 ? search.not("folder_id", "in", `(${[...sensitive].join(",")})`) : search;
+    const rows = must<FileRow[]>(await filtered.order("created_at", { ascending: false }).limit(SEARCH_LIMIT));
     const people = await peopleNames(caller, rows ?? []);
     const folderNames = new Map(sorted.map((f) => [f.id, f.name]));
     const lowered = query.toLowerCase();
@@ -114,28 +130,58 @@ export function loadLibrary(query: string): Promise<FilesLoad<LibraryData>> {
       data: {
         query,
         folders: sorted.filter((f) => f.name.toLowerCase().includes(lowered)).map((f) => folderCard(f, names)),
-        results: await entriesWithThumbs(caller, rows ?? [], people, folderNames),
+        results: await entriesWithThumbs(caller, rows ?? [], people, sensitive, folderNames),
       },
     };
   });
 }
 
-/** One folder with its files and what the caller may do there. */
-export function loadFolder(folderId: string): Promise<FilesLoad<FolderData>> {
+/** Whether the caller has a verified TOTP factor, so the unlock screen can ask for a code. */
+async function hasTotp(caller: FilesCaller): Promise<boolean> {
+  const listed = await caller.supabase.auth.mfa.listFactors();
+  if (listed.error) throw new ReadFailed(listed.error);
+  return planTotpSetup(listed.data?.all ?? []).verifiedId !== null;
+}
+
+/**
+ * For a sensitive folder: null when it's unlocked and the open is recorded
+ * (the files select policy needs that record first), the locked card when
+ * there's no current unlock, or "error" when the record fails.
+ */
+async function openSensitive(
+  caller: FilesCaller,
+  folder: FolderRow,
+  names: ReadonlyMap<string, string>,
+): Promise<{ lockAt: string } | LockedFolder | { kind: "error" }> {
+  const until = await unlockUntil(caller, folder.id);
+  if (!until) return { kind: "locked", folder: folderCard(folder, names), hasFactor: await hasTotp(caller) };
+  if (!(await logSensitive(caller, "folder_open", folder.id))) return { kind: "error" };
+  return { lockAt: until };
+}
+
+/** One folder with its files and what the caller may do there, or the locked card for a sensitive folder. */
+export function loadFolder(folderId: string): Promise<FolderLoad> {
   if (!z.uuid().safeParse(folderId).success) return Promise.resolve({ kind: "not_found" });
-  return withCaller<FolderData>("folder", async (caller) => {
+  return withCaller("folder", async (caller): Promise<FolderLoad> => {
     const folder = must<FolderRow | null>(
       await caller.supabase.from("folders").select(FOLDER_COLUMNS).eq("id", folderId).maybeSingle(),
     );
     if (!folder) return { kind: "not_found" };
-    const [files, names, canUpload, canManage] = await Promise.all([
+    const names = await ministryNames(caller);
+    const sensitive = folder.sensitive === true;
+    let lockAt: string | null = null;
+    if (sensitive) {
+      const opened = await openSensitive(caller, folder, names);
+      if ("kind" in opened) return opened;
+      lockAt = opened.lockAt;
+    }
+    const [files, canUpload, canManage] = await Promise.all([
       caller.supabase
         .from("files")
         .select(FILE_COLUMNS)
         .eq("folder_id", folderId)
         .order("created_at", { ascending: false })
         .then(must<FileRow[]>),
-      ministryNames(caller),
       allowed(caller, "can_upload_to", folderId),
       allowed(caller, "can_manage_folder", folderId),
     ]);
@@ -146,11 +192,33 @@ export function loadFolder(folderId: string): Promise<FilesLoad<FolderData>> {
       kind: "ok",
       data: {
         folder: folderCard(folder, names),
-        files: await entriesWithThumbs(caller, files ?? [], people),
+        files: await entriesWithThumbs(caller, files ?? [], people, new Set(sensitive ? [folderId] : [])),
         canUpload,
         canDelete,
         deleteNote: churchWide && !caller.admin ? ASK_ADMIN_NOTE : null,
+        lockAt,
       },
     };
   });
 }
+
+export type FolderMetadata = { id: string; name: string; sensitive: boolean };
+
+/**
+ * The folder's name and switch for page metadata only. Never records an open
+ * and reads no files, so a title can't unlock or log anything. One read per
+ * request (React cache). Null on any miss or error.
+ */
+export const readFolderForMetadata = cache(async (folderId: string): Promise<FolderMetadata | null> => {
+  if (!z.uuid().safeParse(folderId).success) return null;
+  try {
+    const caller = await filesCaller();
+    if (!caller) return null;
+    const { data, error } = await caller.supabase.from("folders").select("id, name, sensitive").eq("id", folderId).maybeSingle();
+    if (error) throw error;
+    return data ? { id: data.id, name: data.name, sensitive: data.sensitive === true } : null;
+  } catch (err) {
+    logFilesFailure("folder metadata load", err);
+    return null;
+  }
+});

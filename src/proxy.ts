@@ -57,6 +57,20 @@ export function detailsAnsweredFrom(row: Record<string, unknown> | null | undefi
   return Boolean(row.details_answered_at);
 }
 
+/**
+ * Whether the person is in a ministry with a sensitive folder, which makes
+ * two-step due. A row without the key means the migration isn't applied yet:
+ * count it as false (today's behaviour) and say so once per process.
+ */
+export function sensitiveMemberFrom(row: Record<string, unknown> | null | undefined): boolean {
+  if (!row) return false;
+  if (!("sensitive_member" in row)) {
+    logPortalNoticeOnce("my_access has no sensitive_member; migration not applied");
+    return false;
+  }
+  return row.sensitive_member === true;
+}
+
 /** Redirects, denials and anything carrying a cookie must never sit in a shared cache. */
 const NO_STORE = "private, no-store";
 
@@ -173,6 +187,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     churchRole: row?.church_role,
     mfaRequiredFrom: row?.mfa_required_from ?? null,
     detailsAnswered: detailsAnsweredFrom(row),
+    sensitiveMember: sensitiveMemberFrom(row),
     aal: aal.data ? { current: aal.data.currentLevel, next: aal.data.nextLevel } : undefined,
     sessionMode: parseSessionMode(request.cookies.get(PORTAL_MODE_COOKIE)?.value),
     lastActivityMs: parseLastActivity(request.cookies.get(PORTAL_SEEN_COOKIE)?.value),

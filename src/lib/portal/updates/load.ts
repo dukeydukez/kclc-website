@@ -6,6 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { type CalendarEventRow, CALENDAR_EVENT_COLUMNS, type CalendarItem, buildItems } from "../calendar/view";
 import { type FolderData, loadFolder } from "../files/load";
+import { type FolderCard, type FolderRow, folderCard } from "../files/view";
 import { DAY_MS } from "../calendar/zone";
 import { ReadFailed, feedEntries, must } from "./entries";
 import { CHURCH_WIDE_VALUE } from "./schema";
@@ -30,6 +31,8 @@ export type MinistryData = {
   ministry: { id: string; name: string; slug: string; description: string | null };
   posts: PostEntry[];
   folders: FolderData[];
+  /** Sensitive folders: a card only. Their files are never read here and no open is recorded. */
+  lockedFolders: FolderCard[];
   events: CalendarItem[];
   canPost: boolean;
 };
@@ -162,16 +165,21 @@ export function loadMinistry(slug: string, now: Date): Promise<UpdatesLoad<Minis
         .then(must<PostRow[]>),
       caller.supabase
         .from("folders")
-        .select("id")
+        .select("id, name, ministry_id, visibility, sort_order, sensitive")
         .eq("ministry_id", ministry.id)
         .order("sort_order")
         .order("name")
-        .then(must<{ id: string }[]>),
+        .then(must<FolderRow[]>),
       upcomingEvents(caller, ministry.id, ministries, now),
     ]);
+    // A sensitive folder is shown as a locked card: loadFolder would record an
+    // open (or return the locked kind) just for visiting the ministry page.
+    const open = (folderRows ?? []).filter((f) => f.sensitive !== true);
+    const locked = (folderRows ?? []).filter((f) => f.sensitive === true);
+    const names = new Map([[ministry.id, ministry.name]]);
     const [posts, folders] = await Promise.all([
       feedEntries(caller, viewer, rows ?? [], refs(ministries)),
-      Promise.all((folderRows ?? []).map((f) => loadFolder(f.id))),
+      Promise.all(open.map((f) => loadFolder(f.id))),
     ]);
     return {
       kind: "ok",
@@ -179,6 +187,7 @@ export function loadMinistry(slug: string, now: Date): Promise<UpdatesLoad<Minis
         ministry: { id: ministry.id, name: ministry.name, slug: ministry.slug, description: ministry.description },
         posts,
         folders: folders.flatMap((f) => (f.kind === "ok" ? [f.data] : [])),
+        lockedFolders: locked.map((f) => folderCard(f, names)),
         events,
         canPost: canPostTo(viewer, ministry.id),
       },

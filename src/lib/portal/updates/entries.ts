@@ -19,7 +19,7 @@ import {
   sortPosts,
 } from "./view";
 
-const FOLDER_COLUMNS = "id, name, ministry_id, visibility, sort_order";
+const FOLDER_COLUMNS = "id, name, ministry_id, visibility, sort_order, sensitive";
 
 export class ReadFailed extends Error {
   constructor(readonly cause: unknown) {

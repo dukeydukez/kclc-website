@@ -172,11 +172,13 @@ export function previewMinistry(): MinistryData {
     canUpload: true,
     canDelete: true,
     deleteNote: null,
+    lockAt: null,
   };
   return {
     ministry: { id: YOUTH, name: "Youth", slug: "youth", description: "Youth night, retreats and mentoring for ages 12 to 18." },
     posts: entries(POSTS.filter((p) => p.ministry_id === YOUTH)),
     folders: [folder],
+    lockedFolders: [],
     events,
     canPost: true,
   };

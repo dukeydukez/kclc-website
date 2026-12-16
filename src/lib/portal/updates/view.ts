@@ -87,8 +87,12 @@ export function sortPosts<T extends Pick<PostRow, "pinned" | "created_at">>(rows
   return [...rows].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.created_at.localeCompare(a.created_at));
 }
 
-/** The posting ministry's first folder by sort order, or Templates & Forms for church-wide updates. */
-export function attachFolderFor(ministryId: string | null, folders: readonly FolderRow[]): FolderRow | null {
+/**
+ * The posting ministry's first folder by sort order, or Templates & Forms for
+ * church-wide updates. Sensitive folders never take attachments.
+ */
+export function attachFolderFor(ministryId: string | null, allFolders: readonly FolderRow[]): FolderRow | null {
+  const folders = allFolders.filter((f) => f.sensitive !== true);
   if (ministryId === null) {
     return folders.find((f) => f.ministry_id === null && f.name === CHURCH_WIDE_ATTACH_FOLDER) ?? null;
   }

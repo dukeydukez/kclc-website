@@ -11,7 +11,7 @@ const { LibraryScreen } = await import("./LibraryScreen");
 
 afterEach(cleanup);
 
-const folder = { id: "f1", name: "Policies", owner: "Church-wide", churchWide: true, access: "All staff" };
+const folder = { id: "f1", name: "Policies", owner: "Church-wide", churchWide: true, access: "All staff", sensitive: false };
 const data = (over: Partial<LibraryData> = {}): LibraryData => ({ folders: [folder], query: "", results: null, ...over });
 const photos = () => screen.queryByRole("link", { name: /^Photos/ });
 

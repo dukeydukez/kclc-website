@@ -156,6 +156,25 @@ describe("loadMinistry", () => {
     expect(out.data.canPost).toBe(true);
     expect(calls.find((c) => c.table === "events" && c.op === "eq")?.args).toEqual(["ministry_id", YOUTH]);
   });
+
+  it("never calls loadFolder for a sensitive folder and passes a locked card instead", async () => {
+    const SENSITIVE = "88888888-8888-4888-8888-888888888888";
+    results.folders = {
+      data: [
+        { id: YOUTH_FOLDER, name: "Youth", ministry_id: YOUTH, visibility: "ministry", sort_order: 0, sensitive: false },
+        { id: SENSITIVE, name: "Altar Call", ministry_id: YOUTH, visibility: "ministry", sort_order: 1, sensitive: true },
+      ],
+      error: null,
+    };
+    loadFolder.mockResolvedValue({ kind: "ok", data: { folder: { id: YOUTH_FOLDER }, files: [], canUpload: true, canDelete: true, deleteNote: null, lockAt: null } });
+    const out = await loadMinistry("youth", NOW);
+    if (out.kind !== "ok") throw new Error("expected ok");
+    expect(loadFolder).toHaveBeenCalledTimes(1);
+    expect(loadFolder).not.toHaveBeenCalledWith(SENSITIVE);
+    expect(out.data.folders).toHaveLength(1);
+    expect(out.data.lockedFolders).toEqual([expect.objectContaining({ id: SENSITIVE, name: "Altar Call", sensitive: true })]);
+    expect(rpc.mock.calls.some((c) => c[0] === "log_sensitive_access")).toBe(false);
+  });
 });
 
 describe("loadPostForm", () => {
