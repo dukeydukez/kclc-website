@@ -45,6 +45,21 @@ describe("Privacy page", () => {
     expect(text).not.toMatch(/we also add your email address/i);
   });
 
+  it("says the staff portal keeps a shared birthday and preferred name, and the year only by choice", () => {
+    render(<PrivacyPage />);
+    const heading = screen.getByRole("heading", { level: 3, name: "The staff portal" });
+    expect(heading.nextElementSibling?.textContent).toContain(
+      "your birthday (month and day, and the year only if you choose to give it) and the name you like to be called, if you share them",
+    );
+  });
+
+  it("says birthdays and preferred names can be removed on My account and are cleared on suspension", () => {
+    render(<PrivacyPage />);
+    expect(document.body.textContent).toContain(
+      "You can remove your birthday or preferred name at any time on My account, and we clear them when an account is suspended.",
+    );
+  });
+
   it("names the privacy officer by role, with no personal name", () => {
     render(<PrivacyPage />);
     expect(document.body.textContent).toContain(

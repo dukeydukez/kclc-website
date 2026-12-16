@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const loadAudit = vi.fn();
+vi.mock("@/lib/portal/admin/load", () => ({ AUDIT_LIMIT: 200, loadAudit: () => loadAudit() }));
+vi.mock("@/components/portal/admin/AdminFrame", () => ({
+  AdminFrame: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Empty: ({ children }: { children: ReactNode }) => <p>{children}</p>,
+}));
+
+const { default: AuditPage } = await import("./page");
+
+afterEach(cleanup);
+
+const row = (id: string, action: string) => ({
+  id,
+  actor: "Dwayne",
+  action,
+  target: "Grace Adeyemi",
+  detail: {},
+  createdAt: "2026-12-16T15:00:00Z",
+});
+
+describe("/portal/admin/audit", () => {
+  it("labels the birthday and preferred-name actions in plain words", async () => {
+    loadAudit.mockResolvedValue({
+      kind: "ok",
+      data: [row("a-1", "profile.details"), row("a-2", "profile.preferred_name_cleared")],
+    });
+    render(await AuditPage());
+    expect(screen.getByText("Birthday or name updated")).toBeTruthy();
+    expect(screen.getByText("Preferred name cleared")).toBeTruthy();
+    expect(screen.queryByText("profile.details")).toBeNull();
+  });
+
+  it("guard: shows an unknown action as it is written", async () => {
+    loadAudit.mockResolvedValue({ kind: "ok", data: [row("a-3", "something.new")] });
+    render(await AuditPage());
+    expect(screen.getByText("something.new")).toBeTruthy();
+  });
+});

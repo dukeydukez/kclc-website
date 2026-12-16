@@ -29,7 +29,7 @@ const collected = [
   },
   {
     title: "The staff portal",
-    text: "The staff portal is only for approved staff and ministry leaders. Volunteers don't get accounts. If you have one, we keep your name, email, optional phone number, role, ministries, optional profile picture, your settings, and what you post or upload there. We use it to run the portal, to show you the right ministries, and to send portal emails you've chosen to receive.",
+    text: "The staff portal is only for approved staff and ministry leaders. Volunteers don't get accounts. If you have one, we keep your name, email, optional phone number, role, ministries, optional profile picture, your settings, and what you post or upload there. We also keep your birthday (month and day, and the year only if you choose to give it) and the name you like to be called, if you share them. We use it to run the portal, to show you the right ministries, and to send portal emails you've chosen to receive.",
   },
   {
     title: "Security checks",
@@ -60,6 +60,7 @@ const retention = [
   "Portal accounts stay open while you serve with us. When someone steps down we suspend the account. Suspended or declined portal accounts are deleted 24 months after their last activity (the later of the last sign-in or the account being suspended or declined). What they posted stays, without their name, until it's removed under the rules below.",
   "Portal forum threads, events, Word This Week drafts and plan comments with no activity for 24 months are deleted. Pinned forum threads stay until they're unpinned, and repeating events with no end date stay while they run. For ministry plans, older saved versions go after 24 months and the latest is kept.",
   "Portal activity records (who changed what, kept for security) are deleted after 24 months.",
+  "You can remove your birthday or preferred name at any time on My account, and we clear them when an account is suspended.",
   "Portal announcements and the shared file library are kept for the church's history.",
   "You can ask us to delete your details at any time, and we'll tell you what we can remove.",
 ];

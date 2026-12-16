@@ -33,6 +33,10 @@ If you're not sure whether something belongs, ask before you post it. If you see
 
 A profile picture is a clear photo of you. No children, no group shots, no logos. Admins can remove a picture that doesn't fit.
 
+## Birthdays and preferred names
+
+Birthdays are optional. Staff see the month and day; only super admins see the year. A super admin can clear a preferred name that could mislead, for example a title the person doesn't hold.
+
 ## When someone steps down or leaves
 
 When a person steps down from a role or leaves the church, we suspend their portal account within a week. A suspended person can't sign in or see anything. Their past posts and files stay where they are so the team keeps its history.

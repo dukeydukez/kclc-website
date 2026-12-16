@@ -8,6 +8,8 @@ const ACTION_LABELS: Record<string, string> = {
   "profile.status": "Status changed",
   "profile.church_role": "Church role changed",
   "profile.mfa_required_from": "Two-step date changed",
+  "profile.details": "Birthday or name updated",
+  "profile.preferred_name_cleared": "Preferred name cleared",
   "ministry_member.added": "Added to ministry",
   "ministry_member.removed": "Removed from ministry",
   "ministry_member.role": "Ministry role changed",

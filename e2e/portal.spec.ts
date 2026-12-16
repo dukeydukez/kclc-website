@@ -143,6 +143,27 @@ test("an admin approves them as staff in a ministry", async ({ browser }) => {
   });
 });
 
+/** The one-time About you gate: an approved person who hasn't answered lands here after sign-in. */
+async function declineAboutYou(page: Page) {
+  await expect(page).toHaveURL(/\/portal\/about-you/);
+  await page.getByRole("radio", { name: "I\u2019d rather not share" }).check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/portal\/?$/);
+}
+
+// Staging needs the birthdays migration applied first. This person answers
+// straight after approval, or every later step would land on the gate.
+test("an approved person who hasn't answered About you is sent there once, and can decline", async () => {
+  await personPage.context().clearCookies();
+  await signIn(personPage, PERSON.email, PERSON.password);
+  await declineAboutYou(personPage);
+
+  // Answered once: signing in again goes straight to the portal.
+  await personPage.context().clearCookies();
+  await signIn(personPage, PERSON.email, PERSON.password);
+  await expect(personPage).toHaveURL(/\/portal\/?$/);
+});
+
 test("they sign in and post an update in their ministry", async () => {
   await personPage.context().clearCookies();
   await signIn(personPage, PERSON.email, PERSON.password);
@@ -301,7 +322,7 @@ test("a ministry lead signs up and an admin approves them as lead", async ({ bro
   });
 
   await signIn(leadPage, LEAD.email, LEAD.password);
-  await expect(leadPage).toHaveURL(/\/portal\/?$/);
+  await declineAboutYou(leadPage);
 });
 
 /** The plan board card for one ministry. */
