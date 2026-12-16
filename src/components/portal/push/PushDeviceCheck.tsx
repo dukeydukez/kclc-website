@@ -22,6 +22,9 @@ import {
  * An error does nothing. Renders nothing.
  */
 export function PushDeviceCheck({ enabled }: { enabled: boolean }) {
+  // Once per shell mount. The shell stays mounted across client navigation, so this
+  // doesn't repeat on every page; the bare sign-in route unmounts it, so a fresh
+  // sign-in (the handover case) mounts it again and re-runs the check.
   const ran = useRef(false);
   useEffect(() => {
     if (!enabled || ran.current) return;

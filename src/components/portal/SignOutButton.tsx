@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/lib/portal/auth/actions";
 import { applyBadge } from "@/lib/portal/push/badge";
-import { type SubscriptionJson, clearLocalOptIn, currentSubscription, subscriptionJson, unsubscribeQuietly } from "./push/browser";
+import {
+  PUSH_CHANGED_EVENT,
+  type SubscriptionJson,
+  clearLocalOptIn,
+  currentSubscription,
+  subscriptionJson,
+  unsubscribeQuietly,
+} from "./push/browser";
 import { clearAllDeviceCopies } from "./plans/useAutosave";
 
 const LOOKS = {
@@ -28,18 +35,27 @@ function useDeviceSubscription(active: boolean) {
     const sw = navigator.serviceWorker;
     if (typeof sw.getRegistration !== "function") return;
     let live = true;
-    sw.getRegistration("/portal")
-      .then((registration) => currentSubscription(registration ?? null))
-      .then((sub) => {
-        if (!live || !sub) return;
-        subscription.current = sub;
-        setFields(subscriptionJson(sub));
-      })
-      .catch(() => {
-        // No subscription to forget; sign-out works as before.
-      });
+    let latest = 0;
+    // Read on mount and again whenever alerts change in this visit (turned on or off
+    // on Home or Account, or a handover): the shell's button mounts once per full load.
+    const read = () => {
+      const mine = ++latest;
+      sw.getRegistration("/portal")
+        .then((registration) => currentSubscription(registration ?? null))
+        .then((sub) => {
+          if (!live || mine !== latest) return;
+          subscription.current = sub;
+          setFields(sub ? subscriptionJson(sub) : null);
+        })
+        .catch(() => {
+          // No subscription to forget; sign-out works as before.
+        });
+    };
+    read();
+    window.addEventListener(PUSH_CHANGED_EVENT, read);
     return () => {
       live = false;
+      window.removeEventListener(PUSH_CHANGED_EVENT, read);
     };
   }, [active]);
   return { subscription, fields };

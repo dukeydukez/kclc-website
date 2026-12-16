@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const signOut = vi.fn();
 vi.mock("@/lib/portal/auth/actions", () => ({ signOut }));
 
 const { SignOutButton } = await import("./SignOutButton");
-const { OPTED_IN_KEY } = await import("./push/browser");
+const { OPTED_IN_KEY, PUSH_CHANGED_EVENT } = await import("./push/browser");
 const { TEST_ENDPOINT, TEST_KEYS, restorePushBrowser, stubPushBrowser } = await import("./push/testing");
 
 const M = "22222222-2222-4222-8222-222222222222";
@@ -58,6 +58,34 @@ describe("SignOutButton and alerts", () => {
     await waitFor(() => expect(live?.unsubscribe).toHaveBeenCalled());
     expect(env.clearAppBadge).toHaveBeenCalled();
     expect(localStorage.getItem(OPTED_IN_KEY)).toBeNull();
+  });
+
+  it("picks up alerts turned on after it mounted, then forgets and unsubscribes on submit", async () => {
+    const env = stubPushBrowser({ permission: "granted" });
+    render(<SignOutButton />);
+    await waitFor(() => expect(env.getSubscription).toHaveBeenCalled());
+    expect(field("push_endpoint")?.value).toBe("");
+    // Turned on from Home or Account in the same visit: the hook announces the change.
+    env.state.subscription = env.created;
+    act(() => {
+      window.dispatchEvent(new Event(PUSH_CHANGED_EVENT));
+    });
+    await waitFor(() => expect(field("push_endpoint")?.value).toBe(TEST_ENDPOINT));
+    expect(field("push_p256dh")?.value).toBe(TEST_KEYS.p256dh);
+    expect(field("push_auth")?.value).toBe(TEST_KEYS.auth);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(env.created.unsubscribe).toHaveBeenCalled());
+  });
+
+  it("empties the fields again when alerts are turned off in the same visit", async () => {
+    const env = stubPushBrowser({ permission: "granted", subscribed: true });
+    render(<SignOutButton />);
+    await waitFor(() => expect(field("push_endpoint")?.value).toBe(TEST_ENDPOINT));
+    env.state.subscription = null;
+    act(() => {
+      window.dispatchEvent(new Event(PUSH_CHANGED_EVENT));
+    });
+    await waitFor(() => expect(field("push_endpoint")?.value).toBe(""));
   });
 
   it("leaves the fields empty with no subscription", async () => {

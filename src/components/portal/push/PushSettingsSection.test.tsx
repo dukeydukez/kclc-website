@@ -11,6 +11,8 @@ const actions = vi.hoisted(() => ({
   sendTestPush: vi.fn(),
 }));
 vi.mock("@/lib/portal/push/actions", () => actions);
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 
 import { DEVICE_ID_KEY, OPTED_IN_KEY } from "./browser";
 import { PushSettingsSection } from "./PushSettingsSection";
@@ -37,6 +39,7 @@ function settings(overrides: Partial<PushSettings> = {}): PushSettings {
 beforeEach(() => {
   localStorage.clear();
   for (const fn of Object.values(actions)) fn.mockReset();
+  refresh.mockReset();
   actions.setPushPref.mockResolvedValue({ ok: true });
   actions.removePushDevice.mockResolvedValue({ ok: true });
   actions.forgetPushDevice.mockResolvedValue({ ok: true });
@@ -165,6 +168,28 @@ describe("PushSettingsSection: live", () => {
     expect(actions.forgetPushDevice).toHaveBeenCalledWith({ endpoint: live?.endpoint, keys: TEST_KEYS });
     expect(localStorage.getItem(OPTED_IN_KEY)).toBeNull();
     expect(await screen.findByRole("button", { name: "Turn on alerts" })).toBeTruthy();
+  });
+
+  it("after turning on here, refreshes and shows the new row marked as this device", async () => {
+    stubPushBrowser({ permission: "default" });
+    const NEW = "33333333-3333-4333-8333-333333333333";
+    actions.savePushSubscription.mockResolvedValue({ ok: true, deviceId: NEW });
+    const view = render(<PushSettingsSection settings={settings({ devices: [] })} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Turn on alerts" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    // The server's fresh read arrives as new props after router.refresh().
+    const fresh = settings({
+      devices: [{ id: NEW, label: "Windows", createdAt: "2026-12-16T15:00:00Z", lastSeenAt: "2026-12-16T15:00:00Z" }],
+    });
+    view.rerender(<PushSettingsSection settings={fresh} />);
+    expect(await screen.findByRole("button", { name: /^Remove Windows/ })).toBeTruthy();
+    expect(screen.getByText("This device")).toBeTruthy();
+  });
+
+  it("refreshes after turning off here", async () => {
+    await subscribed();
+    fireEvent.click(screen.getByRole("button", { name: "Turn off on this device" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
   it("preview toggles never call an action", async () => {

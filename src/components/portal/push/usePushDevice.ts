@@ -33,7 +33,8 @@ export type PushDevice = {
   error: string | null;
   /** True after this person tapped and the browser said no, in this visit. */
   justDenied: boolean;
-  turnOn: () => Promise<void>;
+  /** True once this device is subscribed and saved. */
+  turnOn: () => Promise<boolean>;
   turnOffHere: () => Promise<void>;
   /** After "Remove" of this device's own row: unsubscribe here too. */
   dropHere: () => Promise<void>;
@@ -55,8 +56,11 @@ export function usePushDevice(vapidKey: string | null, active = true): PushDevic
   const [error, setError] = useState<string | null>(null);
   const [justDenied, setJustDenied] = useState(false);
   const live = useRef(true);
+  // Only the latest read may set state: an early read still waiting for the worker must not undo a later one.
+  const seq = useRef(0);
 
   const refresh = useCallback(async () => {
+    const mine = ++seq.current;
     const facts = browserFacts();
     const reg = facts.hasServiceWorker ? await portalRegistration() : null;
     const sub = await currentSubscription(reg);
@@ -64,7 +68,7 @@ export function usePushDevice(vapidKey: string | null, active = true): PushDevic
     // The browser's permission was reset: the old opt-in no longer means anything,
     // so this person sees the first-time button, not "Turn alerts back on".
     if (permission === "default") clearLocalOptIn();
-    if (!live.current) return;
+    if (!live.current || mine !== seq.current) return;
     registration.current = reg;
     subscription.current = sub;
     setIos(isIos(facts.userAgent, facts.maxTouchPoints));
@@ -86,43 +90,47 @@ export function usePushDevice(vapidKey: string | null, active = true): PushDevic
     };
   }, [active, refresh]);
 
-  const turnOn = useCallback(async () => {
+  const turnOn = useCallback(async (): Promise<boolean> => {
     setError(null);
-    if (typeof Notification === "undefined") return;
+    if (typeof Notification === "undefined") return false;
     let permission: NotificationPermission;
     try {
-      // First thing in the tap: iOS only shows the prompt inside the gesture.
+      // First await in the tap: iOS only shows the prompt inside the gesture.
       permission = await Notification.requestPermission();
     } catch {
       setError(GENERIC);
-      return;
+      return false;
     }
     if (permission !== "granted") {
       setJustDenied(permission === "denied");
       await refresh();
-      return;
-    }
-    const reg = registration.current;
-    if (!reg?.pushManager || !vapidKey) {
-      setError(GENERIC);
-      return;
+      return false;
     }
     setBusy(true);
     try {
+      // Tapped before the mount's check finished: look the worker up now.
+      const reg = registration.current ?? (await portalRegistration());
+      registration.current = reg;
+      if (!reg?.pushManager || !vapidKey) {
+        setError(GENERIC);
+        return false;
+      }
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationServerKey(vapidKey) });
       const json = subscriptionJson(sub);
       const saved = json ? await savePushSubscription(json) : ({ ok: false, error: GENERIC } as const);
       if (!saved.ok) {
         await unsubscribeQuietly(sub);
         setError(saved.error);
-        return;
+        return false;
       }
       writeStored(OPTED_IN_KEY, "1");
       if (saved.deviceId) writeStored(DEVICE_ID_KEY, saved.deviceId);
       else removeStored(DEVICE_ID_KEY);
       announcePushChange();
+      return true;
     } catch {
       setError(GENERIC);
+      return false;
     } finally {
       setBusy(false);
     }

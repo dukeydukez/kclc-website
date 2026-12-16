@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { removePushDevice, sendTestPush, setPushPref } from "@/lib/portal/push/actions";
 import type { PushContext } from "@/lib/portal/push/context";
@@ -132,7 +133,14 @@ function DeviceList({
 export function PushSettingsSection({ settings, preview }: { settings: PushSettings; preview?: PushContext }) {
   const device = usePushDevice(settings.vapidKey, settings.enabled && !preview);
   const [prefs, setPrefs] = useState<PushPrefs>(settings.prefs);
+  const router = useRouter();
   const [devices, setDevices] = useState<SavedDevice[]>(settings.devices);
+  // A fresh server read (router.refresh() after turning on or off) replaces the list.
+  const [seed, setSeed] = useState(settings.devices);
+  if (seed !== settings.devices) {
+    setSeed(settings.devices);
+    setDevices(settings.devices);
+  }
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState("");
   const [pending, startTransition] = useTransition();
@@ -187,11 +195,16 @@ export function PushSettingsSection({ settings, preview }: { settings: PushSetti
     });
   }
 
+  // After a change here, read the devices again so the new row and "This device" show at once.
   const turnOn = () => {
-    if (!preview) void device.turnOn();
+    if (preview) return;
+    void device.turnOn().then((on) => {
+      if (on) router.refresh();
+    });
   };
   const turnOff = () => {
-    if (!preview) void device.turnOffHere();
+    if (preview) return;
+    void device.turnOffHere().then(() => router.refresh());
   };
   const busy = pending || device.busy;
 

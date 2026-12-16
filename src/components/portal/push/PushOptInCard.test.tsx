@@ -68,6 +68,21 @@ describe("PushOptInCard", () => {
     expect(localStorage.getItem(DEVICE_ID_KEY)).toBe(DEVICE_ID);
   });
 
+  it("a tap before the device check finishes still subscribes: it waits for the registration after asking", async () => {
+    const env = stubPushBrowser();
+    // The mount's check finds no worker yet (still registering); by the tap it's there.
+    const found = await env.getRegistration();
+    env.getRegistration.mockResolvedValueOnce(undefined);
+    Object.defineProperty(navigator.serviceWorker, "ready", { value: Promise.resolve(undefined), configurable: true });
+    card();
+    fireEvent.click(await screen.findByRole("button", { name: "Turn on alerts" }));
+    await waitFor(() => expect(savePushSubscription).toHaveBeenCalled());
+    expect(env.subscribe).toHaveBeenCalledTimes(1);
+    expect(found).toBeTruthy();
+    expect(env.requestPermission.mock.invocationCallOrder[0]).toBeLessThan(env.getRegistration.mock.invocationCallOrder.at(-1)!);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("permission denied shows the denied help and calls nothing else", async () => {
     const env = stubPushBrowser({ answer: "denied" });
     card();
