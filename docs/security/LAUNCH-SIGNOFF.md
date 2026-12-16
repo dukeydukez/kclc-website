@@ -2,17 +2,17 @@
 
 Gate 2 (corex-secure-build). Evidence pasted under each line. Unsigned = not launched.
 
-Checked on December 16, 2026 against `main` at `2395d5a` (what's live) and the hosted Supabase project `kclc-portal` (`wmfgvkwknhxrjuyzohfh`). Read with `docs/security/SECURITY-PLAN.md`. Every database check below was read-only. No live data was changed, no form that sends email was submitted, and no secret value appears in this file.
+First checked on the morning of December 16, 2026 against `main` at `2395d5a`. **Re-checked the same afternoon against `main` at `73967b5`** (what's live: phone alerts turned on at 3:39 p.m., staff birthdays, the directory change and five dependency updates) and the hosted Supabase project `kclc-portal` (`wmfgvkwknhxrjuyzohfh`). Every result below is from the re-check unless it says otherwise. Read with `docs/security/SECURITY-PLAN.md`. Every database check below was read-only. No live data was changed, no form that sends email was submitted, and no secret value appears in this file.
 
 Result: 7 PASS, 3 MANUAL, 1 NOT DONE (pen test, your call).
 
-- [x] `launch-check.sh` run on December 16, 2026: 0 FAIL (output below; each accepted WARN has a reason). **PASS**, 1 accepted WARN.
-- [x] Supabase Security Advisor: 0 errors. **PASS** (55 warnings and 6 notes, explained in E2).
+- [x] `launch-check.sh` re-run on December 16, 2026 at `73967b5`: 0 FAIL (output below; each accepted WARN has a reason). **PASS**, 1 accepted WARN.
+- [x] Supabase Security Advisor: 0 errors. **PASS** (64 warnings and 6 notes, explained in E2).
 - [ ] RLS: anon key and a second user cannot read or write another user's rows. **PASS for the anon key. MANUAL for the second user** (steps in E3).
-- [x] Admin and export URLs logged out return 401 or redirect. **PASS** (31 URLs, E4).
+- [x] Admin and export URLs logged out return 401 or redirect. **PASS** (31 URLs, plus the phone-alert and new portal routes, E4).
 - [x] Junk input handled; duplicate signup doesn't reveal existing accounts. **PASS** (E5).
 - [ ] Each role tested against the role table. **MANUAL**, Dwayne or a super admin (steps in E6).
-- [x] Retention job exists and is scheduled. **PASS** (E7; second job's first run is December 17 at 08:45 UTC).
+- [x] Retention job exists and is scheduled. **PASS** (E7; four jobs now, including two for phone alerts; `portal-prune-stale-records` first runs December 17 at 08:45 UTC).
 - [ ] Keyboard and screen-reader pass (WCAG 2.2 AA); exports escape formula cells. **Automated check PASS (0 axe violations on 5 pages). Keyboard and screen reader: MANUAL.** Formula cells: not applicable, there is no export (E8).
 - [x] Privacy page live; privacy contact named. **PASS** (E9; the pastors haven't reviewed the wording yet).
 - [ ] Pen test (if Gate 1 said yes): done, 0 open issues. **NOT DONE.** Gate 1 says yes. Whether launch goes ahead before it is your decision (E10).
@@ -58,9 +58,9 @@ HSTS is live: `strict-transport-security: max-age=63072000` (2 years). That clos
 
 Headers on live, CI, Dependabot, secrets scan and npm audit are all in the list above. Supporting detail:
 
-- CI (`.github/workflows/ci.yml`): `npm ci`, `tsc --noEmit`, `npm test`, `npm audit --omit=dev --audit-level=high`, gitleaks; every action pinned to a commit SHA. Last run on `main`: `fix(security): launch hardening for the Dec 31 public launch`, success, December 16, 2026 12:02 UTC.
-- Dependabot (`.github/dependabot.yml`): npm weekly, GitHub Actions monthly. It's already working: four Dependabot pull requests opened December 16 with CI passing.
-- Unit tests on this commit: `Test Files 274 passed (274)`, `Tests 3346 passed (3346)`.
+- CI (`.github/workflows/ci.yml`): `npm ci`, `tsc --noEmit`, `npm test`, `npm audit --omit=dev --audit-level=high`, gitleaks; every action pinned to a commit SHA (now checkout v7.0.1, setup-node v7.2.0, gitleaks-action v3.0.0). Last run on `main`: `73967b5` (`feat(portal): turn on phone alerts`), success, December 16, 2026 20:39 UTC.
+- Dependabot (`.github/dependabot.yml`): npm weekly, GitHub Actions monthly. It's working: eight pull requests opened December 16. Five were tested and merged the same day (#1, #2, #3 Actions; #4 minor and patch group; #7 `@types/node` 26). Three major versions are held until after launch (#5 framer-motion 15, #6 motion 15, #8 eslint 10).
+- Unit tests on `73967b5` (clean `npm ci`): `Test Files 312 passed (312)`, `Tests 4045 passed (4045)`; `tsc --noEmit` exit 0.
 
 ### E2. Supabase Security Advisor
 
@@ -69,7 +69,7 @@ Headers on live, CI, Dependabot, secrets scan and npm audit are all in the list 
 | Level | Finding | Count | What it means |
 |---|---|---|---|
 | ERROR | none | 0 | |
-| WARN | `authenticated_security_definer_function_executable` | 53 | Signed-in users can call the portal's helper functions (`can_see_folder`, `is_admin`, `submit_plan` and so on). By design: SECURITY-PLAN section 4 says helper functions are `security definer` with an empty `search_path`, and each one re-checks who's calling. The second-user test (E3) and the pen test (E10) are what prove that holds. |
+| WARN | `authenticated_security_definer_function_executable` | 62 | Up from 53 this morning; the phone-alerts release added the five alert functions (`save_push_subscription`, `set_push_pref`, `forget_push_endpoint`, `touch_push_subscription`, `queue_test_push`), each of which checks the caller. Signed-in users can call the portal's helper functions (`can_see_folder`, `is_admin`, `submit_plan` and so on). By design: SECURITY-PLAN section 4 says helper functions are `security definer` with an empty `search_path`, and each one re-checks who's calling. The second-user test (E3) and the pen test (E10) are what prove that holds. |
 | WARN | `anon_security_definer_function_executable` | 1 | `public.rls_auto_enable()`. It isn't in our migrations; it's Supabase's own "enable RLS on new tables" helper. It returns `event_trigger`, and Postgres refuses to run an event-trigger function when it's called directly, so the anon key can't use it. All it ever does is turn RLS on. Low risk; listed under Held back as a clean-up. |
 | WARN | `auth_leaked_password_protection` | 1 | Supabase can block passwords found in known breaches (HaveIBeenPwned). It's off. It's a Pro plan feature, so turn it on with the Pro upgrade. |
 | INFO | `rls_enabled_no_policy` | 6 | The six `portal.*_log` and `digest_runs` tables have RLS on and no policies, so only the server can touch them. Intended (SECURITY-PLAN section 3). |
@@ -107,6 +107,9 @@ public.plan_dates         True  2
 public.plan_snapshots     True  2
 public.posts              True  5
 public.profiles           True  4
+public.push_outbox        True  1
+public.push_prefs         True  4
+public.push_subscriptions True  3
 public.section_visits     True  4
 public.word_drafts        True  2
 ```
@@ -115,7 +118,7 @@ public.word_drafts        True  2
 - Policies that apply to `anon` or `public`: **0 rows**.
 - `anon` has no USAGE on the `portal` schema.
 - Functions `anon` can execute: only `public.rls_auto_enable` (event trigger, see E2).
-- The RESTRICTIVE two-step policy is on 21 tables (22 policies).
+- The RESTRICTIVE two-step policy is on 24 tables (25 policies), up from 21 (22) with the three alert tables.
 - Storage buckets `portal-avatars` and `portal-files`: both `public = false`.
 
 **Outside test with the anon key.** The key was taken from the live site's browser JavaScript (where it's public by design) and not pasted here. It's valid: `GET /auth/v1/settings` returned 200. Then against `https://wmfgvkwknhxrjuyzohfh.supabase.co/rest/v1/`:
@@ -144,6 +147,20 @@ POST public.forum_threads (empty array)     permission denied for table forum_th
 RPC  portal.directory_contacts              permission denied for schema portal [401]
 STORAGE list portal-files                   [] [200]   (empty: no object visible to anon)
 ```
+
+Re-check after phone alerts (same key, read from the live site's script and not pasted here; `GET /auth/v1/settings` 200):
+
+```
+GET  public.push_outbox                        permission denied for table push_outbox [401]
+GET  public.push_subscriptions                 permission denied for table push_subscriptions [401]
+GET  public.push_prefs                         permission denied for table push_prefs [401]
+GET  public.profiles                           permission denied for table profiles [401]
+POST public.push_subscriptions (empty array)   permission denied for table push_subscriptions [401]
+DELETE public.push_outbox (id matches no row)  permission denied for table push_outbox [401]
+RPC  portal.queue_test_push, my_badge_count    permission denied for schema portal [401]
+```
+
+The other four alert functions answered 404 to an empty call (no matching parameters), which proves nothing either way. The database side does: `anon` has no USAGE on `portal` and can execute no function there.
 
 The write attempts were built so they couldn't change anything even if allowed (a filter that matches no row, an empty insert). All were refused before that mattered.
 
@@ -190,6 +207,11 @@ Every page under `src/app/portal/admin`, every route under `src/app/api/portal`,
 | `POST /api/portal/word-drafts` with no secret | 401 |
 | `GET /api/portal/calendar/<bad token>` (short and full-length) | 404 (the token is the credential; a wrong one reveals nothing) |
 | `GET /api/portal/anything` | 401 |
+| `/portal/about-you`, `/portal/changes` (new since the morning check) | 307 to sign-in |
+| `GET /api/portal/push/drain` (phone alerts sender) | 401 |
+| `GET /api/portal/push/drain` with a wrong bearer | 401 |
+| `POST /api/portal/push/drain` | 405 |
+| `/portal-sw.js` (the alerts service worker) | 200, public by design: it holds no data and its own CSP is `default-src 'self'` |
 
 Note: `CRON_SECRET` is set in Vercel Production (since December 14, 2026), so these 401s show the routes refuse callers without it. Whether Vercel's scheduled calls succeed is a separate check (open item below).
 
@@ -236,10 +258,14 @@ Result: ________ (initials, date)
 `select jobname, schedule, command, active from cron.job` (read-only):
 
 ```
-jobname                     schedule     command                              active
-portal-prune-logs           15 8 * * *   select portal.prune_logs()           True
-portal-prune-stale-records  45 8 * * *   select portal.prune_stale_records()  True
+jobname                     schedule     command                                active
+portal-prune-logs           15 8 * * *   select portal.prune_logs()             True
+portal-prune-stale-records  45 8 * * *   select portal.prune_stale_records()    True
+portal-push-birthdays       0 * * * *    select portal.queue_birthday_pushes()  True
+portal-push-prune           30 8 * * *   select portal.prune_push()             True
 ```
+
+The two `portal-push-*` jobs came with phone alerts. `portal-push-birthdays` has run twice (20:00 and 21:00 UTC), 0 failures. `portal-push-prune` clears sent and dead alert rows and first runs December 17 at 08:30 UTC.
 
 `select jobname, status, start_time, return_message from cron.job_run_details order by start_time desc limit 5`:
 
@@ -291,7 +317,7 @@ Result: ________ (initials, date)
 
 ### E10. Pen test
 
-**NOT DONE.** SECURITY-PLAN section 5 says a paid pen test is needed, because the portal meets three of the five triggers: several admin roles (super admin, admin, leadership, ministry leads), finances (budget lines in the 2027 ministry plans and the Board & Finance folder) and pastoral content (the Prayer forum category; counselling and grief requests through the contact form). Nothing above replaces it. The automated and outside tests show the doors are shut to strangers; a pen tester checks whether a signed-in staff member can reach what they shouldn't, which is where the 53 signed-in-callable functions in E2 matter most.
+**NOT DONE.** SECURITY-PLAN section 5 says a paid pen test is needed, because the portal meets three of the five triggers: several admin roles (super admin, admin, leadership, ministry leads), finances (budget lines in the 2027 ministry plans and the Board & Finance folder) and pastoral content (the Prayer forum category; counselling and grief requests through the contact form). Nothing above replaces it. The automated and outside tests show the doors are shut to strangers; a pen tester checks whether a signed-in staff member can reach what they shouldn't, which is where the 62 signed-in-callable functions in E2 matter most.
 
 Decision pending: budget. Whether the December 31 launch goes ahead before the pen test is your call, and your signature below records it. Tick one:
 
@@ -304,13 +330,14 @@ Open items. None are FAILs in the checks above, but each one should be closed or
 
 1. **Pen test.** Not booked; budget decision pending (E10).
 2. **Supabase Pro upgrade.** The project is on the Free plan: no backups, no Supabase-side session timeout (a stolen session token outlives the 12-hour idle rule), and leaked-password protection (E2) is unavailable. Due before December 31.
-3. **Access policy: closed.** The pastors approved it on December 16, 2026 (`docs/portal/ACCESS-POLICY.md`, on branch `docs/access-policy-approved` until it merges). It's the only control keeping children's details and pastoral notes out of free text and uploads, so share it with staff at launch.
+3. **Access policy: closed.** The pastors approved it on December 16, 2026, including its phone-alerts lines (`docs/portal/ACCESS-POLICY.md`, on `main`). It's the only control keeping children's details and pastoral notes out of free text and uploads, so share it with staff at launch.
 4. **Pastors' review of the `/privacy` wording.**
 5. **beehiiv confirmation email branding.** New subscribers get beehiiv's double opt-in email; check it carries KCLC's name and branding, not a generic beehiiv template.
-6. **First run of `portal-prune-stale-records`.** December 17 at 08:45 UTC; paste the result into E7.
+6. **First runs of `portal-prune-stale-records` and `portal-push-prune`.** December 17 at 08:45 and 08:30 UTC; paste the results into E7.
 7. **Confirm the scheduled sweep succeeds.** `CRON_SECRET` is set in Vercel Production (December 14, 2026). The route logs nothing on success, so open the Vercel project's Cron Jobs page and confirm `/api/portal/storage-sweep` shows successful hourly runs. If it shows 401s, the secret is shorter than 32 characters or was added after the last deploy.
 8. **Manual checks in E3 (second user), E6 (roles) and E8 (keyboard and screen reader).**
 9. **Clean-up, low risk:** revoke EXECUTE on `public.rls_auto_enable()` from `anon` and `authenticated` so the advisor warning goes away (E2). Not urgent: Postgres won't run it when called directly.
-10. Carried from SECURITY-PLAN: 28 pre-existing lint errors (lint doesn't block CI), and the Android real-device check (`docs/portal/LAUNCH-CHECKLIST.md`, section 7).
+10. **Phone alerts real-device checks** (live since December 16, 3:39 p.m.): iPhone on iOS 18 and iOS 26 as a Home Screen app, an Android phone, the desktop Chrome app; the badge number, Sign out removing the device, handover to a second account, and an alert raised after 21:00 arriving after 07:00 with no nudge (`docs/portal/LAUNCH-CHECKLIST.md`). Don't rotate the VAPID keys casually: every saved device is bound to the public key.
+11. Carried from SECURITY-PLAN: 28 pre-existing lint errors (lint doesn't block CI), and the Android real-device check (`docs/portal/LAUNCH-CHECKLIST.md`, section 7).
 
 Signed: ____________ Dwayne Holness, date ________
