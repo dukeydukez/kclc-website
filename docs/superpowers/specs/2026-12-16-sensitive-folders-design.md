@@ -1,6 +1,6 @@
 # Sensitive folders: design
 
-December 16, 2026. Status: revised after two critic reviews; Dwayne's confirmed answers recorded; the planner decisions await Gate 1 (Task 1 of the plan). No code until Gate 1 is approved.
+December 16, 2026. Status: revised after two critic reviews; Dwayne's confirmed answers recorded; Gate 1 approved by Dwayne on December 16, 2026 ("approved, start building the locked folders"), all ten planner decisions as written. Build in progress.
 
 ## Intent
 Some ministry folders hold pastoral detail: names and prayer needs from the altar call, intercession lists. Ministry folders already limit who can see them, but anyone with a signed-in laptop left open can browse them, and nobody can tell afterwards who looked. Dwayne asked for a second lock on those folders. The lock is the person's own two-step code entered again, not a shared password, and every open and every download is recorded by name.
