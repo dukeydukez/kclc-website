@@ -9,15 +9,23 @@ let calls: Call[] = [];
 let results: Record<string, Result> = {};
 let user: { id: string } | null = { id: "u1" };
 
-function builder(table: string) {
-  const chain: Record<string, unknown> = {};
-  for (const op of ["select", "gt", "neq", "or", "is", "order", "limit"]) {
-    chain[op] = (...args: unknown[]) => {
-      calls.push({ table, op, args });
-      return chain;
-    };
-  }
-  chain.then = (resolve: (r: Result) => void) => resolve(results[table] ?? { data: [], error: null });
+// Records every query-builder method called, whatever its name, so a filter
+// added to newItems (lt, in, not, ...) shows up in the guard below.
+function builder(table: string): unknown {
+  const chain: unknown = new Proxy(
+    {},
+    {
+      get: (_target, op) => {
+        if (op === "then") {
+          return (resolve: (r: Result) => void) => resolve(results[table] ?? { data: [], error: null });
+        }
+        return (...args: unknown[]) => {
+          calls.push({ table, op: String(op), args });
+          return chain;
+        };
+      },
+    },
+  );
   return chain;
 }
 
@@ -105,7 +113,7 @@ describe("loadUnread", () => {
   it("guard: newItems applies exactly the filters badge_counts mirrors", async () => {
     await loadUnread(NOW);
     const filters = (table: string) =>
-      calls.filter((c) => c.table === table && ["gt", "or", "neq", "is"].includes(c.op)).map((c) => [c.op, c.args[0], c.args[1]]);
+      calls.filter((c) => c.table === table && !["select", "order", "limit"].includes(c.op)).map((c) => [c.op, c.args[0], c.args[1]]);
     const since = expect.any(String);
     expect(filters("posts")).toEqual([
       ["gt", "created_at", since],

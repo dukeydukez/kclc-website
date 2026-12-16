@@ -138,6 +138,13 @@ describe("push_subscriptions RLS", () => {
     expect(await aal2("select id from public.push_subscriptions")).toHaveLength(1);
   });
 
+  it("guard: MFA gate: after an aal2 set_push_pref, an aal1 select from push_prefs returns 0 rows", async () => {
+    const admin = await person("admin@kclc.test", { role: "admin", mfaFrom: "2020-01-01" });
+    await (await asUser(db, admin, { aal: "aal2" }))(SET_PREF, ["updates", false]);
+    expect(await (await asUser(db, admin, { aal: "aal2" }))("select profile_id from public.push_prefs")).toHaveLength(1);
+    expect(await (await asUser(db, admin, { aal: "aal1" }))("select profile_id from public.push_prefs")).toHaveLength(0);
+  });
+
   it("the table checks hold even for the service role (23514)", async () => {
     const a = await person("a@kclc.test");
     const s = await asService(db);
@@ -355,6 +362,37 @@ describe("save_push_subscription", () => {
     }
     expect(await sqlState(qa(SAVE, [null, P256(), AUTH(), "Mac"]))).toBe("22023");
     expect(await subs()).toHaveLength(0);
+  });
+
+  it("guard: refuses an explicit port, user info, a look-alike Apple host and an upper-case scheme with 22023", async () => {
+    const a = await person("a@kclc.test");
+    const qa = await asUser(db, a);
+    for (const endpoint of [
+      "https://fcm.googleapis.com:443/x",
+      "https://u@fcm.googleapis.com/x",
+      "https://web.push.apple.com.evil.com/x",
+      "HTTPS://fcm.googleapis.com/x",
+    ]) {
+      expect(await sqlState(save(qa, endpoint)), endpoint).toBe("22023");
+    }
+    expect(await subs()).toHaveLength(0);
+  });
+
+  it("re-saving with new keys resets failure_count and last_failure_at; the same keys keep them", async () => {
+    const a = await person("a@kclc.test");
+    const qa = await asUser(db, a);
+    await save(qa, APPLE(1), P256("K"), AUTH("k"));
+    const FAILS = "select failure_count, last_failure_at is not null as failed from public.push_subscriptions";
+    const fail = () =>
+      db.query("update public.push_subscriptions set failure_count = 3, last_failure_at = now()");
+    await fail();
+    await save(qa, APPLE(1), P256("K"), AUTH("k"));
+    expect((await db.query(FAILS)).rows).toEqual([{ failure_count: 3, failed: true }]);
+    await save(qa, APPLE(1), P256("N"), AUTH("k"));
+    expect((await db.query(FAILS)).rows).toEqual([{ failure_count: 0, failed: false }]);
+    await fail();
+    await save(qa, APPLE(1), P256("N"), AUTH("n"));
+    expect((await db.query(FAILS)).rows).toEqual([{ failure_count: 0, failed: false }]);
   });
 
   it("refuses a device label outside the list with 22023", async () => {
@@ -665,7 +703,8 @@ describe("catalog grants", () => {
           where n.nspname = 'portal' and p.proname ~ '(push|badge)' and p.prorettype = 'trigger'::regtype`,
       )
     ).rows.map((r) => r.proname);
-    expect(triggers.sort()).toEqual(["drop_push_on_status_change", "stamp_push_prefs"]);
+    // Task 3 adds the push_on_* source triggers; they are held to the same rule here.
+    expect(triggers).toEqual(expect.arrayContaining(["drop_push_on_status_change", "stamp_push_prefs"]));
     for (const name of triggers) {
       expect(by(name)).toMatchObject({ authed: false, anon: false, service: false });
     }

@@ -251,7 +251,12 @@ begin
     set p256dh = excluded.p256dh,
         auth = excluded.auth,
         device_label = excluded.device_label,
-        last_seen_at = now()
+        last_seen_at = now(),
+        -- New keys mean a new subscription on the same endpoint: old failures don't count against it.
+        failure_count = case when s.p256dh is distinct from excluded.p256dh or s.auth is distinct from excluded.auth
+                             then 0 else s.failure_count end,
+        last_failure_at = case when s.p256dh is distinct from excluded.p256dh or s.auth is distinct from excluded.auth
+                               then null else s.last_failure_at end
     where s.profile_id = v_uid
   returning s.id into v_id;
 
@@ -314,6 +319,8 @@ as $$
   ),
   people as (
     select i.id,
+           -- The same role list as portal.is_leadership() (20261215001500), which
+           -- events_select uses; it reads auth.uid(), so it can't be called per recipient here.
            p.church_role in ('super_admin', 'admin', 'leadership') as sees_leadership,
            coalesce((select v.seen_at from public.section_visits v where v.profile_id = i.id and v.section = 'updates'),
                     now() - interval '14 days') as updates_since,
