@@ -137,9 +137,9 @@ export function eventDeclinedEmail(notice: EventNotice & { reason: string | null
   const calendarUrl = `${origin(siteUrl)}/portal/calendar`;
   const reason = notice.reason?.trim() || null;
   const html = layout(
-    "Your event wasn’t approved",
+    "Your event needs a look",
     `<p>Hi ${escapeHtml(notice.ownerName)},</p>
-<p><strong>${escapeHtml(notice.title)}</strong> wasn’t approved for the staff calendar.</p>
+<p><strong>${escapeHtml(notice.title)}</strong> didn’t go on the staff calendar this time.</p>
 <p>${escapeHtml(notice.when)}</p>
 ${reason ? `<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ""}
 <p>You can propose it again with a different date or location.</p>
@@ -148,14 +148,14 @@ ${button(calendarUrl, "Open the calendar")}`,
   const text = [
     `Hi ${notice.ownerName},`,
     "",
-    `${notice.title} wasn’t approved for the staff calendar.`,
+    `${notice.title} didn’t go on the staff calendar this time.`,
     notice.when,
     ...(reason ? ["", `Reason: ${reason}`] : []),
     "",
     "You can propose it again with a different date or location.",
     `Open the calendar: ${calendarUrl}`,
   ].join("\n");
-  return { subject: subjectSafe(`Not approved: ${notice.title}`), html, text };
+  return { subject: subjectSafe(`Needs a look: ${notice.title}`), html, text };
 }
 
 export type AnnouncementNotice = {

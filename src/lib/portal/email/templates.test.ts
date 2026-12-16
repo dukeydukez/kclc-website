@@ -94,9 +94,16 @@ describe("eventApprovedEmail", () => {
 describe("eventDeclinedEmail", () => {
   it("includes the reason when given, escaped", () => {
     const email = eventDeclinedEmail({ ...EVENT, reason: "Clashes with <b>Easter</b>" }, SITE);
-    expect(email.subject).toBe("Not approved: Youth <games> night");
+    expect(email.subject).toBe("Needs a look: Youth <games> night");
     expect(email.html).toContain("Clashes with &lt;b&gt;Easter&lt;/b&gt;");
     expect(email.text).toContain("Reason: Clashes with <b>Easter</b>");
+  });
+
+  it("uses the soft wording and never says it wasn't approved", () => {
+    const email = eventDeclinedEmail({ ...EVENT, reason: null }, SITE);
+    expect(email.html).toContain("Your event needs a look");
+    expect(email.text).toContain("didn’t go on the staff calendar this time.");
+    expect(`${email.subject}${email.html}${email.text}`).not.toMatch(/not approved|wasn.t approved/i);
   });
 
   it("leaves the reason out when there isn't one", () => {
