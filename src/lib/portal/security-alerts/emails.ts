@@ -38,8 +38,6 @@ function method(factorType: string | null): string {
   return factorType === "totp" || factorType === null ? "an authenticator app" : "a two-step sign-in method";
 }
 
-const capital = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
-
 function build(subject: string, heading: string, paragraphs: readonly string[]): PortalEmail {
   const html = layout(escapeHtml(heading), paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("\n"));
   const text = [heading, "", ...paragraphs.flatMap((p, i) => (i === 0 ? [p] : ["", p]))].join("\n");
