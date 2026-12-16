@@ -13,7 +13,8 @@
 -- 2. Year-hiding, as for email, phone and show_online: authenticated gets a
 --    column select grant on preferred_name, birthday_month and birthday_day
 --    only. birth_year and details_answered_at have no column grant; a person
---    reads their own through portal.my_details() (and details_answered_at
+--    reads their own through portal.my_details(), which like every new RPC
+--    needs approval and two-step (and details_answered_at
 --    through portal.my_access(), which the proxy gate reads), and super admins
 --    read years through portal.birth_years() and portal.admin_profile_facts(),
 --    both gated on portal.can_manage_people().
@@ -90,6 +91,8 @@ as $$
   select p.preferred_name, p.birthday_month, p.birthday_day, p.birth_year, p.details_answered_at
   from public.profiles p
   where p.id = (select auth.uid())
+    and portal.is_approved()
+    and portal.mfa_satisfied()
 $$;
 
 -- The status filter is explicit: a super admin's RLS also shows suspended rows,

@@ -142,6 +142,19 @@ describe("reads", () => {
     );
     expect(rows).toEqual([{ preferred_name: "Bro. Sam", birthday_month: 1, birthday_day: 2, birth_year: 1990, answered: true }]);
   });
+
+  it("my_details returns zero rows to an aal1 admin with two-step due and to a pending person", async () => {
+    const admin = await person("admin@example.com", { role: "admin" });
+    const pending = await person("pending@example.com", { status: "pending" });
+    await db.query("update public.profiles set mfa_required_from = '2000-01-01' where id = $1", [admin]);
+    await seed(admin, { name: "Bro. Sam", month: 1, day: 2, year: 1990 });
+    await seed(pending, { month: 3, day: 4, year: 1980 });
+
+    const a = await asUser(db, admin, { aal: "aal1" });
+    expect(await a("select * from portal.my_details()")).toEqual([]);
+    const p = await asUser(db, pending);
+    expect(await p("select * from portal.my_details()")).toEqual([]);
+  });
 });
 
 describe("constraints and direct writes", () => {
