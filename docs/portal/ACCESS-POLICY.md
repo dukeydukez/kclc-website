@@ -1,4 +1,4 @@
-**DRAFT: for the pastors to review and approve. Not in force yet.**
+**Approved by the pastors on December 16, 2026. In force from that date.**
 
 # Staff portal access policy
 
