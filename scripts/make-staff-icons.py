@@ -57,8 +57,8 @@ def build(source: Path, size: int, mark_share: float) -> Image.Image:
 #   a clear margin (MARGIN) inside the contour, so each stays 2 px at 24 px;
 # - the crown and pommel fused into one solid cap on top: the crown's three
 #   points become a block with two notches, the pommel rises from the centre;
-# - alpha thresholded on each size's own pixel grid (no soft edges to smear),
-#   the silhouette 92% of the canvas tall with at least 1 px clear around it.
+# - alpha thresholded on the 24 px grid (no soft edges to smear), hand-fixed there
+#   (GRID_FIXES) to 22 of 24 px tall with 1 px clear top and bottom, then enlarged.
 # Geometry comes from the logo: rows are measured on the 466 x 684 crop.
 BADGE_SHARE = 0.92
 SHIELD_TOP = 232 / 684  # first row of the shield's outer contour
@@ -131,11 +131,36 @@ def badge_mask(source: Path, size: int) -> Image.Image:
     return alpha
 
 
+# The badge is drawn once on a 24 px grid and every size is a whole-number
+# nearest-neighbour enlargement of it, so 96 scaled to 72, 48 or 24 lands on whole pixels.
+GRID = 24
+# Hand fixes on the 24 px grid, (x, y) -> ink. Geometry can't place these single pixels:
+# - the K's leg opening is 2 px wide on rows 15 and 16 and steps down and right from the
+#   stem, with one ink pixel at (13, 16) between the stem and the leg;
+# - the blade tip gets its last row, so the mark is 22 of 24 px tall with 1 px clear top and bottom.
+GRID_FIXES = {
+    (13, 16): True, (14, 16): False, (15, 16): False,
+    (11, 22): True, (12, 22): True,
+}
+
+
+def badge_grid(source: Path) -> Image.Image:
+    """The 24 px master alpha (0 or 255): the built mask plus GRID_FIXES."""
+    mask = badge_mask(source, GRID)
+    pixels = mask.load()
+    for (x, y), ink in GRID_FIXES.items():
+        pixels[x, y] = 255 if ink else 0
+    return mask
+
+
 def build_badge(source: Path, size: int = 96) -> Image.Image:
     """Android status-bar badge: a white solid shield on transparent (only alpha matters)."""
+    if size % GRID:
+        raise ValueError(f"badge size must be a multiple of {GRID}, got {size}")
+    alpha = badge_grid(source).resize((size, size), Image.NEAREST)
     canvas = Image.new("RGBA", (size, size), (255, 255, 255, 0))
     white = Image.new("RGBA", (size, size), (255, 255, 255, 255))
-    canvas.paste(white, (0, 0), badge_mask(source, size))
+    canvas.paste(white, (0, 0), alpha)
     return canvas
 
 
