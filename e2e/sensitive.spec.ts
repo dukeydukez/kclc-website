@@ -70,10 +70,16 @@ async function signedIn(browser: Browser, person: Person): Promise<Page> {
     await page.getByLabel("Password").fill(person.password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL((url) => !url.pathname.startsWith("/portal/sign-in"));
-    if (page.url().includes("/portal/security/verify")) {
+    await page.waitForLoadState("networkidle");
+    // The sign-in action redirects to /portal and the proxy sends it on to the
+    // verify step, but the client router can keep /portal in the address bar,
+    // so look for the verify form rather than the URL.
+    const verify = page.getByRole("heading", { level: 1, name: "Enter your code" });
+    if (page.url().includes("/portal/security/verify") || (await verify.isVisible())) {
       await page.getByLabel(/code/i).fill(await freshCode(person.totpSecret));
       await page.getByRole("button", { name: "Verify" }).click();
-      await page.waitForURL((url) => !url.pathname.startsWith("/portal/security"));
+      await expect(verify).toBeHidden({ timeout: 30_000 });
+      await page.waitForLoadState("networkidle");
     }
     return page;
   } catch (err) {
