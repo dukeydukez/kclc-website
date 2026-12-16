@@ -22,7 +22,8 @@
 --                               return null and change nothing, the same
 --                               answer the page gives for a save, so it
 --                               can't probe whose endpoint it is. At most 10
---                               devices per person (23514).
+--                               devices per person (23514), checked before
+--                               the owner, so the cap can't probe either.
 --      forget_push_endpoint     deletes the row when it is the caller's, or
 --                               when both keys match. Returns void either
 --                               way, so it can't probe for an endpoint.
@@ -234,6 +235,13 @@ begin
    where s.endpoint = p_endpoint
    for update;
 
+  -- The cap comes before the owner check: at 10 devices someone else's endpoint gets the
+  -- same 23514 as a free one, so the cap can't tell the caller who holds an endpoint.
+  if v_owner is distinct from v_uid
+     and (select count(*) from public.push_subscriptions s where s.profile_id = v_uid) >= 10 then
+    raise exception 'remove a device first' using errcode = '23514';
+  end if;
+
   if found and v_owner <> v_uid then
     -- Handover: only someone holding the device's keys may take its row over.
     if v_p256dh = p_p256dh and v_auth = p_auth then
@@ -242,13 +250,6 @@ begin
       -- No error: a refusal here would tell the caller someone else holds this endpoint.
       return null;
     end if;
-  end if;
-
-  if not exists (
-       select 1 from public.push_subscriptions s where s.endpoint = p_endpoint and s.profile_id = v_uid
-     )
-     and (select count(*) from public.push_subscriptions s where s.profile_id = v_uid) >= 10 then
-    raise exception 'remove a device first' using errcode = '23514';
   end if;
 
   insert into public.push_subscriptions as s (profile_id, endpoint, p256dh, auth, device_label)

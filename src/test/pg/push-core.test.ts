@@ -328,6 +328,64 @@ describe("save_push_subscription takeover", () => {
   });
 });
 
+describe("save_push_subscription takeover", () => {
+  it("at 10 devices, someone else's endpoint gets the same 23514 as a free one, and their row stays", async () => {
+    const a = await person("a@kclc.test");
+    const b = await person("b@kclc.test");
+    await save(await asUser(db, a), APPLE("shared"), P256("K"), AUTH("k"));
+    const qb = await asUser(db, b);
+    for (let i = 0; i < 10; i++) await save(qb, APPLE(`b-${i}`));
+    const before = await subs();
+    expect(await sqlState(save(qb, APPLE("free")))).toBe("23514");
+    expect(await sqlState(save(qb, APPLE("shared"), P256("X"), AUTH("x")))).toBe("23514");
+    expect(await sqlState(save(qb, APPLE("shared"), P256("K"), AUTH("k")))).toBe("23514");
+    expect(await subs()).toEqual(before);
+  });
+
+  it("under the cap, someone else's endpoint with wrong keys still returns null and changes nothing", async () => {
+    const a = await person("a@kclc.test");
+    const b = await person("b@kclc.test");
+    await save(await asUser(db, a), APPLE("shared"), P256("K"), AUTH("k"));
+    const qb = await asUser(db, b);
+    for (let i = 0; i < 9; i++) await save(qb, APPLE(`b-${i}`));
+    const before = await subs();
+    expect(await save(qb, APPLE("shared"), P256("X"), AUTH("x"))).toBeNull();
+    expect(await subs()).toEqual(before);
+  });
+});
+
+describe("record_auth_attempt as redefined here", () => {
+  // This migration redefines the function: every action's hourly limit must survive it.
+  const LIMITS: Record<string, number> = {
+    signup: 20, signin: 10, signin_ip: 30, magic_link: 5, reset: 5, contact: 5, subscribe: 5, push_save: 10,
+  };
+  const KEY = "c".repeat(64);
+
+  it("keeps every action's hourly limit, push_save at 10", async () => {
+    const qs = await asService(db);
+    const attempt = async (action: string) =>
+      (await qs<{ allowed: boolean }>("select portal.record_auth_attempt($1, $2) as allowed", [action, KEY]))[0].allowed;
+    for (const [action, limit] of Object.entries(LIMITS)) {
+      for (let i = 0; i < limit; i += 1) expect(await attempt(action), `${action} #${i + 1}`).toBe(true);
+      expect(await attempt(action), `${action} past ${limit}`).toBe(false);
+    }
+    expect(await sqlState(attempt("unknown"))).toBe("22023");
+  });
+
+  it("names exactly these actions in its limit table and the log's check", async () => {
+    const { rows } = await db.query<{ src: string }>(
+      `select p.prosrc as src from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'portal' and p.proname = 'record_auth_attempt'`,
+    );
+    const named = [...rows[0].src.matchAll(/when '([a-z_]+)' then (\d+)/g)].map((m) => [m[1], Number(m[2])]);
+    expect(Object.fromEntries(named)).toEqual(LIMITS);
+    const check = await db.query<{ def: string }>(
+      "select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'auth_attempt_log_action_check'",
+    );
+    for (const action of Object.keys(LIMITS)) expect(check.rows[0].def).toContain(`'${action}'`);
+  });
+});
+
 describe("save_push_subscription", () => {
   it("saves an Apple, an FCM, a Mozilla and a WNS endpoint", async () => {
     const a = await person("a@kclc.test");
