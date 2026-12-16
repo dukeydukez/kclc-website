@@ -124,17 +124,19 @@ describe("CHANGES", () => {
     expect(entry?.href).toBeUndefined();
   });
 
-  it("leads with plan progress, Add to calendar and the clock, then the plans entry, then online status", () => {
-    expect(CHANGES.map((c) => c.title).slice(0, 5)).toEqual([
+  it("leads with phone alerts, then plan progress, Add to calendar and the clock, then the plans entry, then online status", () => {
+    expect(CHANGES.map((c) => c.title).slice(0, 6)).toEqual([
+      "Get alerts on your phone",
       "See how far each plan has come",
       "Add an event to your own calendar",
       "See the time at a glance",
       "Write your 2027 plan in the portal",
       "Choose whether you show as online",
     ]);
-    expect(CHANGES[0].href).toBe("/portal/plans");
-    expect(CHANGES[1].href).toBe("/portal/calendar");
-    expect(CHANGES[2].href).toBeUndefined();
-    expect(CHANGES[4].href).toBe("/portal/account#online");
+    expect(CHANGES[0].href).toBe("/portal/account");
+    expect(CHANGES[1].href).toBe("/portal/plans");
+    expect(CHANGES[2].href).toBe("/portal/calendar");
+    expect(CHANGES[3].href).toBeUndefined();
+    expect(CHANGES[5].href).toBe("/portal/account#online");
   });
 });
