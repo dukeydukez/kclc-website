@@ -99,6 +99,30 @@ describe("loadUnread", () => {
     expect((await loadUnread(new Date("2026-12-15T15:00:00Z"))).changes).toBe(false);
   });
 
+  // portal.badge_counts and the parity test in src/test/pg/push-core.test.ts
+  // copy these filters. If newItems gains, loses or changes one, this fails, so
+  // the SQL copy gets updated with it.
+  it("guard: newItems applies exactly the filters badge_counts mirrors", async () => {
+    await loadUnread(NOW);
+    const filters = (table: string) =>
+      calls.filter((c) => c.table === table && ["gt", "or", "neq", "is"].includes(c.op)).map((c) => [c.op, c.args[0], c.args[1]]);
+    const since = expect.any(String);
+    expect(filters("posts")).toEqual([
+      ["gt", "created_at", since],
+      ["or", "author_id.is.null,author_id.neq.u1", undefined],
+    ]);
+    expect(filters("events")).toEqual([
+      ["gt", "created_at", since],
+      ["or", "created_by.is.null,created_by.neq.u1", undefined],
+      ["neq", "status", "declined"],
+    ]);
+    expect(filters("forum_threads")).toEqual([
+      ["gt", "created_at", since],
+      ["or", "author_id.is.null,author_id.neq.u1", undefined],
+      ["is", "removed_at", null],
+    ]);
+  });
+
   it("returns NO_UNREAD when signed out", async () => {
     user = null;
     expect(await loadUnread(NOW)).toEqual(NO_UNREAD);
