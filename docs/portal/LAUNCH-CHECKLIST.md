@@ -129,6 +129,9 @@ Phone alerts and the app-icon badge. Do these once, in this order. Nothing ships
    ```
 
 6. [ ] Run the end-to-end walk-through against the hosted database from a local `next dev` with the feature on locally and still off in production.
+   - [ ] Right after the push (steps 2 to 4): `npm run gen:types`, diff against the hand-edited `src/lib/portal/database.types.ts`, fix any drift, and commit `chore(portal): regenerate types after alerts push`.
+   - [ ] Confirm the server actions that call `after()` for the drain nudge have a `maxDuration` long enough for one nudge (Vercel function settings), so a slow push send isn't cut off.
+   - [ ] Any new migration written after this release must sort after `20261224000200`: these files are dated ahead of today, so a migration named with today's date would run before them on a fresh database.
 7. [ ] Set the VAPID values and subject in Vercel (step 1) with `PORTAL_PUSH_ENABLED` still unset. Merge and deploy. Nothing shows, and the sweep marks any due rows `skipped`.
 8. [ ] Confirm the Vercel Cron entry on what was just deployed: `{ "path": "/api/portal/push/drain", "schedule": "* * * * *" }` in `vercel.json` (Pro plan), listed under Settings > Cron Jobs. `curl -s -o /dev/null -w "%{http_code}" <host>/api/portal/push/drain` returns 401 without the secret, where `<host>` is the preview alias for a pre-merge deploy and `https://kclcministries.org` after the merge.
 9. [ ] Set `PORTAL_PUSH_ENABLED=true` for Dwayne's test, then run the real-device checks on an iPhone on iOS 18 and one on iOS 26 (Home Screen app), an Android phone, and desktop Chrome:
