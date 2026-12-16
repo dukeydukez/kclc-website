@@ -1,0 +1,222 @@
+import "server-only";
+import { pushEnabled, vapidServerConfig } from "../env";
+import { logPortalFailure } from "../log";
+import type { Database } from "../database.types";
+import { createPortalAdminClient } from "../supabase/admin";
+import { buildPayload, deliveryOptions, type PushPayload, type PushVariant } from "./payload";
+import { quietUntil } from "./quiet-hours";
+import { subscriptionInputSchema } from "./schema";
+import { sendToDevice, type DeviceTarget, type SendOutcome, type SendResult } from "./send";
+
+/** One claimed outbox row, as portal.claim_push_batch returns it. */
+type ClaimedRow = Database["portal"]["Functions"]["claim_push_batch"]["Returns"][number];
+
+/** finish_push's device results (migration 20261224000200, preflight ruling F2). */
+type DeviceResult = "delivered" | "gone" | "failed" | "device_failed" | "config";
+type RowOutcome = "sent" | "retry" | "dead";
+type FinishedDevice = { id: string; result: DeviceResult; status: number | null };
+type FinishedRow = { id: string; outcome: RowOutcome; devices: FinishedDevice[] };
+
+export type DrainCounts = {
+  claimed: number;
+  sent: number;
+  retried: number;
+  dead: number;
+  skippedRows: number;
+  skipped: "disabled" | "config" | null;
+};
+
+export type DrainDeps = {
+  client: () => ReturnType<typeof createPortalAdminClient>;
+  send: typeof sendToDevice;
+  /** Milliseconds, for the budget only. */
+  clock: () => number;
+};
+
+export type DrainOptions = { now?: Date; budgetMs?: number; deps?: Partial<DrainDeps> };
+
+export const DRAIN_BATCH = 50;
+export const MAX_IN_FLIGHT = 6;
+
+const DEFAULT_DEPS: DrainDeps = { client: createPortalAdminClient, send: sendToDevice, clock: () => Date.now() };
+const ZERO: DrainCounts = { claimed: 0, sent: 0, retried: 0, dead: 0, skippedRows: 0, skipped: null };
+
+const DEVICE_RESULT: Record<SendResult, DeviceResult> = {
+  delivered: "delivered",
+  gone: "gone",
+  retry: "failed",
+  too_big: "failed",
+  device_failed: "device_failed",
+  config: "config",
+};
+
+/** sent if any device took it; retry if any can try again and none took it; otherwise dead. */
+function rowOutcome(results: readonly SendResult[]): RowOutcome {
+  if (results.includes("delivered")) return "sent";
+  if (results.includes("retry")) return "retry";
+  return "dead";
+}
+
+/** At most `size` tasks running at once, across every row. */
+function semaphore(size: number) {
+  let running = 0;
+  const waiting: (() => void)[] = [];
+  return async function run<T>(task: () => Promise<T>): Promise<T> {
+    if (running >= size) await new Promise<void>((resolve) => waiting.push(resolve));
+    running += 1;
+    try {
+      return await task();
+    } finally {
+      running -= 1;
+      waiting.shift()?.();
+    }
+  };
+}
+
+type ParsedDevice = { ok: true; target: DeviceTarget } | { ok: false; id: string };
+
+/**
+ * The row's devices. Each is re-checked against the push-service host list
+ * before anything is sent; one that fails is reported `config` and never sent to.
+ */
+function parseDevices(subscriptions: unknown): ParsedDevice[] {
+  if (!Array.isArray(subscriptions)) return [];
+  return subscriptions.flatMap((raw): ParsedDevice[] => {
+    const s = (raw ?? {}) as Record<string, unknown>;
+    const id = typeof s.id === "string" ? s.id : null;
+    if (!id) return [];
+    const parsed = subscriptionInputSchema.safeParse({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } });
+    if (!parsed.success) return [{ ok: false, id }];
+    const { endpoint, keys } = parsed.data;
+    return [{ ok: true, target: { id, endpoint, p256dh: keys.p256dh, auth: keys.auth } }];
+  });
+}
+
+function payloadFor(row: ClaimedRow): PushPayload | null {
+  try {
+    // buildPayload refuses any variant outside its table, so the cast can't let one through.
+    return buildPayload({
+      category: row.category,
+      variant: row.variant as PushVariant,
+      linkId: row.link_id,
+      itemCount: row.item_count,
+      badge: row.badge,
+    });
+  } catch (err) {
+    logPortalFailure("push payload", err);
+    return null;
+  }
+}
+
+type Run = <T>(task: () => Promise<T>) => Promise<T>;
+
+async function sendRow(row: ClaimedRow, send: DrainDeps["send"], run: Run): Promise<FinishedRow> {
+  const payload = payloadFor(row);
+  if (!payload) return { id: row.id, outcome: "dead", devices: [] };
+  const options = deliveryOptions(row.category);
+  const outcomes = await Promise.all(
+    parseDevices(row.subscriptions).map(async (device): Promise<{ id: string } & SendOutcome> => {
+      if (!device.ok) return { id: device.id, result: "config", status: null };
+      const out = await run(() => send(device.target, payload, options));
+      return { id: device.target.id, ...out };
+    }),
+  );
+  return {
+    id: row.id,
+    outcome: rowOutcome(outcomes.map((o) => o.result)),
+    devices: outcomes.map((o) => ({ id: o.id, result: DEVICE_RESULT[o.result], status: o.status })),
+  };
+}
+
+/**
+ * Sends a claimed batch with at most six sends in flight. A row is started only
+ * while `canStart()` holds; rows left when the budget runs out go back as retry
+ * with no device results, so none is stranded in `sending`.
+ */
+async function sendBatch(rows: readonly ClaimedRow[], send: DrainDeps["send"], canStart: () => boolean): Promise<FinishedRow[]> {
+  const run = semaphore(MAX_IN_FLIGHT);
+  const finished: FinishedRow[] = new Array(rows.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < rows.length) {
+      const index = next++;
+      const row = rows[index]!;
+      finished[index] = canStart() ? await sendRow(row, send, run) : { id: row.id, outcome: "retry", devices: [] };
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(MAX_IN_FLIGHT, rows.length) }, worker));
+  return finished;
+}
+
+function tally(counts: DrainCounts, rows: readonly FinishedRow[]): DrainCounts {
+  return {
+    ...counts,
+    claimed: counts.claimed + rows.length,
+    sent: counts.sent + rows.filter((r) => r.outcome === "sent").length,
+    retried: counts.retried + rows.filter((r) => r.outcome === "retry").length,
+    dead: counts.dead + rows.filter((r) => r.outcome === "dead").length,
+  };
+}
+
+async function skipDue(client: DrainDeps["client"]): Promise<number> {
+  const { data, error } = await client().schema("portal").rpc("skip_due_push");
+  if (error) {
+    logPortalFailure("push skip", error);
+    return 0;
+  }
+  return data ?? 0;
+}
+
+/**
+ * Drains the alert outbox (spec "Sending"). With the switch off, due rows are
+ * skipped so nothing floods out later; with VAPID missing, nothing is touched.
+ * Quiet hours are applied inside the claim. Never throws: every error is
+ * logged and the counts so far come back.
+ */
+export async function drainPushOutbox(options: DrainOptions = {}): Promise<DrainCounts> {
+  const { now = new Date(), budgetMs = 20_000 } = options;
+  const deps: DrainDeps = { ...DEFAULT_DEPS, ...options.deps };
+  let counts = ZERO;
+  try {
+    if (!pushEnabled()) return { ...ZERO, skipped: "disabled", skippedRows: await skipDue(deps.client) };
+    if (!vapidServerConfig()) {
+      logPortalFailure("push config", { code: "vapid_missing" });
+      return { ...ZERO, skipped: "config" };
+    }
+
+    const portal = deps.client().schema("portal");
+    const start = deps.clock();
+    const elapsed = () => deps.clock() - start;
+    const withinBudget = () => elapsed() < budgetMs;
+    let configLogged = false;
+
+    while (withinBudget()) {
+      const quiet = quietUntil(new Date(now.getTime() + elapsed()));
+      const claim = await portal.rpc("claim_push_batch", { p_limit: DRAIN_BATCH, p_quiet_until: quiet?.toISOString() ?? null });
+      if (claim.error) {
+        logPortalFailure("push claim", claim.error);
+        break;
+      }
+      const rows = claim.data ?? [];
+      if (rows.length === 0) break;
+
+      const finished = await sendBatch(rows, deps.send, withinBudget);
+      counts = tally(counts, finished);
+      const config = finished.flatMap((r) => r.devices).find((d) => d.result === "config");
+      if (config && !configLogged) {
+        configLogged = true;
+        logPortalFailure("push config", { code: String(config.status ?? "none") });
+      }
+
+      const done = await portal.rpc("finish_push", { p_results: finished });
+      if (done.error) {
+        logPortalFailure("push finish", done.error);
+        break;
+      }
+      if (rows.length < DRAIN_BATCH) break;
+    }
+  } catch (err) {
+    logPortalFailure("push drain", err);
+  }
+  return counts;
+}

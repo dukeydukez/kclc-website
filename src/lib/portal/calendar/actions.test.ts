@@ -43,6 +43,9 @@ const createPortalAdminClient = vi.fn(() => ({ from: (table: string) => builder(
 vi.mock("../supabase/admin", () => ({ createPortalAdminClient: () => createPortalAdminClient() }));
 vi.mock("../email/send", () => ({ sendPortalEmail: (...a: unknown[]) => sendPortalEmail(...a) }));
 
+const nudgePushDrain = vi.fn();
+vi.mock("@/lib/portal/push/nudge", () => ({ nudgePushDrain }));
+
 const { approveEvent, checkEvent, declineEvent, deleteEvent, saveEvent } = await import("./actions");
 
 const UID = "11111111-1111-4111-8111-111111111111";
@@ -81,6 +84,7 @@ beforeEach(() => {
   calls = [];
   results = {};
   role = "staff";
+  nudgePushDrain.mockClear();
   rpc.mockReset();
   rpc.mockImplementation(async (_schema: string, fn: string) => {
     if (fn === "my_access") return { data: [{ status: "approved", church_role: role, mfa_required_from: null }], error: null };
@@ -248,6 +252,25 @@ describe("approveEvent and declineEvent", () => {
   it("staff can't approve, and nothing is written", async () => {
     expect(await approveEvent(EVENT)).toEqual({ ok: false, error: "Only leadership can approve or decline events." });
     expect(updates()).toHaveLength(0);
+    expect(nudgePushDrain).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["approve", () => approveEvent(EVENT), "confirmed"],
+    ["decline", () => declineEvent(EVENT, "Clashes with Easter Sunday"), "declined"],
+  ])("%s nudges the alert drain once after the decision is saved", async (_label, act, status) => {
+    role = "leadership";
+    results["events.update"] = [{ data: ROW, error: null }];
+    decisionStands(status);
+    expect((await act()).ok).toBe(true);
+    expect(nudgePushDrain).toHaveBeenCalledTimes(1);
+  });
+
+  it("a bad id or an over-long reason never nudges", async () => {
+    role = "leadership";
+    expect((await approveEvent("not-a-uuid")).ok).toBe(false);
+    expect((await declineEvent(EVENT, "x".repeat(501))).ok).toBe(false);
+    expect(nudgePushDrain).not.toHaveBeenCalled();
   });
 
   it("leadership approves and the owner is emailed", async () => {

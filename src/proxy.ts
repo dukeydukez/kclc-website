@@ -9,6 +9,7 @@ import {
   isCalendarFeedPath,
   isDigestRoutePath,
   isStorageSweepRoutePath,
+  isPushDrainRoutePath,
   isWordDraftRoutePath,
   isPortalApiPath,
   parseLastActivity,
@@ -105,6 +106,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     isCalendarFeedPath(pathname) ||
     isDigestRoutePath(pathname) ||
     isStorageSweepRoutePath(pathname) ||
+    isPushDrainRoutePath(pathname) ||
     isWordDraftRoutePath(pathname)
   ) {
     return NextResponse.next();

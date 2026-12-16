@@ -13,6 +13,7 @@ import { type ReactionInput, reactionInputSchema } from "./reactions";
 import { type ReplyFields, type ThreadFields, replySchema, threadSchema } from "./schema";
 import { type ForumCaller, forumCaller, logForumFailure } from "./session";
 import { canModerate } from "./view";
+import { nudgePushDrain } from "../push/nudge";
 
 export type ForumResult = { ok: true; id: string; message?: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
 export type ModerationAction = "pin" | "unpin" | "lock" | "unlock" | "remove" | "restore";
@@ -115,9 +116,11 @@ export async function createReply(threadId: string, input: ReplyFields): Promise
   const parsed = replySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: FIX_FIELDS, fieldErrors: fieldErrorsOf(parsed.error) };
   const { body } = parsed.data;
-  return insertAs("reply insert", (caller) =>
+  const result = await insertAs("reply insert", (caller) =>
     caller.supabase.from("forum_replies").insert({ thread_id: threadId, body, author_id: caller.uid }).select("id").single(),
   );
+  if (result.ok) nudgePushDrain();
+  return result;
 }
 
 /** Title, body and category. The author, or a super admin at aal2; the guard stamps edited_at. */

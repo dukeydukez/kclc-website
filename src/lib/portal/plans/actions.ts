@@ -23,6 +23,7 @@ import {
   saveDraftSchema,
   submitSchema,
 } from "./schema";
+import { nudgePushDrain } from "../push/nudge";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const STILL_TO_ANSWER = "Still to answer before you submit";
@@ -142,18 +143,27 @@ export async function submitPlan(input: { ministryId: string; revision: number }
   return !out.ok && out.error === CONFLICT ? conflict() : out;
 }
 
+/** Hands back an action's result, nudging the alert drain first when it succeeded. */
+async function nudged(pending: Promise<ActionResult>): Promise<ActionResult> {
+  const result = await pending;
+  if (result.ok) nudgePushDrain();
+  return result;
+}
+
 /** Marks the latest snapshot Final. Approvers outside the ministry only; the RPC checks. */
 export async function finalizePlan(input: { ministryId: string; snapshotId: string }): Promise<ActionResult> {
   const parsed = finalizeSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { ministryId, snapshotId } = parsed.data;
-  return asCaller(
-    "plan finalize",
-    async (caller) => {
-      const { error } = await caller.supabase.schema("portal").rpc("finalize_plan", { p_ministry: ministryId, p_snapshot: snapshotId });
-      return { error, ministryId };
-    },
-    "Plan marked Final.",
+  return nudged(
+    asCaller(
+      "plan finalize",
+      async (caller) => {
+        const { error } = await caller.supabase.schema("portal").rpc("finalize_plan", { p_ministry: ministryId, p_snapshot: snapshotId });
+        return { error, ministryId };
+      },
+      "Plan marked Final.",
+    ),
   );
 }
 
@@ -161,13 +171,15 @@ export async function reopenPlan(input: { ministryId: string; reason: string }):
   const parsed = reopenSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { ministryId, reason } = parsed.data;
-  return asCaller(
-    "plan reopen",
-    async (caller) => {
-      const { error } = await caller.supabase.schema("portal").rpc("reopen_plan", { p_ministry: ministryId, p_reason: reason });
-      return { error, ministryId };
-    },
-    "Plan reopened.",
+  return nudged(
+    asCaller(
+      "plan reopen",
+      async (caller) => {
+        const { error } = await caller.supabase.schema("portal").rpc("reopen_plan", { p_ministry: ministryId, p_reason: reason });
+        return { error, ministryId };
+      },
+      "Plan reopened.",
+    ),
   );
 }
 
@@ -183,21 +195,23 @@ export async function addPlanComment(input: {
   const parsed = commentSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { ministryId, section, parentId, snapshotId, body, offline } = parsed.data;
-  return asCaller(
-    "plan comment",
-    async (caller) => {
-      const { error } = await caller.supabase.from("plan_comments").insert({
-        ministry_id: ministryId,
-        section,
-        parent_id: parentId,
-        snapshot_id: snapshotId,
-        kind: offline ? "offline_note" : "comment",
-        discussed_on: offline?.discussedOn ?? null,
-        body,
-      });
-      return { error, ministryId };
-    },
-    offline ? "Offline note added." : "Comment added.",
+  return nudged(
+    asCaller(
+      "plan comment",
+      async (caller) => {
+        const { error } = await caller.supabase.from("plan_comments").insert({
+          ministry_id: ministryId,
+          section,
+          parent_id: parentId,
+          snapshot_id: snapshotId,
+          kind: offline ? "offline_note" : "comment",
+          discussed_on: offline?.discussedOn ?? null,
+          body,
+        });
+        return { error, ministryId };
+      },
+      offline ? "Offline note added." : "Comment added.",
+    ),
   );
 }
 

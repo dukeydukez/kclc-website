@@ -44,6 +44,9 @@ vi.mock("@/lib/portal/supabase/server", () => ({ createPortalServerClient: () =>
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
 
+const nudgePushDrain = vi.fn();
+vi.mock("@/lib/portal/push/nudge", () => ({ nudgePushDrain }));
+
 const { createReply, createThread, editReply, editThread, moderateThread, removeReply, restoreReply, setReaction } = await import("./actions");
 
 const UID = "11111111-1111-4111-8111-111111111111";
@@ -60,6 +63,7 @@ beforeEach(() => {
   signedIn = true;
   revalidatePath.mockReset();
   createClient.mockClear();
+  nudgePushDrain.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -108,6 +112,22 @@ describe("createReply", () => {
   it("refuses a malformed thread id", async () => {
     expect((await createReply("../x", { body: "Amen" })).ok).toBe(false);
     expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("nudges the alert drain once after the reply is saved, and not on a refusal", async () => {
+    results["forum_replies.insert"] = [{ data: { id: REPLY }, error: null }];
+    expect(await createReply(THREAD, { body: "Amen" })).toMatchObject({ ok: true, id: REPLY });
+    expect(nudgePushDrain).toHaveBeenCalledTimes(1);
+    nudgePushDrain.mockClear();
+    results["forum_replies.insert"] = [{ data: null, error: { code: "42501", message: "thread is locked" } }];
+    expect((await createReply(THREAD, { body: "Amen" })).ok).toBe(false);
+    expect(nudgePushDrain).not.toHaveBeenCalled();
+  });
+
+  it("createThread never nudges (threads raise no alert)", async () => {
+    results["forum_threads.insert"] = [{ data: { id: THREAD }, error: null }];
+    await createThread(thread);
+    expect(nudgePushDrain).not.toHaveBeenCalled();
   });
 });
 

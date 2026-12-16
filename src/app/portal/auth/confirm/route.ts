@@ -2,6 +2,8 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { PORTAL_MODE_COOKIE, PORTAL_SEEN_COOKIE, safePortalNext } from "@/lib/portal/access";
 import { notifyAdminsOfSignup } from "@/lib/portal/auth/notify-admins";
+import { logPortalFailure } from "@/lib/portal/log";
+import { nudgePushDrain } from "@/lib/portal/push/nudge";
 import { portalCookieOptions } from "@/lib/portal/session-cookies";
 import { createPortalServerClient } from "@/lib/portal/supabase/server";
 
@@ -51,6 +53,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     } catch (err) {
       // notifyAdminsOfSignup never throws by contract; this guards the redirect regardless.
       console.error("[portal confirm] admin email failed", err instanceof Error ? err.name : "unknown");
+    }
+    try {
+      // The confirmed sign-up queued the super admins' alert; send it now.
+      nudgePushDrain();
+    } catch (err) {
+      // nudgePushDrain never throws by contract; this guards the redirect regardless.
+      logPortalFailure("confirm alert nudge", err);
     }
   }
 

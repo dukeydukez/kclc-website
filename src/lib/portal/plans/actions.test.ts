@@ -43,6 +43,9 @@ vi.mock("@/lib/portal/supabase/server", () => ({ createPortalServerClient: () =>
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
 
+const nudgePushDrain = vi.fn();
+vi.mock("@/lib/portal/push/nudge", () => ({ nudgePushDrain }));
+
 const { addPlanComment, finalizePlan, reopenPlan, resolvePlanComment, savePlanDraft, setPlanDates, submitPlan } = await import("./actions");
 
 const UID = "11111111-1111-4111-8111-111111111111";
@@ -71,6 +74,7 @@ beforeEach(() => {
   revalidatePath.mockReset();
   createClient.mockClear();
   rpc.mockClear();
+  nudgePushDrain.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -218,6 +222,12 @@ describe("finalizePlan", () => {
   it("maps a plan that's already Final", async () => {
     rpcResults.finalize_plan = [{ data: null, error: { code: "55000", message: "plan is final" } }];
     expect(await finalizePlan({ ministryId: MINISTRY, snapshotId: SNAP })).toEqual({ ok: false, error: LOCKED });
+    expect(nudgePushDrain).not.toHaveBeenCalled();
+  });
+
+  it("nudges the alert drain once on success", async () => {
+    await finalizePlan({ ministryId: MINISTRY, snapshotId: SNAP });
+    expect(nudgePushDrain).toHaveBeenCalledTimes(1);
   });
 
   it("validates first", async () => {
@@ -236,6 +246,12 @@ describe("reopenPlan", () => {
   it("maps a plan that isn't Final", async () => {
     rpcResults.reopen_plan = [{ data: null, error: { code: "55000", message: "plan is not final" } }];
     expect(await reopenPlan({ ministryId: MINISTRY, reason: "Board" })).toEqual({ ok: false, error: "This plan isn’t Final." });
+    expect(nudgePushDrain).not.toHaveBeenCalled();
+  });
+
+  it("nudges the alert drain once on success", async () => {
+    await reopenPlan({ ministryId: MINISTRY, reason: "Board asked for changes." });
+    expect(nudgePushDrain).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a blank reason before calling Supabase", async () => {
@@ -297,6 +313,13 @@ describe("addPlanComment", () => {
     expect(await addPlanComment(input)).toEqual({ ok: false, error: NOT_YOURS });
     expect(await addPlanComment(input)).toEqual({ ok: false, error: LOCKED });
     expect(revalidatePath).not.toHaveBeenCalled();
+    expect(nudgePushDrain).not.toHaveBeenCalled();
+  });
+
+  it("nudges the alert drain once after the comment is saved", async () => {
+    results["plan_comments.insert"] = [{ data: null, error: null }];
+    expect(await addPlanComment(input)).toMatchObject({ ok: true });
+    expect(nudgePushDrain).toHaveBeenCalledTimes(1);
   });
 });
 

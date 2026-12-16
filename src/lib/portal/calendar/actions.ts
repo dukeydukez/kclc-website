@@ -20,6 +20,7 @@ import { type CalendarCaller, calendarCaller, logCalendarFailure } from "./sessi
 import { decidedEventOwner } from "./owner-contact";
 import { describeRepeat } from "./view";
 import { torontoDateString } from "./zone";
+import { nudgePushDrain } from "../push/nudge";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const LEADERSHIP_ONLY = "Only leadership can approve or decline events.";
@@ -235,14 +236,21 @@ async function decide(id: string, status: "confirmed" | "declined", reason: stri
   return { ok: true, message: emailed ? `${verb}. We emailed the owner.` : `${verb}. We couldn’t email the owner.` };
 }
 
+/** The owner's alert is queued by the database; this only speeds it up. */
+async function decideAndNudge(...args: Parameters<typeof decide>): Promise<ActionResult> {
+  const result = await decide(...args);
+  if (result.ok) nudgePushDrain();
+  return result;
+}
+
 export async function approveEvent(id: string): Promise<ActionResult> {
-  return decide(id, "confirmed", null);
+  return decideAndNudge(id, "confirmed", null);
 }
 
 export async function declineEvent(id: string, reason?: string): Promise<ActionResult> {
   const parsed = reasonSchema.safeParse(reason);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? FIX_FIELDS };
-  return decide(id, "declined", parsed.data || null);
+  return decideAndNudge(id, "declined", parsed.data || null);
 }
 
 export async function deleteEvent(id: string): Promise<ActionResult> {

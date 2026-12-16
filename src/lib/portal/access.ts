@@ -35,6 +35,8 @@ const AUTH_LINKS = "/portal/auth";
 const CALENDAR_FEED_PREFIX = "/api/portal/calendar/";
 const DIGEST_ROUTE = "/api/portal/digest";
 const STORAGE_SWEEP_ROUTE = "/api/portal/storage-sweep";
+/** The per-minute alert sweep (Vercel Cron). */
+export const PUSH_DRAIN_ROUTE = "/api/portal/push/drain";
 export const WORD_DRAFTS_ROUTE = "/api/portal/word-drafts";
 export const WORD_DRAFTS_REMIND_ROUTE = "/api/portal/word-drafts/remind";
 /** Fixture-only screen for screenshots. Never public: see isDevPreview. */
@@ -125,6 +127,11 @@ export function isStorageSweepRoutePath(path: string): boolean {
   return path === STORAGE_SWEEP_ROUTE;
 }
 
+/** The alert drain's cron route uses the same bearer secret, so the session proxy skips it. Exact path only. */
+export function isPushDrainRoutePath(path: string): boolean {
+  return path === PUSH_DRAIN_ROUTE;
+}
+
 /** The Word This Week draft door and its reminder route use their own bearer secret, so the session proxy skips them. */
 export function isWordDraftRoutePath(path: string): boolean {
   return path === WORD_DRAFTS_ROUTE || path === WORD_DRAFTS_REMIND_ROUTE;
@@ -212,6 +219,7 @@ export function decidePortalAccess(i: AccessInput): AccessDecision {
     isCalendarFeedPath(i.path) ||
     isDigestRoutePath(i.path) ||
     isStorageSweepRoutePath(i.path) ||
+    isPushDrainRoutePath(i.path) ||
     isWordDraftRoutePath(i.path)
   ) {
     return ALLOW;

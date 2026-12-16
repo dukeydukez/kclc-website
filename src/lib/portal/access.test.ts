@@ -11,6 +11,8 @@ import {
   isCalendarFeedPath,
   isDigestRoutePath,
   isStorageSweepRoutePath,
+  isPushDrainRoutePath,
+  PUSH_DRAIN_ROUTE,
   isWordDraftRoutePath,
   parseLastActivity,
   parseSessionMode,
@@ -420,6 +422,20 @@ describe("API paths", () => {
     expect(decidePortalAccess(signedOut("/api/portal/storage-sweep")).kind).toBe("allow");
   });
 
+  it("recognizes only the push drain route", () => {
+    expect(PUSH_DRAIN_ROUTE).toBe("/api/portal/push/drain");
+    expect(isPushDrainRoutePath("/api/portal/push/drain")).toBe(true);
+    expect(isPushDrainRoutePath("/api/portal/push/drainx")).toBe(false);
+    expect(isPushDrainRoutePath("/api/portal/push/drain/extra")).toBe(false);
+    expect(isPushDrainRoutePath("/api/portal/push/other")).toBe(false);
+    expect(decidePortalAccess(signedOut("/api/portal/push/drain")).kind).toBe("allow");
+  });
+
+  it("guard: /api/portal/push/other still needs a session", () => {
+    expect(decidePortalAccess(signedOut("/api/portal/push/other")).kind).toBe("redirect");
+    expect(decidePortalAccess(signedOut("/api/portal/push")).kind).toBe("redirect");
+  });
+
   it("recognizes only the two word draft routes", () => {
     expect(isWordDraftRoutePath("/api/portal/word-drafts")).toBe(true);
     expect(isWordDraftRoutePath("/api/portal/word-drafts/remind")).toBe(true);
@@ -628,6 +644,7 @@ describe("decidePortalAccess: About you gate", () => {
     for (const path of [
       "/api/portal/digest",
       "/api/portal/storage-sweep",
+      "/api/portal/push/drain",
       "/api/portal/word-drafts",
       "/api/portal/word-drafts/remind",
       "/api/portal/calendar/abc.ics",

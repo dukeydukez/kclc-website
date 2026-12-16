@@ -8,6 +8,8 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({ auth: { verifyOtp } }),
 }));
 vi.mock("@/lib/portal/auth/notify-admins", () => ({ notifyAdminsOfSignup }));
+const nudgePushDrain = vi.fn();
+vi.mock("@/lib/portal/push/nudge", () => ({ nudgePushDrain }));
 
 const { GET } = await import("./route");
 
@@ -18,6 +20,7 @@ describe("GET /portal/auth/confirm", () => {
   beforeEach(() => {
     verifyOtp.mockReset();
     notifyAdminsOfSignup.mockReset();
+    nudgePushDrain.mockReset();
     verifyOtp.mockResolvedValue({ data: { user: { id: "u1" }, session: {} }, error: null });
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -37,6 +40,27 @@ describe("GET /portal/auth/confirm", () => {
     expect(verifyOtp).toHaveBeenCalledWith({ type: "signup", token_hash: "abc" });
     expect(location(res)).toBe("/portal/pending");
     expect(notifyAdminsOfSignup).toHaveBeenCalledWith("u1");
+  });
+
+  it("nudges the alert drain once for a confirmed sign-up only", async () => {
+    await get("?token_hash=abc&type=signup");
+    expect(nudgePushDrain).toHaveBeenCalledTimes(1);
+    nudgePushDrain.mockClear();
+    for (const type of ["recovery", "invite", "magiclink", "email"]) await get(`?token_hash=abc&type=${type}`);
+    expect(nudgePushDrain).not.toHaveBeenCalled();
+  });
+
+  it("never nudges when verification fails", async () => {
+    verifyOtp.mockResolvedValue({ data: { user: null }, error: { code: "otp_expired" } });
+    await get("?token_hash=abc&type=signup");
+    expect(nudgePushDrain).not.toHaveBeenCalled();
+  });
+
+  it("still redirects to pending when the nudge throws", async () => {
+    nudgePushDrain.mockImplementation(() => {
+      throw new Error("boom");
+    });
+    expect(location(await get("?token_hash=abc&type=signup"))).toBe("/portal/pending");
   });
 
   it("still redirects to pending when the admin email fails", async () => {

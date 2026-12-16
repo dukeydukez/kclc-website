@@ -11,6 +11,7 @@ import { announceChurchWide, announcementMessage } from "./announce";
 import { type EditFields, type PostFields, editSchema, postSchema } from "./schema";
 import { type UpdatesCaller, logUpdatesFailure, updatesCaller, viewerOf } from "./session";
 import { canPinPost } from "./view";
+import { nudgePushDrain } from "../push/nudge";
 
 export type PostResult = { ok: true; id: string; message: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
 export type PinResult = { ok: true; message: string } | { ok: false; error: string };
@@ -94,6 +95,8 @@ export async function createPost(input: PostFields): Promise<PostResult> {
   }
 
   revalidateUpdates();
+  // The post is saved: alert the people who follow it (the sweep is the backstop).
+  nudgePushDrain();
   const message = churchWide ? await announce(caller, { id, title: v.title, body: v.body }) : "Posted.";
   return { ok: true, id, message };
 }

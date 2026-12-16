@@ -43,6 +43,9 @@ vi.mock("./announce", async () => {
   return { ...real, announceChurchWide };
 });
 
+const nudgePushDrain = vi.fn();
+vi.mock("@/lib/portal/push/nudge", () => ({ nudgePushDrain }));
+
 const { createPost, editPost, togglePin } = await import("./actions");
 
 const ops = (table: string, op: string) => calls.filter((c) => c.table === table && c.op === op);
@@ -53,6 +56,7 @@ beforeEach(() => {
   results = {};
   caller = { uid: UID, admin: false, leadership: true, supabase };
   rpc.mockReset().mockResolvedValue({ data: true, error: null });
+  nudgePushDrain.mockClear();
   announceChurchWide.mockReset().mockResolvedValue({ kind: "sent", sent: 42, failed: 0 });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -60,6 +64,20 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("createPost", () => {
+  it("nudges the alert drain once after the insert, for a ministry update too", async () => {
+    results["posts.insert"] = [{ data: { id: POST, ministry_id: YOUTH }, error: null }];
+    expect(await createPost({ ...post, ministryId: YOUTH })).toMatchObject({ ok: true, id: POST });
+    expect(nudgePushDrain).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not nudge when the insert fails or the limit stops it", async () => {
+    results["posts.insert"] = [{ data: null, error: { code: "42501" } }];
+    expect((await createPost(post)).ok).toBe(false);
+    rpc.mockResolvedValueOnce({ data: false, error: null });
+    expect((await createPost(post)).ok).toBe(false);
+    expect(nudgePushDrain).not.toHaveBeenCalled();
+  });
+
   it("inserts as the caller and emails a church-wide update only after the insert succeeds", async () => {
     results["posts.insert"] = [{ data: { id: POST, ministry_id: null }, error: null }];
     results["profiles.select"] = [{ data: { full_name: "Pastor Reid" }, error: null }];

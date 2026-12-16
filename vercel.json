@@ -5,6 +5,7 @@
     { "path": "/api/portal/digest", "schedule": "0 12 * * 1" },
     { "path": "/api/portal/digest", "schedule": "0 16 * * 1" },
     { "path": "/api/portal/storage-sweep", "schedule": "17 * * * *" },
+    { "path": "/api/portal/push/drain", "schedule": "* * * * *" },
     { "path": "/api/portal/word-drafts/remind", "schedule": "0 13 * * 2" },
     { "path": "/api/portal/word-drafts/remind", "schedule": "0 14 * * 2" }
   ]
