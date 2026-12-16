@@ -1,0 +1,418 @@
+{
+ "badge": [
+  {
+   "file": "badge-96.png",
+   "size": 96,
+   "alphaValues": [
+    0,
+    255
+   ],
+   "padding": {
+    "top": 4,
+    "bottom": 4,
+    "left": 16,
+    "right": 16
+   },
+   "heightShare": 0.917,
+   "counters": 1,
+   "counterThickness": [
+    12
+   ],
+   "minCounterRunAnyAxis": 4,
+   "openingSquare": 8,
+   "counterPixels": 544,
+   "counterPixelsThinnerThanSquare": 64,
+   "rowWidths": [
+    0,
+    0,
+    0,
+    0,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    16,
+    16,
+    16,
+    16,
+    56,
+    56,
+    56,
+    56,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    40,
+    40,
+    40,
+    40,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    32,
+    32,
+    32,
+    32,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    16,
+    16,
+    16,
+    16,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "badge-master-48.png",
+   "size": 48,
+   "alphaValues": [
+    0,
+    255
+   ],
+   "padding": {
+    "top": 2,
+    "bottom": 2,
+    "left": 8,
+    "right": 8
+   },
+   "heightShare": 0.917,
+   "counters": 1,
+   "counterThickness": [
+    6
+   ],
+   "minCounterRunAnyAxis": 2,
+   "openingSquare": 4,
+   "counterPixels": 136,
+   "counterPixelsThinnerThanSquare": 16,
+   "rowWidths": [
+    0,
+    0,
+    4,
+    4,
+    4,
+    4,
+    8,
+    8,
+    8,
+    8,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    8,
+    8,
+    28,
+    28,
+    22,
+    22,
+    22,
+    22,
+    20,
+    20,
+    22,
+    22,
+    22,
+    22,
+    16,
+    16,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    8,
+    8,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    0,
+    0
+   ]
+  },
+  {
+   "file": "badge-master-24.png",
+   "size": 24,
+   "alphaValues": [
+    0,
+    255
+   ],
+   "padding": {
+    "top": 1,
+    "bottom": 1,
+    "left": 4,
+    "right": 4
+   },
+   "heightShare": 0.917,
+   "counters": 1,
+   "counterThickness": [
+    4
+   ],
+   "minCounterRunAnyAxis": 1,
+   "openingSquare": 2,
+   "counterPixels": 34,
+   "counterPixelsThinnerThanSquare": 4,
+   "rowWidths": [
+    0,
+    2,
+    2,
+    4,
+    4,
+    6,
+    6,
+    6,
+    4,
+    14,
+    11,
+    11,
+    10,
+    11,
+    11,
+    8,
+    6,
+    6,
+    6,
+    4,
+    2,
+    2,
+    2,
+    0
+   ]
+  },
+  {
+   "file": "badge-master-16.png",
+   "size": 16,
+   "alphaValues": [
+    0,
+    255
+   ],
+   "padding": {
+    "top": 1,
+    "bottom": 1,
+    "left": 2,
+    "right": 2
+   },
+   "heightShare": 0.875,
+   "counters": 5,
+   "counterThickness": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "minCounterRunAnyAxis": 1,
+   "openingSquare": 1,
+   "counterPixels": 21,
+   "counterPixelsThinnerThanSquare": 0,
+   "rowWidths": [
+    0,
+    2,
+    4,
+    6,
+    4,
+    10,
+    9,
+    9,
+    9,
+    7,
+    7,
+    6,
+    6,
+    4,
+    2,
+    0
+   ]
+  }
+ ],
+ "badge96IsExact4xNearestOf24": true,
+ "deviceRendersBox": {
+  "48": {
+   "partialAlphaPixels": 0,
+   "equalsGridMaster": true
+  },
+  "24": {
+   "partialAlphaPixels": 0,
+   "equalsGridMaster": true
+  },
+  "16": {
+   "partialAlphaPixels": 59,
+   "equalsGridMaster": null
+  }
+ },
+ "kLegOpening": {
+  "master24": {
+   "13,15": 0,
+   "14,15": 0,
+   "14,16": 0,
+   "15,16": 0
+  },
+  "master16": {
+   "9,8": 0,
+   "10,9": 0,
+   "11,10": 0
+  },
+  "render16FromBadge96": {
+   "9,8": 57,
+   "10,9": 255,
+   "11,10": 198
+  },
+  "master16Rows": [
+   "................",
+   ".......##.......",
+   ".....#.##.#.....",
+   ".....######.....",
+   ".....##..##.....",
+   "..#####..#####..",
+   "..#####..##.##..",
+   "..#####..#.###..",
+   "..#####...####..",
+   "...####..#.##...",
+   "...####..##.#...",
+   "....###..###....",
+   ".....######.....",
+   "......####......",
+   ".......##.......",
+   "................"
+  ],
+  "master24Transparent": true,
+  "master16Transparent": true,
+  "render16Transparent": false
+ },
+ "badge96Sha": {
+  "before": "953adbaa974c9fe233ad2603e57410dd8dfaa1c5d004c7c549db8948ed2b6458",
+  "after": "2ab92f1539223d87c0a406530662be135497f492c22acb40369602c964add632"
+ },
+ "otherPublicIcons": {
+  "public/apple-icon.png": {
+   "before": "a512ae9cc8ba5aea9f4b6c078c1d127e9b9eae21caa0256f3db6acaef97660d4",
+   "after": "a512ae9cc8ba5aea9f4b6c078c1d127e9b9eae21caa0256f3db6acaef97660d4",
+   "identical": true
+  },
+  "public/email/kclc-signature-logo.png": {
+   "before": "afa0acfb7e7686871fed82329bcee33cff0579774bc71e88fd5855caf142106b",
+   "after": "afa0acfb7e7686871fed82329bcee33cff0579774bc71e88fd5855caf142106b",
+   "identical": true
+  },
+  "public/icon.png": {
+   "before": "8985491d5a18ecd2c8ba7bd8e49f8c2e3d8b93fc4c40c626f28383fcaaef0e11",
+   "after": "8985491d5a18ecd2c8ba7bd8e49f8c2e3d8b93fc4c40c626f28383fcaaef0e11",
+   "identical": true
+  },
+  "public/kclc_logo2.png": {
+   "before": "39f90e03c2b6a90d022a08ede5ed7efc232ad96b52af9f2f0e13d983e1125ed7",
+   "after": "39f90e03c2b6a90d022a08ede5ed7efc232ad96b52af9f2f0e13d983e1125ed7",
+   "identical": true
+  },
+  "public/logo-shield.png": {
+   "before": "811f4010a6315a73ab032e712ff786122647bc722e97539d9055dcb9d8e377da",
+   "after": "811f4010a6315a73ab032e712ff786122647bc722e97539d9055dcb9d8e377da",
+   "identical": true
+  },
+  "public/portal-preview/avatars/arches.svg": {
+   "before": "27977e6ea592c2c2f00ad02429c7ca07587b2426591a34c51093db30a73334d2",
+   "after": "27977e6ea592c2c2f00ad02429c7ca07587b2426591a34c51093db30a73334d2",
+   "identical": true
+  },
+  "public/portal-preview/avatars/dots.svg": {
+   "before": "164b4311f77657e0fbe4048a075cab2050537a62e76c954bed31aa5f4f988950",
+   "after": "164b4311f77657e0fbe4048a075cab2050537a62e76c954bed31aa5f4f988950",
+   "identical": true
+  },
+  "public/portal-preview/avatars/rays.svg": {
+   "before": "e0f3251dd333bab7a63bbd6be61e0fc728ac05eed3311efbbeeab2b7768c75c5",
+   "after": "e0f3251dd333bab7a63bbd6be61e0fc728ac05eed3311efbbeeab2b7768c75c5",
+   "identical": true
+  },
+  "public/portal-preview/avatars/weave.svg": {
+   "before": "bebbc9a6a54e9ef8f28ccd22e53fbc35496d51162b73110653f349740a694867",
+   "after": "bebbc9a6a54e9ef8f28ccd22e53fbc35496d51162b73110653f349740a694867",
+   "identical": true
+  },
+  "public/staff-app/apple-touch-icon.png": {
+   "before": "9f176d832654214eb4067d9b0c026e8d4da0457290ec0ccf468feeb6564ee670",
+   "after": "9f176d832654214eb4067d9b0c026e8d4da0457290ec0ccf468feeb6564ee670",
+   "identical": true
+  },
+  "public/staff-app/icon-192.png": {
+   "before": "acca5647b2560352222d03a669c0fc4b356c11c71d0fefeb25c20e7c9285753c",
+   "after": "acca5647b2560352222d03a669c0fc4b356c11c71d0fefeb25c20e7c9285753c",
+   "identical": true
+  },
+  "public/staff-app/icon-512.png": {
+   "before": "e1058cb9a314ba8b3c5aaad99975204c2e7efcc5abaa9591bf351ed4f1265eb2",
+   "after": "e1058cb9a314ba8b3c5aaad99975204c2e7efcc5abaa9591bf351ed4f1265eb2",
+   "identical": true
+  },
+  "public/staff-app/icon-maskable-512.png": {
+   "before": "7a70937dbf1a86faf1493bcf0b37bf8dc49f64355ff77245f013859f1f59f254",
+   "after": "7a70937dbf1a86faf1493bcf0b37bf8dc49f64355ff77245f013859f1f59f254",
+   "identical": true
+  }
+ },
+ "otherPublicIconsAllIdentical": true
+}

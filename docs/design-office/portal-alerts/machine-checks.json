@@ -1,0 +1,2823 @@
+[
+ {
+  "file": "home-card-ready-390.png",
+  "path": "/portal/preview?alerts=card",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Turn on alerts",
+    "w": 112,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Not now",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Get alerts on this device",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Know when your event is approved or some",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stay quiet during Sunday service ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on alerts",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Not now",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "home-card-ready-1440.png",
+  "path": "/portal/preview?alerts=card",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Turn on alerts",
+    "w": 112,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Not now",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Get alerts on this device",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Know when your event is approved or some",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stay quiet during Sunday service ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on alerts",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Not now",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "home-card-lost-390.png",
+  "path": "/portal/preview?alerts=lost",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Turn alerts back on",
+    "w": 143,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Not now",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Get alerts on this device",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Alerts stopped on this device. Turn them",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stay quiet during Sunday service ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn alerts back on",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Not now",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "home-card-lost-1440.png",
+  "path": "/portal/preview?alerts=lost",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Turn alerts back on",
+    "w": 143,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Not now",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Get alerts on this device",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Alerts stopped on this device. Turn them",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stay quiet during Sunday service ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn alerts back on",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Not now",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "home-guide-390.png",
+  "path": "/portal/preview?alerts=guide",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Not now",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Get alerts on this device",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "On iPhone, alerts need KCLC Staff added ",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Tap the Share button",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "at",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "the bottom of Safari.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Tap Add to Home Screen, then Add. If you",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open KCLC Staff from your Home Screen an",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Then tap Turn on alerts in the app.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts need iOS 16.4 or later (check in ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Not now",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "home-guide-1440.png",
+  "path": "/portal/preview?alerts=guide",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Not now",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Get alerts on this device",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "On iPhone, alerts need KCLC Staff added ",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Tap the Share button",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "at",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "the bottom of Safari.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Tap Add to Home Screen, then Add. If you",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open KCLC Staff from your Home Screen an",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Then tap Turn on alerts in the app.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts need iOS 16.4 or later (check in ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Not now",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-ready-390.png",
+  "path": "/portal/preview/account?alerts=ready",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Turn on alerts",
+    "w": 112,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Get a buzz on this device when your even",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stay quiet during Sunday service ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on alerts",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-ready-1440.png",
+  "path": "/portal/preview/account?alerts=ready",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Turn on alerts",
+    "w": 112,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Get a buzz on this device when your even",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stay quiet during Sunday service ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on alerts",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-subscribed-390.png",
+  "path": "/portal/preview/account?alerts=subscribed",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Send me a test",
+    "w": 120,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Turn off on this device",
+    "w": 137,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Remove iPhone, added December 1, 2026",
+    "w": 99,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Remove Mac, added November 20, 2026",
+    "w": 83,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts wait from 9 p.m. to 7 a.m., and o",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "New updates and announcements",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Replies in forum threads you’re in",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Your event is approved or declined",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Comments and reviews on your ministry’s ",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "A new staff sign-up is waiting",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Staff birthdays",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts you on the morning of a staff bir",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Send me a test",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn off on this device",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Your devices",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "iPhone",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This device",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Added",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 1, 2026",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "· Last used",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "January 4, 2027",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Remove iPhone",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Mac",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "November 20, 2026",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 30, 2026",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Remove Mac",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true,
+  "switches": [
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "false",
+    "track": "rgb(124, 125, 143)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 4.05,
+    "thumbVsTrack": 4.05,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "false",
+    "track": "rgb(124, 125, 143)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 4.05,
+    "thumbVsTrack": 4.05,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "false",
+    "track": "rgb(124, 125, 143)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 4.05,
+    "thumbVsTrack": 4.05,
+    "thumbVsCard": 1
+   }
+  ],
+  "targetGaps": [
+   {
+    "a": "push-pref-updates",
+    "b": "push-pref-forum_replies",
+    "gap": 17,
+    "bad": false
+   },
+   {
+    "a": "push-pref-forum_replies",
+    "b": "push-pref-event_decisions",
+    "gap": 17,
+    "bad": false
+   },
+   {
+    "a": "push-pref-event_decisions",
+    "b": "push-pref-plan_reviews",
+    "gap": 17,
+    "bad": false
+   },
+   {
+    "a": "push-pref-plan_reviews",
+    "b": "push-pref-admin_signups",
+    "gap": 17,
+    "bad": false
+   },
+   {
+    "a": "push-pref-admin_signups",
+    "b": "push-pref-birthdays",
+    "gap": 36,
+    "bad": false
+   },
+   {
+    "a": "Send me a test",
+    "b": "Turn off on this device",
+    "gap": 12,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "account-subscribed-1440.png",
+  "path": "/portal/preview/account?alerts=subscribed",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Send me a test",
+    "w": 120,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Turn off on this device",
+    "w": 137,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Remove iPhone, added December 1, 2026",
+    "w": 99,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Remove Mac, added November 20, 2026",
+    "w": 83,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts wait from 9 p.m. to 7 a.m., and o",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "New updates and announcements",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Replies in forum threads you’re in",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Your event is approved or declined",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Comments and reviews on your ministry’s ",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "A new staff sign-up is waiting",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Staff birthdays",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts you on the morning of a staff bir",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Send me a test",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn off on this device",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Your devices",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "iPhone",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This device",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Added",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 1, 2026",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "· Last used",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "January 4, 2027",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Remove iPhone",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Mac",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "November 20, 2026",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 30, 2026",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Remove Mac",
+    "color": "rgb(107, 38, 64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true,
+  "switches": [
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "false",
+    "track": "rgb(124, 125, 143)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 4.05,
+    "thumbVsTrack": 4.05,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "true",
+    "track": "rgb(19, 21, 55)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 17.65,
+    "thumbVsTrack": 17.65,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "false",
+    "track": "rgb(124, 125, 143)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 4.05,
+    "thumbVsTrack": 4.05,
+    "thumbVsCard": 1
+   },
+   {
+    "on": "false",
+    "track": "rgb(124, 125, 143)",
+    "thumb": "rgb(255, 255, 255)",
+    "card": "rgb(255, 255, 255)",
+    "trackVsCard": 4.05,
+    "thumbVsTrack": 4.05,
+    "thumbVsCard": 1
+   }
+  ],
+  "targetGaps": [
+   {
+    "a": "push-pref-updates",
+    "b": "push-pref-forum_replies",
+    "gap": 17,
+    "bad": false
+   },
+   {
+    "a": "push-pref-forum_replies",
+    "b": "push-pref-event_decisions",
+    "gap": 17,
+    "bad": false
+   },
+   {
+    "a": "push-pref-event_decisions",
+    "b": "push-pref-plan_reviews",
+    "gap": 17,
+    "bad": false
+   },
+   {
+    "a": "push-pref-plan_reviews",
+    "b": "push-pref-admin_signups",
+    "gap": 17,
+    "bad": false
+   },
+   {
+    "a": "push-pref-admin_signups",
+    "b": "push-pref-birthdays",
+    "gap": 17,
+    "bad": false
+   },
+   {
+    "a": "Send me a test",
+    "b": "Turn off on this device",
+    "gap": 12,
+    "bad": false
+   },
+   {
+    "a": "Remove iPhone, added December ",
+    "b": "Remove Mac, added November 20,",
+    "gap": 17,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "account-denied-390.png",
+  "path": "/portal/preview/account?alerts=denied",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts are blocked in this browser. To a",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-denied-1440.png",
+  "path": "/portal/preview/account?alerts=denied",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts are blocked in this browser. To a",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-guide-390.png",
+  "path": "/portal/preview/account?alerts=guide",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "On iPhone, alerts need KCLC Staff added ",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Tap the Share button",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "at",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "the bottom of Safari.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Tap Add to Home Screen, then Add. If you",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open KCLC Staff from your Home Screen an",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Then tap Turn on alerts in the app.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts need iOS 16.4 or later (check in ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-guide-1440.png",
+  "path": "/portal/preview/account?alerts=guide",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "On iPhone, alerts need KCLC Staff added ",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Tap the Share button",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "at",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "the bottom of Safari.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Tap Add to Home Screen, then Add. If you",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open KCLC Staff from your Home Screen an",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Then tap Turn on alerts in the app.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts need iOS 16.4 or later (check in ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-needs-update-390.png",
+  "path": "/portal/preview/account?alerts=update",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts need iOS 16.4 or later. You’ll ke",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-needs-update-1440.png",
+  "path": "/portal/preview/account?alerts=update",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts need iOS 16.4 or later. You’ll ke",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-unsupported-390.png",
+  "path": "/portal/preview/account?alerts=unsupported",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This browser can’t show alerts.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-unsupported-1440.png",
+  "path": "/portal/preview/account?alerts=unsupported",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This browser can’t show alerts.",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-lost-390.png",
+  "path": "/portal/preview/account?alerts=lost",
+  "width": 390,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Turn alerts back on",
+    "w": 143,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stopped on this device. Turn them",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stay quiet during Sunday service ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn alerts back on",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "account-lost-1440.png",
+  "path": "/portal/preview/account?alerts=lost",
+  "width": 1440,
+  "simulated": false,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Turn alerts back on",
+    "w": 143,
+    "h": 44,
+    "bad": false
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Alerts",
+    "color": "rgb(19, 21, 55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stopped on this device. Turn them",
+    "color": "rgb(26, 26, 46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Alerts stay quiet during Sunday service ",
+    "color": "rgb(85, 85, 102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn alerts back on",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "scopeFound": true
+ },
+ {
+  "file": "lockscreen-sheet-390.png",
+  "path": "lockscreen-sheet.html",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": []
+ },
+ {
+  "file": "badge-sheet-800.png",
+  "path": "badge-sheet.html",
+  "width": 800,
+  "overflow": {
+   "scrollWidth": 800,
+   "clientWidth": 800,
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": []
+ },
+ {
+  "file": "focus-order-390",
+  "width": 390,
+  "focusOrder": [
+   {
+    "label": "New updates and announcements",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Replies in forum threads you’re in",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Your event is approved or declined",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Comments and reviews on your ministry’s plan",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "A new staff sign-up is waiting",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Staff birthdays",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Send me a test",
+    "role": "button",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Turn off on this device",
+    "role": "button",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Remove iPhone, added December 1, 2026",
+    "role": "button",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Remove Mac, added November 20, 2026",
+    "role": "button",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   }
+  ],
+  "focusShots": [
+   {
+    "file": "focus-1-390.png",
+    "label": "Staff birthdays"
+   },
+   {
+    "file": "focus-2-390.png",
+    "label": "Turn off on this device"
+   },
+   {
+    "file": "focus-3-390.png",
+    "label": "Remove iPhone, added December 1, 2026"
+   }
+  ],
+  "overflow": {
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": []
+ },
+ {
+  "file": "focus-order-1440",
+  "width": 1440,
+  "focusOrder": [
+   {
+    "label": "New updates and announcements",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Replies in forum threads you’re in",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Your event is approved or declined",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Comments and reviews on your ministry’s plan",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "A new staff sign-up is waiting",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Staff birthdays",
+    "role": "switch",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Send me a test",
+    "role": "button",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Turn off on this device",
+    "role": "button",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Remove iPhone, added December 1, 2026",
+    "role": "button",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   },
+   {
+    "label": "Remove Mac, added November 20, 2026",
+    "role": "button",
+    "inAlerts": true,
+    "outline": "solid 2px rgb(19, 21, 55) offset 2px"
+   }
+  ],
+  "focusShots": [
+   {
+    "file": "focus-1-1440.png",
+    "label": "Staff birthdays"
+   },
+   {
+    "file": "focus-2-1440.png",
+    "label": "Turn off on this device"
+   },
+   {
+    "file": "focus-3-1440.png",
+    "label": "Remove iPhone, added December 1, 2026"
+   }
+  ],
+  "overflow": {
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": []
+ },
+ {
+  "file": "reduced-motion",
+  "width": 390,
+  "reduced": [
+   {
+    "property": "none",
+    "duration": "1e-05s"
+   },
+   {
+    "property": "none",
+    "duration": "1e-05s"
+   },
+   {
+    "property": "none",
+    "duration": "1e-05s"
+   },
+   {
+    "property": "none",
+    "duration": "1e-05s"
+   },
+   {
+    "property": "none",
+    "duration": "1e-05s"
+   },
+   {
+    "property": "none",
+    "duration": "1e-05s"
+   },
+   {
+    "property": "none",
+    "duration": "1e-05s"
+   },
+   {
+    "property": "none",
+    "duration": "1e-05s"
+   }
+  ],
+  "normal": [
+   {
+    "property": "transform, translate, scale, rotate",
+    "duration": "0.2s"
+   },
+   {
+    "property": "transform, translate, scale, rotate",
+    "duration": "0.2s"
+   },
+   {
+    "property": "transform, translate, scale, rotate",
+    "duration": "0.2s"
+   },
+   {
+    "property": "transform, translate, scale, rotate",
+    "duration": "0.2s"
+   },
+   {
+    "property": "transform, translate, scale, rotate",
+    "duration": "0.2s"
+   },
+   {
+    "property": "transform, translate, scale, rotate",
+    "duration": "0.2s"
+   },
+   {
+    "property": "transform, translate, scale, rotate",
+    "duration": "0.2s"
+   },
+   {
+    "property": "transform, translate, scale, rotate",
+    "duration": "0.2s"
+   }
+  ],
+  "overflow": {
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": []
+ },
+ {
+  "file": "badge-checks",
+  "badge": [
+   {
+    "file": "badge-96.png",
+    "size": 96,
+    "alphaValues": [
+     0,
+     255
+    ],
+    "padding": {
+     "top": 4,
+     "bottom": 4,
+     "left": 16,
+     "right": 16
+    },
+    "heightShare": 0.917,
+    "counters": 1,
+    "counterThickness": [
+     12
+    ],
+    "minCounterRunAnyAxis": 4,
+    "openingSquare": 8,
+    "counterPixels": 544,
+    "counterPixelsThinnerThanSquare": 64,
+    "rowWidths": [
+     0,
+     0,
+     0,
+     0,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     16,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     16,
+     16,
+     16,
+     16,
+     56,
+     56,
+     56,
+     56,
+     44,
+     44,
+     44,
+     44,
+     44,
+     44,
+     44,
+     44,
+     40,
+     40,
+     40,
+     40,
+     44,
+     44,
+     44,
+     44,
+     44,
+     44,
+     44,
+     44,
+     32,
+     32,
+     32,
+     32,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     24,
+     16,
+     16,
+     16,
+     16,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     8,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "file": "badge-master-48.png",
+    "size": 48,
+    "alphaValues": [
+     0,
+     255
+    ],
+    "padding": {
+     "top": 2,
+     "bottom": 2,
+     "left": 8,
+     "right": 8
+    },
+    "heightShare": 0.917,
+    "counters": 1,
+    "counterThickness": [
+     6
+    ],
+    "minCounterRunAnyAxis": 2,
+    "openingSquare": 4,
+    "counterPixels": 136,
+    "counterPixelsThinnerThanSquare": 16,
+    "rowWidths": [
+     0,
+     0,
+     4,
+     4,
+     4,
+     4,
+     8,
+     8,
+     8,
+     8,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     8,
+     8,
+     28,
+     28,
+     22,
+     22,
+     22,
+     22,
+     20,
+     20,
+     22,
+     22,
+     22,
+     22,
+     16,
+     16,
+     12,
+     12,
+     12,
+     12,
+     12,
+     12,
+     8,
+     8,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     0,
+     0
+    ]
+   },
+   {
+    "file": "badge-master-24.png",
+    "size": 24,
+    "alphaValues": [
+     0,
+     255
+    ],
+    "padding": {
+     "top": 1,
+     "bottom": 1,
+     "left": 4,
+     "right": 4
+    },
+    "heightShare": 0.917,
+    "counters": 1,
+    "counterThickness": [
+     4
+    ],
+    "minCounterRunAnyAxis": 1,
+    "openingSquare": 2,
+    "counterPixels": 34,
+    "counterPixelsThinnerThanSquare": 4,
+    "rowWidths": [
+     0,
+     2,
+     2,
+     4,
+     4,
+     6,
+     6,
+     6,
+     4,
+     14,
+     11,
+     11,
+     10,
+     11,
+     11,
+     8,
+     6,
+     6,
+     6,
+     4,
+     2,
+     2,
+     2,
+     0
+    ]
+   },
+   {
+    "file": "badge-master-16.png",
+    "size": 16,
+    "alphaValues": [
+     0,
+     255
+    ],
+    "padding": {
+     "top": 1,
+     "bottom": 1,
+     "left": 2,
+     "right": 2
+    },
+    "heightShare": 0.875,
+    "counters": 5,
+    "counterThickness": [
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "minCounterRunAnyAxis": 1,
+    "openingSquare": 1,
+    "counterPixels": 21,
+    "counterPixelsThinnerThanSquare": 0,
+    "rowWidths": [
+     0,
+     2,
+     4,
+     6,
+     4,
+     10,
+     9,
+     9,
+     9,
+     7,
+     7,
+     6,
+     6,
+     4,
+     2,
+     0
+    ]
+   }
+  ],
+  "badge96IsExact4xNearestOf24": true,
+  "deviceRendersBox": {
+   "16": {
+    "partialAlphaPixels": 59,
+    "equalsGridMaster": null
+   },
+   "24": {
+    "partialAlphaPixels": 0,
+    "equalsGridMaster": true
+   },
+   "48": {
+    "partialAlphaPixels": 0,
+    "equalsGridMaster": true
+   }
+  },
+  "kLegOpening": {
+   "master24": {
+    "13,15": 0,
+    "14,15": 0,
+    "14,16": 0,
+    "15,16": 0
+   },
+   "master16": {
+    "9,8": 0,
+    "10,9": 0,
+    "11,10": 0
+   },
+   "render16FromBadge96": {
+    "9,8": 57,
+    "10,9": 255,
+    "11,10": 198
+   },
+   "master16Rows": [
+    "................",
+    ".......##.......",
+    ".....#.##.#.....",
+    ".....######.....",
+    ".....##..##.....",
+    "..#####..#####..",
+    "..#####..##.##..",
+    "..#####..#.###..",
+    "..#####...####..",
+    "...####..#.##...",
+    "...####..##.#...",
+    "....###..###....",
+    ".....######.....",
+    "......####......",
+    ".......##.......",
+    "................"
+   ],
+   "master24Transparent": true,
+   "master16Transparent": true,
+   "render16Transparent": false
+  },
+  "badge96Sha": {
+   "before": "953adbaa974c9fe233ad2603e57410dd8dfaa1c5d004c7c549db8948ed2b6458",
+   "after": "2ab92f1539223d87c0a406530662be135497f492c22acb40369602c964add632"
+  },
+  "otherPublicIcons": {
+   "public/apple-icon.png": {
+    "before": "a512ae9cc8ba5aea9f4b6c078c1d127e9b9eae21caa0256f3db6acaef97660d4",
+    "after": "a512ae9cc8ba5aea9f4b6c078c1d127e9b9eae21caa0256f3db6acaef97660d4",
+    "identical": true
+   },
+   "public/email/kclc-signature-logo.png": {
+    "before": "afa0acfb7e7686871fed82329bcee33cff0579774bc71e88fd5855caf142106b",
+    "after": "afa0acfb7e7686871fed82329bcee33cff0579774bc71e88fd5855caf142106b",
+    "identical": true
+   },
+   "public/icon.png": {
+    "before": "8985491d5a18ecd2c8ba7bd8e49f8c2e3d8b93fc4c40c626f28383fcaaef0e11",
+    "after": "8985491d5a18ecd2c8ba7bd8e49f8c2e3d8b93fc4c40c626f28383fcaaef0e11",
+    "identical": true
+   },
+   "public/kclc_logo2.png": {
+    "before": "39f90e03c2b6a90d022a08ede5ed7efc232ad96b52af9f2f0e13d983e1125ed7",
+    "after": "39f90e03c2b6a90d022a08ede5ed7efc232ad96b52af9f2f0e13d983e1125ed7",
+    "identical": true
+   },
+   "public/logo-shield.png": {
+    "before": "811f4010a6315a73ab032e712ff786122647bc722e97539d9055dcb9d8e377da",
+    "after": "811f4010a6315a73ab032e712ff786122647bc722e97539d9055dcb9d8e377da",
+    "identical": true
+   },
+   "public/portal-preview/avatars/arches.svg": {
+    "before": "27977e6ea592c2c2f00ad02429c7ca07587b2426591a34c51093db30a73334d2",
+    "after": "27977e6ea592c2c2f00ad02429c7ca07587b2426591a34c51093db30a73334d2",
+    "identical": true
+   },
+   "public/portal-preview/avatars/dots.svg": {
+    "before": "164b4311f77657e0fbe4048a075cab2050537a62e76c954bed31aa5f4f988950",
+    "after": "164b4311f77657e0fbe4048a075cab2050537a62e76c954bed31aa5f4f988950",
+    "identical": true
+   },
+   "public/portal-preview/avatars/rays.svg": {
+    "before": "e0f3251dd333bab7a63bbd6be61e0fc728ac05eed3311efbbeeab2b7768c75c5",
+    "after": "e0f3251dd333bab7a63bbd6be61e0fc728ac05eed3311efbbeeab2b7768c75c5",
+    "identical": true
+   },
+   "public/portal-preview/avatars/weave.svg": {
+    "before": "bebbc9a6a54e9ef8f28ccd22e53fbc35496d51162b73110653f349740a694867",
+    "after": "bebbc9a6a54e9ef8f28ccd22e53fbc35496d51162b73110653f349740a694867",
+    "identical": true
+   },
+   "public/staff-app/apple-touch-icon.png": {
+    "before": "9f176d832654214eb4067d9b0c026e8d4da0457290ec0ccf468feeb6564ee670",
+    "after": "9f176d832654214eb4067d9b0c026e8d4da0457290ec0ccf468feeb6564ee670",
+    "identical": true
+   },
+   "public/staff-app/icon-192.png": {
+    "before": "acca5647b2560352222d03a669c0fc4b356c11c71d0fefeb25c20e7c9285753c",
+    "after": "acca5647b2560352222d03a669c0fc4b356c11c71d0fefeb25c20e7c9285753c",
+    "identical": true
+   },
+   "public/staff-app/icon-512.png": {
+    "before": "e1058cb9a314ba8b3c5aaad99975204c2e7efcc5abaa9591bf351ed4f1265eb2",
+    "after": "e1058cb9a314ba8b3c5aaad99975204c2e7efcc5abaa9591bf351ed4f1265eb2",
+    "identical": true
+   },
+   "public/staff-app/icon-maskable-512.png": {
+    "before": "7a70937dbf1a86faf1493bcf0b37bf8dc49f64355ff77245f013859f1f59f254",
+    "after": "7a70937dbf1a86faf1493bcf0b37bf8dc49f64355ff77245f013859f1f59f254",
+    "identical": true
+   }
+  },
+  "otherPublicIconsAllIdentical": true,
+  "overflow": {
+   "bad": false
+  },
+  "stranded": [],
+  "tap": [],
+  "contrast": []
+ }
+]
