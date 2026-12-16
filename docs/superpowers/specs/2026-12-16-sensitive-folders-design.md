@@ -1,6 +1,6 @@
 # Sensitive folders: design
 
-December 16, 2026. Status: draft for Dwayne's review. No code until Gate 1 (Task 1 of the plan) is approved.
+December 16, 2026. Status: revised after critic review (REVISE on 57d9138); draft for Dwayne's review. No code until Gate 1 (Task 1 of the plan) is approved.
 
 ## Intent
 Some ministry folders hold pastoral detail: names and prayer needs from the altar call, intercession lists. Ministry folders already limit who can see them, but anyone with a signed-in laptop left open can browse them, and nobody can tell afterwards who looked. Dwayne asked for a second lock on those folders. The lock is the person's own two-step code entered again, not a shared password, and every open and every download is recorded by name.
@@ -15,101 +15,142 @@ Some ministry folders hold pastoral detail: names and prayer needs from the alta
 - **No leaks:** sensitive folder names and file names never appear in portal search, What's new, push alerts or emails for people without access.
 - **Access:** approved staff only, never volunteers. Canadian English, no em dashes.
 
+**Defaults pending Dwayne (Gate 1 asks him to confirm or change each)**
+1. **Membership of a ministry that owns a sensitive folder can be changed only by a super admin.** Otherwise a content admin could add themselves to Altar Call and read it. Enforced by a trigger on `ministry_members`.
+2. **Leadership and pastors who aren't on the ministry team lose sight of a sensitive folder.** Today every ministry folder is visible to all leadership. Dwayne's rule ("only that ministry's approved members, plus super admins") narrows that. Turning the flag off restores the old rule.
+3. **Two-step sign-in becomes required for every approved member of a ministry that owns a sensitive folder,** from their next portal visit, whatever their role. Their sessions are then always `aal2`, which avoids a side effect described under "The unlock flow".
+4. **The record is kept 24 months,** the Corex default.
+5. **Scope:** only Files are locked. Updates, events and forum posts from these ministries stay visible to all approved staff in this version, as they are today. Whether to lock those too is a follow-up for Dwayne.
+
 **Decided by the planner (flagged for Dwayne; each is a Gate 1 line he can overrule)**
-1. **The unlock lasts exactly 15 minutes from the moment the code is accepted, and doesn't extend with use.** See "The unlock window" below.
-2. **Leadership and content admins lose sight of a folder once it's sensitive.** Today a ministry folder is visible to its members and to all leadership. Dwayne's rule ("only that ministry's approved members, plus super admins") narrows that. They don't see the folder card, its name, or its files. Turning the flag off restores the old rule.
-3. **File names in sensitive folders never appear in the Files search box, even for people who can open the folder.** Search results are a list of names out of context, on a screen people glance at with others nearby. Members find files by opening the folder.
-4. **The code is checked by a server action, not in the browser,** so wrong codes can be counted and recorded. Five wrong codes in 15 minutes pauses unlocking for that person for 15 minutes. Supabase Auth's own limits still apply on top.
-5. **The record is also the key.** The database lets someone list a sensitive folder's files only after it has recorded an open by that person since their unlock, and lets storage sign a file link only within 2 minutes of recording a download or view of that exact file. Nobody can skip the record by calling the API directly.
-6. **In-browser previews count as downloads** (logged as "viewed"). Image thumbnails are switched off in sensitive folders, because a thumbnail is a view nobody chose.
-7. **Only ministry folders can be sensitive,** and they can't hold Updates attachments. Marking a folder that already has an Updates attachment is refused with a clear message.
-8. **The record lives in its own table** (`public.sensitive_access_log`), not the general audit log, because it will be far busier. It's kept 24 months, the Corex default, and snapshots the person's name, the folder name and the file name so it still reads correctly after a file is deleted. Turning the flag on or off goes in the general audit log.
-9. **Sensitive folder pages are sent with `Cache-Control: private, no-store`,** so the browser's back button after sign-out or lock can't show a cached file list.
+1. **The unlock lasts exactly 15 minutes from the moment the code is accepted,** doesn't extend with use, and covers only the folder it was entered for, on that one signed-in session.
+2. **Entering a code at sign-in doesn't unlock anything.** Only a code entered on the unlock screen does.
+3. **File names in sensitive folders never appear in the Files search box, even for members.** Search results are names out of context, on a screen people glance at with others nearby.
+4. **The code is checked by a server action, not the browser,** so attempts can be counted. Five code attempts per person in 15 minutes, counted before the code is checked.
+5. **The record is also the key.** The database lists a sensitive folder's files only after it has recorded an open in the current unlock, and storage signs a link only within 2 minutes of a recorded view or download of that exact file.
+6. **In-browser previews count as downloads** (recorded as "viewed"). Image thumbnails are off in sensitive folders.
+7. **Only ministry folders can be sensitive.** They can't hold Updates attachments or be the Word file of a ministry plan.
+8. **The record lives in its own table,** readable only by super admins. It snapshots the person's name, the folder name and the file name, so it still reads after a delete. Turning the flag on or off goes in the general audit log, with the member list at that moment.
+9. **A "Lock now" button** ends the person's unlocks at once.
+10. **Sensitive folder pages are sent with `Cache-Control: private, no-store`** (the proxy already does this for every signed-in response; a test pins it).
 
 ## Goals
 - A member opens Altar Call, enters their code once, and works in the folder for 15 minutes.
-- After 15 minutes, or after signing out, no file name or file in the folder is reachable from that browser or that session's API token without a new code.
+- After 15 minutes, after "Lock now", or after signing out, no file name or file in the folder is reachable from that browser or session without a new code.
 - A super admin can answer "who opened Intercession last week, and what did they download?" from one screen.
 - Nothing about a sensitive folder reaches anyone outside its ministry and the super admins, through any surface.
 
 ## Non-goals
 - No shared folder password, ever.
-- No encryption of the stored files beyond what Supabase Storage already does at rest. The lock controls access; it doesn't re-encrypt.
-- No "Lock now" button in this version (see Open questions).
-- No access log for ministry leads in this version (see Open questions).
-- No change to sign-in, idle sign-out or the two-step rules for anyone outside sensitive folders.
+- No re-encryption of stored files beyond what Supabase Storage already does at rest.
+- No access record for ministry leads in this version.
+- No lock on Updates, events or forum posts (see Scope above).
 
 ## Anti-goals (a failure even if it works)
-- A file name from a sensitive folder in search, What's new, a push alert, the weekly digest, an email, a page title, a server log line or an error message seen by someone without access.
-- A signed link to a sensitive file created without a fresh code and a matching record.
-- An open or download that isn't in the record.
+- A file name from a sensitive folder in search, What's new, a push alert, the weekly digest, an email, a page title before unlock, a server log line or an error message seen by someone without access.
+- A signed link to a sensitive file created without a fresh unlock and a matching record row.
+- An open, view or download that isn't in the record.
+- A content admin adding themselves (or anyone) to a sensitive ministry.
 - A volunteer, a pending person or a suspended person reaching the folder.
-- A super admin able to edit or delete the record through the API.
-- A content admin or leadership member learning that a sensitive folder exists (beyond the known limit below).
+- Anyone editing or deleting the record through the API, super admins included.
 
 ## Where Altar Call and Intercession stand
-Neither exists in the repo. There's no ministry or folder named "Altar Call" or "Intercession" in any migration, in the seed folders (`20261214000200_portal_content.sql`, lines 399 to 405), or in the December 15 ministry list (`docs/portal/data-changes/2026-12-15-ministry-list.sql`). They may have been created in production through `/portal/admin/ministries` since; that can't be checked from the repo. If they don't exist, an admin must create each ministry, add its approved members, create its ministry folder, and then a super admin marks the folder sensitive. The plan's rollout task lists those steps.
+Neither exists in the repo. There's no ministry or folder named "Altar Call" or "Intercession" in any migration, in the seed folders (`20261214000200_portal_content.sql`, lines 399 to 405), or in the December 15 ministry list (`docs/portal/data-changes/2026-12-15-ministry-list.sql`). They may have been created in production through `/portal/admin/ministries` since; that can't be checked from the repo. If they don't exist, an admin creates each ministry and its ministry folder, a super admin marks the folder sensitive, and then a super admin adds the members (membership is super-admin only from that point).
 
 ## How two-step works today
 - `src/proxy.ts` calls `supabase.auth.getClaims()`, `portal.my_access()` and `supabase.auth.mfa.getAuthenticatorAssuranceLevel()` on every portal request. `decidePortalAccess` (`src/lib/portal/access.ts`) sends super admins, admins and leadership whose `mfa_required_from` date has arrived to `/portal/security/verify` or `/portal/security/setup` until the session is `aal2`.
-- Staff (`church_role = 'staff'`) are never required to have two-step. Some have it, most probably don't.
+- Staff (`church_role = 'staff'`) aren't required to have two-step today.
 - In the database, `portal.mfa_satisfied()` (latest in `20261215001500_portal_super_admin.sql`) reads `auth.jwt() ->> 'aal'`. A restrictive policy using it sits on every portal table.
-- Codes are entered in the browser today: `src/components/portal/TotpCodeForm.tsx` calls `mfa.challenge` then `mfa.verify` with the browser client.
-- Nothing in the app reads the `amr` claim or checks how recent a verification was.
+- Codes are entered in the browser today (`src/components/portal/TotpCodeForm.tsx`).
 
-## The freshness check (researched, not guessed)
-Supabase access tokens carry an `amr` claim: an array of `{ method, timestamp }`, most recent first, where `timestamp` is Unix seconds. The Supabase MFA guide ("How do I check when a user went through MFA?") says to read it in RLS with `auth.jwt()`. In Supabase Auth's source, `CalculateAALAndAMR` (`internal/models/sessions.go`) builds each entry's timestamp from the stored claim's `UpdatedAt`, and a successful TOTP verify calls `AddClaimToSession` with method `totp` and issues new tokens (`updateMFASessionAndClaims`, `internal/api/token.go`). A token refresh rebuilds `amr` from the stored claims, so the `totp` timestamp keeps the time of the last verify, not the time of the refresh.
+## The unlock: server-written, fixed 15 minutes
+**Chosen after critic review: a row the server writes after a successful code check.**
 
-One fact is inferred rather than read directly: that verifying again on a session that's already `aal2` moves the stored `totp` claim's `UpdatedAt` forward (an upsert, not a no-op). The plan's Task 2 proves it against a real Supabase Auth before any other code is written. If it doesn't hold, the fallback below is used instead.
+| | Approach | Trade-off | Picked? |
+|---|---|---|---|
+| A | Read the `totp` entry of the JWT `amr` claim in RLS | Signed by Supabase Auth, no table. But a code entered at sign-in also counts, it depends on an inferred Auth behaviour (re-verify refreshing the timestamp), and it can't be ended early ("Lock now") | No |
+| B | `public.sensitive_unlocks`, written only by the unlock server action through the service role after `challengeAndVerify` succeeds, keyed to person, session and folder | Only the unlock screen unlocks; "Lock now" is a delete; nothing depends on Auth internals. The database trusts the server action's write rather than an Auth signature, so a leaked service key could forge unlocks (it can already read every file, so this adds no new power) | **Yes** |
 
-**The rule, in SQL:**
+**`public.sensitive_unlocks`**
+
+| Column | Notes |
+|---|---|
+| `id uuid` primary key | |
+| `profile_id uuid not null` | FK `profiles`, on delete cascade |
+| `session_id uuid not null` | The JWT `session_id` claim, read on the server from `getClaims()` after the verify |
+| `folder_id uuid not null` | FK `folders`, on delete cascade |
+| `unlocked_at timestamptz not null default now()` | Database time, never a client value |
+
+- RLS on, no policies, `revoke all` from `public, anon, authenticated`; `service_role` gets select, insert, delete. Only definer functions read it.
+- `portal.grant_sensitive_unlock(p_profile uuid, p_session uuid, p_folder uuid) returns uuid`, `service_role` only: re-checks that the profile is approved and is a member of the folder's ministry or a super admin, and that the folder is sensitive (42501 otherwise); inserts the row; writes an `unlock` record row; returns the unlock id.
+- `portal.current_unlock(p_folder uuid) returns uuid`: the id of the newest row for `auth.uid()`, `(auth.jwt() ->> 'session_id')::uuid` and that folder with `unlocked_at >= now() - portal.sensitive_unlock_window()`, else null.
 - `portal.sensitive_unlock_window()` returns `interval '15 minutes'` (immutable). The app constant `SENSITIVE_UNLOCK_MINUTES = 15` mirrors it, and a test checks they match.
-- `portal.sensitive_unlocked_at()` (stable, definer, `search_path = ''`) returns the newest `amr` entry with `method = 'totp'` as a `timestamptz`, only when `auth.jwt() ->> 'aal' = 'aal2'`. It ignores entries whose `timestamp` isn't a JSON number and returns null when `amr` is missing or not an array.
-- `portal.sensitive_unlocked()` is true when that time is within the window (`>= now() - window`) and not more than 60 seconds in the future.
+- `portal.lock_my_sensitive_folders() returns void`, `authenticated`: deletes every row for `auth.uid()`. That's "Lock now".
+- Rows older than a day are deleted by the retention job.
 
-Only `totp` counts. A password, magic link, email OTP or recovery entry never unlocks a folder.
+**Why 15 minutes, fixed.** It's what Dwayne asked for. It matches the strictest re-authentication timeout in NIST SP 800-63B (15 minutes of inactivity at AAL3), applied as an absolute limit, which is stricter. It's long enough to read a prayer list and download a few files, and short enough that a laptop left open in the office locks itself within a quarter of an hour. A sliding window would need a "last used" value that any open tab could keep alive.
 
-**Fallback, only if Task 2 fails:** the server action verifies the code, then the service role writes `portal.sensitive_unlocks (profile_id, session_id, unlocked_at)`, keyed to the JWT's `session_id`. `portal.sensitive_unlocked()` reads that row for `auth.jwt() ->> 'session_id'` instead of `amr`. Everything else in this design stays the same. It's weaker only in that the database trusts the server action's write rather than Supabase Auth's signature.
+## The unlock flow
+1. A member opens `/portal/files/<id>`. `loadFolder` reads the folder (RLS: members and super admins only; anyone else gets the same 404 as a folder that doesn't exist).
+2. Sensitive with no current unlock: the page shows the unlock screen. No files are read.
+3. They enter the code. The server action `unlockSensitiveFolder({ folderId, code })`:
+   - checks the input with Zod (a UUID and exactly 6 digits);
+   - checks `can_see_folder` and `folder_is_sensitive` (otherwise the 404 copy);
+   - calls `portal.begin_sensitive_unlock_attempt(folderId)`, which takes `pg_advisory_xact_lock` on the caller and, in one transaction, counts their attempts in the last 15 minutes and inserts an `unlock_attempt` record row only if there were fewer than 5. False gives the "too many tries" copy. Counting before the check means parallel requests can't slip past the limit;
+   - lists the person's factors on the cookie-bound server client and picks their verified TOTP factor (none: the "set up two-step" state);
+   - calls `supabase.auth.mfa.challengeAndVerify({ factorId, code })` on the cookie-bound server client;
+   - on failure, calls `portal.record_sensitive_unlock_failure(folderId)` (an `unlock_failed` row) and returns the wrong-code copy. Supabase error text never reaches the page;
+   - on success, reads `session_id` from `getClaims()` and calls `grant_sensitive_unlock` with the admin client.
+4. The page reloads. `loadFolder` sees a current unlock, calls `log_sensitive_access('folder_open', folderId)` (which records one `folder_open` per person, folder and unlock; repeats are skipped), then reads the files.
+5. View and download: `viewUrl` and `downloadUrl` look up the file, call `log_sensitive_access('view' | 'download', folder, file)`, then sign the link with the cookie-bound client. If the log call fails, no link.
+6. Upload: `finishUpload` and `abandonUpload` call `log_sensitive_access('upload', folder, null, path)` before reading object info. Delete: `deleteFile` calls `log_sensitive_access('delete', folder, file)` before removing the row and object.
+7. When the 15 minutes pass, the page hides the list and shows "This folder locked again." Any action after that returns the same copy, because the database refuses.
 
-## The unlock window
-**15 minutes, fixed from the moment the code is accepted.**
-- It's what Dwayne asked for ("about 15").
-- It matches the strictest re-authentication timeout in NIST SP 800-63B (15 minutes of inactivity at AAL3), and we apply it as an absolute limit, which is stricter.
-- Long enough to read a prayer list and download two or three files. Short enough that a laptop left open in the sanctuary office locks itself within a quarter of an hour.
-- **Fixed, not sliding,** because the expiry then comes straight from a timestamp Supabase Auth signed. A sliding window would need a "last used" value the app keeps writing, which any open tab could keep alive forever.
-- The folder page shows "Unlocked until 3:42 p.m." (Toronto time), and hides the list in the page when that time passes.
-- Signing out, or the existing idle sign-out (12 hours shared, 30 days trusted), ends the session and the unlock with it.
+**Side effect of `mfa.verify` (critic I-4).** A successful verify issues new tokens and, per Supabase Auth, ends the person's other sessions that are still `aal1`. For a staff member signed in at `aal1` on a phone and a laptop, unlocking on the laptop could sign the phone out. Default 3 above (two-step required for sensitive-ministry members) means their sessions are already `aal2`, so nothing else is signed out. Task 2 proves the behaviour on a real Supabase Auth before building on it.
+
+**Two-step for sensitive-ministry members (default 3).** `portal.my_access()` gains `sensitive_member boolean` (an approved member of any ministry that owns a sensitive folder). The proxy's `mfaDue` is true when it is, with no date grace, and `portal.mfa_satisfied()` is recreated to match. People without two-step are sent to `/portal/security/setup` at their next visit, as admins are today.
 
 ## Data design
-Migrations `supabase/migrations/20261225000100_portal_sensitive_folders.sql` and `20261225000200_portal_sensitive_log_retention.sql`. The parallel `feat/portal-notifications` branch uses `20261224*`; nothing here uses a `20261224` timestamp.
+Migrations `supabase/migrations/20261225000100_portal_sensitive_folders.sql` (flag, unlocks, visibility, policies, membership guard), `20261225000200_portal_sensitive_record.sql` (record, tickets, throttle) and `20261225000300_portal_sensitive_retention.sql` (prune and schedule). The parallel `feat/portal-notifications` branch uses `20261224*`; nothing here uses a `20261224` timestamp.
 
 **`public.folders.sensitive boolean not null default false`**
 - Check `folders_sensitive_ministry_only`: `not sensitive or visibility = 'ministry'`.
-- A before-update trigger, `portal.guard_folder_sensitive()`, refuses any change to `sensitive` from `authenticated` or `anon` (42501). The only way to change it is the RPC below.
-- `portal.folder_is_sensitive(folder uuid)`, stable definer, true for an existing sensitive folder.
+- `portal.guard_folder_sensitive()`, a before insert or update trigger. When `current_user in ('anon', 'authenticated')` it raises 42501 if:
+  - on insert, `new.sensitive` is true;
+  - on update, `sensitive` changes;
+  - on update of a sensitive folder, `ministry_id` or `visibility` changes.
+  No setting or flag opens it: `set_folder_sensitive` is a definer function, so inside it `current_user` is the owner and the trigger lets it through. Trusted roles (service role, migration role) pass, as with the other guards.
+- `portal.folder_is_sensitive(folder uuid)`, stable definer.
 
-**Recreated visibility rules** (same names and signatures, so every existing caller and policy picks them up):
-- `portal.can_see_folder(folder)`: unchanged for non-sensitive folders. For a sensitive folder: `portal.is_member(f.ministry_id) or portal.is_super_admin()`. Leadership and content admins no longer match.
-- `portal.can_upload_to(folder)`: already calls `can_see_folder` first, so it narrows with it. For a sensitive folder it also needs `portal.sensitive_unlocked()`.
-- `portal.can_manage_folder(folder)`: for a sensitive folder, a lead of that ministry or a super admin (not a content admin), and `portal.sensitive_unlocked()`.
+**Membership guard (critic C-1).** `portal.guard_sensitive_membership()`, a definer before insert, update or delete trigger on `public.ministry_members`. When the affected ministry (old or new) owns any sensitive folder and `current_user in ('anon', 'authenticated')` and not `portal.can_manage_people()`, it raises 42501 ("Only a super admin can change who's on this ministry."). Offboarding (`offboard_person`, super admin) and the retention job (owner) are unaffected.
+
+**Recreated visibility rules** (same names and signatures, `create or replace`):
+- `portal.can_see_folder(folder)` (from `20261214000200`): unchanged for non-sensitive folders. For a sensitive folder: `portal.is_member(f.ministry_id) or portal.is_super_admin()`.
+- `portal.can_upload_to(folder)`: recreated from its latest body (`20261215001400_portal_leads_upload_church_wide.sql`, lines 25 to 51), adding: for a sensitive folder, `portal.current_unlock(folder) is not null`. It already calls `can_see_folder` first, so it narrows with it.
+- `portal.can_manage_folder(folder)` (from `20261214000200`): for a sensitive folder, a lead of that ministry or a super admin (not a content admin), and a current unlock.
+- `portal.guard_ministry_plan()` (from `20261215000200_portal_plans.sql`): also refuses (22023) a `file_id` whose file sits in a sensitive folder.
+- `portal.mfa_satisfied()` and `portal.my_access()`: as in default 3.
 
 **New checks** (stable, definer, `search_path = ''`):
-- `portal.can_open_sensitive(folder)`: `folder_is_sensitive(folder) and can_see_folder(folder) and sensitive_unlocked()`.
-- `portal.opened_since_unlock(folder)`: a `folder_open` row in the record by `auth.uid()` for that folder at or after `sensitive_unlocked_at()`.
-- `portal.has_file_ticket(path text)`: a `download`, `view`, `upload` or `delete` row by `auth.uid()` for that exact `storage_path`, no older than 2 minutes and at or after `sensitive_unlocked_at()`.
+- `portal.can_open_sensitive(folder)`: `folder_is_sensitive(folder) and can_see_folder(folder) and current_unlock(folder) is not null`.
+- `portal.opened_in_unlock(folder)`: a `folder_open` record row by `auth.uid()` for that folder with `unlock_id = current_unlock(folder)`.
+- `portal.has_read_ticket(path text)`: a record row by `auth.uid()` for that exact `storage_path` in the current unlock that is either a `view` or `download` no older than 2 minutes, or an `upload` no older than 2 minutes while no `files` row has that path.
+- `portal.has_delete_ticket(path text)`: a `delete` record row by `auth.uid()` for that path in the current unlock, no older than 2 minutes.
 
-**Restrictive policies** (added beside the existing permissive ones):
+**Restrictive policies**
 
-| Table | Command | Rule |
+| Name | Table, command | Rule |
 |---|---|---|
-| `public.files` | select | `not folder_is_sensitive(folder_id) or (can_open_sensitive(folder_id) and opened_since_unlock(folder_id))` |
-| `public.files` | insert | `not folder_is_sensitive(folder_id) or (can_open_sensitive(folder_id) and post_id is null)` |
-| `public.files` | delete | `not folder_is_sensitive(folder_id) or can_open_sensitive(folder_id)` |
-| `storage.objects` (`portal-files`) | select | `bucket_id <> 'portal-files' or not folder_is_sensitive(path_folder(name)) or (can_open_sensitive(path_folder(name)) and has_file_ticket(name))` |
-| `storage.objects` (`portal-files`) | insert | the same shape with `can_open_sensitive` only |
-| `storage.objects` (`portal-files`) | delete | the same shape as select |
+| `files_sensitive_select` | `files`, select | `not folder_is_sensitive(folder_id) or (can_open_sensitive(folder_id) and opened_in_unlock(folder_id))` |
+| `files_sensitive_insert` | `files`, insert | `not folder_is_sensitive(folder_id) or (can_open_sensitive(folder_id) and post_id is null)` |
+| `files_sensitive_delete` | `files`, delete | `not folder_is_sensitive(folder_id) or can_open_sensitive(folder_id)` |
+| `portal_files_sensitive_select` | `storage.objects`, select | `bucket_id <> 'portal-files' or not folder_is_sensitive(path_folder(name)) or (can_open_sensitive(path_folder(name)) and has_read_ticket(name))` |
+| `portal_files_sensitive_insert` | `storage.objects`, insert | the same shape, `can_open_sensitive` only |
+| `portal_files_sensitive_delete` | `storage.objects`, delete | the same shape, `can_open_sensitive` and `has_delete_ticket(name)` |
+| `sensitive_access_log_mfa_gate` | record, all | restrictive `portal.mfa_satisfied()` |
+| `sensitive_access_log_select` | record, select | permissive `portal.can_manage_people()` |
 
-Storage checks the select policy when it signs a link, reads object info and returns rows from a delete, so the ticket rule covers downloads, previews, the upload check and clean-up. A signed link, once issued, works for its 60 seconds without another check. That's the existing `DOWNLOAD_SECONDS` and stays as it is.
+Eight policies match `%sensitive%`. Storage checks the select policy when it signs a link and reads object info, and the delete policy when it removes. A signed download link, once issued, works for its 60 seconds (`DOWNLOAD_SECONDS`) without another check.
 
 **`public.sensitive_access_log`**
 
@@ -118,59 +159,40 @@ Storage checks the select policy when it signs a link, reads object info and ret
 | `id bigint` identity, primary key | |
 | `at timestamptz not null default now()` | |
 | `actor_id uuid` | FK `profiles`, on delete set null |
-| `actor_name text not null` | Snapshot of `full_name` at the time |
-| `kind public.sensitive_access_kind not null` | `unlock`, `unlock_failed`, `folder_open`, `view`, `download`, `upload`, `delete` |
+| `actor_name text not null` | Snapshot of `full_name` |
+| `kind public.sensitive_access_kind not null` | `unlock_attempt`, `unlock_failed`, `unlock`, `folder_open`, `view`, `download`, `upload`, `delete`, `lock` |
+| `unlock_id uuid` | The unlock the action happened under; no FK (unlock rows are pruned) |
 | `folder_id uuid` | FK `folders`, on delete set null |
 | `folder_name text not null` | Snapshot |
 | `file_id uuid` | FK `files`, on delete set null |
-| `file_name text` | Snapshot; null for folder-level kinds |
-| `storage_path text` | For the ticket match; null for folder-level kinds |
+| `file_name text` | Snapshot; kept after the file is deleted, so a `delete` row still says what was deleted |
+| `storage_path text` | For tickets |
 
-- Indexes on `(actor_id, kind, at desc)`, `(folder_id, at desc)` and `(storage_path, at desc)`.
-- RLS on. One permissive select policy: `portal.can_manage_people()` (an approved super admin at aal2). No insert, update or delete grant to `authenticated`. `service_role` gets select and delete (retention).
-- The MFA restrictive gate, as on every portal table.
+- Indexes on `(actor_id, kind, at desc)`, `(folder_id, at desc)`, `(storage_path, at desc)`, and a partial unique index on `(actor_id, folder_id, unlock_id) where kind = 'folder_open'` so repeat opens in one unlock collapse to one row.
+- No insert, update or delete grant to `authenticated`. `grant select` to `authenticated` (the select policy limits it to super admins at aal2); `service_role` gets select and delete (retention).
 
-**Writes to the record go through two definer RPCs only:**
+**Writes to the record (definer RPCs only)**
 - `portal.log_sensitive_access(p_kind, p_folder uuid, p_file uuid default null, p_path text default null) returns void`:
   - 42501 unless `can_open_sensitive(p_folder)`;
-  - `unlock` and `folder_open`: no file;
-  - `view`, `download`, `delete`: `p_file` must be a `files` row in `p_folder` (22023 otherwise); the path is taken from that row, never from the caller;
-  - `upload`: `p_path` must satisfy `path_folder(p_path) = p_folder` and the `<folder_id>/<name>` shape (22023 otherwise), and `p_file` is null;
-  - `unlock_failed` is refused here (22023).
-- `portal.record_sensitive_unlock_failure(p_folder uuid) returns boolean`:
-  - 42501 unless `can_see_folder(p_folder)` and the folder is sensitive;
-  - inserts an `unlock_failed` row;
-  - returns whether the person may still try (fewer than 5 failures in the last 15 minutes).
-- `portal.sensitive_unlock_allowed() returns boolean`: fewer than 5 `unlock_failed` rows by the caller in the last 15 minutes.
+  - stamps `unlock_id = current_unlock(p_folder)`;
+  - `folder_open`: `insert ... on conflict do nothing` on the partial unique index;
+  - `view`, `download`: `p_file` must be a `files` row in `p_folder` (22023); the path comes from that row, never the caller;
+  - `delete`: as above, and 42501 unless `can_manage_folder(p_folder)`;
+  - `upload`: `p_path` must satisfy `path_folder(p_path) = p_folder` and the `<folder_id>/<name>` shape, and no `files` row may already have that path (22023 otherwise);
+  - any other kind: 22023.
+- `portal.begin_sensitive_unlock_attempt(p_folder uuid) returns boolean`: 42501 unless `can_see_folder(p_folder)` and the folder is sensitive; `perform pg_advisory_xact_lock(hashtext('sensitive-unlock:' || auth.uid()))`; then one insert of an `unlock_attempt` row guarded by `where (select count(*) ...) < 5` over the last 15 minutes; returns whether a row went in.
+- `portal.record_sensitive_unlock_failure(p_folder uuid) returns void`: same checks; inserts `unlock_failed`.
+- `portal.grant_sensitive_unlock(...)`: writes `unlock` (above). `portal.lock_my_sensitive_folders()` writes one `lock` row per folder it ended.
 
 **Turning the flag on or off:** `portal.set_folder_sensitive(p_folder uuid, p_on boolean) returns void`, definer:
 - 42501 unless `portal.can_manage_people()`;
 - 22023 for an unknown folder, or `p_on` with a folder that isn't `visibility = 'ministry'`;
-- 23514 when `p_on` and any `files` row in the folder has a `post_id` ("This folder holds attachments from Updates. Move or remove them first.");
-- updates the flag with the trigger bypassed through a transaction-local setting checked alongside `current_user` (the pattern from `guard_word_draft` in `20261222000400_portal_retention.sql`);
-- writes `audit_log` action `folder.sensitive` with detail `{ "on": true|false }` and the folder as target. No folder name in the detail.
+- 23514 when `p_on` and a `files` row in the folder has a `post_id`, or a `ministry_plans.file_id` points into it ("This folder holds attachments from Updates or a plan's Word file. Move or remove them first.");
+- writes `audit_log` action `folder.sensitive`, target the folder, detail `{ "on": true|false, "members": [<profile ids of the approved members at that moment>] }`. No folder name in the detail.
 
-**Retention** (`20261225000200`): `portal.prune_sensitive_access_log()` deletes rows older than 24 months. `service_role` only. Scheduled daily with pg_cron, following `20261222000900_portal_schedule_prune_logs.sql`. It doesn't recreate `portal.prune_stale_records()` or `portal.prune_logs()`, so it can't collide with another branch that does.
+**Retention** (`20261225000300`): `portal.prune_sensitive_access_log() returns integer` deletes record rows older than 24 months and unlock rows older than a day. `service_role` only. Scheduled with `cron.schedule('portal-prune-sensitive', '35 8 * * *', ...)` inside the same `pg_available_extensions` check `20261222000900_portal_schedule_prune_logs.sql` uses (it warns and skips where pg_cron is missing, as in PGlite; `cron.schedule` upserts by job name, so a re-run replaces the job). It doesn't recreate `prune_stale_records()` or `prune_logs()`, so it can't collide with another branch.
 
-**Grants:** revoke all on every new function from `public, anon, authenticated`, then grant execute to `authenticated` only for `log_sensitive_access`, `record_sensitive_unlock_failure`, `sensitive_unlock_allowed`, `set_folder_sensitive`, `folder_is_sensitive` and `sensitive_unlocked`. The policy helpers (`can_open_sensitive`, `opened_since_unlock`, `has_file_ticket`, `sensitive_unlocked_at`) are granted to `authenticated` because policies run as the caller. The trigger function and the prune function get no `authenticated` grant.
-
-## The unlock flow
-1. A member opens `/portal/files/<id>`. `loadFolder` reads the folder (RLS: members and super admins only; anyone else gets the same 404 as a folder that doesn't exist).
-2. Sensitive and not unlocked: the page shows the unlock screen. No files are read.
-3. They enter the code. The server action `unlockSensitiveFolder({ folderId, code })`:
-   - checks the input with Zod (a UUID and exactly 6 digits);
-   - checks `can_see_folder` and `folder_is_sensitive` (otherwise the 404 copy);
-   - checks `sensitive_unlock_allowed()` (otherwise the "too many tries" copy);
-   - lists the person's factors on the cookie-bound server client and picks their verified TOTP factor (none: the "set up two-step" state);
-   - calls `supabase.auth.mfa.challengeAndVerify({ factorId, code })` on the cookie-bound server client, which writes the new session cookies;
-   - on failure, calls `record_sensitive_unlock_failure` and returns the wrong-code copy (or the paused copy);
-   - on success, calls `log_sensitive_access('unlock', folderId)` and returns ok.
-4. The page reloads. `loadFolder` sees `sensitive_unlocked()`, calls `log_sensitive_access('folder_open', folderId)`, then reads the files. Every page load of the folder is one open in the record.
-5. Download and view: `downloadUrl` and `viewUrl` look up the file, call `log_sensitive_access('download' | 'view', folder, file)`, then sign the link with the cookie-bound client. If the log call fails, no link.
-6. Upload: `finishUpload` and `abandonUpload` call `log_sensitive_access('upload', folder, null, path)` before reading object info. Delete: `deleteFile` calls `log_sensitive_access('delete', folder, file)` before removing the row and object.
-7. When the 15 minutes pass, the page hides the list and shows "This folder locked again." Any action after that returns the same copy, because the database refuses.
-
-People with no two-step yet see: "You need two-step sign-in to open this folder." with a "Set up two-step sign-in" link to `/portal/security/setup?next=/portal/files/<id>`. The proxy already allows `/portal/security/*` for everyone approved.
+**Grants:** revoke all on every new function from `public, anon, authenticated, service_role`, then grant explicitly. `authenticated`: `log_sensitive_access`, `begin_sensitive_unlock_attempt`, `record_sensitive_unlock_failure`, `lock_my_sensitive_folders`, `set_folder_sensitive`, `folder_is_sensitive`, `current_unlock`, and the policy helpers (`can_open_sensitive`, `opened_in_unlock`, `has_read_ticket`, `has_delete_ticket`), because policies run as the caller. `service_role` only: `grant_sensitive_unlock`, `prune_sensitive_access_log`. Trigger functions: no grant.
 
 ## Screens and copy (drafts; Design Office may refine wording, not meaning)
 | State | Copy |
@@ -180,87 +202,96 @@ People with no two-step yet see: "You need two-step sign-in to open this folder.
 | Wrong code | "That code didn't work. Check your app and try again." |
 | Paused | "Too many tries. Wait 15 minutes, then try again." |
 | No two-step | "You need two-step sign-in to open this folder." Link "Set up two-step sign-in" |
-| Unlocked banner | "Unlocked until 3:42 p.m. It locks again on its own." |
+| Unlocked banner | "Unlocked until 3:42 p.m. It locks again on its own." Button "Lock now" |
 | Locked again | "This folder locked again. Enter your code to keep going." |
-| Library and ministry page card | The folder name with a lock mark and "Needs your code". No file count, no file names |
-| Admin folders (super admin) | A "Sensitive" switch on ministry folders: "Only this ministry's members and super admins can open it, with their two-step code each time." |
+| Library and ministry page card | The folder name with a lock mark and "Needs your code". No file count. Link with `prefetch={false}` |
+| Admin folders (super admin) | A "Sensitive" switch on ministry folders: "Only this ministry's members and super admins can open it, with their two-step code each time. Only super admins can change its members." |
+| Admin ministry members, sensitive ministry, content admin | "Only a super admin can change who's on this ministry." Controls hidden |
 | Access record page | `/portal/admin/sensitive-access`, super admin only. Columns: When (Toronto), Who, What happened, Folder, File. A folder filter. Newest first, 100 per page |
 
-The unlock screen uses the existing `AuthCard`-style frame inside the portal shell and the existing code input from `TotpCodeForm` (6 digits, `inputMode="numeric"`, `autoComplete="one-time-code"`). Colours: navy `#131430`, gold `#F1C22A`, burgundy `#692638`. Tap targets 44 px or more.
+The page `<title>` comes from a cached, non-logging read of the folder row (`React.cache`), and is "Locked folder" for any sensitive folder, so metadata never writes to the record. The unlock screen uses the existing `AuthCard`-style frame inside the portal shell and the input attributes of `TotpCodeForm` (6 digits, `inputMode="numeric"`, `autoComplete="one-time-code"`). Colours: navy `#131430`, gold `#F1C22A`, burgundy `#692638`. Tap targets 44 px or more.
 
 ## Leak guards, surface by surface
 | Surface | Today | With this change |
 |---|---|---|
-| Files list and ministry page | RLS on `folders` | Non-members can't see the folder. Members see a locked card. `loadMinistry` stops calling `loadFolder` for sensitive folders and shows the locked card instead, so the ministry page never logs an open or lists files |
-| Files search (`loadLibrary`) | `ilike` on `files.name` under RLS | Sensitive folders' files are excluded in the query and by RLS. A test proves an unlocked member's search doesn't return them |
-| Portal search (`portal.search_portal`) | Posts, events, forum only | Unchanged. A guard test fails if the function's source ever mentions `files` or `folders` |
-| What's new (`src/lib/portal/seen`) | Updates, calendar, forum, changes | Unchanged. A guard test fails if `SECTIONS` gains files |
-| Weekly digest (`src/lib/portal/digest`) | No files | A guard test fails if the digest reads `files` or `folders` |
-| Push alerts (`feat/portal-notifications`, `20261224000200`) | Source triggers on posts, replies, events, plan comments, plans, profiles; fixed wording, no database text | A PGlite guard (run after both branches are on main) fails if any trigger other than the existing audit triggers is on `public.files` or `public.folders` |
-| Updates attachments | Attach to the post's first ministry folder | `attachFolderFor` skips sensitive folders; the insert policy refuses `post_id` in a sensitive folder |
-| Thumbnails | Signed for images, 5 minutes | Never signed for sensitive folders |
-| Server logs and errors | `logFilesFailure` logs codes only | Unchanged; a test checks the new actions never pass a folder or file name to a logger |
-| Browser cache | Pages are dynamic | `/portal/files/*` responses get `Cache-Control: private, no-store` from the proxy |
-| Page titles | Folder pages | A sensitive folder's `<title>` is "Locked folder" until unlocked |
+| Files list and ministry page | RLS on `folders` | Non-members can't see the folder. Members see a locked card with `prefetch={false}`, so hovering never loads (or records) the folder. `loadMinistry` stops calling `loadFolder` for sensitive folders |
+| Files search (`loadLibrary`) | `ilike` on `files.name` under RLS | Sensitive folders' files excluded in the query and by RLS |
+| Portal search (`portal.search_portal`) | Posts, events, forum | Unchanged. A guard test fails if its source mentions `files` or `folders` |
+| What's new (`src/lib/portal/seen`) | Updates, calendar, forum, changes | Unchanged; guard test |
+| Weekly digest | No files | Guard test |
+| Push alerts (`feat/portal-notifications`) | Fixed wording, no file triggers | A PGlite guard (bites once that branch is on main) fails if any trigger on `files` or `folders` queues an alert |
+| Updates attachments and plan Word files | Attach to a ministry folder | `attachFolderFor` skips sensitive folders; the insert policy refuses `post_id`; `guard_ministry_plan` refuses a sensitive `file_id` |
+| Thumbnails | Signed for images | Never for sensitive folders |
+| Server logs and errors | Codes only | Tests check no new path logs a folder or file name |
+| Browser cache | The proxy sets `private, no-store` on every response carrying a cookie, which is every signed-in response | A `guard:` test pins it for `/portal/files/*` and the record page |
+| Page titles | Folder name | "Locked folder" for sensitive folders |
 
-**Known limit, accepted:** a content admin creating a folder in the same ministry with the same name as a hidden sensitive folder gets "There's already a folder with that name here." That reveals a name they guessed exists. They could only guess it; nothing lists it.
+**Known limits, accepted:**
+- A content admin creating a same-named folder in that ministry gets "There's already a folder with that name here." They could only guess the name.
+- A signed upload URL lasts 2 hours (the project default; `createSignedUploadUrl` in supabase-js 2.120 takes no expiry). A member who starts an upload just before the lock can finish sending the bytes after it, but the files row and the object check need a current unlock, so the upload is never listed and is swept as an orphan.
+- Members can keep copies of files they download. The lock controls access in the portal, not what a trusted member does with a file afterwards. This is accepted insider risk, made visible by the record.
 
 ## Data rules (Gate 1, corex-secure-build)
 `docs/security/SECURITY-PLAN.md` gets:
-- **Section 1 (security rules):** "Sensitive folders: opening one, or any file in it, needs the person's own two-step code within the last 15 minutes. Enforced by RLS and storage policies on the `amr` claim (`portal.sensitive_unlocked()`), with the record as the key for every list and signed link."
-- **Section 2 (login rules):** "Anyone opening a sensitive folder must have two-step sign-in set up, whatever their role. Five wrong codes in 15 minutes pause unlocking for 15 minutes."
-- **Section 3 (data rules), one row:** `sensitive_access_log` (who, what, when, with the name, folder name and file name as they were): why: so super admins can see who opened pastoral records; who sees it: approved super admins at aal2 only, no write access for anyone through the API; deleted: after 24 months by `portal.prune_sensitive_access_log()`, and kept when a file or person is deleted (the names are snapshots).
-- **Section 4 (threat map), four lines:**
-  - a laptop left signed in: the folder relocks 15 minutes after the code;
-  - a forwarded download link: it expires after 60 seconds and the download is already in the record;
-  - a stolen session token: it opens nothing unless a code was entered in the last 15 minutes, and every use is in the record;
-  - a super admin browsing out of curiosity: their opens are in the same record, which no one can edit.
+- **Section 1 (security rules):** "Sensitive folders open only after the person enters their own two-step code on the unlock screen. The server action checks the code with Supabase Auth, then writes a 15-minute unlock for that person, session and folder through the service role. RLS and storage policies require that unlock, and the access record row, for every list and signed link. Trade-off: the database trusts the server's unlock write rather than Supabase Auth's signature; a leaked service key could forge an unlock, but it can already read every file."
+- **Section 2 (login rules):** "Members of a ministry that owns a sensitive folder must have two-step sign-in, whatever their role. Five code attempts per person in 15 minutes, counted before the code is checked."
+- **Section 3 (data rules), two rows:**
+  - `sensitive_access_log` (who, what, when, with the person's, folder's and file's names as they were): so super admins can see who opened pastoral records; approved super admins at aal2 only, no write access for anyone through the API; deleted after 24 months by `portal.prune_sensitive_access_log()`, and kept when a file or person is deleted (the names are snapshots, so a `delete` row keeps the deleted file's name).
+  - `sensitive_unlocks` (person, session, folder, time): to enforce the 15-minute lock; read only by definer functions; deleted on "Lock now", with the profile, and after a day.
+- **Section 4 (threat map):**
+  - a laptop left signed in: the folder relocks 15 minutes after the code, or at once with "Lock now";
+  - a forwarded download link: it expires after 60 seconds and is already in the record;
+  - a stolen session token: opens nothing unless that session entered a code in the last 15 minutes, and every use is recorded;
+  - a content admin adding themselves to the ministry: refused by the membership guard;
+  - a super admin browsing out of curiosity: their opens are in the same record, which no one can edit;
+  - an upload token outliving the lock, and members keeping downloaded copies: accepted insider risk (see Known limits).
 
 `src/app/privacy/page.tsx` adds: "If you open a sensitive folder in the staff portal, we record your name, what you opened and when. Super admins can see that record, and we delete it after 24 months."
 
 ## Rollout
 1. Dwayne approves Gate 1 and, later, the migration push.
-2. Push `20261225000100` and `20261225000200`.
-3. Verify in the SQL editor before any app deploy:
-   - `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'folders' and column_name = 'sensitive';` returns one row;
-   - `select has_table_privilege('authenticated', 'public.sensitive_access_log', 'insert');` is `false`;
-   - `select polname from pg_policy where polname like '%sensitive%';` lists the six restrictive policies.
-4. Merge and deploy the app.
-5. Set up the folders: an admin creates the Altar Call and Intercession ministries if they don't exist, adds members, creates a ministry folder for each, and a super admin turns on Sensitive.
-6. Smoke test with a member account and a leadership account that isn't a member.
+2. **Ordering with `feat/portal-notifications`:** if its `20261224*` migrations aren't live yet, push them first, or push with `npx supabase db push --include-all` so the CLI accepts an older timestamp after a newer one. Both branches edit `docs/security/SECURITY-PLAN.md` and `src/lib/portal/database.types.ts`; whichever merges second rebases and keeps both sets of rows and types.
+3. Push `20261225000100` to `000300`.
+4. Verify in the SQL editor before any app deploy (exact queries in plan Task 11).
+5. Merge and deploy the app.
+6. Set up the folders and members (plan Task 11).
+7. Smoke test.
 
-Deploying the migration before the app is safe: no folder is sensitive until a super admin flips it, so nothing changes for anyone. Deploying the app first breaks the Files pages (the new column and RPCs don't exist), so the order above is a hard gate.
+Migration before app is safe: no folder is sensitive until a super admin flips one, and `sensitive_member` is false for everyone until then. App before migration breaks the Files pages, so the order is a hard gate.
+
+**Rollback:** first, a super admin turns Sensitive off on every folder (restores the old visibility at once, no deploy). If the code itself must go, revert the app merge, then apply a drafted revert migration (`docs/portal/rollback/20261225-sensitive-folders-revert.sql`, written in Task 3 but not in `supabase/migrations/`) that restores the previous bodies of `can_see_folder`, `can_upload_to`, `can_manage_folder`, `guard_ministry_plan`, `mfa_satisfied` and `my_access`, drops the six restrictive file and storage policies and the two triggers, and keeps `sensitive_access_log` for its retention period.
 
 ## Tests that prove the rules
-**PGlite** (the test helper `asUser` gains an `amr` option):
-- A member at aal2 with a `totp` entry 14 minutes old lists the files after logging an open; at 16 minutes they get zero rows.
-- A member with a fresh `totp` but no `folder_open` row since it gets zero rows.
-- A `password` or `otp` entry, however recent, unlocks nothing. A future timestamp more than 60 seconds ahead unlocks nothing. A string timestamp unlocks nothing.
-- Leadership, a content admin, a staff member outside the ministry, a pending person and a suspended member see no folder row at all.
-- A super admin who isn't a member can open with a fresh code.
-- Storage select (the signing check) fails without a ticket, passes within 2 minutes of a `download` row, fails at 3 minutes, and fails for a ticket on a different path.
-- `log_sensitive_access` refuses non-members, stale unlocks, a file from another folder and a caller-supplied path for `download`.
-- `record_sensitive_unlock_failure` returns false at the fifth failure; `sensitive_unlock_allowed` is false until 15 minutes pass.
-- `authenticated` can't insert, update or delete the record; a content admin selects zero rows; a super admin at aal2 reads them.
-- `set_folder_sensitive`: 42501 for a content admin, 22023 for a non-ministry folder, 23514 with an Updates attachment, audited without the folder name.
-- A direct `update folders set sensitive = false` as a super admin raises 42501.
-- Inserting a `files` row with a `post_id` into a sensitive folder is refused.
-- Turning the flag off restores leadership's view.
-- Guard: no trigger on `files` or `folders` other than the audit triggers; `search_portal`'s source never mentions `files`.
+**PGlite** (the test helper `asUser` gains `opts.sessionId`, put in the claims as `session_id`):
+- A member with an unlock 14 minutes old lists files after `folder_open`; at 16 minutes, zero rows and `log_sensitive_access` raises 42501.
+- An unlock on another session, or for another folder, unlocks nothing.
+- `lock_my_sensitive_folders` ends access at once and writes `lock` rows.
+- Fresh unlock, no `folder_open` in it: zero rows; a `folder_open` from a previous unlock doesn't count; repeat opens in one unlock leave one row.
+- Storage select: no ticket fails; a `download` or `view` within 2 minutes passes, at 3 minutes fails, on another path fails; a `delete` ticket doesn't pass select; an `upload` ticket passes only while no files row has the path. Storage delete needs a `delete` ticket.
+- `log_sensitive_access('delete')` raises 42501 for a team member; `'upload'` refuses a path that already has a files row.
+- Leadership, the content admin, a staff non-member, a pending member and a suspended member see no folder row; a super admin non-member can open with an unlock.
+- Membership guard: a content admin's insert, update or delete on the ministry's members raises 42501; a super admin at aal2 succeeds; a non-sensitive ministry is unaffected; `offboard_person` still removes memberships.
+- Folder guard: insert with `sensitive = true` as authenticated, update of `sensitive` by a super admin, and a `ministry_id` or `visibility` change on a sensitive folder all raise 42501.
+- `set_folder_sensitive`: 42501 for a content admin; 22023 for a church-wide folder; 23514 with an Updates attachment or a plan file; the audit detail lists member ids and no folder name.
+- `guard_ministry_plan` refuses a sensitive `file_id`.
+- Throttle: five attempts then false; two concurrent sessions can't get past five (run the sixth and seventh calls in two transactions).
+- `grant_sensitive_unlock`: not executable by `authenticated`; refuses a non-member.
+- Record: `authenticated` can't write it; content admins and leadership read zero rows; super admins at aal2 read them.
+- `mfa_satisfied` is false for a sensitive-ministry staff member at aal1, true at aal2; `my_access().sensitive_member` matches.
+- Retention prunes 24-month-old record rows and day-old unlocks.
+- Guards: triggers on `files` and `folders`; `search_portal` source.
 
-**Unit:** the window constant matches SQL; lock-time formatting in Toronto time across midnight and daylight-saving change; the unlock action (Zod, throttle, no factor, wrong code, success order: verify, then log); `downloadUrl` never signs when logging fails; search excludes sensitive folders; `attachFolderFor` skips them; the ministry page shows a locked card and never calls `loadFolder` for one; the proxy sets `no-store` on `/portal/files/*`.
+**Unit:** window constant matches SQL; lock-time formatting in Toronto time; the unlock action's order (Zod, see-check, attempt, factor, verify, failure or grant); `grant_sensitive_unlock` is called only after a successful verify and only with the admin client; `downloadUrl` never signs when logging fails; search exclusion; `attachFolderFor`; the ministry page; metadata never calls the logging path; locked cards set `prefetch={false}`; the proxy's `no-store`.
 
-**E2E:** skipped without the staging env vars, as the suite does today: a member unlocks, opens, downloads; the record page lists both.
+**E2E:** skipped without the staging env vars: a member unlocks, opens, downloads, locks; the record page lists the rows; a leadership non-member gets 404.
 
 ## Review
-- Code review and security review before merge. The security reviewer tries, in PGlite, to list files, sign a link and write the record as each role, with stale, missing and forged `amr` claims.
+- Code review and security review before merge. The security reviewer tries, in PGlite, to list files, sign a link, write the record, change membership and flip the flag as each role, with stale, missing and other-session unlocks.
 - A Design Office round on the unlock screen and its states, the locked card, the admin switch and the record page, at 390 and 1440 px.
 
 ## Open questions for Dwayne
-1. Do the Altar Call and Intercession ministries already exist in the live portal? If not, should they be created with "writes a plan" off, so they don't appear on the Plans board?
-2. Who are the members of each? (Patrick's roster hasn't arrived yet.)
-3. Should being a member of a sensitive ministry make two-step sign-in required for that person (setting their two-step date), or only needed when they open the folder?
-4. Should a ministry's lead see the record for their own sensitive folder, or super admins only?
-5. Is 24 months the right time to keep the record, and is it all right that it keeps a file's name after the file is deleted?
-6. Do you want a "Lock now" button for people who finish early on a shared computer?
-7. Confirm the planner's call to hide sensitive file names from Files search even for members.
+1. Membership of a sensitive ministry changed by super admins only: yes?
+2. Leadership and pastors who aren't on the team lose sight of the folder: yes?
+3. Two-step required for every member of a sensitive ministry: yes?
+4. Keep the record 24 months: yes?
+5. Updates, events and forum posts from these ministries stay visible to all staff for now: yes, or lock those too in a follow-up?
