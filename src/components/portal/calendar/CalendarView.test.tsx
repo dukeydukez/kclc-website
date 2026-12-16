@@ -133,7 +133,7 @@ describe("CalendarView headings and announcements", () => {
 });
 
 describe("CalendarView birthdays", () => {
-  const NAME = "Happy Birthday, Sis. Monique";
+  const NAME = "Sis. Monique";
   const choose = (name: RegExp) => fireEvent.keyDown(screen.getByRole("gridcell", { name }), { key: "Enter" });
 
   it("counts birthdays in the cell label", () => {
@@ -141,6 +141,23 @@ describe("CalendarView birthdays", () => {
     expect(screen.getByRole("gridcell", { name: /Monday, March 15, 2027/ }).getAttribute("aria-label")).toBe(
       "Monday, March 15, 2027, no events, 1 birthday",
     );
+  });
+
+  it("says birthday to a screen reader on the chip, since the title is the name alone", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    choose(/Monday, March 15, 2027/);
+    const panel = screen.getByRole("region", { name: "Monday, March 15, 2027" });
+    expect(panel.textContent).not.toMatch(/Happy Birthday/);
+    expect((panel.querySelector("[data-birthday-chip]") as HTMLElement).textContent).toBe("Sis. Monique, birthday");
+  });
+
+  it("keeps the key under the grid at every width, with the birthday mark explained", () => {
+    render(<CalendarView screen={previewMonth()} view="month" />);
+    const key = screen.getByRole("list", { name: "Calendar key" });
+    expect(key.className).not.toMatch(/(^|\s)(hidden|sm:hidden|max-lg:hidden)(\s|$)/);
+    const birthday = within(key).getByText("Staff birthday").closest("li") as HTMLElement;
+    expect(birthday.className).not.toMatch(/\bhidden\b/);
+    expect(screen.getByRole("grid").compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("lists the birthday chip in the day panel, with no empty state on a birthday-only day", () => {

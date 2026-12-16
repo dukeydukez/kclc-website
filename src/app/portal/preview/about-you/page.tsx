@@ -24,7 +24,7 @@ export default async function AboutYouPreviewPage({ searchParams }: { searchPara
   return (
     <AuthCard
       title="About you"
-      intro="Two quick questions, asked once. You can change your answers any time on My account."
+      intro="So we can greet you the way the church does, and remember your day. You can change your answers any time on My account."
       footer={<SignOutButton preview />}
       themeDate={previewDate(date)}
     >

@@ -1,6 +1,7 @@
 import type { HomeBirthday } from "@/lib/portal/home/select";
 import { unbreakableName } from "@/lib/portal/names";
 
+const OWN_DAY_LINE = "We see you, and we\u2019re glad God gave you to Kingsway.";
 const RISE = "motion-safe:animate-birthday-rise";
 
 /**
@@ -27,9 +28,9 @@ export function BirthdayShoutout({ people }: { people: HomeBirthday[] }) {
               {p.isViewer ? "Your birthday" : "Birthday today"}
             </p>
             <p className="mt-1 text-balance [overflow-wrap:anywhere] font-[family-name:var(--font-display)] text-2xl leading-snug">
-              Happy Birthday, {unbreakableName(p.name)}!
+              {p.name ? `Happy Birthday, ${unbreakableName(p.name)}!` : "Happy Birthday!"}
             </p>
-            {p.isViewer ? <p className="mt-1 text-sm text-white/85">Happy birthday from all of us at Kingsway.</p> : null}
+            {p.isViewer ? <p className="mt-1 text-sm text-white/85">{OWN_DAY_LINE}</p> : null}
           </li>
         ))}
       </ul>

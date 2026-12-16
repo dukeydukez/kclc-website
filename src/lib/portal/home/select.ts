@@ -1,6 +1,6 @@
 // Pure selection for the portal home. No I/O: load.ts reads the rows.
 import { torontoDate } from "../access";
-import { type BirthdayPerson, birthdaysOn, displayName, safeName } from "../birthdays/dates";
+import { type BirthdayPerson, birthdaysOn, safeName } from "../birthdays/dates";
 import { expandOccurrences } from "../calendar/occurrences";
 import { formatTorontoDate, formatTorontoRange } from "../calendar/format";
 import { type MonthTheme, themeFor } from "../calendar/themes";
@@ -193,11 +193,15 @@ export function greetingFor(now: Date, fullName: string | null | undefined, pref
   return name ? `Good ${part}, ${name}` : `Good ${part}`;
 }
 
-/** Today's birthdays by Toronto date, by display name, with the viewer's own marked. */
+/**
+ * Today's birthdays by Toronto date, with the viewer's own marked. The name is the
+ * preferred name when there is one, else the first name (as in the greeting), never
+ * the full legal name. Blank when neither gives a word; the card then drops the name.
+ */
 export function todaysBirthdays(people: readonly BirthdayPerson[], viewerId: string | null | undefined, now: Date): HomeBirthday[] {
   return birthdaysOn(torontoDate(now.getTime()), people).map((p) => ({
     id: p.id,
-    name: displayName(p.preferredName, p.fullName),
+    name: (p.preferredName ? safeName(p.preferredName) : "") || firstName(p.fullName) || "",
     isViewer: p.id === viewerId,
   }));
 }

@@ -201,10 +201,21 @@ describe("buildHome", () => {
       { ...raw, viewerId: "me", birthdays: [bday("me", 1, 4, "Sis. Monique"), bday("x", 1, 4), bday("y", 1, 5)] },
       NOW,
     );
+    // A preferred name is used whole; otherwise the first name, never the full legal name.
     expect(home.birthdays).toEqual([
-      { id: "x", name: "Person x", isViewer: false },
+      { id: "x", name: "Person", isViewer: false },
       { id: "me", name: "Sis. Monique", isViewer: true },
     ]);
+  });
+
+  it("falls back to the greeting's first name, skipping an honorific, and never the full name", () => {
+    const people = [
+      { id: "a", fullName: "Keisha Campbell-Richards", preferredName: null, month: 1, day: 4 },
+      { id: "b", fullName: "Pastor Marcus Reid", preferredName: "  ", month: 1, day: 4 },
+      { id: "c", fullName: "Smith, Keisha", preferredName: null, month: 1, day: 4 },
+    ];
+    const names = buildHome({ ...raw, birthdays: people }, NOW).birthdays.map((b) => b.name);
+    expect(names.sort()).toEqual(["", "Keisha", "Marcus"]);
   });
 
   it("has no birthdays by default", () => {

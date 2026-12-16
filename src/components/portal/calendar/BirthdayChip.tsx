@@ -22,6 +22,8 @@ export function BirthdayChip({ title }: { title: string }) {
       <Badge tone="navy">
         <CakeMark className="h-3.5 w-3.5 text-gold" />
         <span className="[overflow-wrap:anywhere]">{title}</span>
+        {/* The cake and the key carry "birthday" for the eye; this carries it for a screen reader. */}
+        <span className="sr-only">, birthday</span>
       </Badge>
     </span>
   );

@@ -82,7 +82,7 @@ export function birthdayOccurrences(
         key: `birthday-${p.id}-${pad(year, 4)}`,
         profileId: p.id,
         date,
-        title: `Happy Birthday, ${displayName(p.preferredName, p.fullName)}`,
+        title: displayName(p.preferredName, p.fullName),
       });
     }
   }

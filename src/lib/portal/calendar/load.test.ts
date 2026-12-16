@@ -41,7 +41,7 @@ describe("loadMonth birthdays", () => {
     expect(out.kind).toBe("ok");
     if (out.kind !== "ok") return;
     expect(readBirthdayPeople).toHaveBeenCalledWith(supabase);
-    expect(out.data.birthdays).toEqual([{ key: "birthday-p1-2027", date: "2027-03-15", title: "Happy Birthday, Sis. Monique" }]);
+    expect(out.data.birthdays).toEqual([{ key: "birthday-p1-2027", date: "2027-03-15", title: "Sis. Monique" }]);
     expect(out.data.items).toEqual([]);
   });
 

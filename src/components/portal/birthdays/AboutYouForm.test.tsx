@@ -26,12 +26,29 @@ const optionValues = (label: string) =>
   [...(screen.getByLabelText(label) as HTMLSelectElement).options].map((o) => o.value).filter(Boolean);
 
 describe("AboutYouForm", () => {
-  it("pre-fills the name with the full name, or the saved preferred name", () => {
+  it("leaves the name empty with the full name as placeholder on the gate and on an unset account", () => {
     render(<AboutYouForm mode="gate" fullName="Grace Adeyemi" initial={BLANK} />);
-    expect((screen.getByLabelText(/What should we call you\?/) as HTMLInputElement).value).toBe("Grace Adeyemi");
+    const gate = screen.getByLabelText(/What should we call you\?/) as HTMLInputElement;
+    expect(gate.value).toBe("");
+    expect(gate.placeholder).toBe("Grace Adeyemi");
     cleanup();
+    render(<AboutYouForm mode="account" fullName="Grace Adeyemi" initial={{ ...BLANK, answered: true }} />);
+    const account = screen.getByLabelText(/What should we call you\?/) as HTMLInputElement;
+    expect(account.value).toBe("");
+    expect(account.placeholder).toBe("Grace Adeyemi");
+  });
+
+  it("pre-fills My account with the saved preferred name", () => {
     render(<AboutYouForm mode="account" fullName="Grace Adeyemi" initial={{ ...BLANK, preferredName: "Gee", answered: true }} />);
     expect((screen.getByLabelText(/What should we call you\?/) as HTMLInputElement).value).toBe("Gee");
+  });
+
+  it("gives the name hint at 14px and the approved wording", () => {
+    render(<AboutYouForm mode="gate" fullName="Grace" initial={BLANK} />);
+    const hint = screen.getByText("Like Sis. Monique or Deacon Ray. Leave it blank to use your name.");
+    expect(hint.className).toMatch(/\btext-sm\b/);
+    expect(hint.className).not.toMatch(/\btext-xs\b/);
+    expect(screen.getByText(COPY).className).toMatch(/\btext-sm\b/);
   });
 
   it("shows the approved copy verbatim", () => {
@@ -85,6 +102,24 @@ describe("AboutYouForm", () => {
     expect(screen.getByRole("alert").textContent).toContain("Choose whether to share your birthday.");
   });
 
+  it("marks the fieldset invalid and points the choice rows at the error and the copy", async () => {
+    render(<AboutYouForm mode="gate" fullName="Grace" initial={BLANK} />);
+    const yes = screen.getByRole("radio", { name: "Share my birthday" });
+    expect(screen.getByRole("group").getAttribute("aria-invalid")).toBeNull();
+    expect(yes.getAttribute("aria-describedby")).toBe("about-birthday-copy");
+    await save();
+    for (const name of ["Share my birthday", NOT_SHARE]) {
+      const radio = screen.getByRole("radio", { name });
+      expect(radio.getAttribute("aria-describedby")).toBe("about-birthday-copy about-share-error");
+      expect((radio.closest("label") as HTMLElement).className).toMatch(/\bborder-burgundy\b/);
+    }
+    expect(screen.getByRole("group").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("group").getAttribute("aria-describedby")).toBe("about-birthday-copy about-share-error");
+    expect(document.getElementById("about-share-error")?.textContent).toContain("Choose whether");
+    fireEvent.click(screen.getByRole("radio", { name: NOT_SHARE }));
+    expect(screen.getByRole("group").getAttribute("aria-invalid")).toBeNull();
+  });
+
   it("sends the answer and next once a choice is made", async () => {
     render(<AboutYouForm mode="gate" fullName="Grace" initial={BLANK} next="/portal/plans" />);
     fireEvent.click(screen.getByRole("radio", { name: NOT_SHARE }));
@@ -93,7 +128,7 @@ describe("AboutYouForm", () => {
     const fd = saveMyDetails.mock.calls[0][0];
     expect(fd.get("share")).toBe("no");
     expect(fd.get("next")).toBe("/portal/plans");
-    expect(fd.get("preferredName")).toBe("Grace");
+    expect(fd.get("preferredName")).toBe("");
   });
 
   it("shows field errors from the server as alerts", async () => {

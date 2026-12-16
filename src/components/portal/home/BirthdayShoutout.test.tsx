@@ -17,14 +17,14 @@ describe("BirthdayShoutout", () => {
       <BirthdayShoutout
         people={[
           { id: "a", name: "Sis. Monique", isViewer: false },
-          { id: "b", name: "Samuel Osei", isViewer: false },
+          { id: "b", name: "Samuel", isViewer: false },
         ]}
       />,
     );
     const status = screen.getByRole("status");
     expect(within(status).getByText("Happy Birthday, Sis. Monique!")).toBeTruthy();
-    expect(within(status).getByText("Happy Birthday, Samuel Osei!")).toBeTruthy();
-    expect(status.textContent).not.toContain("from all of us");
+    expect(within(status).getByText("Happy Birthday, Samuel!")).toBeTruthy();
+    expect(status.textContent).not.toContain("glad God gave you");
   });
 
   it("names the list with a visually hidden heading for screen readers", () => {
@@ -39,14 +39,19 @@ describe("BirthdayShoutout", () => {
       <BirthdayShoutout
         people={[
           { id: "me", name: "Keisha", isViewer: true },
-          { id: "b", name: "Samuel Osei", isViewer: false },
+          { id: "b", name: "Samuel", isViewer: false },
         ]}
       />,
     );
     const mine = screen.getByText("Happy Birthday, Keisha!").closest("li") as HTMLElement;
-    expect(within(mine).getByText("Happy birthday from all of us at Kingsway.")).toBeTruthy();
-    const theirs = screen.getByText("Happy Birthday, Samuel Osei!").closest("li") as HTMLElement;
-    expect(theirs.textContent).not.toContain("from all of us");
+    expect(within(mine).getByText("We see you, and we\u2019re glad God gave you to Kingsway.")).toBeTruthy();
+    const theirs = screen.getByText("Happy Birthday, Samuel!").closest("li") as HTMLElement;
+    expect(theirs.textContent).not.toContain("glad God gave you");
+  });
+
+  it("drops the name, not the wish, when there is no name to show", () => {
+    render(<BirthdayShoutout people={[{ id: "a", name: "", isViewer: false }]} />);
+    expect(screen.getByText("Happy Birthday!")).toBeTruthy();
   });
 
   it("animates only transform and opacity, and holds still for reduced motion", () => {

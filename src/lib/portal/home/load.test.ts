@@ -332,7 +332,7 @@ describe("loadHome birthday shout-out", () => {
     withRows([row("u1", 1, 4, "approved", "Sis. Monique"), row("u2", 1, 4)]);
     const out = await loadHome(NOW);
     expect(out.kind === "ok" && out.data.birthdays).toEqual([
-      { id: "u2", name: "Person u2", isViewer: false },
+      { id: "u2", name: "Person", isViewer: false },
       { id: "u1", name: "Sis. Monique", isViewer: true },
     ]);
   });

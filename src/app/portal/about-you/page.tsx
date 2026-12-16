@@ -10,7 +10,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-const INTRO = "Two quick questions, asked once. You can change your answers any time on My account.";
+const INTRO = "So we can greet you the way the church does, and remember your day. You can change your answers any time on My account.";
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const LOAD_FAILED = "We couldn\u2019t load this page. Please refresh or try again later.";
 

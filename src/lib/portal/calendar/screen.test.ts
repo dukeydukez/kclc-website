@@ -159,7 +159,7 @@ describe("buildMonthScreen birthdays", () => {
 
   it("celebrates a Feb 29 birthday on Feb 28 in 2027 and on Feb 29 in 2028", () => {
     const y2027 = buildMonthScreen({ ...raw, birthdays: [leap] }, "2027-02", NOW);
-    expect(y2027.birthdays).toEqual([{ key: "birthday-p-leap-2027", date: "2027-02-28", title: "Happy Birthday, Leap Person" }]);
+    expect(y2027.birthdays).toEqual([{ key: "birthday-p-leap-2027", date: "2027-02-28", title: "Leap Person" }]);
     const y2028 = buildMonthScreen({ ...raw, birthdays: [leap] }, "2028-02", NOW);
     expect(y2028.birthdays.map((b) => b.date)).toEqual(["2028-02-29"]);
   });
@@ -168,7 +168,7 @@ describe("buildMonthScreen birthdays", () => {
     const screen = buildMonthScreen({ ...raw, birthdays: [{ ...leap, preferredName: "Sis. Monique", month: 2, day: 10 }] }, "2027-02", NOW);
     expect(screen.items.map((i) => i.title)).toEqual(["Youth games night"]);
     expect(countPriorities(screen.items, "2027-02")).toEqual(countPriorities(buildMonthScreen(raw, "2027-02", NOW).items, "2027-02"));
-    expect(screen.birthdays).toEqual([{ key: "birthday-p-leap-2027", date: "2027-02-10", title: "Happy Birthday, Sis. Monique" }]);
+    expect(screen.birthdays).toEqual([{ key: "birthday-p-leap-2027", date: "2027-02-10", title: "Sis. Monique" }]);
     expect(Object.keys(screen.birthdays[0]).sort()).toEqual(["date", "key", "title"]);
   });
 

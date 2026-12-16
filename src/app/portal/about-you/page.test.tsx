@@ -38,6 +38,7 @@ describe("/portal/about-you", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("About you");
     expect(screen.getByLabelText(/What should we call you\?/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    expect(screen.getByText(/^So we can greet you the way the church does, and remember your day\./).textContent).toContain("change your answers any time on My account");
     expect((document.querySelector('input[name="next"]') as HTMLInputElement).value).toBe("/portal/plans");
   });
 

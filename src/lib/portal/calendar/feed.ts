@@ -150,7 +150,8 @@ async function birthdayEntries(deps: FeedDeps, window: DateWindow): Promise<AllD
     return birthdayOccurrences(people, torontoDateString(window.from), torontoDateString(window.to)).map((o) => ({
       uid: o.key,
       date: o.date,
-      title: o.title,
+      // A phone calendar has no legend or cake mark, so the entry says what it is.
+      title: `Happy Birthday, ${o.title}`,
     }));
   } catch (err) {
     logPortalFailure("feed birthday read", err);

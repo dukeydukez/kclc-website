@@ -80,14 +80,14 @@ describe("birthdayOccurrences", () => {
   it("spans the year boundary with the right year in each key", () => {
     const out = birthdayOccurrences(people, "2026-12-15", "2027-01-15");
     expect(out).toEqual([
-      { key: "birthday-nye-2026", profileId: "nye", date: "2026-12-31", title: "Happy Birthday, New Years Eve" },
-      { key: "birthday-ny-2027", profileId: "ny", date: "2027-01-01", title: "Happy Birthday, New Year" },
+      { key: "birthday-nye-2026", profileId: "nye", date: "2026-12-31", title: "New Years Eve" },
+      { key: "birthday-ny-2027", profileId: "ny", date: "2027-01-01", title: "New Year" },
     ]);
   });
 
   it("uses the preferred name in the title and the Feb 28 rule", () => {
     const out = birthdayOccurrences([person("l", "Leap Day", 2, 29, "Lee")], "2027-02-01", "2027-03-01");
-    expect(out).toEqual([{ key: "birthday-l-2027", profileId: "l", date: "2027-02-28", title: "Happy Birthday, Lee" }]);
+    expect(out).toEqual([{ key: "birthday-l-2027", profileId: "l", date: "2027-02-28", title: "Lee" }]);
   });
 
   it("returns nothing for an inverted range", () => {

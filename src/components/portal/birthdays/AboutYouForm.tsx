@@ -13,6 +13,7 @@ const FOCUS = `${RING} focus-visible:outline-navy`;
 const COPY = "Staff see the month and day on the home page, calendar and directory. Only super admins see the year.";
 const SHARE_LABEL = "Share my birthday";
 const NOT_SHARE_LABEL = "I\u2019d rather not share";
+const NAME_HINT = "Like Sis. Monique or Deacon Ray. Leave it blank to use your name.";
 const CHOOSE = "Choose whether to share your birthday.";
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
@@ -35,9 +36,10 @@ const noSave = () => {};
 const asShare = (v: string | undefined): Share => (v === "yes" || v === "no" ? v : null);
 const str = (n: number | null) => (n === null ? "" : String(n));
 
-function initialDefaults(initial: MyDetails, fullName: string): Defaults {
+function initialDefaults(initial: MyDetails, mode: Props["mode"]): Defaults {
   return {
-    preferredName: initial.preferredName ?? fullName,
+    // The full name is only the placeholder. The gate starts empty; My account shows what was saved.
+    preferredName: mode === "gate" ? "" : (initial.preferredName ?? ""),
     // Neither choice is pre-selected until the person has answered once.
     share: initial.answered ? (initial.month !== null ? "yes" : "no") : null,
     month: str(initial.month),
@@ -58,12 +60,26 @@ function FieldError({ id, message }: { id: string; message: string | undefined }
   ) : null;
 }
 
-function Choice({ value, label, checked, onPick }: { value: "yes" | "no"; label: string; checked: boolean; onPick: () => void }) {
+function Choice({
+  value,
+  label,
+  checked,
+  invalid,
+  describedBy,
+  onPick,
+}: {
+  value: "yes" | "no";
+  label: string;
+  checked: boolean;
+  invalid: boolean;
+  describedBy: string;
+  onPick: () => void;
+}) {
   const id = `about-share-${value}`;
   return (
     // The whole 44px row is the label, so a tap anywhere on it picks the choice.
-    <label htmlFor={id} className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 rounded border border-line px-3 text-sm text-darktext has-[:checked]:border-navy has-[:checked]:bg-offwhite">
-      <input id={id} type="radio" name="share" value={value} checked={checked} onChange={onPick} className={`h-5 w-5 shrink-0 accent-navy ${FOCUS}`} />
+    <label htmlFor={id} className={`flex min-h-11 flex-1 cursor-pointer items-center gap-3 rounded border ${invalid ? "border-burgundy" : "border-line"} px-3 text-sm text-darktext has-[:checked]:border-navy has-[:checked]:bg-offwhite`}>
+      <input id={id} type="radio" name="share" value={value} checked={checked} onChange={onPick} aria-describedby={describedBy} className={`h-5 w-5 shrink-0 accent-navy ${FOCUS}`} />
       <span>{label}</span>
     </label>
   );
@@ -171,7 +187,7 @@ export function AboutYouForm({ mode, fullName, initial, next, preview = false }:
           day: values.day ?? "",
           year: values.year ?? "",
         }
-      : initialDefaults(initial, fullName);
+      : initialDefaults(initial, mode);
   const [share, setShare] = useState<Share>(defaults.share);
   // Held here, not in DateFields, so switching to not sharing and back keeps what was typed.
   // DateFields unmounts on "no", so a hidden birthday is never posted.
@@ -180,6 +196,9 @@ export function AboutYouForm({ mode, fullName, initial, next, preview = false }:
   const shown = blocked ? null : result;
   const nameError = fieldError(shown, "preferredName");
   const shareError = blocked ? CHOOSE : fieldError(shown, "share");
+
+  const shareInvalid = shareError !== undefined;
+  const shareDescribedBy = shareInvalid ? "about-birthday-copy about-share-error" : "about-birthday-copy";
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     // Save is blocked until one of the two answers is picked.
@@ -205,8 +224,8 @@ export function AboutYouForm({ mode, fullName, initial, next, preview = false }:
         <label htmlFor="about-name" className="mb-1 block text-sm font-semibold text-navy">
           What should we call you?<span className="font-normal text-subtext"> (optional)</span>
         </label>
-        <p id="about-name-hint" className="mb-1 max-w-[56ch] text-xs text-subtext">
-          Shown on the home page, calendar and directory.
+        <p id="about-name-hint" className="mb-1 max-w-[56ch] text-sm text-subtext">
+          {NAME_HINT}
         </p>
         <input
           id="about-name"
@@ -214,21 +233,22 @@ export function AboutYouForm({ mode, fullName, initial, next, preview = false }:
           type="text"
           autoComplete="nickname"
           maxLength={PREFERRED_NAME_MAX}
+          placeholder={fullName}
           defaultValue={defaults.preferredName}
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? "about-name-hint about-name-error" : "about-name-hint"}
-          className={inputClass(nameError)}
+          className={`${inputClass(nameError)} placeholder:text-subtext`}
         />
         <FieldError id="about-name-error" message={nameError} />
       </div>
-      <fieldset className="mb-6" aria-describedby="about-birthday-copy">
+      <fieldset className="mb-6" aria-invalid={shareInvalid ? true : undefined} aria-describedby={shareError ? "about-birthday-copy about-share-error" : "about-birthday-copy"}>
         <legend className="mb-1 text-sm font-semibold text-navy">Your birthday</legend>
-        <p id="about-birthday-copy" className="mb-3 max-w-[56ch] text-xs text-subtext">
+        <p id="about-birthday-copy" className="mb-3 max-w-[56ch] text-sm text-subtext">
           {COPY}
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Choice value="yes" label={SHARE_LABEL} checked={share === "yes"} onPick={() => pick("yes")} />
-          <Choice value="no" label={NOT_SHARE_LABEL} checked={share === "no"} onPick={() => pick("no")} />
+          <Choice value="yes" label={SHARE_LABEL} checked={share === "yes"} invalid={shareInvalid} describedBy={shareDescribedBy} onPick={() => pick("yes")} />
+          <Choice value="no" label={NOT_SHARE_LABEL} checked={share === "no"} invalid={shareInvalid} describedBy={shareDescribedBy} onPick={() => pick("no")} />
         </div>
         <FieldError id="about-share-error" message={shareError} />
         {share === "yes" ? (
