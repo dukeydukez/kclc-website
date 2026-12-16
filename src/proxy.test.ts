@@ -137,6 +137,23 @@ describe("proxy Cache-Control", () => {
   });
 });
 
+describe("sensitive pages are never cached", () => {
+  it("guard: a signed-in allowed response for a file folder is private, no-store", async () => {
+    signedIn();
+    const res = await proxy(request("/portal/files/3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f"));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+
+  it("guard: a signed-in allowed response for the access record is private, no-store", async () => {
+    signedIn("super_admin", "2026-01-01");
+    aal = { currentLevel: "aal2", nextLevel: "aal2" };
+    const res = await proxy(request("/portal/admin/sensitive-access"));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+});
+
 describe("proxy two-step redirects carry next", () => {
   it("sends a leader due for setup to setup with the page they asked for", async () => {
     signedIn("leadership", "2026-01-01");
