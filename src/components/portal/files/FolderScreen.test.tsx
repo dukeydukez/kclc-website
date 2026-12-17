@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FolderData } from "@/lib/portal/files/load";
 
 const refresh = vi.fn();
+const downloadUrl = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/portal/files/actions", () => ({
   beginUpload: vi.fn(),
   finishUpload: vi.fn(),
   abandonUpload: vi.fn(),
-  downloadUrl: vi.fn(),
+  downloadUrl,
   viewUrl: vi.fn(),
   deleteFile: vi.fn(),
 }));
@@ -17,6 +18,7 @@ vi.mock("@/lib/portal/files/unlock", () => ({ lockSensitiveFolders: vi.fn() }));
 vi.mock("@/lib/portal/supabase/browser", () => ({ createPortalBrowserClient: () => ({}) }));
 
 const { FolderScreen } = await import("./FolderScreen");
+const { SENSITIVE_COPY } = await import("@/lib/portal/files/sensitive");
 
 afterEach(cleanup);
 
@@ -76,6 +78,19 @@ describe("FolderScreen for an unlocked sensitive folder", () => {
     expect(screen.getByLabelText(/6-digit code/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Unlock folder" })).toBeTruthy();
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("a real Download click that hits the cap shows the record-full message in the banner, not under the file", async () => {
+    downloadUrl.mockResolvedValue({ ok: false, error: SENSITIVE_COPY.recordFull });
+    render(<FolderScreen basePath="/portal/files" data={sensitive()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Download Prayer requests/ }));
+    });
+    const banner = screen.getByRole("button", { name: "Lock now" }).closest("div")?.parentElement as HTMLElement;
+    expect(within(banner).getByText(SENSITIVE_COPY.recordFull)).toBeTruthy();
+    expect(screen.getAllByText(SENSITIVE_COPY.recordFull)).toHaveLength(1);
+    const file = screen.getByText("Prayer requests December.pdf").closest("li") as HTMLElement;
+    expect(within(file).queryByText(SENSITIVE_COPY.recordFull)).toBeNull();
   });
 
   it("guard: a normal folder has no banner", () => {

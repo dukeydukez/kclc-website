@@ -41,8 +41,10 @@ function method(factorType: string | null): string {
   return factorType === "totp" || factorType === null ? "an authenticator app" : "a two-step sign-in method";
 }
 
-/** Binds the last two words with a no-break space so a paragraph never ends on a lone word. HTML only; the plain text stays as written. */
-/** A last word over 20 characters (a long email) stays as it is: gluing it would push a short word onto the next line with it. */
+/**
+ * Binds the last two words with a no-break space so a paragraph never ends on a lone word. HTML only; the plain text stays as written.
+ * A last word over 20 characters (a long email) stays as it is: gluing it would push a short word onto the next line with it.
+ */
 const bindEnd = (p: string) => p.replace(/ (\S{1,20})$/, "\u00a0$1");
 
 /** Whole personal names never split across lines in the HTML. */

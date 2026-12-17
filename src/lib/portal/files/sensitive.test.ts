@@ -160,6 +160,15 @@ describe("SENSITIVE_COPY", () => {
     expect(SENSITIVE_COPY.paused(pauseEnds(start))).toBe("Too many tries. Try again after 3:45 p.m.");
   });
 
+  it("pauseEnds is plain instant arithmetic, so the clock time follows Toronto across both clock changes", () => {
+    // Spring forward, March 14, 2027: 1:55 a.m. EST + 15 minutes is 3:10 a.m. EDT (2:00 to 3:00 does not exist).
+    expect(SENSITIVE_COPY.paused(pauseEnds(new Date("2027-03-14T06:55:00Z")))).toBe("Too many tries. Try again after 3:10 a.m.");
+    // Fall back, November 1, 2026: 1:55 a.m. EDT + 15 minutes is 1:10 a.m. EST, the repeated hour (known, once a year, never overstates the wait).
+    expect(SENSITIVE_COPY.paused(pauseEnds(new Date("2026-11-01T05:55:00Z")))).toBe("Too many tries. Try again after 1:10 a.m.");
+    // Midnight: 11:55 p.m. + 15 minutes is 12:10 a.m.
+    expect(SENSITIVE_COPY.paused(pauseEnds(new Date("2026-12-17T04:55:00Z")))).toBe("Too many tries. Try again after 12:10 a.m.");
+  });
+
   it("keepWhole joins short names with no-break spaces and leaves long ones to wrap", () => {
     expect(keepWhole("Altar Call")).toBe("Altar\u00a0Call");
     const long = "Intercession prayer requests and pastoral follow-up";

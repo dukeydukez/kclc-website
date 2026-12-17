@@ -94,6 +94,18 @@ describe("SensitiveUnlock", () => {
     expect((screen.getByLabelText("6-digit code") as HTMLInputElement).disabled).toBe(true);
   });
 
+  it("the paused field looks disabled like the button: grey, not-allowed, and no burgundy border", async () => {
+    unlockSensitiveFolder.mockResolvedValue(fail("paused", "Too many tries. Try again after 3:45 p.m."));
+    render(<SensitiveUnlock basePath="/portal/files" folder={folder} hasFactor />);
+    typeCode("123456");
+    await submit();
+    const field = screen.getByLabelText("6-digit code");
+    expect(field.className).not.toContain("border-burgundy");
+    expect(field.className).toContain("disabled:cursor-not-allowed");
+    expect(field.className).toContain("disabled:bg-silver");
+    expect(field.className).toContain("disabled:border-line");
+  });
+
   it("the paused button re-enables on its own when the pause ends, without a reload", async () => {
     vi.useFakeTimers();
     try {

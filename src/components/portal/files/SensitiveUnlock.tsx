@@ -130,7 +130,7 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview, embedded
                 required
                 disabled={paused}
                 aria-invalid={failure ? true : undefined}
-                className={`mb-4 min-h-11 w-full rounded border bg-white px-3 py-2 text-center text-lg tracking-[0.4em] text-darktext ${failure ? "border-burgundy" : "border-line"} ${FOCUS}`}
+                className={`mb-4 min-h-11 w-full rounded border bg-white px-3 py-2 text-center text-lg tracking-[0.4em] text-darktext ${failure && !paused ? "border-burgundy" : "border-line"} disabled:cursor-not-allowed disabled:border-line disabled:bg-silver/50 disabled:text-subtext ${FOCUS}`}
               />
               <button type="submit" disabled={pending || paused} aria-disabled={pending || paused} className={buttonClass("primary", "w-full")}>
                 {SENSITIVE_COPY.unlockButton}

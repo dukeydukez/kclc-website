@@ -28,6 +28,26 @@ function EmailBreaks({ email }: { email: string }) {
   );
 }
 
+/** Binds the last two words so a long name never ends on a lone word. */
+const keepTail = (name: string) => name.replace(/ (\S{1,20})$/, "\u00a0$1");
+
+/** A hyphenated word of 20 characters or fewer never breaks at its hyphen (follow-up). Longer ones may wrap. */
+function KeepHyphenated({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\S+-\S+)/).map((part, i) =>
+        i % 2 === 1 && part.length <= 20 ? (
+          <span key={i} className="whitespace-nowrap">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
 function olderHref(basePath: string, folderId: string | null, before: number): string {
   const params = new URLSearchParams();
   if (folderId) params.set("folder", folderId);
@@ -82,14 +102,14 @@ export function SensitiveAccessScreen({ basePath, data }: { basePath: string; da
                 <Cell label="When">{when(e.at)}</Cell>
                 <Cell label="Who">
                   {e.actorName}
-                  <span className="block text-xs text-subtext [overflow-wrap:normal]">
+                  <span className="block text-xs text-subtext max-sm:[overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                     {e.actorEmail ? <EmailBreaks email={e.actorEmail} /> : "Email not on file"}
                   </span>
                 </Cell>
                 <Cell label="What happened">{SENSITIVE_KIND_LABELS[e.kind] ?? e.kind}</Cell>
-                <Cell label="Folder">{keepWhole(e.folderName)}</Cell>
+                <Cell label="Folder"><KeepHyphenated text={keepTail(keepWhole(e.folderName))} /></Cell>
                 <Cell label="File" last>
-                  {e.fileName ?? "None"}
+                  {e.fileName ? <KeepHyphenated text={e.fileName} /> : "None"}
                 </Cell>
               </tr>
             ))}

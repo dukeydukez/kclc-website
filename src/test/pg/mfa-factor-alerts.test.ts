@@ -422,6 +422,14 @@ describe("the alert drain RPCs", () => {
       expect(Object.fromEntries(rows.map((r) => [r.person_name, r.person_opens_sensitive]))).toEqual({ "Tia Team": true, "Otto Other": false });
     });
 
+    it("is false for a member who is not approved, even in a ministry with a sensitive folder", async () => {
+      await sensitiveFolderFor(me);
+      await db.query("update public.profiles set status = 'pending' where id = $1", [me]);
+      await verifiedFactor(me);
+      const [row] = await (await asService(db))<Claimed>("select * from portal.claim_security_alerts(10)");
+      expect(row.person_opens_sensitive).toBe(false);
+    });
+
     it("is frozen when the alert is queued, so a retry matches", async () => {
       const folder = await sensitiveFolderFor(me);
       await verifiedFactor(me);

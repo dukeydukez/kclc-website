@@ -40,8 +40,26 @@ describe("SensitiveAccessScreen", () => {
     const { container } = render(<SensitiveAccessScreen basePath="/portal/admin/sensitive-access" data={data()} />);
     const email = screen.getByText("odette@kclc.test");
     expect(email.innerHTML).toBe("odette@<wbr>kclc.<wbr>test");
-    expect(email.className).toContain("[overflow-wrap:normal]");
+    // Wide: only the break points above. Phone: a long token with no dot or @ may still break rather than overflow.
+    expect(email.className).toContain("sm:[overflow-wrap:normal]");
+    expect(email.className).toContain("max-sm:[overflow-wrap:anywhere]");
     expect(container.textContent).toContain("Altar\u00a0Call");
+  });
+
+  it("never breaks a hyphenated word such as follow-up across lines", () => {
+    const d = data();
+    d.entries[0] = { ...d.entries[0], fileName: "Altar call follow-up list, December 2026.pdf" };
+    render(<SensitiveAccessScreen basePath="/portal/admin/sensitive-access" data={d} />);
+    const word = screen.getByText("follow-up");
+    expect(word.tagName).toBe("SPAN");
+    expect(word.className).toContain("whitespace-nowrap");
+  });
+
+  it("binds the last two words of a long folder name, so a hyphenated tail never stands alone", () => {
+    const d = data();
+    d.entries[0] = { ...d.entries[0], folderName: "Intercession prayer requests and pastoral follow-up" };
+    const { container } = render(<SensitiveAccessScreen basePath="/portal/admin/sensitive-access" data={d} />);
+    expect(container.textContent).toContain("pastoral\u00a0follow-up");
   });
 
   it("keeps each phone column label readable by screen readers (hidden from sm up by CSS only)", () => {

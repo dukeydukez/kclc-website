@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvedEmail, contactEmail, declinedEmail, eventApprovedEmail, eventDeclinedEmail, layout, pendingSignupEmail } from "./templates";
+import { approvedEmail, contactEmail, declinedEmail, eventApprovedEmail, eventDeclinedEmail, DARK, layout, pendingSignupEmail } from "./templates";
 
 const SITE = "https://kclcministries.org";
 
@@ -156,9 +156,27 @@ describe("layout", () => {
     expect(html).toMatch(/^<!DOCTYPE html><html lang="en"><head>/);
     expect(html).toContain('<meta charset="utf-8">');
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
-    expect(html).toContain('<meta name="color-scheme" content="light">');
-    expect(html).toContain('<meta name="supported-color-schemes" content="light">');
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(html).toContain('<meta name="supported-color-schemes" content="light dark">');
     expect(html).toContain("<title>Your week at Kingsway</title>");
+  });
+
+  it("has a dark rule that keeps the header navy and the text at 4.5:1 or better", () => {
+    const style = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
+    expect(style).toContain("@media (prefers-color-scheme: dark)");
+    // The band is never recoloured: its navy and its white and gold lockup are inline and no dark rule targets them.
+    expect(style).not.toContain(".band");
+    expect(html).toMatch(/<td class="band" style="background:#131537;/);
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    expect(ratio(DARK.text, DARK.card)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(DARK.link, DARK.card)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(DARK.label, DARK.card)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("#131537", "#E8B820")).toBeGreaterThanOrEqual(4.5);
+    for (const color of Object.values(DARK)) expect(style).toContain(color);
   });
 
   it("opens on the portal lockup: Kingsway in Georgia 20px white over STAFF PORTAL in gold caps", () => {

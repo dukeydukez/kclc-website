@@ -17,6 +17,8 @@ vi.mock("@/lib/portal/supabase/browser", () => ({
 }));
 
 const { FileUpload } = await import("./FileUpload");
+const { BannerNoticeContext } = await import("./files/BannerNotice");
+const { SENSITIVE_COPY } = await import("@/lib/portal/files/sensitive");
 
 const FOLDER = "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f";
 
@@ -36,6 +38,25 @@ beforeEach(() => {
   abandonUpload.mockReset();
   abandonUpload.mockResolvedValue({ ok: true });
   uploadToSignedUrl.mockReset();
+});
+
+describe("FileUpload in an unlocked sensitive folder", () => {
+  it("sends the record-full message to the banner, not under the upload field", async () => {
+    const toBanner = vi.fn();
+    beginUpload.mockResolvedValue({ ok: true, path: `${FOLDER}/x-plan.pdf`, token: "tok" });
+    uploadToSignedUrl.mockResolvedValue({ data: { path: "p", fullPath: "p" }, error: null });
+    finishUpload.mockResolvedValue({ ok: false, error: SENSITIVE_COPY.recordFull });
+    render(
+      <BannerNoticeContext.Provider value={toBanner}>
+        <FileUpload folderId={FOLDER} folderName="Altar Call" />
+      </BannerNoticeContext.Provider>,
+    );
+    const input = screen.getByLabelText("Choose a file") as HTMLInputElement;
+    Object.defineProperty(input, "files", { value: [new File(["%PDF-1.7"], "plan.pdf", { type: "application/pdf" })], configurable: true });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(toBanner).toHaveBeenCalledWith(SENSITIVE_COPY.recordFull));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
 
 describe("FileUpload", () => {

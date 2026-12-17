@@ -15,6 +15,19 @@ const NAVY = "#131537";
 const GOLD = "#E8B820";
 const BURGUNDY = "#6B2640";
 const OFFWHITE = "#F5F5F0";
+/**
+ * Dark mode for mail apps that honour prefers-color-scheme: the page and the card go dark, the band
+ * stays navy, text is near white, links gold, labels a light rose. Every pair is 4.5:1 or better.
+ */
+export const DARK = { page: "#0B0C1C", card: "#1B1D40", text: "#F1F1EA", link: "#E8B820", label: "#F0C4D2" } as const;
+const DARK_CSS = `<style>@media (prefers-color-scheme: dark){
+body,.pg{background:${DARK.page} !important}
+.card{background:${DARK.card} !important}
+.bd,.bd p,.bd h1,.bd li,.bd td,.bd div,.bd span,.bd strong{color:${DARK.text} !important}
+.bd a{color:${DARK.link} !important}
+.bd a.btn{color:${NAVY} !important}
+.bd td.lbl{color:${DARK.label} !important}
+}</style>`;
 // The portal's type, as far as mail apps allow: Calibri (Windows, Outlook), Carlito
 // where it's installed, then Arial. Headings in Georgia, the portal's display face.
 const FONT = "Calibri, Carlito, 'Segoe UI', Arial, Helvetica, sans-serif";
@@ -32,26 +45,26 @@ const origin = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
  * gold rule. `heading` is already safe HTML; it is also the document title.
  */
 export function layout(heading: string, body: string): string {
-  const head = `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${heading}</title></head>`;
+  const head = `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${DARK_CSS}<title>${heading}</title></head>`;
   return `<!DOCTYPE html><html lang="en">${head}<body style="margin:0;background:${OFFWHITE};font-family:${FONT};color:${NAVY};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${OFFWHITE};padding:24px 0;"><tr><td align="center">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-top:4px solid ${GOLD};">
-<tr><td style="background:${NAVY};padding:18px 28px;">
+<table role="presentation" class="pg" width="100%" cellpadding="0" cellspacing="0" style="background:${OFFWHITE};padding:24px 0;"><tr><td align="center">
+<table role="presentation" class="card" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-top:4px solid ${GOLD};">
+<tr><td class="band" style="background:${NAVY};padding:18px 28px;">
 <div style="font-family:${DISPLAY_FONT};font-size:20px;line-height:24px;color:#ffffff;">Kingsway</div>
 <div style="font-family:${FONT};font-size:11px;line-height:16px;font-weight:bold;letter-spacing:2px;color:${GOLD};">STAFF PORTAL</div>
 </td></tr>
-<tr><td style="padding:28px;font-size:16px;line-height:1.5;">
+<tr><td class="bd" style="padding:28px;font-size:16px;line-height:1.5;">
 <h1 style="margin:0 0 16px;font-family:${DISPLAY_FONT};font-size:24px;font-weight:normal;color:${NAVY};">${heading}</h1>
 ${body}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
 export function button(href: string, label: string): string {
-  return `<p style="margin:24px 0;"><a href="${escapeHtml(href)}" style="background:${GOLD};color:${NAVY};padding:12px 20px;text-decoration:none;font-weight:bold;display:inline-block;">${escapeHtml(label)}</a></p>`;
+  return `<p style="margin:24px 0;"><a class="btn" href="${escapeHtml(href)}" style="background:${GOLD};color:${NAVY};padding:12px 20px;text-decoration:none;font-weight:bold;display:inline-block;">${escapeHtml(label)}</a></p>`;
 }
 
 function row(label: string, value: string): string {
-  return `<tr><td style="padding:6px 12px 6px 0;color:${BURGUNDY};font-weight:bold;vertical-align:top;">${label}</td><td style="padding:6px 0;">${value}</td></tr>`;
+  return `<tr><td class="lbl" style="padding:6px 12px 6px 0;color:${BURGUNDY};font-weight:bold;vertical-align:top;">${label}</td><td style="padding:6px 0;">${value}</td></tr>`;
 }
 
 export function pendingSignupEmail(profile: PendingProfile, siteUrl: string): PortalEmail {

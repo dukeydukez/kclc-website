@@ -29,7 +29,11 @@ export function lockAt(unlockedAt: Date): Date {
   return new Date(unlockedAt.getTime() + SENSITIVE_UNLOCK_MINUTES * 60_000);
 }
 
-/** When a pause that starts now ends: one attempt window on. The database still decides. */
+/**
+ * When a pause that starts now ends: one attempt window on. The refusal carries no timestamp, so this is the
+ * longest the pause can last (the database frees you when the oldest counted attempt is 15 minutes old, which
+ * can be sooner). It never understates the wait. The database still decides.
+ */
 export function pauseEnds(start: Date): Date {
   return new Date(start.getTime() + UNLOCK_ATTEMPT_WINDOW_MINUTES * 60_000);
 }

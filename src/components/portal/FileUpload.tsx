@@ -8,6 +8,8 @@ import { type FormEvent, useId, useRef, useState } from "react";
 import { abandonUpload, beginUpload, finishUpload } from "@/lib/portal/files/actions";
 import { ACCEPT, ALLOWED_SUMMARY, BUCKET, mimeForName, validateUpload } from "@/lib/portal/files/rules";
 import { createPortalBrowserClient } from "@/lib/portal/supabase/browser";
+import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
+import { useBannerNotice } from "./files/BannerNotice";
 import { Button } from "./ui";
 
 export type UploadStatus = "idle" | "checking" | "uploading" | "saving" | "done" | "error";
@@ -52,8 +54,19 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
   const errorId = `${ids}-error`;
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<UploadState>(preview ?? { status: "idle" });
+  const banner = useBannerNotice();
   const busy = BUSY.includes(state.status);
   const error = state.status === "error" ? state.message : undefined;
+
+  /** A full access record is not about this file, so it goes beside Lock now; every other refusal stays under the field. */
+  function refuse(file: File, message: string) {
+    if (message === SENSITIVE_COPY.recordFull && banner) {
+      banner(message);
+      return setState({ status: "idle" });
+    }
+    banner?.("");
+    return setState({ status: "error", fileName: file.name, message });
+  }
 
   async function upload(file: File) {
     const mime = file.type || mimeForName(file.name) || "";
@@ -63,7 +76,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
 
     setState({ status: "checking", fileName: file.name });
     const begun = await beginUpload({ ...fields, ...post });
-    if (!begun.ok) return setState({ status: "error", fileName: file.name, message: begun.error });
+    if (!begun.ok) return refuse(file, begun.error);
 
     setState({ status: "uploading", fileName: file.name });
     const sent = await createPortalBrowserClient()
@@ -76,7 +89,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
     if (!saved.ok) {
       // The bytes landed but the library row didn't: ask the server to remove them.
       void abandonUpload({ folderId, path: begun.path, name: file.name }).catch(() => undefined);
-      return setState({ status: "error", fileName: file.name, message: saved.error });
+      return refuse(file, saved.error);
     }
     setState({ status: "done", fileName: file.name, message: saved.message });
     if (input.current) input.current.value = "";
