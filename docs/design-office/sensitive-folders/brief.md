@@ -4,7 +4,21 @@
 
 **Audience.** Church staff and ministry leads, many not technical, often on a phone at 390 px. Super admins read the record and flip the switch. Nobody here is meant to learn the security model; they need to know the folder is locked, what to type, and why a refusal happened.
 
-**The one-sentence idea.** A locked folder that asks for the one code you already carry, says plainly what it records, and locks itself again.
+**The one-sentence idea.** Guard the altar call lists with the one code staff already carry. A locked folder asks for that code, says plainly what it records, and locks itself again.
+
+**Why, in three steps**
+1. Altar call and intercession lists name people on the worst day of their year, and a lead's password alone is the only thing between them and a stranger.
+2. Staff already carry an authenticator code for sign-in, so asking for it again, each time, adds a lock without teaching anyone a new tool.
+3. A short window (15 minutes) that closes itself, plus a named record super admins can read, means an open phone or a borrowed login does limited harm and leaves a trail.
+
+**Ingredients**
+- The authenticator code the person already uses (their own factor, checked on the server).
+- A 15-minute unlock that ends by itself, with Lock now beside it.
+- A record of every attempt, open, view, download, upload, delete and lock, by name and time.
+- Five tries per 15 minutes, then a stated pause.
+- A one-day wait before a new or changed authenticator can open a sensitive folder.
+- Email alerts when an authenticator is added or removed.
+- Toronto clock times, brand navy and gold, burgundy for refusals.
 
 **Facts and sources**
 | Fact | Source |

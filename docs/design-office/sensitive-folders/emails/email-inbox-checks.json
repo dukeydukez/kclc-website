@@ -1,0 +1,26 @@
+[
+ {
+  "name": "email-1-person-added",
+  "inboxScrollWidth": 390
+ },
+ {
+  "name": "email-1b-person-added-no-sensitive-line",
+  "inboxScrollWidth": 390
+ },
+ {
+  "name": "email-2-person-removed",
+  "inboxScrollWidth": 390
+ },
+ {
+  "name": "email-3-admin-changed-added",
+  "inboxScrollWidth": 390
+ },
+ {
+  "name": "email-4-admin-unledgered",
+  "inboxScrollWidth": 390
+ },
+ {
+  "name": "email-extra-admin-changed-removed",
+  "inboxScrollWidth": 390
+ }
+]

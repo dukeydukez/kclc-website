@@ -1,6 +1,6 @@
 # Sensitive folders: Design Office evidence pack
 
-Worktree: kclc-website-sensitive-folders, branch feat/sensitive-folders, HEAD 2ee89ae. Captured from the dev preview routes on localhost:3300 (`next dev`, PORTAL_PREVIEW_FIXTURES=1, no hosted credentials, no .env read). Evidence only, no design judgement. See [brief.md](brief.md) and [strings.md](strings.md).
+Worktree: kclc-website-sensitive-folders, branch feat/sensitive-folders, fix round 1 (base 4a15deb). Captured from the dev preview routes on localhost:3300 (`next dev`, PORTAL_PREVIEW_FIXTURES=1, no hosted credentials, no .env read). Evidence only, no design judgement. Fix round 1 (this version) answers the three round 1 reviews (murray-r1, canon-r1, screen-motion-r1) and the code review; every render below was recaptured after the fixes. See [brief.md](brief.md) and [strings.md](strings.md).
 
 ## Captures (PNG at 390 and 1440 px, full page)
 Round 2 added the preview states for record full, missing file, the admin Sensitive switch and the two-step setup page, so every requested piece now has a capture.
@@ -22,7 +22,8 @@ Round 2 added the preview states for record full, missing file, the admin Sensit
 | Two-step setup, line hidden | /security/setup?state=nowait | setup-without-wait-line-* |
 | Super admin access record, names and emails | /admin/sensitive-access | access-record-*, access-record-one-folder-* (?folder=...), access-record-empty-* (?state=empty) |
 | Focus on the code field and the button | /files/sensitive | focus-code-input-*, focus-unlock-button-* |
-| Four alert emails as HTML | rendered from src/lib/portal/security-alerts/emails.ts | emails/email-{1-person-added,2-person-removed,3-admin-changed-added,4-admin-unledgered}-{390,1440}.png, plus .html and .txt; extra: email-extra-admin-changed-removed-* |
+| Tab order on every screen (numbered stops) | all the routes above | tab-order-{name}-{390,1440}.png, tab-order.json |
+| Four alert emails as HTML | rendered from src/lib/portal/security-alerts/emails.ts | emails/email-{1-person-added,2-person-removed,3-admin-changed-added,4-admin-unledgered}-{390,1440}.png, plus .html and .txt; extra: email-extra-admin-changed-removed-*, and email-1b-person-added-no-sensitive-line-* (email 1 without the one-day-wait line, for people who cannot open a sensitive folder). Round 4 adds, per email: email-*-inbox-390.png (the phone inbox row and the opened message) and email-*-dark-390.png (an approximation of a mail app forcing dark mode) |
 
 ## Not captured
 - Nothing from the requested list. Two limits: the setup preview is a fixture (grey square for the QR code, a dummy setup key, a code typed into it would try a real Supabase call and show an error), and record full / missing show the error line a failed View or Download leaves, not the click that causes it.
@@ -42,52 +43,70 @@ Round 2 added the preview states for record full, missing file, the admin Sensit
 - The first capture of record full showed a defect: the error line was one long unbroken line in the buttons column, which squeezed the file name to a few letters wide at 1440. FileActions now caps the error line at max-w-xs and wraps it.
 - The new Admin Folders preview found a real defect on the live Folders page: the table was 720 px wide with hidden text outside the viewport at 390, so the page scrolled sideways (scrollWidth 666) and the overflow guard flagged it. The table is now a new `FoldersTable` in FolderEditor.tsx that stacks each folder as a card below 640 px (labels for "Who can see it", "Ministry" and "Order"), and both the live page and the preview use it.
 
+## Fixes made in fix round 1 (code)
+- Locked again now shows the full lock card (6-digit code field, Unlock folder, record notice) in place of the list, with no back link. Test: UnlockedBanner and FolderScreen "locked again" tests.
+- Factor too new hides the code field, the Unlock button and the "Enter the 6-digit code..." line. No factor hides that line. Paused disables the field as well as the button, and shows a clock time ("Too many tries. Try again after 3:45 p.m.").
+- Access record: label "Unlocked with code"; emails break only after "@" or "." (wbr, and overflow-wrap:normal on the email); folder names kept whole.
+- Record full moved into the unlocked banner beside Lock now (a context from the banner to the file buttons); the missing-file line stays under the file.
+- Whole personal names in the email HTML are bound with no-break spaces; `bindEnd` skips a last word over 20 characters. Ministry and folder names stay whole in the screens. The setup intro keeps "gets out." together (shared SETUP_INTRO constant, real page and preview).
+- Admin Folders table: stacks to cards up to 1280 px (was 640), explicit table roles, a "Sensitive" column holding only the switch, accessible name "Sensitive folder: {folder name}" and the hint linked by aria-describedby. The overflow spec now also runs the folders previews at 700, 768, 1024 and 1280 px.
+- Record notice is body size (text-sm, 7.3:1 on white) and names code attempts, opens, downloads, uploads and deletes.
+- Minors: the setup preview's Sign out is inert (`preview`); the TotpSetup `preview` prop carries a "never pass outside /portal/preview" comment.
+- Dwayne's two copy decisions (LEDGER 2026-12-16 20:00): "tell Dwayne" in emails 1 and 2 and factorTooNew; email 1's one-day-wait line only for approved super admins and members of a ministry with a sensitive folder, frozen in the outbox (migration 20261226000200, pg tests added).
+
+### Mono font on the setup key (kept on purpose)
+The setup key is typed into an authenticator app by hand and must be copied exactly, so it stays in a monospace face: it separates 0 from O and 1 from l.
+
 ## Machine checks
-Measured in Chromium by script (scope: the main region). Stranded = a paragraph, heading, button or label whose last rendered line holds one word (word Range rects); blocks that stack their own lines on purpose (the name over the email) are skipped. Overflow = documentElement scrollWidth > clientWidth. Raw data: machine-checks.json, emails/email-checks.json, focus-and-motion.json.
+Measured in Chromium by script (scope: the main region). Raw data: machine-checks.json, emails/email-checks.json, tab-order.json, focus-and-motion.json, web-vitals.json, emails/email-inbox-checks.json.
+
+Stranded-word check, widened in fix round 1: it now tests every element that holds its own text (paragraphs, headings, buttons, labels, list items, table cells, spans, and plain div text such as the setup intro), with two or more words, and skips only elements that contain a block-level child. The earlier selector missed div text. A last line holding one word fails, except a single token over 20 characters (a long email on its own line is a full address, not a stranded word). The check ran on every render below, the emails included. Overflow = documentElement scrollWidth > clientWidth. Taps under 44 px = links, buttons and inputs.
 
 ### Screens
-| Capture | Overflow | Stranded last-line words | Taps under 44 px | Contrast fails |
-|---|---|---|---|---|
-| files-library-locked-card-390.png | pass (390/390) | 0 | 0 of 13 | 0 of 42 (min 6.67) |
-| files-library-locked-card-1440.png | pass (1440/1440) | 0 | 0 of 13 | 0 of 42 (min 6.67) |
-| unlock-locked-390.png | pass (390/390) | 0 | 0 of 3 | 0 of 8 (min 7.3) |
-| unlock-locked-1440.png | pass (1440/1440) | 0 | 0 of 3 | 0 of 8 (min 7.3) |
-| unlock-wrong-code-390.png | pass (390/390) | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-wrong-code-1440.png | pass (1440/1440) | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-paused-390.png | pass (390/390) | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-paused-1440.png | pass (1440/1440) | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-factor-too-new-390.png | pass (390/390) | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-factor-too-new-1440.png | pass (1440/1440) | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-no-factor-390.png | pass (390/390) | 0 | 0 of 2 | 0 of 9 (min 7.3) |
-| unlock-no-factor-1440.png | pass (1440/1440) | 0 | 0 of 2 | 0 of 9 (min 7.3) |
-| unlocked-banner-390.png | pass (390/390) | 0 | 0 of 12 | 0 of 30 (min 6.67) |
-| unlocked-banner-1440.png | pass (1440/1440) | 0 | 0 of 12 | 0 of 30 (min 6.67) |
-| locked-again-390.png | pass (390/390) | 0 | 0 of 1 | 0 of 3 (min 9.72) |
-| locked-again-1440.png | pass (1440/1440) | 0 | 0 of 1 | 0 of 3 (min 9.72) |
-| file-record-full-390.png | pass (390/390) | 0 | 0 of 12 | 0 of 31 (min 6.67) |
-| file-record-full-1440.png | pass (1440/1440) | 0 | 0 of 12 | 0 of 31 (min 6.67) |
-| file-missing-390.png | pass (390/390) | 0 | 0 of 12 | 0 of 31 (min 6.67) |
-| file-missing-1440.png | pass (1440/1440) | 0 | 0 of 12 | 0 of 31 (min 6.67) |
-| admin-folders-sensitive-switch-on-390.png | pass (390/390) | 0 | 0 of 26 | 0 of 58 (min 7.3) |
-| admin-folders-sensitive-switch-on-1440.png | pass (1440/1440) | 0 | 0 of 26 | 0 of 46 (min 7.3) |
-| admin-folders-sensitive-switch-off-390.png | pass (390/390) | 0 | 0 of 26 | 0 of 58 (min 7.3) |
-| admin-folders-sensitive-switch-off-1440.png | pass (1440/1440) | 0 | 0 of 26 | 0 of 46 (min 7.3) |
-| setup-with-wait-line-390.png | pass (390/390) | 0 | 0 of 4 | 0 of 16 (min 7.3) |
-| setup-without-wait-line-390.png | pass (390/390) | 0 | 0 of 4 | 0 of 15 (min 7.3) |
-| setup-with-wait-line-1440.png | pass (1440/1440) | 0 | 0 of 4 | 0 of 16 (min 7.3) |
-| setup-without-wait-line-1440.png | pass (1440/1440) | 0 | 0 of 4 | 0 of 15 (min 7.3) |
-| access-record-390.png | pass (390/390) | 0 | 0 of 10 | 0 of 130 (min 7.3) |
-| access-record-one-folder-390.png | pass (390/390) | 0 | 0 of 9 | 0 of 107 (min 7.3) |
-| access-record-empty-390.png | pass (390/390) | 0 | 0 of 9 | 0 of 14 (min 7.3) |
-| access-record-1440.png | pass (1440/1440) | 0 | 0 of 10 | 0 of 80 (min 7.3) |
-| access-record-one-folder-1440.png | pass (1440/1440) | 0 | 0 of 9 | 0 of 67 (min 7.3) |
-| access-record-empty-1440.png | pass (1440/1440) | 0 | 0 of 9 | 0 of 14 (min 7.3) |
+| Capture | Overflow | Elements checked for stranded words | Stranded | Taps under 44 px | Contrast fails |
+|---|---|---|---|---|---|
+| files-library-locked-card-390.png | pass (390/390) | 27 | 0 | 0 of 13 | 0 of 42 (min 6.67) |
+| unlock-locked-390.png | pass (390/390) | 5 | 0 | 0 of 3 | 0 of 8 (min 7.3) |
+| unlock-wrong-code-390.png | pass (390/390) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| unlock-paused-390.png | pass (390/390) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| unlock-factor-too-new-390.png | pass (390/390) | 3 | 0 | 0 of 1 | 0 of 6 (min 7.3) |
+| unlock-no-factor-390.png | pass (390/390) | 5 | 0 | 0 of 2 | 0 of 8 (min 7.3) |
+| unlocked-banner-390.png | pass (390/390) | 15 | 0 | 0 of 12 | 0 of 30 (min 6.67) |
+| locked-again-390.png | pass (390/390) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| access-record-390.png | pass (390/390) | 101 | 0 | 0 of 10 | 0 of 130 (min 7.3) |
+| access-record-one-folder-390.png | pass (390/390) | 81 | 0 | 0 of 9 | 0 of 107 (min 7.3) |
+| access-record-empty-390.png | pass (390/390) | 7 | 0 | 0 of 9 | 0 of 14 (min 7.3) |
+| file-record-full-390.png | pass (390/390) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
+| file-missing-390.png | pass (390/390) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
+| admin-folders-sensitive-switch-on-390.png | pass (390/390) | 23 | 0 | 0 of 26 | 0 of 59 (min 7.3) |
+| admin-folders-sensitive-switch-off-390.png | pass (390/390) | 23 | 0 | 0 of 26 | 0 of 59 (min 7.3) |
+| setup-with-wait-line-390.png | pass (390/390) | 14 | 0 | 0 of 4 | 0 of 16 (min 7.3) |
+| setup-without-wait-line-390.png | pass (390/390) | 13 | 0 | 0 of 4 | 0 of 15 (min 7.3) |
+| files-library-locked-card-1440.png | pass (1440/1440) | 27 | 0 | 0 of 13 | 0 of 42 (min 6.67) |
+| unlock-locked-1440.png | pass (1440/1440) | 5 | 0 | 0 of 3 | 0 of 8 (min 7.3) |
+| unlock-wrong-code-1440.png | pass (1440/1440) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| unlock-paused-1440.png | pass (1440/1440) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| unlock-factor-too-new-1440.png | pass (1440/1440) | 3 | 0 | 0 of 1 | 0 of 6 (min 7.3) |
+| unlock-no-factor-1440.png | pass (1440/1440) | 5 | 0 | 0 of 2 | 0 of 8 (min 7.3) |
+| unlocked-banner-1440.png | pass (1440/1440) | 15 | 0 | 0 of 12 | 0 of 30 (min 6.67) |
+| locked-again-1440.png | pass (1440/1440) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| access-record-1440.png | pass (1440/1440) | 51 | 0 | 0 of 10 | 0 of 80 (min 7.3) |
+| access-record-one-folder-1440.png | pass (1440/1440) | 41 | 0 | 0 of 9 | 0 of 67 (min 7.3) |
+| access-record-empty-1440.png | pass (1440/1440) | 7 | 0 | 0 of 9 | 0 of 14 (min 7.3) |
+| file-record-full-1440.png | pass (1440/1440) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
+| file-missing-1440.png | pass (1440/1440) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
+| admin-folders-sensitive-switch-on-1440.png | pass (1440/1440) | 19 | 0 | 0 of 26 | 0 of 45 (min 7.3) |
+| admin-folders-sensitive-switch-off-1440.png | pass (1440/1440) | 19 | 0 | 0 of 26 | 0 of 45 (min 7.3) |
+| setup-with-wait-line-1440.png | pass (1440/1440) | 14 | 0 | 0 of 4 | 0 of 16 (min 7.3) |
+| setup-without-wait-line-1440.png | pass (1440/1440) | 13 | 0 | 0 of 4 | 0 of 15 (min 7.3) |
 
 ### Emails (560 px column; no buttons or links in the bodies)
-| Capture | Overflow | Stranded last-line words | Contrast fails |
+| Capture | Overflow | Stranded | Contrast fails |
 |---|---|---|---|
 | emails/email-1-person-added-390.png | pass (390/390) | 0 | 0 of 7 (min 9.5) |
 | emails/email-1-person-added-1440.png | pass (1440/1440) | 0 | 0 of 7 (min 9.5) |
+| emails/email-1b-person-added-no-sensitive-line-390.png | pass (390/390) | 0 | 0 of 6 (min 9.5) |
+| emails/email-1b-person-added-no-sensitive-line-1440.png | pass (1440/1440) | 0 | 0 of 6 (min 9.5) |
 | emails/email-2-person-removed-390.png | pass (390/390) | 0 | 0 of 6 (min 9.5) |
 | emails/email-2-person-removed-1440.png | pass (1440/1440) | 0 | 0 of 6 (min 9.5) |
 | emails/email-3-admin-changed-added-390.png | pass (390/390) | 0 | 0 of 5 (min 9.5) |
@@ -97,19 +116,64 @@ Measured in Chromium by script (scope: the main region). Stranded = a paragraph,
 | emails/email-extra-admin-changed-removed-390.png | pass (390/390) | 0 | 0 of 5 (min 9.5) |
 | emails/email-extra-admin-changed-removed-1440.png | pass (1440/1440) | 0 | 0 of 5 (min 9.5) |
 
-### Worst-state contrast
-Lowest ratio across every screen: 6.67:1 on "Forms, templates, policies and ministry " (rgb(85,85,102) on rgb(245,245,240), 16px) in files-library-locked-card-390.png. Need 4.5:1 for normal text. All screens pass.
+Emails in context: `emails/email-*-inbox-390.png` shows the row a phone inbox displays (sender "Kingsway Staff Portal", subject, two lines of preview) and the opened message below it. Every inbox mock had scrollWidth 390 (emails/email-inbox-checks.json). The sender name and time are dummy values; the real from-name is set by PORTAL_EMAIL_FROM.
 
-### Keyboard focus order on the code entry (Tab from the top of the page)
-- 390, locked and wrong-code: "← All folders" > input#unlock-code > button "Unlock folder". Five stops including the header logo and Account link; the field is the fourth and the submit button the fifth.
-- 1440: button "Sign out" > "← All folders" > input#unlock-code > button "Unlock folder", after the shell's header, nav and footer links (18 stops in all).
-- Every stop shows a solid 2px outline. The unlock field is reached before the submit button, and "All folders" comes before the field.
-- Screens: focus-code-input-*.png, focus-unlock-button-*.png.
+Dark mode, `emails/email-*-dark-390.png`: the emails declare `color-scheme: light`. Headless Chromium's force-dark switch did nothing, so these renders drop that hint and apply an inversion filter (invert plus hue-rotate). That approximates a mail app that forces dark; it is not any one app's algorithm. What it shows: body text stays readable (white on black); the navy band turns pale lilac with the gold "STAFF PORTAL" line turning dark amber, so the lockup loses its brand colours. No contrast check was run on the dark renders.
+
+### Worst-state contrast
+Lowest ratio across every screen: 6.67:1 on "3 files" in file-missing-1440.png. Need 4.5:1 for normal text. All screens pass.
+
+### Keyboard tab order, every screen
+Tab from the top of the page; the table lists the stops inside the page (the portal's sidebar, bottom bar and the admin tab strip are the same on every screen and are left out). Each stop is numbered on `tab-order-{name}-{width}.png`. Checks: every stop shows a focus ring (outline or shadow), and the order never jumps back up or left to an earlier place on the page.
+
+| Screen | 390 px stops | 1440 px stops | Stop without a ring | Out of reading order |
+|---|---|---|---|---|
+| access-record | Account > All sensitive foldersA > Show > Older | All sensitive foldersA > Show > Older | 0 | 0 |
+| access-record-empty | Account > All sensitive foldersA > Show | All sensitive foldersA > Show | 0 | 0 |
+| access-record-one-folder | Account > All sensitive foldersA > Show | All sensitive foldersA > Show | 0 | 0 |
+| admin-folders-sensitive-switch-off | Account > fn-00000000-0000-4000- > Sensitive folder: Alta > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > Sensitive folder: Hosp > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > fo-00000000-0000-4000- > Save > Delete | fn-00000000-0000-4000- > Sensitive folder: Alta > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > Sensitive folder: Hosp > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > fo-00000000-0000-4000- > Save > Delete | 0 | 0 |
+| admin-folders-sensitive-switch-on | Account > fn-00000000-0000-4000- > Sensitive folder: Alta > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > Sensitive folder: Hosp > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > fo-00000000-0000-4000- > Save > Delete | fn-00000000-0000-4000- > Sensitive folder: Alta > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > Sensitive folder: Hosp > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > fo-00000000-0000-4000- > Save > Delete > fn-00000000-0000-4000- > fo-00000000-0000-4000- > Save > Delete | 0 | 0 |
+| file-missing | Account > ← All folders > Lock now > View Altar call follow > Download Altar call fo > Delete Altar call foll > Download Prayer partne > Delete Prayer partner  > View Salvation card sc > Download Salvation car > Delete Salvation card  > file > Upload file | ← All folders > Lock now > View Altar call follow > Download Altar call fo > Delete Altar call foll > Download Prayer partne > Delete Prayer partner  > View Salvation card sc > Download Salvation car > Delete Salvation card  > file > Upload file | 0 | 0 |
+| file-record-full | Account > ← All folders > Lock now > View Altar call follow > Download Altar call fo > Delete Altar call foll > Download Prayer partne > Delete Prayer partner  > View Salvation card sc > Download Salvation car > Delete Salvation card  > file > Upload file | ← All folders > Lock now > View Altar call follow > Download Altar call fo > Delete Altar call foll > Download Prayer partne > Delete Prayer partner  > View Salvation card sc > Download Salvation car > Delete Salvation card  > file > Upload file | 0 | 0 |
+| files-library-locked-card | Account > q > Search > Templates & FormsChurc > Brand & MediaChurch-wi > PoliciesChurch-wideAll > 2027 VisionChurch-wide > Meeting NotesChurch-wi > Board & FinanceChurch- > Altar CallIntercession > Marriage course handou > Worship team resources > YouthYouthThis ministr > Photos  | q > Search > Templates & FormsChurc > Brand & MediaChurch-wi > PoliciesChurch-wideAll > 2027 VisionChurch-wide > Meeting NotesChurch-wi > Board & FinanceChurch- > Altar CallIntercession > Marriage course handou > Worship team resources > YouthYouthThis ministr > Photos  | 0 | 0 |
+| locked-again | Account > ← All folders > code > Unlock folder | ← All folders > code > Unlock folder | 0 | 0 |
+| setup-with-wait-line | Copy setup key > code > Turn on two-step sign- > Sign out | Copy setup key > code > Turn on two-step sign- > Sign out | 0 | 0 |
+| setup-without-wait-line | Copy setup key > code > Turn on two-step sign- > Sign out | Copy setup key > code > Turn on two-step sign- > Sign out | 0 | 0 |
+| unlock-factor-too-new | Account > ← All folders | ← All folders | 0 | 0 |
+| unlock-locked | Account > ← All folders > code > Unlock folder | ← All folders > code > Unlock folder | 0 | 0 |
+| unlock-no-factor | Account > ← All folders > Set up two-step sign-i | ← All folders > Set up two-step sign-i | 0 | 0 |
+| unlock-paused | Account > ← All folders | ← All folders | 0 | 0 |
+| unlock-wrong-code | Account > ← All folders > code > Unlock folder | ← All folders > code > Unlock folder | 0 | 0 |
+| unlocked-banner | Account > ← All folders > Lock now > View Altar call follow > Download Altar call fo > Delete Altar call foll > Download Prayer partne > Delete Prayer partner  > View Salvation card sc > Download Salvation car > Delete Salvation card  > file > Upload file | ← All folders > Lock now > View Altar call follow > Download Altar call fo > Delete Altar call foll > Download Prayer partne > Delete Prayer partner  > View Salvation card sc > Download Salvation car > Delete Salvation card  > file > Upload file | 0 | 0 |
+
+Findings: no stop is missing a focus ring and none is out of order. Paused leaves "All folders" as the only stop on the screen, since both the code field and the Unlock button are disabled (by design). Factor too new has only the back link, since there is nothing to do but wait. The code field comes before Unlock folder on locked, wrong code and locked again. At 390 the header's logo link and Account link come first (the logo is left out of the table, Account shows as the first stop).
+
+The earlier code-entry capture (focus-code-input-*.png, focus-unlock-button-*.png, focus-and-motion.json) was re-run.
 
 ### Reduced motion on the countdown
-- With prefers-reduced-motion: reduce and with no-preference, the banner has no CSS animation, no running Web Animations, and its text did not change over 2.5 seconds (it is a fixed clock time, not a ticking countdown). Compared at 390 and 1440.
+- With prefers-reduced-motion: reduce and with no-preference, the banner has no CSS animation, no running Web Animations, and its text did not change over 2.5 seconds (it is a fixed clock time, not a ticking countdown). Compared at 390 and 1440 (focus-and-motion.json, re-run in fix round 1).
 - Under reduce, the global stylesheet collapses transition durations to 1e-05s. The Lock now button keeps its 0.2s colour transition under no-preference only.
-- The flip to "This folder locked again..." happens by a one-shot timer at lockAt with no motion. The expired state (locked-again-*.png) shows it after load. Not captured: the exact moment of the flip on a ticking clock, since there is no live countdown.
+- The flip to "This folder locked again..." happens by a one-shot timer at lockAt with no motion; locked-again-*.png shows it after load.
+
+### Web Vitals on a production build
+Method, stated plainly: Lighthouse is not installed here, so this uses Playwright and the browser's own PerformanceObserver APIs. The preview routes return 404 in a production build by design, so a temporary copy of the project (outside the repo) had the `NODE_ENV === "production"` gate in each preview page and the dev-only preview exemption in `src/lib/portal/access.ts` patched out. It was built with `next build` and served with `next start` on localhost. The repo itself is unchanged. Each cell is the median of 3 fresh page loads. Mobile = 390 x 844 with a 4x CPU slowdown; desktop = 1440 x 900, no slowdown. No network throttling (localhost), so LCP and FCP are optimistic and equal in most cases (the largest paint is text). LCP and FCP: PerformanceObserver. CLS: layout-shift entries without recent input. TBT: sum of (long task - 50 ms) after first contentful paint. INP: the longest event-timing entry over one real interaction per page (typing a code, clicking Lock now, flipping the switch, Copy setup key, typing in search; 0 means no interaction over 16 ms). These are lab numbers on fixture data, not field data, and the copy tested predates the "tell Dwayne" wording change, which does not affect timing.
+
+| Screen | Profile | LCP | FCP | CLS | TBT | INP |
+|---|---|---|---|---|---|---|
+| unlock-locked | mobile | 100 ms | 100 ms | 0 | 2 ms | 0 ms |
+| unlocked-banner | mobile | 104 ms | 104 ms | 0 | 6 ms | 16 ms |
+| access-record | mobile | 104 ms | 104 ms | 0 | 0 ms | 0 ms |
+| admin-folders | mobile | 108 ms | 108 ms | 0 | 10 ms | 16 ms |
+| setup | mobile | 100 ms | 100 ms | 0 | 0 ms | 48 ms |
+| library | mobile | 96 ms | 96 ms | 0 | 0 ms | 0 ms |
+| unlock-locked | desktop | 40 ms | 40 ms | 0 | 0 ms | 0 ms |
+| unlocked-banner | desktop | 44 ms | 44 ms | 0 | 0 ms | 16 ms |
+| access-record | desktop | 100 ms | 100 ms | 0 | 0 ms | 16 ms |
+| admin-folders | desktop | 52 ms | 52 ms | 0 | 0 ms | 16 ms |
+| setup | desktop | 56 ms | 56 ms | 0 | 0 ms | 48 ms |
+| library | desktop | 48 ms | 48 ms | 0 | 0 ms | 0 ms |
+
+Reading: every figure is inside the "good" bands (LCP 2500 ms, CLS 0.1, INP 200 ms, TBT 200 ms). Largest INP is 48 ms (Copy setup key, both profiles).
 
 ## Machine-check failures left
-- None. Round 3 raised "Copy setup key" to 44x44 px (min-h-11, min-w-11) and Sign out on the setup page to 44 px tall (min-h-11), then recaptured the admin-folders and setup renders; every row shows 0 taps under 44 px, no overflow, no contrast or stranded-word failures.
+- None. Every screen, email and mid-width run passes overflow, stranded-word (widened), contrast (min 4.5:1) and tap-target (44 px) checks; every tab stop shows a focus ring.

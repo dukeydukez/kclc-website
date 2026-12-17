@@ -28,6 +28,34 @@
   "contrastCount": 7
  },
  {
+  "file": "email-1b-person-added-no-sensitive-line-390.png",
+  "subject": "Two-step sign-in: a new authenticator was added",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 6
+ },
+ {
+  "file": "email-1b-person-added-no-sensitive-line-1440.png",
+  "subject": "Two-step sign-in: a new authenticator was added",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 6
+ },
+ {
   "file": "email-2-person-removed-390.png",
   "subject": "Two-step sign-in: an authenticator was removed",
   "width": 390,

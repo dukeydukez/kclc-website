@@ -4,7 +4,7 @@
 
 - Pieces: the Files tab with a locked card and the unlock screen states (locked, wrong code, paused, factor too new, no factor, record full, missing file), the unlocked banner, locked again; the super admin access record; the admin Sensitive switch; the two-step setup page with and without the one-day-wait line; the four authenticator alert emails.
 - Every piece has a capture at 390 and 1440 px. Round 2 added dev preview routes for record full, missing file, the admin Folders table and the setup page (the last two have no live equivalent that runs without Supabase).
-- Machine checks: no failures left. Round 3 fixed the two tap targets on the setup page (Copy setup key, Sign out); no overflow, contrast or stranded-word failures.
+- Machine checks: no failures left after fix round 1 (stranded-word check widened to body text; tab order, inbox, dark and production Web Vitals evidence added).
 - Approval marks (four emails, factorTooNew, recordFull, the members-only setup line): LEDGER.md entry "2026-12-16 17:24". Nothing else is marked approved.
 - Heads: pending. Standards: pending. behuman: pending.
 - Evidence (renders, email renders, machine checks, strings, brief) is in [`sensitive-folders/`](sensitive-folders/). Start with [`sensitive-folders/evidence.md`](sensitive-folders/evidence.md).

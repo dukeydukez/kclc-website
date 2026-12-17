@@ -1,0 +1,134 @@
+[
+ {
+  "profile": "mobile",
+  "route": "unlock-locked",
+  "path": "/portal/preview/files/sensitive",
+  "lcpMs": 100,
+  "cls": 0,
+  "tbtMs": 2,
+  "inpMs": 0,
+  "fcpMs": 100,
+  "runs": 3
+ },
+ {
+  "profile": "mobile",
+  "route": "unlocked-banner",
+  "path": "/portal/preview/files/sensitive?state=unlocked",
+  "lcpMs": 104,
+  "cls": 0,
+  "tbtMs": 6,
+  "inpMs": 16,
+  "fcpMs": 104,
+  "runs": 3
+ },
+ {
+  "profile": "mobile",
+  "route": "access-record",
+  "path": "/portal/preview/admin/sensitive-access",
+  "lcpMs": 104,
+  "cls": 0,
+  "tbtMs": 0,
+  "inpMs": 0,
+  "fcpMs": 104,
+  "runs": 3
+ },
+ {
+  "profile": "mobile",
+  "route": "admin-folders",
+  "path": "/portal/preview/admin/folders",
+  "lcpMs": 108,
+  "cls": 0,
+  "tbtMs": 10,
+  "inpMs": 16,
+  "fcpMs": 108,
+  "runs": 3
+ },
+ {
+  "profile": "mobile",
+  "route": "setup",
+  "path": "/portal/preview/security/setup",
+  "lcpMs": 100,
+  "cls": 0,
+  "tbtMs": 0,
+  "inpMs": 48,
+  "fcpMs": 100,
+  "runs": 3
+ },
+ {
+  "profile": "mobile",
+  "route": "library",
+  "path": "/portal/preview/files",
+  "lcpMs": 96,
+  "cls": 0,
+  "tbtMs": 0,
+  "inpMs": 0,
+  "fcpMs": 96,
+  "runs": 3
+ },
+ {
+  "profile": "desktop",
+  "route": "unlock-locked",
+  "path": "/portal/preview/files/sensitive",
+  "lcpMs": 40,
+  "cls": 0,
+  "tbtMs": 0,
+  "inpMs": 0,
+  "fcpMs": 40,
+  "runs": 3
+ },
+ {
+  "profile": "desktop",
+  "route": "unlocked-banner",
+  "path": "/portal/preview/files/sensitive?state=unlocked",
+  "lcpMs": 44,
+  "cls": 0,
+  "tbtMs": 0,
+  "inpMs": 16,
+  "fcpMs": 44,
+  "runs": 3
+ },
+ {
+  "profile": "desktop",
+  "route": "access-record",
+  "path": "/portal/preview/admin/sensitive-access",
+  "lcpMs": 100,
+  "cls": 0,
+  "tbtMs": 0,
+  "inpMs": 16,
+  "fcpMs": 100,
+  "runs": 3
+ },
+ {
+  "profile": "desktop",
+  "route": "admin-folders",
+  "path": "/portal/preview/admin/folders",
+  "lcpMs": 52,
+  "cls": 0,
+  "tbtMs": 0,
+  "inpMs": 16,
+  "fcpMs": 52,
+  "runs": 3
+ },
+ {
+  "profile": "desktop",
+  "route": "setup",
+  "path": "/portal/preview/security/setup",
+  "lcpMs": 56,
+  "cls": 0,
+  "tbtMs": 0,
+  "inpMs": 48,
+  "fcpMs": 56,
+  "runs": 3
+ },
+ {
+  "profile": "desktop",
+  "route": "library",
+  "path": "/portal/preview/files",
+  "lcpMs": 48,
+  "cls": 0,
+  "tbtMs": 0,
+  "inpMs": 0,
+  "fcpMs": 48,
+  "runs": 3
+ }
+]
