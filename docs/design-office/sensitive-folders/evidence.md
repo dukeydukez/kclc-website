@@ -33,6 +33,7 @@ Round 2 added the preview states for record full, missing file, the admin Sensit
 - Full-page shots show the fixed bottom nav floating mid-page at 390. That is a full-page screenshot artifact, as in the portal-alerts pack.
 - The "countdown" is a clock time ("Unlocked until 7:15 p.m."), not a ticking timer. The preview computes it from the request time, so the time in each PNG is the capture time plus 15 minutes.
 - Dummy people: Odette Fraser (odette.fraser@kclc.test) and Pastor Marcus Reid (long address, to test wrapping).
+- Round 3 recaptured the admin-folders and setup renders after the tap-target fixes (the Sign out button also appears on the pending and about-you pages, which are not in this pack).
 - Round 2 recaptured the access record (label fix), all email renders (paragraph fix), record full and missing (width fix) and the five new previews. Other PNGs are from round 1 and unchanged by the code changes.
 
 ## Fixes made in round 2 (code, no wording changes)
@@ -67,14 +68,14 @@ Measured in Chromium by script (scope: the main region). Stranded = a paragraph,
 | file-record-full-1440.png | pass (1440/1440) | 0 | 0 of 12 | 0 of 31 (min 6.67) |
 | file-missing-390.png | pass (390/390) | 0 | 0 of 12 | 0 of 31 (min 6.67) |
 | file-missing-1440.png | pass (1440/1440) | 0 | 0 of 12 | 0 of 31 (min 6.67) |
-| admin-folders-sensitive-switch-on-390.png | pass (390/390) | 0 | 0 of 26 | 0 of 54 (min 7.3) |
+| admin-folders-sensitive-switch-on-390.png | pass (390/390) | 0 | 0 of 26 | 0 of 58 (min 7.3) |
 | admin-folders-sensitive-switch-on-1440.png | pass (1440/1440) | 0 | 0 of 26 | 0 of 46 (min 7.3) |
-| admin-folders-sensitive-switch-off-390.png | pass (390/390) | 0 | 0 of 26 | 0 of 54 (min 7.3) |
+| admin-folders-sensitive-switch-off-390.png | pass (390/390) | 0 | 0 of 26 | 0 of 58 (min 7.3) |
 | admin-folders-sensitive-switch-off-1440.png | pass (1440/1440) | 0 | 0 of 26 | 0 of 46 (min 7.3) |
-| setup-with-wait-line-390.png | pass (390/390) | 0 | 2 of 4 (Copy setup key 88x20, Sign out 310x42) | 0 of 16 (min 7.3) |
-| setup-without-wait-line-390.png | pass (390/390) | 0 | 2 of 4 (Copy setup key 88x20, Sign out 310x42) | 0 of 15 (min 7.3) |
-| setup-with-wait-line-1440.png | pass (1440/1440) | 0 | 2 of 4 (Copy setup key 88x20, Sign out 368x42) | 0 of 16 (min 7.3) |
-| setup-without-wait-line-1440.png | pass (1440/1440) | 0 | 2 of 4 (Copy setup key 88x20, Sign out 368x42) | 0 of 15 (min 7.3) |
+| setup-with-wait-line-390.png | pass (390/390) | 0 | 0 of 4 | 0 of 16 (min 7.3) |
+| setup-without-wait-line-390.png | pass (390/390) | 0 | 0 of 4 | 0 of 15 (min 7.3) |
+| setup-with-wait-line-1440.png | pass (1440/1440) | 0 | 0 of 4 | 0 of 16 (min 7.3) |
+| setup-without-wait-line-1440.png | pass (1440/1440) | 0 | 0 of 4 | 0 of 15 (min 7.3) |
 | access-record-390.png | pass (390/390) | 0 | 0 of 10 | 0 of 130 (min 7.3) |
 | access-record-one-folder-390.png | pass (390/390) | 0 | 0 of 9 | 0 of 107 (min 7.3) |
 | access-record-empty-390.png | pass (390/390) | 0 | 0 of 9 | 0 of 14 (min 7.3) |
@@ -111,6 +112,4 @@ Lowest ratio across every screen: 6.67:1 on "Forms, templates, policies and mini
 - The flip to "This folder locked again..." happens by a one-shot timer at lockAt with no motion. The expired state (locked-again-*.png) shows it after load. Not captured: the exact moment of the flip on a ticking clock, since there is no live countdown.
 
 ## Machine-check failures left
-- setup-with-wait-line and setup-without-wait-line, 390 and 1440: "Copy setup key" is a 88x20 px text button, under the 44 px target size. This is the shipped TotpSetup button, not preview code.
-- Same pages: "Sign out" is 42 px tall (44 px wanted). Shipped SignOutButton.
-- Nothing else: no overflow, no contrast failures, no stranded words in the screens or the emails.
+- None. Round 3 raised "Copy setup key" to 44x44 px (min-h-11, min-w-11) and Sign out on the setup page to 44 px tall (min-h-11), then recaptured the admin-folders and setup renders; every row shows 0 taps under 44 px, no overflow, no contrast or stranded-word failures.

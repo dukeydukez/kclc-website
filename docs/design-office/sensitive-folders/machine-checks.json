@@ -5931,402 +5931,6 @@
   ]
  },
  {
-  "file": "setup-with-wait-line-390.png",
-  "path": "/portal/preview/security/setup",
-  "width": 390,
-  "overflow": {
-   "scrollWidth": 390,
-   "clientWidth": 390,
-   "bad": false
-  },
-  "stranded": [],
-  "contrast": [
-   {
-    "text": "Manifest Growth · Manifest Provision · M",
-    "color": "rgb(232,184,32)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 9.5,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Staff Portal",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Beta",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 10,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Set up two-step sign-in",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 24,
-    "large": true,
-    "need": 3,
-    "bad": false
-   },
-   {
-    "text": "Each time you sign in, you’ll also enter",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Open an authenticator app on your phone,",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Scan this QR code, or type the setup key",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Enter the 6-digit code the app shows.",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Finishing setup signs you out on other d",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "A new or changed authenticator can’t ope",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Setup key",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Copy setup key",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "6-digit code",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Turn on two-step sign-in",
-    "color": "rgb(255,255,255)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sign out",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   }
-  ],
-  "tap": [
-   {
-    "tag": "button",
-    "label": "Copy setup key",
-    "w": 88,
-    "h": 20,
-    "bad": true
-   },
-   {
-    "tag": "input",
-    "label": "totp-code",
-    "w": 310,
-    "h": 46,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Turn on two-step sign-in",
-    "w": 310,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sign out",
-    "w": 310,
-    "h": 42,
-    "bad": true
-   }
-  ]
- },
- {
-  "file": "setup-without-wait-line-390.png",
-  "path": "/portal/preview/security/setup?state=nowait",
-  "width": 390,
-  "overflow": {
-   "scrollWidth": 390,
-   "clientWidth": 390,
-   "bad": false
-  },
-  "stranded": [],
-  "contrast": [
-   {
-    "text": "Manifest Growth · Manifest Provision · M",
-    "color": "rgb(232,184,32)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 9.5,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Staff Portal",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Beta",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 10,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Set up two-step sign-in",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 24,
-    "large": true,
-    "need": 3,
-    "bad": false
-   },
-   {
-    "text": "Each time you sign in, you’ll also enter",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Open an authenticator app on your phone,",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Scan this QR code, or type the setup key",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Enter the 6-digit code the app shows.",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Finishing setup signs you out on other d",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Setup key",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Copy setup key",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "6-digit code",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Turn on two-step sign-in",
-    "color": "rgb(255,255,255)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sign out",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   }
-  ],
-  "tap": [
-   {
-    "tag": "button",
-    "label": "Copy setup key",
-    "w": 88,
-    "h": 20,
-    "bad": true
-   },
-   {
-    "tag": "input",
-    "label": "totp-code",
-    "w": 310,
-    "h": 46,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Turn on two-step sign-in",
-    "w": 310,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sign out",
-    "w": 310,
-    "h": 42,
-    "bad": true
-   }
-  ]
- },
- {
   "file": "access-record-1440.png",
   "path": "/portal/preview/admin/sensitive-access",
   "width": 1440,
@@ -8174,402 +7778,6 @@
     "w": 58,
     "h": 44,
     "bad": false
-   }
-  ]
- },
- {
-  "file": "setup-with-wait-line-1440.png",
-  "path": "/portal/preview/security/setup",
-  "width": 1440,
-  "overflow": {
-   "scrollWidth": 1440,
-   "clientWidth": 1440,
-   "bad": false
-  },
-  "stranded": [],
-  "contrast": [
-   {
-    "text": "Manifest Growth · Manifest Provision · M",
-    "color": "rgb(232,184,32)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 9.5,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Staff Portal",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Beta",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 10,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Set up two-step sign-in",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 24,
-    "large": true,
-    "need": 3,
-    "bad": false
-   },
-   {
-    "text": "Each time you sign in, you’ll also enter",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Open an authenticator app on your phone,",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Scan this QR code, or type the setup key",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Enter the 6-digit code the app shows.",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Finishing setup signs you out on other d",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "A new or changed authenticator can’t ope",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Setup key",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Copy setup key",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "6-digit code",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Turn on two-step sign-in",
-    "color": "rgb(255,255,255)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sign out",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   }
-  ],
-  "tap": [
-   {
-    "tag": "button",
-    "label": "Copy setup key",
-    "w": 88,
-    "h": 20,
-    "bad": true
-   },
-   {
-    "tag": "input",
-    "label": "totp-code",
-    "w": 368,
-    "h": 46,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Turn on two-step sign-in",
-    "w": 368,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sign out",
-    "w": 368,
-    "h": 42,
-    "bad": true
-   }
-  ]
- },
- {
-  "file": "setup-without-wait-line-1440.png",
-  "path": "/portal/preview/security/setup?state=nowait",
-  "width": 1440,
-  "overflow": {
-   "scrollWidth": 1440,
-   "clientWidth": 1440,
-   "bad": false
-  },
-  "stranded": [],
-  "contrast": [
-   {
-    "text": "Manifest Growth · Manifest Provision · M",
-    "color": "rgb(232,184,32)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 9.5,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Staff Portal",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Beta",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 10,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Set up two-step sign-in",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 24,
-    "large": true,
-    "need": 3,
-    "bad": false
-   },
-   {
-    "text": "Each time you sign in, you’ll also enter",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Open an authenticator app on your phone,",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Scan this QR code, or type the setup key",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Enter the 6-digit code the app shows.",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Finishing setup signs you out on other d",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Setup key",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Copy setup key",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "6-digit code",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Turn on two-step sign-in",
-    "color": "rgb(255,255,255)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sign out",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   }
-  ],
-  "tap": [
-   {
-    "tag": "button",
-    "label": "Copy setup key",
-    "w": 88,
-    "h": 20,
-    "bad": true
-   },
-   {
-    "tag": "input",
-    "label": "totp-code",
-    "w": 368,
-    "h": 46,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Turn on two-step sign-in",
-    "w": 368,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sign out",
-    "w": 368,
-    "h": 42,
-    "bad": true
    }
   ]
  },
@@ -10472,6 +9680,16 @@
    },
    {
     "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
     "color": "rgb(19,21,55)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.65,
@@ -10572,6 +9790,16 @@
    },
    {
     "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
     "color": "rgb(19,21,55)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.65,
@@ -10652,6 +9880,16 @@
    },
    {
     "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
     "color": "rgb(19,21,55)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.65,
@@ -10726,6 +9964,16 @@
     "bg": "rgb(255,255,255)",
     "ratio": 17.65,
     "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -11209,6 +10457,16 @@
    },
    {
     "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
     "color": "rgb(19,21,55)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.65,
@@ -11309,6 +10567,16 @@
    },
    {
     "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
     "color": "rgb(19,21,55)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.65,
@@ -11389,6 +10657,16 @@
    },
    {
     "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
     "color": "rgb(19,21,55)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.65,
@@ -11463,6 +10741,16 @@
     "bg": "rgb(255,255,255)",
     "ratio": 17.65,
     "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -11678,6 +10966,402 @@
     "tag": "button",
     "label": "Delete",
     "w": 64,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "setup-with-wait-line-390.png",
+  "path": "/portal/preview/security/setup",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "Manifest Growth · Manifest Provision · M",
+    "color": "rgb(232,184,32)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 9.5,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Staff Portal",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Beta",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 10,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Set up two-step sign-in",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Each time you sign in, you’ll also enter",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open an authenticator app on your phone,",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Scan this QR code, or type the setup key",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code the app shows.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Finishing setup signs you out on other d",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "A new or changed authenticator can’t ope",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Setup key",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Copy setup key",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on two-step sign-in",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sign out",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Copy setup key",
+    "w": 104,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "totp-code",
+    "w": 310,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Turn on two-step sign-in",
+    "w": 310,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sign out",
+    "w": 310,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "setup-without-wait-line-390.png",
+  "path": "/portal/preview/security/setup?state=nowait",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "Manifest Growth · Manifest Provision · M",
+    "color": "rgb(232,184,32)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 9.5,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Staff Portal",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Beta",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 10,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Set up two-step sign-in",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Each time you sign in, you’ll also enter",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open an authenticator app on your phone,",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Scan this QR code, or type the setup key",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code the app shows.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Finishing setup signs you out on other d",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Setup key",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Copy setup key",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on two-step sign-in",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sign out",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Copy setup key",
+    "w": 104,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "totp-code",
+    "w": 310,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Turn on two-step sign-in",
+    "w": 310,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sign out",
+    "w": 310,
     "h": 44,
     "bad": false
    }
@@ -11926,10 +11610,10 @@
    },
    {
     "text": "Order",
-    "color": "rgb(19,21,55)",
+    "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -12006,10 +11690,10 @@
    },
    {
     "text": "Order",
-    "color": "rgb(19,21,55)",
+    "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -12066,10 +11750,10 @@
    },
    {
     "text": "Order",
-    "color": "rgb(19,21,55)",
+    "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -12126,10 +11810,10 @@
    },
    {
     "text": "Order",
-    "color": "rgb(19,21,55)",
+    "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -12583,10 +12267,10 @@
    },
    {
     "text": "Order",
-    "color": "rgb(19,21,55)",
+    "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -12663,10 +12347,10 @@
    },
    {
     "text": "Order",
-    "color": "rgb(19,21,55)",
+    "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -12723,10 +12407,10 @@
    },
    {
     "text": "Order",
-    "color": "rgb(19,21,55)",
+    "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -12783,10 +12467,10 @@
    },
    {
     "text": "Order",
-    "color": "rgb(19,21,55)",
+    "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
+    "ratio": 17.06,
+    "size": 16,
     "large": false,
     "need": 4.5,
     "bad": false
@@ -12992,6 +12676,402 @@
     "tag": "button",
     "label": "Delete",
     "w": 64,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "setup-with-wait-line-1440.png",
+  "path": "/portal/preview/security/setup",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "Manifest Growth · Manifest Provision · M",
+    "color": "rgb(232,184,32)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 9.5,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Staff Portal",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Beta",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 10,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Set up two-step sign-in",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Each time you sign in, you’ll also enter",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open an authenticator app on your phone,",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Scan this QR code, or type the setup key",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code the app shows.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Finishing setup signs you out on other d",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "A new or changed authenticator can’t ope",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Setup key",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Copy setup key",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on two-step sign-in",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sign out",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Copy setup key",
+    "w": 104,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "totp-code",
+    "w": 368,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Turn on two-step sign-in",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sign out",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "setup-without-wait-line-1440.png",
+  "path": "/portal/preview/security/setup?state=nowait",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "Manifest Growth · Manifest Provision · M",
+    "color": "rgb(232,184,32)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 9.5,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Staff Portal",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Beta",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 10,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Set up two-step sign-in",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Each time you sign in, you’ll also enter",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open an authenticator app on your phone,",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Scan this QR code, or type the setup key",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code the app shows.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Finishing setup signs you out on other d",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Setup key",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Copy setup key",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on two-step sign-in",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sign out",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Copy setup key",
+    "w": 104,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "totp-code",
+    "w": 368,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Turn on two-step sign-in",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sign out",
+    "w": 368,
     "h": 44,
     "bad": false
    }
