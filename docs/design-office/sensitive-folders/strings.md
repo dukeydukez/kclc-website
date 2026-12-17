@@ -2,7 +2,7 @@
 
 Every user-facing string, verbatim from source. Paths are relative to the worktree `10_Active_Clients/kclc/kclc-website-sensitive-folders`.
 
-Approval key: **APPROVED** = Dwayne approved the wording as written. Source: `10_Active_Clients/kclc/LEDGER.md`, entry "2026-12-16 17:24": "Locked folders: Dwayne approved the 4 authenticator alert emails and two portal messages as written; the one-day-wait setup line is shown only to sensitive-folder members." The entry does not name the two messages; they are `factorTooNew` and `recordFull` per the project lead. The setup line is shown only to sensitive-folder members and super admins (`showSensitiveWait`, `opensSensitiveFolders`). Everything else is **not marked approved**.
+Approval key: **APPROVED** = Dwayne approved the wording as written. Source: `10_Active_Clients/kclc/LEDGER.md`, entry "2026-12-16 17:24": "Locked folders: Dwayne approved the 4 authenticator alert emails and two portal messages as written; the one-day-wait setup line is shown only to sensitive-folder members." The entry does not name the two messages; they are `factorTooNew` and `recordFull` per the project lead. The setup line is shown only to sensitive-folder members and super admins (`showSensitiveWait`, `opensSensitiveFolders`). Everything else is **not marked approved**. LEDGER "2026-12-16 21:11": Dwayne approved recordNotice, paused(until) and the "Unlocked with code" label, and kept "tell Dwayne" even in emails about his own account.
 
 Fix round 1 changes. New copy that nobody has approved is marked **NEW, not approved**. Two decisions by Dwayne are recorded in `10_Active_Clients/kclc/LEDGER.md`, entry "2026-12-16 20:00": (a) "tell a super admin" becomes "tell Dwayne" in emails 1 and 2 and in factorTooNew, including "ask a super admin to remove the extra one" becoming "ask Dwayne to remove the extra one"; emails 3 and 4 go to super admins and are unchanged; (b) email 1 carries the one-day-wait line only for an approved super admin or an approved member of a ministry that has a sensitive folder. That answer is frozen in the outbox row when the alert is queued (migration 20261226000200), like the name.
 
@@ -14,9 +14,9 @@ Round 2 note: two strings carry an invisible no-break space so the last word nev
 | lockedTitle | This folder is locked | no |
 | lockedBody(folderName) | Enter the 6-digit code from your authenticator app to open {folderName} for 15 minutes. | no |
 | unlockButton | Unlock folder | no |
-| recordNotice | Each time you try a code, open this folder, open or download a file, or add or delete one, we record your name and the time. Super admins can see that record. | **NEW, not approved** (was: "Each time you open this folder or a file in it, ..."; now body size, text-sm) |
+| recordNotice | Each time you try a code, open this folder, open or download a file, or add or delete one, we record your name and the time. Super admins can see that record. | **APPROVED** (LEDGER 2026-12-16 21:11) (was: "Each time you open this folder or a file in it, ..."; now body size, text-sm) |
 | wrongCode | That code didn’t work. Check your app and try again. | no |
-| paused(until) | Too many tries. Try again after {h:mm a.m./p.m.} (Toronto time, same format as the banner; e.g. "Too many tries. Try again after 3:45 p.m.") | **NEW, not approved**. The code field and the button are both disabled while paused. |
+| paused(until) | Too many tries. Try again after {h:mm a.m./p.m.} (Toronto time, same format as the banner; e.g. "Too many tries. Try again after 3:45 p.m.") | **APPROVED** (LEDGER 2026-12-16 21:11). The code field and the button are both disabled while paused. |
 | needsTwoStep | You need two-step sign-in to open this folder. | no |
 | newFactorWait (the setup line) | A new or changed authenticator can’t open sensitive folders until a day after you set it up. | **APPROVED** (LEDGER 2026-12-16 17:24), for sensitive-folder members only (shown on TotpSetup only when `showSensitiveWait`, and on the no-factor card) |
 | factorTooNew | Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask Dwayne to remove the extra one. If you didn’t make a change, tell Dwayne. | Wording approved (LEDGER 2026-12-16 17:24); "super admin" to "Dwayne" by Dwayne (LEDGER 2026-12-16 20:00) |
@@ -70,7 +70,7 @@ Round 2 note: two strings carry an invisible no-break space so the last word nev
 - Empty cells: Email not on file; None
 - Empty state: Nothing recorded yet.
 - Paging button: Older
-- Kind labels (src/lib/portal/files/sensitive.ts; the last has a no-break space before "changed"): Code attempt, Wrong code, Unlocked with code (**NEW, not approved**; was "Entered code"), Opened folder, Viewed file, Downloaded file, Uploaded file, Deleted file, Locked, Refused: two-step new or changed
+- Kind labels (src/lib/portal/files/sensitive.ts; the last has a no-break space before "changed"): Code attempt, Wrong code, Unlocked with code (**APPROVED**, LEDGER 2026-12-16 21:11; was "Entered code"), Opened folder, Viewed file, Downloaded file, Uploaded file, Deleted file, Locked, Refused: two-step new or changed
 
 ## Two-step setup page (src/app/portal/security/setup/page.tsx, src/components/portal/TotpSetup.tsx)
 - Title: Set up two-step sign-in
