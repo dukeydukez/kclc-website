@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FolderEntry } from "@/lib/portal/admin/load";
+import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 
 const setFolderSensitive = vi.fn();
 const updateFolder = vi.fn();
@@ -39,7 +40,7 @@ const row = (f: FolderEntry, superAdmin: boolean, preview = false) =>
 
 describe("FolderRow Sensitive switch", () => {
   it("shows the switch and its hint to a super admin on a ministry folder", () => {
-    row(folder(), true);
+    row(folder({ sensitive: true }), true);
     expect(screen.getByRole("switch", { name: "Sensitive folder: Altar Call" })).toBeTruthy();
     expect(
       screen.getByText(
@@ -87,6 +88,31 @@ describe("FolderRow table semantics", () => {
 });
 
 describe("FolderRow preview (dev only)", () => {
+  it("shows the switch-off hint while off and the switch-on hint while on, following the live switch", async () => {
+    setFolderSensitive.mockResolvedValue({ ok: true, message: "Saved." });
+    row(folder({ sensitive: false }), true);
+    const sw = screen.getByRole("switch", { name: "Sensitive folder: Altar Call" });
+    expect(screen.getByText(SENSITIVE_COPY.adminSwitchHintOff)).toBeTruthy();
+    expect(screen.queryByText(SENSITIVE_COPY.adminSwitchHint)).toBeNull();
+    const hintId = sw.getAttribute("aria-describedby") as string;
+    expect(document.getElementById(hintId)?.textContent).toBe(SENSITIVE_COPY.adminSwitchHintOff);
+    await act(async () => {
+      fireEvent.click(sw);
+    });
+    expect(screen.getByText(SENSITIVE_COPY.adminSwitchHint)).toBeTruthy();
+    expect(screen.queryByText(SENSITIVE_COPY.adminSwitchHintOff)).toBeNull();
+    expect(document.getElementById(hintId)?.textContent).toBe(SENSITIVE_COPY.adminSwitchHint);
+  });
+
+  it("puts the hint back when the server refuses the flip", async () => {
+    setFolderSensitive.mockResolvedValue({ ok: false, error: "No." });
+    row(folder({ sensitive: false }), true);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("switch", { name: "Sensitive folder: Altar Call" }));
+    });
+    expect(screen.getByText(SENSITIVE_COPY.adminSwitchHintOff)).toBeTruthy();
+  });
+
   it("flips the Sensitive switch locally and never calls the server", async () => {
     row(folder({ sensitive: true }), true, true);
     const sw = screen.getByRole("switch", { name: "Sensitive folder: Altar Call" });

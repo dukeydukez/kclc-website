@@ -71,6 +71,7 @@ export function FolderRow({
 }) {
   const [name, setName] = useState(folder.name);
   const [sortOrder, setSortOrder] = useState(String(folder.sortOrder));
+  const [sensitiveOn, setSensitiveOn] = useState(folder.sensitive);
   const { result, pending, run } = useAdminRun();
   const sensitiveSwitch = superAdmin && folder.visibility === "ministry";
   const hintId = `sensitive-hint-${folder.id}`;
@@ -82,7 +83,7 @@ export function FolderRow({
         <FormMessage result={result} />
         {sensitiveSwitch ? (
           <p id={hintId} className="mt-2 max-w-[44ch] text-sm text-subtext">
-            {SENSITIVE_COPY.adminSwitchHint}
+            {sensitiveOn ? SENSITIVE_COPY.adminSwitchHint : SENSITIVE_COPY.adminSwitchHintOff}
           </p>
         ) : null}
       </td>
@@ -95,6 +96,7 @@ export function FolderRow({
                 kind="sensitive"
                 targetId={folder.id}
                 initial={folder.sensitive}
+                onChange={setSensitiveOn}
                 preview={preview}
                 bare={{ name: SENSITIVE_COPY.adminSwitchName(folder.name), describedBy: hintId }}
               />

@@ -29,6 +29,7 @@ export function PlanSwitch({
   initial,
   preview = false,
   bare,
+  onChange,
 }: {
   kind: keyof typeof SWITCHES;
   /** The profile (approver), ministry (writesPlan) or folder (sensitive) the switch belongs to. */
@@ -38,6 +39,8 @@ export function PlanSwitch({
   preview?: boolean;
   /** A table column holds the switch alone: no visible label or hint. `name` is its accessible name; `describedBy` is the id of a hint elsewhere. */
   bare?: { name: string; describedBy?: string };
+  /** Called with the switch's live state each time it changes, including when a refused save flips it back. */
+  onChange?: (on: boolean) => void;
 }) {
   const { label, help, save } = SWITCHES[kind];
   const [on, setOn] = useState(initial);
@@ -49,6 +52,7 @@ export function PlanSwitch({
   function toggle() {
     const next = !on;
     setOn(next);
+    onChange?.(next);
     setResult(null);
     if (preview) return;
     startTransition(async () => {
@@ -58,7 +62,10 @@ export function PlanSwitch({
       } catch {
         outcome = { ok: false, error: GENERIC };
       }
-      if (!outcome.ok) setOn(!next);
+      if (!outcome.ok) {
+        setOn(!next);
+        onChange?.(!next);
+      }
       setResult(outcome);
     });
   }

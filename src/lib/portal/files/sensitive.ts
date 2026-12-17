@@ -84,6 +84,8 @@ export const SENSITIVE_COPY = {
   adminSwitchName: (folderName: string) => `Sensitive folder: ${folderName}`,
   adminSwitchHint:
     "Only this ministry’s members and super admins can open it, with their two-step code each time. Only super admins can change its members.",
+  adminSwitchHintOff:
+    "Turn this on to limit it to this ministry’s members and super admins, with their two-step code each time.",
   membersLocked: "Only a super admin can change who’s on this ministry.",
 } as const;
 

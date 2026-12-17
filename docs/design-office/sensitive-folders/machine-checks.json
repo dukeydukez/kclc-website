@@ -5258,1586 +5258,6 @@
   ]
  },
  {
-  "file": "admin-folders-sensitive-switch-on-390.png",
-  "path": "/portal/preview/admin/folders",
-  "width": 390,
-  "overflow": {
-   "scrollWidth": 390,
-   "clientWidth": 390,
-   "bad": false
-  },
-  "stranded": [],
-  "strandedChecked": 23,
-  "hyphenBreaks": [],
-  "hyphenWords": 4,
-  "contrast": [
-   {
-    "text": "Staff Portal · Admin",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 9.72,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folders",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 30,
-    "large": true,
-    "need": 3,
-    "bad": false
-   },
-   {
-    "text": "Approvals",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "People",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministries",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folders",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 9.72,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Key dates",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Digest",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Audit log",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sensitive folder record",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "All folders",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 20,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see a folder is set when it’s ma",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folders, who can see them and their orde",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Name",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sensitive",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Actions",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folder name",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Only this ministry’s members and super a",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sensitive",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry members",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Intercession",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Save",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Delete",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folder name",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Only this ministry’s members and super a",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sensitive",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry members",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Hospitality and Welcome Team",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Save",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Delete",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folder name",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Leadership only",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Church-wide",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Save",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Delete",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folder name",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "All staff",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Church-wide",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Save",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Delete",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   }
-  ],
-  "tap": [
-   {
-    "tag": "a",
-    "label": "Approvals",
-    "w": 72,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "People",
-    "w": 55,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Ministries",
-    "w": 72,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Folders",
-    "w": 58,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Key dates",
-    "w": 70,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Digest",
-    "w": 51,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Audit log",
-    "w": 67,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Sensitive folder record",
-    "w": 94,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fn-00000000-0000-4000-8000-000000000401",
-    "w": 147,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sensitive folder: Altar Call",
-    "w": 48,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fo-00000000-0000-4000-8000-000000000401",
-    "w": 80,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Save",
-    "w": 53,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Delete",
-    "w": 64,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fn-00000000-0000-4000-8000-000000000402",
-    "w": 147,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sensitive folder: Hospitality schedules",
-    "w": 48,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fo-00000000-0000-4000-8000-000000000402",
-    "w": 80,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Save",
-    "w": 53,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Delete",
-    "w": 64,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fn-00000000-0000-4000-8000-000000000403",
-    "w": 147,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fo-00000000-0000-4000-8000-000000000403",
-    "w": 80,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Save",
-    "w": 53,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Delete",
-    "w": 64,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fn-00000000-0000-4000-8000-000000000404",
-    "w": 147,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fo-00000000-0000-4000-8000-000000000404",
-    "w": 80,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Save",
-    "w": 53,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Delete",
-    "w": 64,
-    "h": 44,
-    "bad": false
-   }
-  ]
- },
- {
-  "file": "admin-folders-sensitive-switch-off-390.png",
-  "path": "/portal/preview/admin/folders?state=off",
-  "width": 390,
-  "overflow": {
-   "scrollWidth": 390,
-   "clientWidth": 390,
-   "bad": false
-  },
-  "stranded": [],
-  "strandedChecked": 23,
-  "hyphenBreaks": [],
-  "hyphenWords": 4,
-  "contrast": [
-   {
-    "text": "Staff Portal · Admin",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 9.72,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folders",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 30,
-    "large": true,
-    "need": 3,
-    "bad": false
-   },
-   {
-    "text": "Approvals",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "People",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministries",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folders",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 9.72,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Key dates",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Digest",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Audit log",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sensitive folder record",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "All folders",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 20,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see a folder is set when it’s ma",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folders, who can see them and their orde",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Name",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sensitive",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Actions",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folder name",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Only this ministry’s members and super a",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sensitive",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry members",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Intercession",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Save",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Delete",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folder name",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Only this ministry’s members and super a",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sensitive",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry members",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Hospitality and Welcome Team",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Save",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Delete",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folder name",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Leadership only",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Church-wide",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Save",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Delete",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Folder name",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "All staff",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Who can see it:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Church-wide",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Ministry:",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 16,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Order",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Save",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Delete",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   }
-  ],
-  "tap": [
-   {
-    "tag": "a",
-    "label": "Approvals",
-    "w": 72,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "People",
-    "w": 55,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Ministries",
-    "w": 72,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Folders",
-    "w": 58,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Key dates",
-    "w": 70,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Digest",
-    "w": 51,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Audit log",
-    "w": 67,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "a",
-    "label": "Sensitive folder record",
-    "w": 94,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fn-00000000-0000-4000-8000-000000000401",
-    "w": 147,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sensitive folder: Altar Call",
-    "w": 48,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fo-00000000-0000-4000-8000-000000000401",
-    "w": 80,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Save",
-    "w": 53,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Delete",
-    "w": 64,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fn-00000000-0000-4000-8000-000000000402",
-    "w": 147,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sensitive folder: Hospitality schedules",
-    "w": 48,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fo-00000000-0000-4000-8000-000000000402",
-    "w": 80,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Save",
-    "w": 53,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Delete",
-    "w": 64,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fn-00000000-0000-4000-8000-000000000403",
-    "w": 147,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fo-00000000-0000-4000-8000-000000000403",
-    "w": 80,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Save",
-    "w": 53,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Delete",
-    "w": 64,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fn-00000000-0000-4000-8000-000000000404",
-    "w": 147,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "fo-00000000-0000-4000-8000-000000000404",
-    "w": 80,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Save",
-    "w": 53,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Delete",
-    "w": 64,
-    "h": 44,
-    "bad": false
-   }
-  ]
- },
- {
   "file": "setup-with-wait-line-390.png",
   "path": "/portal/preview/security/setup",
   "width": 390,
@@ -11598,6 +10018,1988 @@
   ]
  },
  {
+  "file": "setup-with-wait-line-1440.png",
+  "path": "/portal/preview/security/setup",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "strandedChecked": 14,
+  "hyphenBreaks": [],
+  "hyphenWords": 6,
+  "contrast": [
+   {
+    "text": "Manifest Growth · Manifest Provision · M",
+    "color": "rgb(232,184,32)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 9.5,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Staff Portal",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Beta",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 10,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Set up two-step sign-in",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Each time you sign in, you’ll also enter",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open an authenticator app on your phone,",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Scan this QR code, or type the setup key",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code the app shows.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Finishing setup signs you out on other d",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "A new or changed authenticator can’t ope",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Setup key",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Copy setup key",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on two-step sign-in",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sign out",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Copy setup key",
+    "w": 104,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "totp-code",
+    "w": 368,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Turn on two-step sign-in",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sign out",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "setup-without-wait-line-1440.png",
+  "path": "/portal/preview/security/setup?state=nowait",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "strandedChecked": 13,
+  "hyphenBreaks": [],
+  "hyphenWords": 6,
+  "contrast": [
+   {
+    "text": "Manifest Growth · Manifest Provision · M",
+    "color": "rgb(232,184,32)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 9.5,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Staff Portal",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Beta",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 10,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Set up two-step sign-in",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Each time you sign in, you’ll also enter",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Open an authenticator app on your phone,",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Scan this QR code, or type the setup key",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code the app shows.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Finishing setup signs you out on other d",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Setup key",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Copy setup key",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn on two-step sign-in",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sign out",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "button",
+    "label": "Copy setup key",
+    "w": 104,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "totp-code",
+    "w": 368,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Turn on two-step sign-in",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sign out",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "admin-folders-sensitive-switch-on-390.png",
+  "path": "/portal/preview/admin/folders",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "strandedChecked": 23,
+  "hyphenBreaks": [],
+  "hyphenWords": 4,
+  "contrast": [
+   {
+    "text": "Staff Portal · Admin",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Approvals",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "People",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministries",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Key dates",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Digest",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Audit log",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see a folder is set when it’s ma",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders, who can see them and their orde",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Name",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Actions",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder name",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Only this ministry’s members and super a",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry members",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Save",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder name",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn this on to limit it to this ministr",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry members",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Hospitality and Welcome Team",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Save",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder name",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Leadership only",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Save",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder name",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Save",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "Approvals",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "People",
+    "w": 55,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Ministries",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Folders",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Key dates",
+    "w": 70,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Digest",
+    "w": 51,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Audit log",
+    "w": 67,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Sensitive folder record",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fn-00000000-0000-4000-8000-000000000401",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sensitive folder: Altar Call",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fo-00000000-0000-4000-8000-000000000401",
+    "w": 80,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Save",
+    "w": 53,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete",
+    "w": 64,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fn-00000000-0000-4000-8000-000000000402",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sensitive folder: Hospitality schedules",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fo-00000000-0000-4000-8000-000000000402",
+    "w": 80,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Save",
+    "w": 53,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete",
+    "w": 64,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fn-00000000-0000-4000-8000-000000000403",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fo-00000000-0000-4000-8000-000000000403",
+    "w": 80,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Save",
+    "w": 53,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete",
+    "w": 64,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fn-00000000-0000-4000-8000-000000000404",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fo-00000000-0000-4000-8000-000000000404",
+    "w": 80,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Save",
+    "w": 53,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete",
+    "w": 64,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "admin-folders-sensitive-switch-off-390.png",
+  "path": "/portal/preview/admin/folders?state=off",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "strandedChecked": 23,
+  "hyphenBreaks": [],
+  "hyphenWords": 4,
+  "contrast": [
+   {
+    "text": "Staff Portal · Admin",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Approvals",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "People",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministries",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Key dates",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Digest",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Audit log",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 20,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see a folder is set when it’s ma",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders, who can see them and their orde",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Name",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Actions",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder name",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn this on to limit it to this ministr",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry members",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Save",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder name",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Turn this on to limit it to this ministr",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry members",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Hospitality and Welcome Team",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Save",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder name",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Leadership only",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Save",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder name",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who can see it:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministry:",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Order",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Save",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "Approvals",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "People",
+    "w": 55,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Ministries",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Folders",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Key dates",
+    "w": 70,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Digest",
+    "w": 51,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Audit log",
+    "w": 67,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Sensitive folder record",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fn-00000000-0000-4000-8000-000000000401",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sensitive folder: Altar Call",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fo-00000000-0000-4000-8000-000000000401",
+    "w": 80,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Save",
+    "w": 53,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete",
+    "w": 64,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fn-00000000-0000-4000-8000-000000000402",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Sensitive folder: Hospitality schedules",
+    "w": 48,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fo-00000000-0000-4000-8000-000000000402",
+    "w": 80,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Save",
+    "w": 53,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete",
+    "w": 64,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fn-00000000-0000-4000-8000-000000000403",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fo-00000000-0000-4000-8000-000000000403",
+    "w": 80,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Save",
+    "w": 53,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete",
+    "w": 64,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fn-00000000-0000-4000-8000-000000000404",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "fo-00000000-0000-4000-8000-000000000404",
+    "w": 80,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Save",
+    "w": 53,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete",
+    "w": 64,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
   "file": "admin-folders-sensitive-switch-on-1440.png",
   "path": "/portal/preview/admin/folders",
   "width": 1440,
@@ -11882,7 +12284,7 @@
     "bad": false
    },
    {
-    "text": "Only this ministry’s members and super a",
+    "text": "Turn this on to limit it to this ministr",
     "color": "rgb(85,85,102)",
     "bg": "rgb(255,255,255)",
     "ratio": 7.3,
@@ -12462,7 +12864,7 @@
     "bad": false
    },
    {
-    "text": "Only this ministry’s members and super a",
+    "text": "Turn this on to limit it to this ministr",
     "color": "rgb(85,85,102)",
     "bg": "rgb(255,255,255)",
     "ratio": 7.3,
@@ -12532,7 +12934,7 @@
     "bad": false
    },
    {
-    "text": "Only this ministry’s members and super a",
+    "text": "Turn this on to limit it to this ministr",
     "color": "rgb(85,85,102)",
     "bg": "rgb(255,255,255)",
     "ratio": 7.3,
@@ -12892,408 +13294,6 @@
     "tag": "button",
     "label": "Delete",
     "w": 64,
-    "h": 44,
-    "bad": false
-   }
-  ]
- },
- {
-  "file": "setup-with-wait-line-1440.png",
-  "path": "/portal/preview/security/setup",
-  "width": 1440,
-  "overflow": {
-   "scrollWidth": 1440,
-   "clientWidth": 1440,
-   "bad": false
-  },
-  "stranded": [],
-  "strandedChecked": 14,
-  "hyphenBreaks": [],
-  "hyphenWords": 6,
-  "contrast": [
-   {
-    "text": "Manifest Growth · Manifest Provision · M",
-    "color": "rgb(232,184,32)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 9.5,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Staff Portal",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Beta",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 10,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Set up two-step sign-in",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 24,
-    "large": true,
-    "need": 3,
-    "bad": false
-   },
-   {
-    "text": "Each time you sign in, you’ll also enter",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Open an authenticator app on your phone,",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Scan this QR code, or type the setup key",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Enter the 6-digit code the app shows.",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Finishing setup signs you out on other d",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "A new or changed authenticator can’t ope",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Setup key",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Copy setup key",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "6-digit code",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Turn on two-step sign-in",
-    "color": "rgb(255,255,255)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sign out",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   }
-  ],
-  "tap": [
-   {
-    "tag": "button",
-    "label": "Copy setup key",
-    "w": 104,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "totp-code",
-    "w": 368,
-    "h": 46,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Turn on two-step sign-in",
-    "w": 368,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sign out",
-    "w": 368,
-    "h": 44,
-    "bad": false
-   }
-  ]
- },
- {
-  "file": "setup-without-wait-line-1440.png",
-  "path": "/portal/preview/security/setup?state=nowait",
-  "width": 1440,
-  "overflow": {
-   "scrollWidth": 1440,
-   "clientWidth": 1440,
-   "bad": false
-  },
-  "stranded": [],
-  "strandedChecked": 13,
-  "hyphenBreaks": [],
-  "hyphenWords": 6,
-  "contrast": [
-   {
-    "text": "Manifest Growth · Manifest Provision · M",
-    "color": "rgb(232,184,32)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 9.5,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Staff Portal",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Beta",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 10,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Set up two-step sign-in",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 24,
-    "large": true,
-    "need": 3,
-    "bad": false
-   },
-   {
-    "text": "Each time you sign in, you’ll also enter",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Open an authenticator app on your phone,",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Scan this QR code, or type the setup key",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Enter the 6-digit code the app shows.",
-    "color": "rgb(26,26,46)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.06,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Finishing setup signs you out on other d",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Setup key",
-    "color": "rgb(85,85,102)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 7.3,
-    "size": 12,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(245,245,240)",
-    "ratio": 16.13,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Copy setup key",
-    "color": "rgb(107,38,64)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 10.63,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "6-digit code",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Turn on two-step sign-in",
-    "color": "rgb(255,255,255)",
-    "bg": "rgb(19,21,55)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   },
-   {
-    "text": "Sign out",
-    "color": "rgb(19,21,55)",
-    "bg": "rgb(255,255,255)",
-    "ratio": 17.65,
-    "size": 14,
-    "large": false,
-    "need": 4.5,
-    "bad": false
-   }
-  ],
-  "tap": [
-   {
-    "tag": "button",
-    "label": "Copy setup key",
-    "w": 104,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "input",
-    "label": "totp-code",
-    "w": 368,
-    "h": 46,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Turn on two-step sign-in",
-    "w": 368,
-    "h": 44,
-    "bad": false
-   },
-   {
-    "tag": "button",
-    "label": "Sign out",
-    "w": 368,
     "h": 44,
     "bad": false
    }

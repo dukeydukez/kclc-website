@@ -28,7 +28,8 @@ Round 2 note: two strings carry an invisible no-break space so the last word nev
 | cardHint | Needs your code | no |
 | adminSwitchLabel | Sensitive (visible label in the stacked card and the table column header) | no |
 | adminSwitchName(folderName) | Sensitive folder: {folderName} (the switch's accessible name; no visible text) | **NEW, not approved** |
-| adminSwitchHint | Only this ministry’s members and super admins can open it, with their two-step code each time. Only super admins can change its members. | no |
+| adminSwitchHint (switch on) | Only this ministry’s members and super admins can open it, with their two-step code each time. Only super admins can change its members. | no |
+| adminSwitchHintOff (switch off) | Turn this on to limit it to this ministry’s members and super admins, with their two-step code each time. | **APPROVED** by Dwayne, kclc/LEDGER.md entry 2026-12-16 21:16 ("switch-off hint"), after his iPhone check |
 | membersLocked | Only a super admin can change who’s on this ministry. | no |
 
 ## Unlock screen (src/components/portal/files/SensitiveUnlock.tsx)
@@ -100,3 +101,5 @@ In the HTML only, whole personal names are bound with no-break spaces ("Odette F
 Shared frame (src/lib/portal/email/templates.ts): "Kingsway" over "STAFF PORTAL", gold rule, 560 px column. Plain-text bodies are in `emails/*.txt`.
 
 Fix round 2 (no wording changed): the paused code field is now styled as disabled (grey fill, grey border, not-allowed cursor). The paused time stays "now plus 15 minutes", since the refusal carries no timestamp; `pauseEnds` documents this and is tested across the daylight-saving changes. The HTML emails now ship a dark-mode rule (`color-scheme: light dark`); plain-text bodies are untouched. In the access record, hyphenated words stay on one line and the last two words of a folder name are bound with a no-break space.
+
+The hint under each folder follows the switch's live state: adminSwitchHint while on, adminSwitchHintOff while off.
