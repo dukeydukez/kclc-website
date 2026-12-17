@@ -94,7 +94,7 @@ export function TotpSetup({ next, showSensitiveWait, preview }: { next: string; 
         <button
           type="button"
           onClick={() => copySecret(state.secret)}
-          className="mt-2 text-sm font-semibold text-burgundy underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+          className="mt-2 inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-sm font-semibold text-burgundy underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
         >
           {copied ? "Copied" : "Copy setup key"}
         </button>

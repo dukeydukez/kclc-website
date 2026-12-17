@@ -55,6 +55,13 @@ describe("TotpSetup", () => {
       expect(enroll).not.toHaveBeenCalled();
     });
 
+    it("Copy setup key is at least 44 by 44 px", () => {
+      render(<TotpSetup next="/portal" showSensitiveWait preview={preview} />);
+      const cls = screen.getByRole("button", { name: "Copy setup key" }).className;
+      expect(cls).toMatch(/\bmin-h-11\b/);
+      expect(cls).toMatch(/\bmin-w-11\b/);
+    });
+
     it("leaves the wait line out when it is off", () => {
       render(<TotpSetup next="/portal" showSensitiveWait={false} preview={preview} />);
       expect(screen.queryByText(WAIT)).toBeNull();

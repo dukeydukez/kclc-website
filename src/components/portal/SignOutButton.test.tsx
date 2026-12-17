@@ -37,6 +37,13 @@ describe("SignOutButton", () => {
   });
 });
 
+describe("SignOutButton tap target", () => {
+  it("is at least 44 px tall on pages outside the shell", () => {
+    render(<SignOutButton />);
+    expect(screen.getByRole("button", { name: "Sign out" }).className).toMatch(/\bmin-h-11\b/);
+  });
+});
+
 describe("SignOutButton and alerts", () => {
   const field = (name: string) => document.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`);
 
