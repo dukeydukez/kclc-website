@@ -1,0 +1,9 @@
+Subject: Two-step sign-in: an authenticator was removed
+
+An authenticator was removed
+
+Hi Odette Fraser,
+
+On December 16, 2026 at 3:42 p.m., an authenticator app was removed from your KCLC staff portal account.
+
+If this was you, you don’t need to do anything. If this wasn’t you, tell a super admin right away.

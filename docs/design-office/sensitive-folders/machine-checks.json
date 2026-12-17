@@ -1,0 +1,7797 @@
+[
+ {
+  "file": "files-library-locked-card-390.png",
+  "path": "/portal/preview/files",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "File library",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Files",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Manifest Growth · Manifest Provision · M",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Forms, templates, policies and ministry ",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Search by file name",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Search",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Templates & Forms",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Brand & Media",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Policies",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "2027 Vision",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Meeting Notes",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Leadership only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Board & Finance",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Leadership only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Needs your code",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This ministry only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Marriage course handouts and session rec",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Marriage and Family",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This ministry only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Worship team resources",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Worship",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Youth",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Youth",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This ministry only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Photos",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "(opens in a new tab)",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church photo library on Google Drive. As",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Google Drive",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "input",
+    "label": "file-search",
+    "w": 358,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Search",
+    "w": 358,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Templates & FormsChurch-wideAll staff",
+    "w": 358,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Brand & MediaChurch-wideAll staff",
+    "w": 358,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "PoliciesChurch-wideAll staff",
+    "w": 358,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "2027 VisionChurch-wideAll staff",
+    "w": 358,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Meeting NotesChurch-wideLeadership only",
+    "w": 358,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Board & FinanceChurch-wideLeadership onl",
+    "w": 358,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Altar CallIntercessionNeeds your codeThi",
+    "w": 358,
+    "h": 148,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Marriage course handouts and session rec",
+    "w": 358,
+    "h": 152,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Worship team resourcesWorshipAll staff",
+    "w": 358,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "YouthYouthThis ministry only",
+    "w": 358,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Photos (opens in a new tab)Church photo ",
+    "w": 358,
+    "h": 144,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-locked-390.png",
+  "path": "/portal/preview/files/sensitive",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlock folder",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "unlock-code",
+    "w": 310,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Unlock folder",
+    "w": 310,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-wrong-code-390.png",
+  "path": "/portal/preview/files/sensitive?state=wrong",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "That code didn’t work. Check your app an",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlock folder",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "unlock-code",
+    "w": 310,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Unlock folder",
+    "w": 310,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-paused-390.png",
+  "path": "/portal/preview/files/sensitive?state=paused",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Too many tries. Wait 15 minutes, then tr",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlock folder",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "unlock-code",
+    "w": 310,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Unlock folder",
+    "w": 310,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-factor-too-new-390.png",
+  "path": "/portal/preview/files/sensitive?state=too_new",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Your two-step sign-in can’t open sensiti",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlock folder",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "unlock-code",
+    "w": 310,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Unlock folder",
+    "w": 310,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-no-factor-390.png",
+  "path": "/portal/preview/files/sensitive?state=no_factor",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "You need two-step sign-in to open this f",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "A new or changed authenticator can’t ope",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Set up two-step sign-in",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Set up two-step sign-in",
+    "w": 310,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlocked-banner-390.png",
+  "path": "/portal/preview/files/sensitive?state=unlocked",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlocked until 7:15 p.m. It locks again ",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Lock now",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(232,184,32)",
+    "ratio": 9.5,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "This ministry only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "3 files",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Files",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Altar call follow-up list, December 2026",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "PDF",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "94 KB · Uploaded by Keisha Campbell-Rich",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "View",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Download",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Prayer partner pairings.docx",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Word",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "22 KB · Uploaded by Odette Fraser on Dec",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Download",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Salvation card scans.jpg",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Image",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "1.8 MB · Uploaded by Keisha Campbell-Ric",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "View",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Download",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Add a file",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Choose a file",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "PDF, Word, Excel, PowerPoint, JPEG, PNG,",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Upload file",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Lock now",
+    "w": 86,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "View Altar call follow-up list, December",
+    "w": 63,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Download Altar call follow-up list, Dece",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete Altar call follow-up list, Decemb",
+    "w": 46,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Download Prayer partner pairings.docx",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete Prayer partner pairings.docx",
+    "w": 46,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "View Salvation card scans.jpg (opens in ",
+    "w": 63,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Download Salvation card scans.jpg",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete Salvation card scans.jpg",
+    "w": 46,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "_R_1an4lritpesneknd6lb_-file",
+    "w": 310,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Upload file",
+    "w": 95,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "locked-again-390.png",
+  "path": "/portal/preview/files/sensitive?state=expired",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder locked again. Enter your cod",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "access-record-390.png",
+  "path": "/portal/preview/admin/sensitive-access",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "Staff Portal · Admin",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Approvals",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "People",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministries",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Key dates",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Digest",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Audit log",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Every code attempt, open, view, download",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Show",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record, newest first",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:31 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Locked",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:29 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Downloaded file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar call follow-up list, December 2026",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:28 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Viewed file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Salvation card scans.jpg",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:27 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Opened folder",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:27 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Entered code",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:26 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Wrong code",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:26 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Code attempt",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 15, 2026, 10:02 a.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Pastor Marcus Reid",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "marcus.reid.pastoral.care@kclcministries",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Uploaded file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession prayer requests and pastora",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Hospital visit notes for the week of Dec",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 15, 2026, 9:58 a.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Pastor Marcus Reid",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "marcus.reid.pastoral.care@kclcministries",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Deleted file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession prayer requests and pastora",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Old prayer list.pdf",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 14, 2026, 2:02 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Refused: two-step new or changed",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Older",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "Approvals",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "People",
+    "w": 55,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Ministries",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Folders",
+    "w": 57,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Key dates",
+    "w": 70,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Digest",
+    "w": 51,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Audit log",
+    "w": 67,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Sensitive folder record",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Show",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Older",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "access-record-one-folder-390.png",
+  "path": "/portal/preview/admin/sensitive-access?folder=00000000-0000-4000-8000-000000000310",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "Staff Portal · Admin",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Approvals",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "People",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministries",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Key dates",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Digest",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Audit log",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Every code attempt, open, view, download",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Show",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record, newest first",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:31 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Locked",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:29 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Downloaded file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar call follow-up list, December 2026",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:28 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Viewed file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Salvation card scans.jpg",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:27 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Opened folder",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:27 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Entered code",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:26 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Wrong code",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:26 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Code attempt",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 14, 2026, 2:02 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Refused: two-step new or changed",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File :",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "Approvals",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "People",
+    "w": 55,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Ministries",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Folders",
+    "w": 57,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Key dates",
+    "w": 70,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Digest",
+    "w": 51,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Audit log",
+    "w": 67,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Sensitive folder record",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Show",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "access-record-empty-390.png",
+  "path": "/portal/preview/admin/sensitive-access?state=empty",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "Staff Portal · Admin",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Approvals",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "People",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministries",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Key dates",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Digest",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Audit log",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Every code attempt, open, view, download",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Show",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Nothing recorded yet.",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "Approvals",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "People",
+    "w": 55,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Ministries",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Folders",
+    "w": 57,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Key dates",
+    "w": 70,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Digest",
+    "w": 51,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Audit log",
+    "w": 67,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Sensitive folder record",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Show",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "files-library-locked-card-1440.png",
+  "path": "/portal/preview/files",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "File library",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Files",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 36,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Manifest Growth · Manifest Provision · M",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Forms, templates, policies and ministry ",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Search by file name",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Search",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Templates & Forms",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Brand & Media",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Policies",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "2027 Vision",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Meeting Notes",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Leadership only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Board & Finance",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church-wide",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Leadership only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Needs your code",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This ministry only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Marriage course handouts and session rec",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Marriage and Family",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This ministry only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Worship team resources",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Worship",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "All staff",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Youth",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Youth",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This ministry only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Photos",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "(opens in a new tab)",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 18,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Church photo library on Google Drive. As",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Google Drive",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "input",
+    "label": "file-search",
+    "w": 497,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Search",
+    "w": 71,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Templates & FormsChurch-wideAll staff",
+    "w": 347,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Brand & MediaChurch-wideAll staff",
+    "w": 347,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "PoliciesChurch-wideAll staff",
+    "w": 347,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "2027 VisionChurch-wideAll staff",
+    "w": 347,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Meeting NotesChurch-wideLeadership only",
+    "w": 347,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Board & FinanceChurch-wideLeadership onl",
+    "w": 347,
+    "h": 124,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Altar CallIntercessionNeeds your codeThi",
+    "w": 347,
+    "h": 152,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Marriage course handouts and session rec",
+    "w": 347,
+    "h": 152,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Worship team resourcesWorshipAll staff",
+    "w": 347,
+    "h": 152,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "YouthYouthThis ministry only",
+    "w": 347,
+    "h": 144,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Photos (opens in a new tab)Church photo ",
+    "w": 347,
+    "h": 144,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-locked-1440.png",
+  "path": "/portal/preview/files/sensitive",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlock folder",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "unlock-code",
+    "w": 368,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Unlock folder",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-wrong-code-1440.png",
+  "path": "/portal/preview/files/sensitive?state=wrong",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "That code didn’t work. Check your app an",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlock folder",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "unlock-code",
+    "w": 368,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Unlock folder",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-paused-1440.png",
+  "path": "/portal/preview/files/sensitive?state=paused",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Too many tries. Wait 15 minutes, then tr",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlock folder",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "unlock-code",
+    "w": 368,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Unlock folder",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-factor-too-new-1440.png",
+  "path": "/portal/preview/files/sensitive?state=too_new",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Your two-step sign-in can’t open sensiti",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "6-digit code",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlock folder",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "unlock-code",
+    "w": 368,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Unlock folder",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlock-no-factor-1440.png",
+  "path": "/portal/preview/files/sensitive?state=no_factor",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder is locked",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Enter the 6-digit code from your authent",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "You need two-step sign-in to open this f",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "A new or changed authenticator can’t ope",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Set up two-step sign-in",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Each time you open this folder or a file",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Set up two-step sign-in",
+    "w": 368,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "unlocked-banner-1440.png",
+  "path": "/portal/preview/files/sensitive?state=unlocked",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Unlocked until 7:15 p.m. It locks again ",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Lock now",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(232,184,32)",
+    "ratio": 9.5,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 36,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "This ministry only",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "3 files",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Files",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Altar call follow-up list, December 2026",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "PDF",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "94 KB · Uploaded by Keisha Campbell-Rich",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "View",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Download",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Prayer partner pairings.docx",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Word",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "22 KB · Uploaded by Odette Fraser on Dec",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Download",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Salvation card scans.jpg",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 16,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Image",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 6.67,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "1.8 MB · Uploaded by Keisha Campbell-Ric",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "View",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Download",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Delete",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Add a file",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 24,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Choose a file",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "PDF, Word, Excel, PowerPoint, JPEG, PNG,",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Upload file",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Lock now",
+    "w": 86,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "View Altar call follow-up list, December",
+    "w": 63,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Download Altar call follow-up list, Dece",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete Altar call follow-up list, Decemb",
+    "w": 46,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Download Prayer partner pairings.docx",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete Prayer partner pairings.docx",
+    "w": 46,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "View Salvation card scans.jpg (opens in ",
+    "w": 63,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Download Salvation card scans.jpg",
+    "w": 94,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Delete Salvation card scans.jpg",
+    "w": 46,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "input",
+    "label": "_R_1an4lritpesneknd6lb_-file",
+    "w": 296,
+    "h": 46,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Upload file",
+    "w": 95,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "locked-again-1440.png",
+  "path": "/portal/preview/files/sensitive?state=expired",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "All folders",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "←",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "This folder locked again. Enter your cod",
+    "color": "rgb(255,255,255)",
+    "bg": "rgb(19,21,55)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "← All folders",
+    "w": 76,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "access-record-1440.png",
+  "path": "/portal/preview/admin/sensitive-access",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [
+   {
+    "tag": "td",
+    "text": "What happened: Refused: two-step new or changed",
+    "lastWord": "changed",
+    "lines": 2
+   },
+   {
+    "tag": "span",
+    "text": "Refused: two-step new or changed",
+    "lastWord": "changed",
+    "lines": 2
+   }
+  ],
+  "contrast": [
+   {
+    "text": "Staff Portal · Admin",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Approvals",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "People",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministries",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Key dates",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Digest",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Audit log",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Every code attempt, open, view, download",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Show",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record, newest first",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:31 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Locked",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:29 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Downloaded file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar call follow-up list, December 2026",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:28 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Viewed file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Salvation card scans.jpg",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:27 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Opened folder",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:27 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Entered code",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:26 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Wrong code",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:26 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Code attempt",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 15, 2026, 10:02 a.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Pastor Marcus Reid",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "marcus.reid.pastoral.care@kclcministries",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Uploaded file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession prayer requests and pastora",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Hospital visit notes for the week of Dec",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 15, 2026, 9:58 a.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Pastor Marcus Reid",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "marcus.reid.pastoral.care@kclcministries",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Deleted file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Intercession prayer requests and pastora",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Old prayer list.pdf",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 14, 2026, 2:02 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Refused: two-step new or changed",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Older",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "Approvals",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "People",
+    "w": 55,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Ministries",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Folders",
+    "w": 57,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Key dates",
+    "w": 70,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Digest",
+    "w": 51,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Audit log",
+    "w": 67,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Sensitive folder record",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Show",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Older",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "access-record-one-folder-1440.png",
+  "path": "/portal/preview/admin/sensitive-access?folder=00000000-0000-4000-8000-000000000310",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "Staff Portal · Admin",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Approvals",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "People",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministries",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Key dates",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Digest",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Audit log",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Every code attempt, open, view, download",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Show",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record, newest first",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "When",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Who",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "What happened",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "File",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 10.63,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:31 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Locked",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:29 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Downloaded file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar call follow-up list, December 2026",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:28 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Viewed file",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Salvation card scans.jpg",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:27 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Opened folder",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:27 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Entered code",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:26 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Wrong code",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 16, 2026, 3:26 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Code attempt",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "December 14, 2026, 2:02 p.m.",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Odette Fraser",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "odette.fraser@kclc.test",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Refused: two-step new or changed",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Altar Call",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "None",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "Approvals",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "People",
+    "w": 55,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Ministries",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Folders",
+    "w": 57,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Key dates",
+    "w": 70,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Digest",
+    "w": 51,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Audit log",
+    "w": 67,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Sensitive folder record",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Show",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ },
+ {
+  "file": "access-record-empty-1440.png",
+  "path": "/portal/preview/admin/sensitive-access?state=empty",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrast": [
+   {
+    "text": "Staff Portal · Admin",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 12,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 30,
+    "large": true,
+    "need": 3,
+    "bad": false
+   },
+   {
+    "text": "Approvals",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "People",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Ministries",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folders",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Key dates",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Digest",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Audit log",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 16.13,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Sensitive folder record",
+    "color": "rgb(107,38,64)",
+    "bg": "rgb(245,245,240)",
+    "ratio": 9.72,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Every code attempt, open, view, download",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Folder",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Show",
+    "color": "rgb(19,21,55)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.65,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "Nothing recorded yet.",
+    "color": "rgb(85,85,102)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 7.3,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   }
+  ],
+  "tap": [
+   {
+    "tag": "a",
+    "label": "Approvals",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "People",
+    "w": 55,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Ministries",
+    "w": 72,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Folders",
+    "w": 57,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Key dates",
+    "w": 70,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Digest",
+    "w": 51,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Audit log",
+    "w": 67,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "a",
+    "label": "Sensitive folder record",
+    "w": 147,
+    "h": 44,
+    "bad": false
+   },
+   {
+    "tag": "button",
+    "label": "Show",
+    "w": 58,
+    "h": 44,
+    "bad": false
+   }
+  ]
+ }
+]

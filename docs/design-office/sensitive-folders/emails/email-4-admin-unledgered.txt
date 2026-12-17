@@ -1,0 +1,7 @@
+Subject: Two-step sign-in check: Odette Fraser
+
+An authenticator the portal didn’t see added
+
+The daily check found an authenticator app on the staff portal account of Odette Fraser (odette.fraser@kclc.test) that the portal has no record of being added. It was found on December 16, 2026 at 3:42 p.m. and can’t open sensitive folders until a day after that.
+
+Ask Odette Fraser whether they added it. If they didn’t, treat Odette Fraser’s account as taken over.

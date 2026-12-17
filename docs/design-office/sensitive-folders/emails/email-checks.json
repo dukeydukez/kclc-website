@@ -1,0 +1,177 @@
+[
+ {
+  "file": "email-1-person-added-390.png",
+  "subject": "Two-step sign-in: a new authenticator was added",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [
+   {
+    "tag": "p",
+    "text": "If this was you, you don’t need to do anything. If this wasn’t you, te",
+    "lastWord": "away.",
+    "lines": 3
+   }
+  ],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 7
+ },
+ {
+  "file": "email-1-person-added-1440.png",
+  "subject": "Two-step sign-in: a new authenticator was added",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 7
+ },
+ {
+  "file": "email-2-person-removed-390.png",
+  "subject": "Two-step sign-in: an authenticator was removed",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [
+   {
+    "tag": "p",
+    "text": "If this was you, you don’t need to do anything. If this wasn’t you, te",
+    "lastWord": "away.",
+    "lines": 3
+   }
+  ],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 6
+ },
+ {
+  "file": "email-2-person-removed-1440.png",
+  "subject": "Two-step sign-in: an authenticator was removed",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 6
+ },
+ {
+  "file": "email-3-admin-changed-added-390.png",
+  "subject": "Two-step sign-in changed: Odette Fraser",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [
+   {
+    "tag": "p",
+    "text": "On December 16, 2026 at 3:42 p.m., an authenticator app was added to t",
+    "lastWord": "(odette.fraser@kclc.test).",
+    "lines": 4
+   }
+  ],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 5
+ },
+ {
+  "file": "email-3-admin-changed-added-1440.png",
+  "subject": "Two-step sign-in changed: Odette Fraser",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 5
+ },
+ {
+  "file": "email-4-admin-unledgered-390.png",
+  "subject": "Two-step sign-in check: Odette Fraser",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 5
+ },
+ {
+  "file": "email-4-admin-unledgered-1440.png",
+  "subject": "Two-step sign-in check: Odette Fraser",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 5
+ },
+ {
+  "file": "email-extra-admin-changed-removed-390.png",
+  "subject": "Two-step sign-in changed: Odette Fraser",
+  "width": 390,
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [
+   {
+    "tag": "p",
+    "text": "On December 16, 2026 at 3:42 p.m., an authenticator app was removed fr",
+    "lastWord": "(odette.fraser@kclc.test).",
+    "lines": 4
+   }
+  ],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 5
+ },
+ {
+  "file": "email-extra-admin-changed-removed-1440.png",
+  "subject": "Two-step sign-in changed: Odette Fraser",
+  "width": 1440,
+  "overflow": {
+   "scrollWidth": 1440,
+   "clientWidth": 1440,
+   "bad": false
+  },
+  "stranded": [
+   {
+    "tag": "p",
+    "text": "On December 16, 2026 at 3:42 p.m., an authenticator app was removed fr",
+    "lastWord": "(odette.fraser@kclc.test).",
+    "lines": 3
+   }
+  ],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 5
+ }
+]

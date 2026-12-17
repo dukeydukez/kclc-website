@@ -1,0 +1,536 @@
+{
+ "focusOrder": {
+  "locked-390": [
+   {
+    "tag": "a",
+    "id": null,
+    "label": "KingswayStaff Portal Beta",
+    "href": "/portal",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Account",
+    "href": "/portal/account",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "← All folders",
+    "href": "/portal/preview/files",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   },
+   {
+    "tag": "input",
+    "id": "unlock-code",
+    "label": "code",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   },
+   {
+    "tag": "button",
+    "id": null,
+    "label": "Unlock folder",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   }
+  ],
+  "wrong-390": [
+   {
+    "tag": "a",
+    "id": null,
+    "label": "KingswayStaff Portal Beta",
+    "href": "/portal",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Account",
+    "href": "/portal/account",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "← All folders",
+    "href": "/portal/preview/files",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   },
+   {
+    "tag": "input",
+    "id": "unlock-code",
+    "label": "code",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   },
+   {
+    "tag": "button",
+    "id": null,
+    "label": "Unlock folder",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   }
+  ],
+  "locked-1440": [
+   {
+    "tag": "a",
+    "id": null,
+    "label": "KingswayStaff Portal Beta",
+    "href": "/portal",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Home",
+    "href": "/portal",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Updates",
+    "href": "/portal/updates",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Calendar",
+    "href": "/portal/calendar",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Files",
+    "href": "/portal/files",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Forum",
+    "href": "/portal/forum",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Plans",
+    "href": "/portal/plans",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Directory",
+    "href": "/portal/directory",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Admin",
+    "href": "/portal/admin",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "What’s new",
+    "href": "/portal/changes",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Kingsway on Instagram (opens in a new ta",
+    "href": "https://instagram.com/kclcministries",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Kingsway on Facebook (opens in a new tab",
+    "href": "https://facebook.com/kclcministries",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Kingsway on YouTube (opens in a new tab)",
+    "href": "https://youtube.com/@KingswayCommunityLifeCentre",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "My account",
+    "href": "/portal/account",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "button",
+    "id": null,
+    "label": "Sign out",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "← All folders",
+    "href": "/portal/preview/files",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   },
+   {
+    "tag": "input",
+    "id": "unlock-code",
+    "label": "code",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   },
+   {
+    "tag": "button",
+    "id": null,
+    "label": "Unlock folder",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   }
+  ],
+  "wrong-1440": [
+   {
+    "tag": "a",
+    "id": null,
+    "label": "KingswayStaff Portal Beta",
+    "href": "/portal",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Home",
+    "href": "/portal",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Updates",
+    "href": "/portal/updates",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Calendar",
+    "href": "/portal/calendar",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Files",
+    "href": "/portal/files",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Forum",
+    "href": "/portal/forum",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Plans",
+    "href": "/portal/plans",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Directory",
+    "href": "/portal/directory",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Admin",
+    "href": "/portal/admin",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "What’s new",
+    "href": "/portal/changes",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Kingsway on Instagram (opens in a new ta",
+    "href": "https://instagram.com/kclcministries",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Kingsway on Facebook (opens in a new tab",
+    "href": "https://facebook.com/kclcministries",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "Kingsway on YouTube (opens in a new tab)",
+    "href": "https://youtube.com/@KingswayCommunityLifeCentre",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "My account",
+    "href": "/portal/account",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "button",
+    "id": null,
+    "label": "Sign out",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(232, 184, 32)"
+   },
+   {
+    "tag": "a",
+    "id": null,
+    "label": "← All folders",
+    "href": "/portal/preview/files",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   },
+   {
+    "tag": "input",
+    "id": "unlock-code",
+    "label": "code",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   },
+   {
+    "tag": "button",
+    "id": null,
+    "label": "Unlock folder",
+    "href": null,
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(19, 21, 55)"
+   }
+  ]
+ },
+ "reducedMotion": {
+  "reduce-390": {
+   "first": {
+    "text": "Unlocked until 7:15 p.m. It locks again on its own.",
+    "runningAnimations": 0,
+    "animated": [],
+    "transitioning": [
+     "p:all:1e-05s",
+     "div:all:1e-05s",
+     "p:all:1e-05s",
+     "svg:all:1e-05s",
+     "path:all:1e-05s",
+     "span:all:1e-05s",
+     "button:color, background-color, border-color, opacity, transform:1e-05s"
+    ],
+    "scrollY": 0
+   },
+   "after2500ms": {
+    "text": "Unlocked until 7:15 p.m. It locks again on its own.",
+    "runningAnimations": 0,
+    "animated": [],
+    "transitioning": [
+     "p:all:1e-05s",
+     "div:all:1e-05s",
+     "p:all:1e-05s",
+     "svg:all:1e-05s",
+     "path:all:1e-05s",
+     "span:all:1e-05s",
+     "button:color, background-color, border-color, opacity, transform:1e-05s"
+    ],
+    "scrollY": 0
+   },
+   "textChanged": false
+  },
+  "no-preference-390": {
+   "first": {
+    "text": "Unlocked until 7:16 p.m. It locks again on its own.",
+    "runningAnimations": 0,
+    "animated": [],
+    "transitioning": [
+     "button:color, background-color, border-color, opacity, transform:0.2s"
+    ],
+    "scrollY": 0
+   },
+   "after2500ms": {
+    "text": "Unlocked until 7:16 p.m. It locks again on its own.",
+    "runningAnimations": 0,
+    "animated": [],
+    "transitioning": [
+     "button:color, background-color, border-color, opacity, transform:0.2s"
+    ],
+    "scrollY": 0
+   },
+   "textChanged": false
+  },
+  "reduce-1440": {
+   "first": {
+    "text": "Unlocked until 7:16 p.m. It locks again on its own.",
+    "runningAnimations": 0,
+    "animated": [],
+    "transitioning": [
+     "p:all:1e-05s",
+     "div:all:1e-05s",
+     "p:all:1e-05s",
+     "svg:all:1e-05s",
+     "path:all:1e-05s",
+     "span:all:1e-05s",
+     "button:color, background-color, border-color, opacity, transform:1e-05s"
+    ],
+    "scrollY": 0
+   },
+   "after2500ms": {
+    "text": "Unlocked until 7:16 p.m. It locks again on its own.",
+    "runningAnimations": 0,
+    "animated": [],
+    "transitioning": [
+     "p:all:1e-05s",
+     "div:all:1e-05s",
+     "p:all:1e-05s",
+     "svg:all:1e-05s",
+     "path:all:1e-05s",
+     "span:all:1e-05s",
+     "button:color, background-color, border-color, opacity, transform:1e-05s"
+    ],
+    "scrollY": 0
+   },
+   "textChanged": false
+  },
+  "no-preference-1440": {
+   "first": {
+    "text": "Unlocked until 7:16 p.m. It locks again on its own.",
+    "runningAnimations": 0,
+    "animated": [],
+    "transitioning": [
+     "button:color, background-color, border-color, opacity, transform:0.2s"
+    ],
+    "scrollY": 0
+   },
+   "after2500ms": {
+    "text": "Unlocked until 7:16 p.m. It locks again on its own.",
+    "runningAnimations": 0,
+    "animated": [],
+    "transitioning": [
+     "button:color, background-color, border-color, opacity, transform:0.2s"
+    ],
+    "scrollY": 0
+   },
+   "textChanged": false
+  }
+ }
+}
