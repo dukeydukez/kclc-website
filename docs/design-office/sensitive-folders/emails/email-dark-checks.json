@@ -1,0 +1,86 @@
+[
+ {
+  "file": "email-1-person-added-dark-390.png",
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 7,
+  "bandBg": "rgb(19, 21, 55)",
+  "cardBg": "rgb(27, 29, 64)"
+ },
+ {
+  "file": "email-1b-person-added-no-sensitive-line-dark-390.png",
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 6,
+  "bandBg": "rgb(19, 21, 55)",
+  "cardBg": "rgb(27, 29, 64)"
+ },
+ {
+  "file": "email-2-person-removed-dark-390.png",
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 6,
+  "bandBg": "rgb(19, 21, 55)",
+  "cardBg": "rgb(27, 29, 64)"
+ },
+ {
+  "file": "email-3-admin-changed-added-dark-390.png",
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 5,
+  "bandBg": "rgb(19, 21, 55)",
+  "cardBg": "rgb(27, 29, 64)"
+ },
+ {
+  "file": "email-4-admin-unledgered-dark-390.png",
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 5,
+  "bandBg": "rgb(19, 21, 55)",
+  "cardBg": "rgb(27, 29, 64)"
+ },
+ {
+  "file": "email-extra-admin-changed-removed-dark-390.png",
+  "overflow": {
+   "scrollWidth": 390,
+   "clientWidth": 390,
+   "bad": false
+  },
+  "stranded": [],
+  "contrastFails": [],
+  "minContrast": 9.5,
+  "contrastCount": 5,
+  "bandBg": "rgb(19, 21, 55)",
+  "cardBg": "rgb(27, 29, 64)"
+ }
+]

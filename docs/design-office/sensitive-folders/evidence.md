@@ -23,7 +23,7 @@ Round 2 added the preview states for record full, missing file, the admin Sensit
 | Super admin access record, names and emails | /admin/sensitive-access | access-record-*, access-record-one-folder-* (?folder=...), access-record-empty-* (?state=empty) |
 | Focus on the code field and the button | /files/sensitive | focus-code-input-*, focus-unlock-button-* |
 | Tab order on every screen (numbered stops) | all the routes above | tab-order-{name}-{390,1440}.png, tab-order.json |
-| Four alert emails as HTML | rendered from src/lib/portal/security-alerts/emails.ts | emails/email-{1-person-added,2-person-removed,3-admin-changed-added,4-admin-unledgered}-{390,1440}.png, plus .html and .txt; extra: email-extra-admin-changed-removed-*, and email-1b-person-added-no-sensitive-line-* (email 1 without the one-day-wait line, for people who cannot open a sensitive folder). Round 4 adds, per email: email-*-inbox-390.png (the phone inbox row and the opened message) and email-*-dark-390.png (an approximation of a mail app forcing dark mode) |
+| Four alert emails as HTML | rendered from src/lib/portal/security-alerts/emails.ts | emails/email-{1-person-added,2-person-removed,3-admin-changed-added,4-admin-unledgered}-{390,1440}.png, plus .html and .txt; extra: email-extra-admin-changed-removed-*, and email-1b-person-added-no-sensitive-line-* (email 1 without the one-day-wait line, for people who cannot open a sensitive folder). Round 4 adds, per email: email-*-inbox-390.png (the phone inbox row and the opened message) and email-*-dark-390.png (rendered with real prefers-color-scheme: dark emulation, since the emails now ship a dark rule) |
 
 ## Not captured
 - Nothing from the requested list. Two limits: the setup preview is a fixture (grey square for the QR code, a dummy setup key, a code typed into it would try a real Supabase call and show an error), and record full / missing show the error line a failed View or Download leaves, not the click that causes it.
@@ -44,7 +44,7 @@ Round 2 added the preview states for record full, missing file, the admin Sensit
 - The new Admin Folders preview found a real defect on the live Folders page: the table was 720 px wide with hidden text outside the viewport at 390, so the page scrolled sideways (scrollWidth 666) and the overflow guard flagged it. The table is now a new `FoldersTable` in FolderEditor.tsx that stacks each folder as a card below 640 px (labels for "Who can see it", "Ministry" and "Order"), and both the live page and the preview use it.
 
 ## Fixes made in fix round 1 (code)
-- Locked again now shows the full lock card (6-digit code field, Unlock folder, record notice) in place of the list, with no back link. Test: UnlockedBanner and FolderScreen "locked again" tests.
+- Locked again now shows the full lock card (6-digit code field, Unlock folder, record notice) in place of the list. The "← All folders" link is still there: it is FolderScreen's own link above the banner (the earlier note saying there was no back link was wrong). Test: UnlockedBanner and FolderScreen "locked again" tests.
 - Factor too new hides the code field, the Unlock button and the "Enter the 6-digit code..." line. No factor hides that line. Paused disables the field as well as the button, and shows a clock time ("Too many tries. Try again after 3:45 p.m.").
 - Access record: label "Unlocked with code"; emails break only after "@" or "." (wbr, and overflow-wrap:normal on the email); folder names kept whole.
 - Record full moved into the unlocked banner beside Lock now (a context from the banner to the file buttons); the missing-file line stays under the file.
@@ -60,45 +60,45 @@ The setup key is typed into an authenticator app by hand and must be copied exac
 ## Machine checks
 Measured in Chromium by script (scope: the main region). Raw data: machine-checks.json, emails/email-checks.json, tab-order.json, focus-and-motion.json, web-vitals.json, emails/email-inbox-checks.json.
 
-Stranded-word check, widened in fix round 1: it now tests every element that holds its own text (paragraphs, headings, buttons, labels, list items, table cells, spans, and plain div text such as the setup intro), with two or more words, and skips only elements that contain a block-level child. The earlier selector missed div text. A last line holding one word fails, except a single token over 20 characters (a long email on its own line is a full address, not a stranded word). The check ran on every render below, the emails included. Overflow = documentElement scrollWidth > clientWidth. Taps under 44 px = links, buttons and inputs.
+Stranded-word check, widened in fix round 1: it now tests every element that holds its own text (paragraphs, headings, buttons, labels, list items, table cells, spans, and plain div text such as the setup intro), with two or more words, and skips only elements that contain a block-level child. The earlier selector missed div text. A last line holding one word fails, except a single token over 20 characters (a long email on its own line is a full address, not a stranded word). The check ran on every render below, the emails included. Fix round 2 adds a hyphen-break check: any hyphenated word (up to 20 characters) whose pieces land on two lines fails. It tested 118 hyphenated words across the 34 screens and found 0 breaks (the first run caught "follow-up" splitting at 390 on the access record; the folder name is now bound at its last two words and the File and Folder cells keep hyphenated words whole). Overflow = documentElement scrollWidth > clientWidth. Taps under 44 px = links, buttons and inputs.
 
 ### Screens
 | Capture | Overflow | Elements checked for stranded words | Stranded | Taps under 44 px | Contrast fails |
 |---|---|---|---|---|---|
-| files-library-locked-card-390.png | pass (390/390) | 27 | 0 | 0 of 13 | 0 of 42 (min 6.67) |
-| unlock-locked-390.png | pass (390/390) | 5 | 0 | 0 of 3 | 0 of 8 (min 7.3) |
-| unlock-wrong-code-390.png | pass (390/390) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-paused-390.png | pass (390/390) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-factor-too-new-390.png | pass (390/390) | 3 | 0 | 0 of 1 | 0 of 6 (min 7.3) |
-| unlock-no-factor-390.png | pass (390/390) | 5 | 0 | 0 of 2 | 0 of 8 (min 7.3) |
-| unlocked-banner-390.png | pass (390/390) | 15 | 0 | 0 of 12 | 0 of 30 (min 6.67) |
-| locked-again-390.png | pass (390/390) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| access-record-390.png | pass (390/390) | 101 | 0 | 0 of 10 | 0 of 130 (min 7.3) |
-| access-record-one-folder-390.png | pass (390/390) | 81 | 0 | 0 of 9 | 0 of 107 (min 7.3) |
-| access-record-empty-390.png | pass (390/390) | 7 | 0 | 0 of 9 | 0 of 14 (min 7.3) |
-| file-record-full-390.png | pass (390/390) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
-| file-missing-390.png | pass (390/390) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
-| admin-folders-sensitive-switch-on-390.png | pass (390/390) | 23 | 0 | 0 of 26 | 0 of 59 (min 7.3) |
-| admin-folders-sensitive-switch-off-390.png | pass (390/390) | 23 | 0 | 0 of 26 | 0 of 59 (min 7.3) |
-| setup-with-wait-line-390.png | pass (390/390) | 14 | 0 | 0 of 4 | 0 of 16 (min 7.3) |
-| setup-without-wait-line-390.png | pass (390/390) | 13 | 0 | 0 of 4 | 0 of 15 (min 7.3) |
-| files-library-locked-card-1440.png | pass (1440/1440) | 27 | 0 | 0 of 13 | 0 of 42 (min 6.67) |
-| unlock-locked-1440.png | pass (1440/1440) | 5 | 0 | 0 of 3 | 0 of 8 (min 7.3) |
-| unlock-wrong-code-1440.png | pass (1440/1440) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-paused-1440.png | pass (1440/1440) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| unlock-factor-too-new-1440.png | pass (1440/1440) | 3 | 0 | 0 of 1 | 0 of 6 (min 7.3) |
-| unlock-no-factor-1440.png | pass (1440/1440) | 5 | 0 | 0 of 2 | 0 of 8 (min 7.3) |
-| unlocked-banner-1440.png | pass (1440/1440) | 15 | 0 | 0 of 12 | 0 of 30 (min 6.67) |
-| locked-again-1440.png | pass (1440/1440) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
-| access-record-1440.png | pass (1440/1440) | 51 | 0 | 0 of 10 | 0 of 80 (min 7.3) |
-| access-record-one-folder-1440.png | pass (1440/1440) | 41 | 0 | 0 of 9 | 0 of 67 (min 7.3) |
+| access-record-1440.png | pass (1440/1440) | 51 | 0 | 0 of 10 | 0 of 83 (min 7.3) |
+| access-record-390.png | pass (390/390) | 101 | 0 | 0 of 10 | 0 of 133 (min 7.3) |
 | access-record-empty-1440.png | pass (1440/1440) | 7 | 0 | 0 of 9 | 0 of 14 (min 7.3) |
-| file-record-full-1440.png | pass (1440/1440) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
-| file-missing-1440.png | pass (1440/1440) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
-| admin-folders-sensitive-switch-on-1440.png | pass (1440/1440) | 19 | 0 | 0 of 26 | 0 of 45 (min 7.3) |
+| access-record-empty-390.png | pass (390/390) | 7 | 0 | 0 of 9 | 0 of 14 (min 7.3) |
+| access-record-one-folder-1440.png | pass (1440/1440) | 41 | 0 | 0 of 9 | 0 of 68 (min 7.3) |
+| access-record-one-folder-390.png | pass (390/390) | 81 | 0 | 0 of 9 | 0 of 108 (min 7.3) |
 | admin-folders-sensitive-switch-off-1440.png | pass (1440/1440) | 19 | 0 | 0 of 26 | 0 of 45 (min 7.3) |
+| admin-folders-sensitive-switch-off-390.png | pass (390/390) | 23 | 0 | 0 of 26 | 0 of 59 (min 7.3) |
+| admin-folders-sensitive-switch-on-1440.png | pass (1440/1440) | 19 | 0 | 0 of 26 | 0 of 45 (min 7.3) |
+| admin-folders-sensitive-switch-on-390.png | pass (390/390) | 23 | 0 | 0 of 26 | 0 of 59 (min 7.3) |
+| file-missing-1440.png | pass (1440/1440) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
+| file-missing-390.png | pass (390/390) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
+| file-record-full-1440.png | pass (1440/1440) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
+| file-record-full-390.png | pass (390/390) | 16 | 0 | 0 of 12 | 0 of 31 (min 6.67) |
+| files-library-locked-card-1440.png | pass (1440/1440) | 27 | 0 | 0 of 13 | 0 of 42 (min 6.67) |
+| files-library-locked-card-390.png | pass (390/390) | 27 | 0 | 0 of 13 | 0 of 42 (min 6.67) |
+| locked-again-1440.png | pass (1440/1440) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| locked-again-390.png | pass (390/390) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
 | setup-with-wait-line-1440.png | pass (1440/1440) | 14 | 0 | 0 of 4 | 0 of 16 (min 7.3) |
+| setup-with-wait-line-390.png | pass (390/390) | 14 | 0 | 0 of 4 | 0 of 16 (min 7.3) |
 | setup-without-wait-line-1440.png | pass (1440/1440) | 13 | 0 | 0 of 4 | 0 of 15 (min 7.3) |
+| setup-without-wait-line-390.png | pass (390/390) | 13 | 0 | 0 of 4 | 0 of 15 (min 7.3) |
+| unlock-factor-too-new-1440.png | pass (1440/1440) | 3 | 0 | 0 of 1 | 0 of 6 (min 7.3) |
+| unlock-factor-too-new-390.png | pass (390/390) | 3 | 0 | 0 of 1 | 0 of 6 (min 7.3) |
+| unlock-locked-1440.png | pass (1440/1440) | 5 | 0 | 0 of 3 | 0 of 8 (min 7.3) |
+| unlock-locked-390.png | pass (390/390) | 5 | 0 | 0 of 3 | 0 of 8 (min 7.3) |
+| unlock-no-factor-1440.png | pass (1440/1440) | 5 | 0 | 0 of 2 | 0 of 8 (min 7.3) |
+| unlock-no-factor-390.png | pass (390/390) | 5 | 0 | 0 of 2 | 0 of 8 (min 7.3) |
+| unlock-paused-1440.png | pass (1440/1440) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| unlock-paused-390.png | pass (390/390) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| unlock-wrong-code-1440.png | pass (1440/1440) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| unlock-wrong-code-390.png | pass (390/390) | 6 | 0 | 0 of 3 | 0 of 9 (min 7.3) |
+| unlocked-banner-1440.png | pass (1440/1440) | 15 | 0 | 0 of 12 | 0 of 30 (min 6.67) |
+| unlocked-banner-390.png | pass (390/390) | 15 | 0 | 0 of 12 | 0 of 30 (min 6.67) |
 
 ### Emails (560 px column; no buttons or links in the bodies)
 | Capture | Overflow | Stranded | Contrast fails |
@@ -118,7 +118,7 @@ Stranded-word check, widened in fix round 1: it now tests every element that hol
 
 Emails in context: `emails/email-*-inbox-390.png` shows the row a phone inbox displays (sender "Kingsway Staff Portal", subject, two lines of preview) and the opened message below it. Every inbox mock had scrollWidth 390 (emails/email-inbox-checks.json). The sender name and time are dummy values; the real from-name is set by PORTAL_EMAIL_FROM.
 
-Dark mode, `emails/email-*-dark-390.png`: the emails declare `color-scheme: light`. Headless Chromium's force-dark switch did nothing, so these renders drop that hint and apply an inversion filter (invert plus hue-rotate). That approximates a mail app that forces dark; it is not any one app's algorithm. What it shows: body text stays readable (white on black); the navy band turns pale lilac with the gold "STAFF PORTAL" line turning dark amber, so the lockup loses its brand colours. No contrast check was run on the dark renders.
+Dark mode, `emails/email-*-dark-390.png`: since fix round 2 the emails declare `color-scheme: light dark` (meta and supported-color-schemes) and carry a `@media (prefers-color-scheme: dark)` rule. The renders use real dark colour-scheme emulation on the unmodified HTML, with no inversion filter. The navy band is never recoloured and stays navy (rgb 19,21,55) with its gold "STAFF PORTAL" line; the page goes near-black (#0B0C1C), the card a lifted navy (#1B1D40), body text #F1F1EA, links gold #E8B820, row labels #F0C4D2. A contrast check ran on all six dark renders (`emails/email-dark-checks.json`): 0 fails, minimum 9.5:1, no overflow, no stranded words. Apps that force their own dark algorithm (some Gmail and Outlook builds) can still recolour the email; that cannot be tested here and the 4.5:1 floor holds for the declared rules only.
 
 ### Worst-state contrast
 Lowest ratio across every screen: 6.67:1 on "3 files" in file-missing-1440.png. Need 4.5:1 for normal text. All screens pass.
@@ -174,6 +174,11 @@ Method, stated plainly: Lighthouse is not installed here, so this uses Playwrigh
 | library | desktop | 48 ms | 48 ms | 0 | 0 ms | 0 ms |
 
 Reading: every figure is inside the "good" bands (LCP 2500 ms, CLS 0.1, INP 200 ms, TBT 200 ms). Largest INP is 48 ms (Copy setup key, both profiles).
+
+## Fix round 2
+No wording changed. Changes: the paused field is styled like the disabled button (grey fill, grey border, not-allowed cursor, no burgundy border); "follow-up" no longer breaks across lines; dark-mode emails (above); a record-full refusal on upload goes to the banner like download and delete; a component test runs a real Download click to the banner message; record-page email addresses can wrap anywhere at 390 only; a pg test proves an unapproved member gets no sensitive line; no-break spaces in source and tests are `\u00a0` escapes; stacked JSDoc merged.
+Paused clock time: the refusal carries no timestamp, so the screen keeps "now + 15 minutes", which is the longest the pause can last. It is documented on `pauseEnds`, and tests cover the November fall-back (1:10 a.m.), the March spring-forward (3:10 a.m.) and midnight (12:10 a.m.).
+Recaptured at 390 and 1440: every screen and email, plus six dark emails. Full checks: tsc clean, vitest 4416 of 4416, lint 29 (baseline), build OK.
 
 ## Machine-check failures left
 - None. Every screen, email and mid-width run passes overflow, stranded-word (widened), contrast (min 4.5:1) and tap-target (44 px) checks; every tab stop shows a focus ring.

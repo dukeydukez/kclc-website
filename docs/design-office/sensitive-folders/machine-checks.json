@@ -10,6 +10,8 @@
   },
   "stranded": [],
   "strandedChecked": 27,
+  "hyphenBreaks": [],
+  "hyphenWords": 7,
   "contrast": [
    {
     "text": "File library",
@@ -537,6 +539,8 @@
   },
   "stranded": [],
   "strandedChecked": 5,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -654,6 +658,8 @@
   },
   "stranded": [],
   "strandedChecked": 6,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -781,6 +787,8 @@
   },
   "stranded": [],
   "strandedChecked": 6,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -833,7 +841,7 @@
     "bad": false
    },
    {
-    "text": "Too many tries. Try again after 8:17 p.m",
+    "text": "Too many tries. Try again after 8:42 p.m",
     "color": "rgb(107,38,64)",
     "bg": "rgb(255,255,255)",
     "ratio": 10.63,
@@ -908,6 +916,8 @@
   },
   "stranded": [],
   "strandedChecked": 3,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -991,6 +1001,8 @@
   },
   "stranded": [],
   "strandedChecked": 5,
+  "hyphenBreaks": [],
+  "hyphenWords": 4,
   "contrast": [
    {
     "text": "All folders",
@@ -1101,6 +1113,8 @@
   },
   "stranded": [],
   "strandedChecked": 15,
+  "hyphenBreaks": [],
+  "hyphenWords": 3,
   "contrast": [
    {
     "text": "All folders",
@@ -1123,7 +1137,7 @@
     "bad": false
    },
    {
-    "text": "Unlocked until 8:18 p.m. It locks again ",
+    "text": "Unlocked until 8:44 p.m. It locks again ",
     "color": "rgb(255,255,255)",
     "bg": "rgb(19,21,55)",
     "ratio": 17.65,
@@ -1501,6 +1515,8 @@
   },
   "stranded": [],
   "strandedChecked": 6,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -1628,6 +1644,8 @@
   },
   "stranded": [],
   "strandedChecked": 101,
+  "hyphenBreaks": [],
+  "hyphenWords": 5,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -2030,7 +2048,17 @@
     "bad": false
    },
    {
-    "text": "Altar call follow-up list, December 2026",
+    "text": "Altar call list, December 2026.pdf",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "follow-up",
     "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.06,
@@ -2680,6 +2708,16 @@
     "bad": false
    },
    {
+    "text": "follow-up",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
     "text": "File :",
     "color": "rgb(19,21,55)",
     "bg": "rgb(255,255,255)",
@@ -2781,6 +2819,16 @@
    },
    {
     "text": "Intercession prayer requests and pastora",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "follow-up",
     "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.06,
@@ -3014,6 +3062,8 @@
   },
   "stranded": [],
   "strandedChecked": 81,
+  "hyphenBreaks": [],
+  "hyphenWords": 3,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -3416,7 +3466,17 @@
     "bad": false
    },
    {
-    "text": "Altar call follow-up list, December 2026",
+    "text": "Altar call list, December 2026.pdf",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "follow-up",
     "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.06,
@@ -4163,6 +4223,8 @@
   },
   "stranded": [],
   "strandedChecked": 7,
+  "hyphenBreaks": [],
+  "hyphenWords": 1,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -4382,6 +4444,8 @@
   },
   "stranded": [],
   "strandedChecked": 16,
+  "hyphenBreaks": [],
+  "hyphenWords": 3,
   "contrast": [
    {
     "text": "All folders",
@@ -4404,7 +4468,7 @@
     "bad": false
    },
    {
-    "text": "Unlocked until 8:18 p.m. It locks again ",
+    "text": "Unlocked until 8:44 p.m. It locks again ",
     "color": "rgb(255,255,255)",
     "bg": "rgb(19,21,55)",
     "ratio": 17.65,
@@ -4792,6 +4856,8 @@
   },
   "stranded": [],
   "strandedChecked": 16,
+  "hyphenBreaks": [],
+  "hyphenWords": 3,
   "contrast": [
    {
     "text": "All folders",
@@ -4814,7 +4880,7 @@
     "bad": false
    },
    {
-    "text": "Unlocked until 8:18 p.m. It locks again ",
+    "text": "Unlocked until 8:44 p.m. It locks again ",
     "color": "rgb(255,255,255)",
     "bg": "rgb(19,21,55)",
     "ratio": 17.65,
@@ -5202,6 +5268,8 @@
   },
   "stranded": [],
   "strandedChecked": 23,
+  "hyphenBreaks": [],
+  "hyphenWords": 4,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -5990,6 +6058,8 @@
   },
   "stranded": [],
   "strandedChecked": 23,
+  "hyphenBreaks": [],
+  "hyphenWords": 4,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -6778,6 +6848,8 @@
   },
   "stranded": [],
   "strandedChecked": 14,
+  "hyphenBreaks": [],
+  "hyphenWords": 6,
   "contrast": [
    {
     "text": "Manifest Growth · Manifest Provision · M",
@@ -6982,6 +7054,8 @@
   },
   "stranded": [],
   "strandedChecked": 13,
+  "hyphenBreaks": [],
+  "hyphenWords": 6,
   "contrast": [
    {
     "text": "Manifest Growth · Manifest Provision · M",
@@ -7176,6 +7250,8 @@
   },
   "stranded": [],
   "strandedChecked": 27,
+  "hyphenBreaks": [],
+  "hyphenWords": 7,
   "contrast": [
    {
     "text": "File library",
@@ -7703,6 +7779,8 @@
   },
   "stranded": [],
   "strandedChecked": 5,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -7820,6 +7898,8 @@
   },
   "stranded": [],
   "strandedChecked": 6,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -7947,6 +8027,8 @@
   },
   "stranded": [],
   "strandedChecked": 6,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -7999,7 +8081,7 @@
     "bad": false
    },
    {
-    "text": "Too many tries. Try again after 8:17 p.m",
+    "text": "Too many tries. Try again after 8:42 p.m",
     "color": "rgb(107,38,64)",
     "bg": "rgb(255,255,255)",
     "ratio": 10.63,
@@ -8074,6 +8156,8 @@
   },
   "stranded": [],
   "strandedChecked": 3,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -8157,6 +8241,8 @@
   },
   "stranded": [],
   "strandedChecked": 5,
+  "hyphenBreaks": [],
+  "hyphenWords": 4,
   "contrast": [
    {
     "text": "All folders",
@@ -8267,6 +8353,8 @@
   },
   "stranded": [],
   "strandedChecked": 15,
+  "hyphenBreaks": [],
+  "hyphenWords": 3,
   "contrast": [
    {
     "text": "All folders",
@@ -8289,7 +8377,7 @@
     "bad": false
    },
    {
-    "text": "Unlocked until 8:18 p.m. It locks again ",
+    "text": "Unlocked until 8:44 p.m. It locks again ",
     "color": "rgb(255,255,255)",
     "bg": "rgb(19,21,55)",
     "ratio": 17.65,
@@ -8667,6 +8755,8 @@
   },
   "stranded": [],
   "strandedChecked": 6,
+  "hyphenBreaks": [],
+  "hyphenWords": 2,
   "contrast": [
    {
     "text": "All folders",
@@ -8794,6 +8884,8 @@
   },
   "stranded": [],
   "strandedChecked": 51,
+  "hyphenBreaks": [],
+  "hyphenWords": 5,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -9096,7 +9188,17 @@
     "bad": false
    },
    {
-    "text": "Altar call follow-up list, December 2026",
+    "text": "Altar call list, December 2026.pdf",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "follow-up",
     "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.06,
@@ -9456,6 +9558,16 @@
     "bad": false
    },
    {
+    "text": "follow-up",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
     "text": "Hospital visit notes for the week of Dec",
     "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
@@ -9507,6 +9619,16 @@
    },
    {
     "text": "Intercession prayer requests and pastora",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "follow-up",
     "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.06,
@@ -9680,6 +9802,8 @@
   },
   "stranded": [],
   "strandedChecked": 41,
+  "hyphenBreaks": [],
+  "hyphenWords": 3,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -9982,7 +10106,17 @@
     "bad": false
    },
    {
-    "text": "Altar call follow-up list, December 2026",
+    "text": "Altar call list, December 2026.pdf",
+    "color": "rgb(26,26,46)",
+    "bg": "rgb(255,255,255)",
+    "ratio": 17.06,
+    "size": 14,
+    "large": false,
+    "need": 4.5,
+    "bad": false
+   },
+   {
+    "text": "follow-up",
     "color": "rgb(26,26,46)",
     "bg": "rgb(255,255,255)",
     "ratio": 17.06,
@@ -10429,6 +10563,8 @@
   },
   "stranded": [],
   "strandedChecked": 7,
+  "hyphenBreaks": [],
+  "hyphenWords": 1,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -10648,6 +10784,8 @@
   },
   "stranded": [],
   "strandedChecked": 16,
+  "hyphenBreaks": [],
+  "hyphenWords": 3,
   "contrast": [
    {
     "text": "All folders",
@@ -10670,7 +10808,7 @@
     "bad": false
    },
    {
-    "text": "Unlocked until 8:18 p.m. It locks again ",
+    "text": "Unlocked until 8:44 p.m. It locks again ",
     "color": "rgb(255,255,255)",
     "bg": "rgb(19,21,55)",
     "ratio": 17.65,
@@ -11058,6 +11196,8 @@
   },
   "stranded": [],
   "strandedChecked": 16,
+  "hyphenBreaks": [],
+  "hyphenWords": 3,
   "contrast": [
    {
     "text": "All folders",
@@ -11080,7 +11220,7 @@
     "bad": false
    },
    {
-    "text": "Unlocked until 8:18 p.m. It locks again ",
+    "text": "Unlocked until 8:44 p.m. It locks again ",
     "color": "rgb(255,255,255)",
     "bg": "rgb(19,21,55)",
     "ratio": 17.65,
@@ -11468,6 +11608,8 @@
   },
   "stranded": [],
   "strandedChecked": 19,
+  "hyphenBreaks": [],
+  "hyphenWords": 4,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -12116,6 +12258,8 @@
   },
   "stranded": [],
   "strandedChecked": 19,
+  "hyphenBreaks": [],
+  "hyphenWords": 4,
   "contrast": [
    {
     "text": "Staff Portal · Admin",
@@ -12764,6 +12908,8 @@
   },
   "stranded": [],
   "strandedChecked": 14,
+  "hyphenBreaks": [],
+  "hyphenWords": 6,
   "contrast": [
    {
     "text": "Manifest Growth · Manifest Provision · M",
@@ -12968,6 +13114,8 @@
   },
   "stranded": [],
   "strandedChecked": 13,
+  "hyphenBreaks": [],
+  "hyphenWords": 6,
   "contrast": [
    {
     "text": "Manifest Growth · Manifest Provision · M",

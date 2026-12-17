@@ -98,3 +98,5 @@ Dummy data: Odette Fraser, odette.fraser@kclc.test, December 16, 2026 at 3:42 p.
 In the HTML only, whole personal names are bound with no-break spaces ("Odette Fraser" never splits) and the last two words of each paragraph are bound unless the last word is over 20 characters (a long email stays free). The plain-text bodies have none.
 
 Shared frame (src/lib/portal/email/templates.ts): "Kingsway" over "STAFF PORTAL", gold rule, 560 px column. Plain-text bodies are in `emails/*.txt`.
+
+Fix round 2 (no wording changed): the paused code field is now styled as disabled (grey fill, grey border, not-allowed cursor). The paused time stays "now plus 15 minutes", since the refusal carries no timestamp; `pauseEnds` documents this and is tested across the daylight-saving changes. The HTML emails now ship a dark-mode rule (`color-scheme: light dark`); plain-text bodies are untouched. In the access record, hyphenated words stay on one line and the last two words of a folder name are bound with a no-break space.
