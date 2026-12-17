@@ -8,14 +8,7 @@
    "clientWidth": 390,
    "bad": false
   },
-  "stranded": [
-   {
-    "tag": "p",
-    "text": "If this was you, you don’t need to do anything. If this wasn’t you, te",
-    "lastWord": "away.",
-    "lines": 3
-   }
-  ],
+  "stranded": [],
   "contrastFails": [],
   "minContrast": 9.5,
   "contrastCount": 7
@@ -43,14 +36,7 @@
    "clientWidth": 390,
    "bad": false
   },
-  "stranded": [
-   {
-    "tag": "p",
-    "text": "If this was you, you don’t need to do anything. If this wasn’t you, te",
-    "lastWord": "away.",
-    "lines": 3
-   }
-  ],
+  "stranded": [],
   "contrastFails": [],
   "minContrast": 9.5,
   "contrastCount": 6
@@ -78,14 +64,7 @@
    "clientWidth": 390,
    "bad": false
   },
-  "stranded": [
-   {
-    "tag": "p",
-    "text": "On December 16, 2026 at 3:42 p.m., an authenticator app was added to t",
-    "lastWord": "(odette.fraser@kclc.test).",
-    "lines": 4
-   }
-  ],
+  "stranded": [],
   "contrastFails": [],
   "minContrast": 9.5,
   "contrastCount": 5
@@ -141,14 +120,7 @@
    "clientWidth": 390,
    "bad": false
   },
-  "stranded": [
-   {
-    "tag": "p",
-    "text": "On December 16, 2026 at 3:42 p.m., an authenticator app was removed fr",
-    "lastWord": "(odette.fraser@kclc.test).",
-    "lines": 4
-   }
-  ],
+  "stranded": [],
   "contrastFails": [],
   "minContrast": 9.5,
   "contrastCount": 5
@@ -162,14 +134,7 @@
    "clientWidth": 1440,
    "bad": false
   },
-  "stranded": [
-   {
-    "tag": "p",
-    "text": "On December 16, 2026 at 3:42 p.m., an authenticator app was removed fr",
-    "lastWord": "(odette.fraser@kclc.test).",
-    "lines": 3
-   }
-  ],
+  "stranded": [],
   "contrastFails": [],
   "minContrast": 9.5,
   "contrastCount": 5

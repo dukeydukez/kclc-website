@@ -2,7 +2,9 @@
 
 Every user-facing string, verbatim from source. Paths are relative to the worktree `10_Active_Clients/kclc/kclc-website-sensitive-folders`.
 
-Approval key: **APPROVED** = Dwayne approved the wording. Source for the four emails: `docs/portal/LAUNCH-CHECKLIST.md:164` (December 16, 2026). Source for `factorTooNew`, `recordFull` and the setup line: the commissioning brief for this pack (no written record found in the repo; confirm before relying on it). Everything else is **not marked approved**.
+Approval key: **APPROVED** = Dwayne approved the wording as written. Source: `10_Active_Clients/kclc/LEDGER.md`, entry "2026-12-16 17:24": "Locked folders: Dwayne approved the 4 authenticator alert emails and two portal messages as written; the one-day-wait setup line is shown only to sensitive-folder members." The entry does not name the two messages; they are `factorTooNew` and `recordFull` per the project lead. The setup line is shown only to sensitive-folder members and super admins (`showSensitiveWait`, `opensSensitiveFolders`). Everything else is **not marked approved**.
+
+Round 2 note: two strings carry an invisible no-break space so the last word never strands. `unlock_refused` is "Refused: two-step new or\u00a0changed", and every alert email HTML paragraph binds its last two words. The wording is unchanged and the plain-text emails have none.
 
 ## Shared copy (src/lib/portal/files/sensitive.ts, SENSITIVE_COPY)
 | Key | String | Approved |
@@ -14,13 +16,13 @@ Approval key: **APPROVED** = Dwayne approved the wording. Source for the four em
 | wrongCode | That code didn’t work. Check your app and try again. | no |
 | paused | Too many tries. Wait 15 minutes, then try again. | no |
 | needsTwoStep | You need two-step sign-in to open this folder. | no |
-| newFactorWait (the setup line) | A new or changed authenticator can’t open sensitive folders until a day after you set it up. | **APPROVED**, for members only (shown on TotpSetup only when `showSensitiveWait`, and on the no-factor card) |
-| factorTooNew | Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask a super admin to remove the extra one. If you didn’t make a change, tell a super admin. | **APPROVED** |
+| newFactorWait (the setup line) | A new or changed authenticator can’t open sensitive folders until a day after you set it up. | **APPROVED** (LEDGER 2026-12-16 17:24), for sensitive-folder members only (shown on TotpSetup only when `showSensitiveWait`, and on the no-factor card) |
+| factorTooNew | Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask a super admin to remove the extra one. If you didn’t make a change, tell a super admin. | **APPROVED** (LEDGER 2026-12-16 17:24) |
 | setUpTwoStep | Set up two-step sign-in | no |
 | unlockedBanner(until) | Unlocked until {h:mm a.m./p.m.} It locks again on its own. | no |
 | lockNow | Lock now | no |
 | lockedAgain | This folder locked again. Enter your code to keep going. | no |
-| recordFull | That’s as many files as one unlock allows. Lock the folder, then enter your code again to keep going. | **APPROVED** |
+| recordFull (preview ?state=record_full) | That’s as many files as one unlock allows. Lock the folder, then enter your code again to keep going. | **APPROVED** (LEDGER 2026-12-16 17:24) |
 | cardHint | Needs your code | no |
 | adminSwitchLabel | Sensitive | no |
 | adminSwitchHint | Only this ministry’s members and super admins can open it, with their two-step code each time. Only super admins can change its members. | no |
@@ -41,7 +43,7 @@ Approval key: **APPROVED** = Dwayne approved the wording. Source for the four em
 - INVALID: Enter the 6-digit code from your authenticator app.
 - NOT_FOUND (folder): We couldn’t find that folder.
 - GENERIC: Something went wrong. Please try again.
-- NOT_FOUND (file, the "missing file" state): We couldn’t find that file.
+- NOT_FOUND (file, the "missing file" state, preview ?state=missing): We couldn’t find that file.
 - NO_PREVIEW: This file can’t be previewed. Download it instead.
 - LEAD_ONLY: Only the ministry lead or an admin can delete this file.
 - BAD_PATH: That upload doesn’t match this folder. Please try again.
@@ -65,7 +67,7 @@ Approval key: **APPROVED** = Dwayne approved the wording. Source for the four em
 - Empty cells: Email not on file; None
 - Empty state: Nothing recorded yet.
 - Paging button: Older
-- Kind labels (src/lib/portal/files/sensitive.ts): Code attempt, Wrong code, Entered code, Opened folder, Viewed file, Downloaded file, Uploaded file, Deleted file, Locked, Refused: two-step new or changed
+- Kind labels (src/lib/portal/files/sensitive.ts; the last has a no-break space before "changed"): Code attempt, Wrong code, Entered code, Opened folder, Viewed file, Downloaded file, Uploaded file, Deleted file, Locked, Refused: two-step new or changed
 
 ## Two-step setup page (src/app/portal/security/setup/page.tsx, src/components/portal/TotpSetup.tsx)
 - Title: Set up two-step sign-in
@@ -76,8 +78,8 @@ Approval key: **APPROVED** = Dwayne approved the wording. Source for the four em
 - Getting your code ready… / Copy setup key / Copied / Setup key / QR alt text: QR code for your authenticator app
 - Submit: Turn on two-step sign-in
 
-## The four alert emails (src/lib/portal/security-alerts/emails.ts) — all **APPROVED**
-Dummy data: Odette Fraser, odette.fraser@kclc.test, December 16, 2026 at 3:42 p.m. The checklist says "four alert emails" without listing them; the mapping below is the pack author's reading (person added, person removed, super admin changed, super admin unledgered). The super admin "removed" variant shares the changed template and is rendered as an extra.
+## The four alert emails (src/lib/portal/security-alerts/emails.ts) — all **APPROVED** (LEDGER 2026-12-16 17:24)
+Dummy data: Odette Fraser, odette.fraser@kclc.test, December 16, 2026 at 3:42 p.m. The ledger and `docs/portal/LAUNCH-CHECKLIST.md:164` say "four alert emails" without listing them; the mapping below is the pack author's reading (person added, person removed, super admin changed, super admin unledgered). The super admin "removed" variant shares the changed template and is rendered as an extra.
 
 1. Person, added. Subject: Two-step sign-in: a new authenticator was added. Heading: A new authenticator was added.
    Hi Odette Fraser, / On December 16, 2026 at 3:42 p.m., an authenticator app was added to your KCLC staff portal account. / For your safety, it can’t open sensitive folders until a day has passed. / If this was you, you don’t need to do anything. If this wasn’t you, tell a super admin right away.
