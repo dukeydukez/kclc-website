@@ -80,5 +80,6 @@ export const SENSITIVE_KIND_LABELS: Record<Database["public"]["Enums"]["sensitiv
   upload: "Uploaded file",
   delete: "Deleted file",
   lock: "Locked",
-  unlock_refused: "Refused: two-step new or changed",
+  // No-break space before the last word, so the label never strands it.
+  unlock_refused: "Refused: two-step new or\u00a0changed",
 };

@@ -38,8 +38,11 @@ function method(factorType: string | null): string {
   return factorType === "totp" || factorType === null ? "an authenticator app" : "a two-step sign-in method";
 }
 
+/** Binds the last two words with a no-break space so a paragraph never ends on a lone word. HTML only; the plain text stays as written. */
+const bindEnd = (p: string) => p.replace(/ (\S+)$/, "\u00a0$1");
+
 function build(subject: string, heading: string, paragraphs: readonly string[]): PortalEmail {
-  const html = layout(escapeHtml(heading), paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("\n"));
+  const html = layout(escapeHtml(heading), paragraphs.map((p) => `<p>${bindEnd(escapeHtml(p))}</p>`).join("\n"));
   const text = [heading, "", ...paragraphs.flatMap((p, i) => (i === 0 ? [p] : ["", p]))].join("\n");
   return { subject: subjectSafe(subject), html, text };
 }

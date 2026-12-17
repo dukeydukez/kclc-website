@@ -104,7 +104,7 @@ describe("SENSITIVE_KIND_LABELS", () => {
       upload: "Uploaded file",
       delete: "Deleted file",
       lock: "Locked",
-      unlock_refused: "Refused: two-step new or changed",
+      unlock_refused: "Refused: two-step new or\u00a0changed",
     });
   });
 });

@@ -43,7 +43,7 @@ describe("personAlertEmail", () => {
         "If this was you, you don’t need to do anything. If this wasn’t you, tell a super admin right away.",
       ].join("\n"),
     );
-    expect(email?.html).toContain("If this wasn’t you, tell a super admin right away.");
+    expect(email?.html).toContain("If this wasn’t you, tell a super admin right\u00a0away.");
   });
 
   it("a removed authenticator", () => {
@@ -102,5 +102,19 @@ describe("every alert email", () => {
         expect(part).not.toMatch(/\b\d{6}\b/);
       }
     }
+  });
+});
+
+describe("no stranded last word", () => {
+  const NBSP = "\u00a0";
+
+  it("binds the last two words of every HTML paragraph, and leaves the plain text alone", () => {
+    const person = personAlertEmail(base);
+    expect(person?.html).toContain(`tell a super admin right${NBSP}away.</p>`);
+    expect(person?.text).toContain("tell a super admin right away.");
+    expect(person?.text).not.toContain(NBSP);
+    const admin = adminAlertEmail(base);
+    expect(admin.html).toContain(`Tia Team${NBSP}(tia@kclc.test).</p>`);
+    expect(admin.text).not.toContain(NBSP);
   });
 });
