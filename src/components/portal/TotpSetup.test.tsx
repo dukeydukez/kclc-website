@@ -2,22 +2,28 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const listFactors = vi.hoisted(() => vi.fn(async () => ({ data: { all: [], totp: [] }, error: null })));
+const enroll = vi.hoisted(() => vi.fn(async () => ({ data: { id: "f1", totp: { qr_code: "data:image/svg+xml,x", secret: "ABC" } }, error: null })));
+const createClient = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/lib/portal/supabase/browser", () => ({
-  createPortalBrowserClient: () => ({
-    auth: {
-      mfa: {
-        listFactors: async () => ({ data: { all: [], totp: [] }, error: null }),
-        unenroll: async () => ({ data: {}, error: null }),
-        enroll: async () => ({ data: { id: "f1", totp: { qr_code: "data:image/svg+xml,x", secret: "ABC" } }, error: null }),
+  createPortalBrowserClient: () => {
+    createClient();
+    return {
+      auth: {
+        mfa: { listFactors, unenroll: async () => ({ data: {}, error: null }), enroll },
       },
-    },
-  }),
+    };
+  },
 }));
 
 const { TotpSetup } = await import("./TotpSetup");
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  createClient.mockClear();
+  enroll.mockClear();
+});
 
 describe("TotpSetup", () => {
   it("says that finishing setup signs out other devices that haven't done this step", async () => {
@@ -36,5 +42,22 @@ describe("TotpSetup", () => {
     render(<TotpSetup next="/portal" showSensitiveWait={false} />);
     await screen.findByText("Finishing setup signs you out on other devices that haven’t done this step.");
     expect(screen.queryByText(WAIT)).toBeNull();
+  });
+
+  describe("preview (dev only)", () => {
+    const preview = { qrCode: "data:image/svg+xml,x", secret: "PREVIEWSECRET" };
+
+    it("shows the ready screen at once and never touches the Supabase client", () => {
+      render(<TotpSetup next="/portal" showSensitiveWait preview={preview} />);
+      expect(screen.getByText("PREVIEWSECRET")).toBeTruthy();
+      expect(screen.getByText(WAIT)).toBeTruthy();
+      expect(createClient).not.toHaveBeenCalled();
+      expect(enroll).not.toHaveBeenCalled();
+    });
+
+    it("leaves the wait line out when it is off", () => {
+      render(<TotpSetup next="/portal" showSensitiveWait={false} preview={preview} />);
+      expect(screen.queryByText(WAIT)).toBeNull();
+    });
   });
 });

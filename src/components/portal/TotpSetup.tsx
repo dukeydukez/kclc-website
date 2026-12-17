@@ -14,15 +14,15 @@ type State =
 
 /** Enrols a new TOTP factor: QR code, secret and the first code. */
 /** showSensitiveWait: the person can open sensitive folders, so warn about the day's wait. */
-export function TotpSetup({ next, showSensitiveWait }: { next: string; showSensitiveWait: boolean }) {
+export function TotpSetup({ next, showSensitiveWait, preview }: { next: string; showSensitiveWait: boolean; preview?: { qrCode: string; secret: string } }) {
   const router = useRouter();
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const [state, setState] = useState<State>(preview ? { kind: "ready", factorId: "preview", ...preview } : { kind: "loading" });
   const [copied, setCopied] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
     // Strict Mode runs effects twice in development; enrol once.
-    if (started.current) return;
+    if (preview || started.current) return;
     started.current = true;
     (async () => {
       try {
@@ -51,7 +51,7 @@ export function TotpSetup({ next, showSensitiveWait }: { next: string; showSensi
         setState({ kind: "error" });
       }
     })();
-  }, [next, router]);
+  }, [next, router, preview]);
 
   if (state.kind === "loading") return <p role="status" className="text-center text-sm text-subtext">Getting your code ready…</p>;
   if (state.kind === "error") {

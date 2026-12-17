@@ -8,7 +8,8 @@ import { PREVIEW_VIEWER } from "@/app/portal/preview/viewer";
 import { previewSensitiveCard, previewSensitiveFolder } from "../fixtures";
 
 // Dev-only fixture screen for screenshots and design review. Production 404s.
-// ?state=locked (default) | wrong | paused | too_new | no_factor | unlocked | expired.
+// ?state=locked (default) | wrong | paused | too_new | no_factor | unlocked | expired | record_full | missing.
+// record_full and missing show the folder open with the error line a failed View or Download leaves under the first file.
 // Nothing here calls the server: the unlock form and Lock now are inert.
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,12 @@ const RESULTS: Record<string, UnlockResult> = {
   too_new: { ok: false, reason: "factor_too_new", message: SENSITIVE_COPY.factorTooNew },
 };
 
+/** The error lines FileActions shows after a failed click. Missing file is NOT_FOUND in src/lib/portal/files/actions.ts. */
+const FILE_ERRORS: Record<string, string> = {
+  record_full: SENSITIVE_COPY.recordFull,
+  missing: "We couldn’t find that file.",
+};
+
 /** Unlocked: 15 minutes from the request. Expired: already past, so the banner flips on load. */
 function previewLockAt(expired: boolean): string {
   return new Date(Date.now() + (expired ? -60_000 : 15 * 60_000)).toISOString();
@@ -30,12 +37,12 @@ export default async function SensitiveFolderPreviewPage({ searchParams }: { sea
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
   const state = typeof params.state === "string" ? params.state : "locked";
-  const open = state === "unlocked" || state === "expired";
+  const open = state === "unlocked" || state === "expired" || state in FILE_ERRORS;
   const lockAt = previewLockAt(state === "expired");
   return (
     <PortalShell isAdmin={PREVIEW_VIEWER.isAdmin} plans={PREVIEW_VIEWER.plans} currentPath="/portal/files">
       {open ? (
-        <FolderScreen key={state} basePath={BASE} data={previewSensitiveFolder(lockAt)} preview />
+        <FolderScreen key={state} basePath={BASE} data={previewSensitiveFolder(lockAt)} preview fileErrorPreview={FILE_ERRORS[state]} />
       ) : (
         <SensitiveUnlock
           key={state}

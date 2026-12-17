@@ -16,12 +16,14 @@ type Props = {
   folderHref?: (folderId: string) => string;
   /** A sensitive folder's id, so a stale list after it re-locks gets the locked-again copy. */
   folderId?: string;
+  /** Dev preview only: an error line on the first row's buttons. */
+  previewError?: string;
 };
 
-export function FileList({ files, canDelete, deleteNote, folderHref, folderId }: Props) {
+export function FileList({ files, canDelete, deleteNote, folderHref, folderId, previewError }: Props) {
   return (
     <ul className="divide-y divide-silver/60">
-      {files.map((f) => (
+      {files.map((f, i) => (
         <li key={f.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             {f.thumbUrl ? <FileThumb src={f.thumbUrl} /> : null}
@@ -51,6 +53,7 @@ export function FileList({ files, canDelete, deleteNote, folderHref, folderId }:
             viewable={f.preview !== null}
             canDelete={canDelete}
             deleteNote={canDelete ? null : deleteNote}
+            previewError={i === 0 ? previewError : undefined}
           />
         </li>
       ))}

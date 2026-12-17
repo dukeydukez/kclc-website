@@ -86,3 +86,20 @@ describe("FileList previews", () => {
     expect(tab.close).toHaveBeenCalled();
   });
 });
+
+describe("FileList previewError (dev preview only)", () => {
+  it("shows the message once, on the first row, without calling the server", () => {
+    render(<FileList canDelete={false} previewError="That’s as many files as one unlock allows." files={[entry({ id: "a", name: "one.pdf" }), entry({ id: "b", name: "two.pdf" })]} />);
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].textContent).toBe("That’s as many files as one unlock allows.");
+    // Capped width, so a long line wraps beside the buttons instead of squeezing the file name.
+    expect(alerts[0].className).toContain("max-w-");
+    expect(downloadUrl).not.toHaveBeenCalled();
+  });
+
+  it("shows nothing without it", () => {
+    render(<FileList canDelete={false} files={[entry({ id: "a", name: "one.pdf" })]} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

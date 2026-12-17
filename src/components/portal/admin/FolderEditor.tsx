@@ -59,39 +59,88 @@ export function FolderRow({
   folder,
   ministryName,
   superAdmin = false,
+  preview = false,
 }: {
   folder: FolderEntry;
   ministryName: string;
   /** The Sensitive switch shows to super admins only, on ministry folders only. */
   superAdmin?: boolean;
+  /** Dev preview only: nothing calls the server. */
+  preview?: boolean;
 }) {
   const [name, setName] = useState(folder.name);
   const [sortOrder, setSortOrder] = useState(String(folder.sortOrder));
   const { result, pending, run } = useAdminRun();
   return (
-    <tr className="border-t border-silver align-top">
-      <td className="py-2 pr-3">
+    <tr className="border-t border-silver align-top max-sm:block max-sm:py-3">
+      <td className="py-2 pr-3 max-sm:block max-sm:py-1 max-sm:pr-0">
         <label htmlFor={`fn-${folder.id}`} className="sr-only">Folder name</label>
         <input id={`fn-${folder.id}`} className={INPUT} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         <FormMessage result={result} />
         {superAdmin && folder.visibility === "ministry" ? (
           <div className="mt-3 max-w-md">
-            <PlanSwitch kind="sensitive" targetId={folder.id} initial={folder.sensitive} />
+            <PlanSwitch kind="sensitive" targetId={folder.id} initial={folder.sensitive} preview={preview} />
           </div>
         ) : null}
       </td>
-      <td className="py-2 pr-3 text-sm">{VISIBILITY_LABELS[folder.visibility]}</td>
-      <td className="py-2 pr-3 text-sm">{ministryName}</td>
-      <td className="py-2 pr-3">
+      <td className="py-2 pr-3 text-sm max-sm:block max-sm:py-0.5">
+        <span className="font-semibold text-navy sm:hidden">Who can see it: </span>
+        {VISIBILITY_LABELS[folder.visibility]}
+      </td>
+      <td className="py-2 pr-3 text-sm max-sm:block max-sm:py-0.5">
+        <span className="font-semibold text-navy sm:hidden">Ministry: </span>
+        {ministryName}
+      </td>
+      <td className="py-2 pr-3 max-sm:block max-sm:py-1">
         <label htmlFor={`fo-${folder.id}`} className="sr-only">Order</label>
+        <span aria-hidden="true" className="mb-1 block text-sm font-semibold text-navy sm:hidden">Order</span>
         <input id={`fo-${folder.id}`} type="number" min={0} max={9999} className={`${INPUT} w-20`} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
       </td>
-      <td className="space-x-2 py-2">
-        <button type="button" className={SECONDARY} disabled={pending} onClick={() => run(() => updateFolder({ id: folder.id, name, sortOrder }))}>
+      <td className="space-x-2 py-2 max-sm:block">
+        <button type="button" className={SECONDARY} disabled={pending} onClick={() => (preview ? undefined : run(() => updateFolder({ id: folder.id, name, sortOrder })))}>
           Save
         </button>
-        <ActionButton label="Delete" tone="danger" confirm={`Delete the ${folder.name} folder? It must be empty.`} action={() => deleteFolder(folder.id)} />
+        <ActionButton label="Delete" tone="danger" confirm={`Delete the ${folder.name} folder? It must be empty.`} action={() => deleteFolder(folder.id)} preview={preview} />
       </td>
     </tr>
+  );
+}
+
+/** The folders table: one row each on a desktop, stacked cards at 390 so nothing scrolls sideways. */
+export function FoldersTable({
+  folders,
+  ministries,
+  superAdmin,
+  preview = false,
+}: {
+  folders: FolderEntry[];
+  ministries: MinistryOption[];
+  superAdmin: boolean;
+  preview?: boolean;
+}) {
+  return (
+    <table className="w-full text-left">
+      <caption className="sr-only">Folders, who can see them and their order</caption>
+      <thead className="text-xs uppercase tracking-wide text-burgundy sr-only sm:not-sr-only">
+        <tr>
+          <th scope="col" className="pb-2 pr-3">Name</th>
+          <th scope="col" className="pb-2 pr-3">Who can see it</th>
+          <th scope="col" className="pb-2 pr-3">Ministry</th>
+          <th scope="col" className="pb-2 pr-3">Order</th>
+          <th scope="col" className="pb-2"><span className="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {folders.map((f) => (
+          <FolderRow
+            key={f.id}
+            folder={f}
+            superAdmin={superAdmin}
+            preview={preview}
+            ministryName={f.ministryId ? (ministries.find((m) => m.id === f.ministryId)?.name ?? "Archived ministry") : "Church-wide"}
+          />
+        ))}
+      </tbody>
+    </table>
   );
 }

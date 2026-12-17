@@ -4,15 +4,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FolderEntry } from "@/lib/portal/admin/load";
 
 const setFolderSensitive = vi.fn();
+const updateFolder = vi.fn();
+const deleteFolder = vi.fn();
 vi.mock("@/lib/portal/admin/content-actions", () => ({
   createFolder: vi.fn(),
-  deleteFolder: vi.fn(),
-  updateFolder: vi.fn(),
+  deleteFolder: (...a: unknown[]) => deleteFolder(...a),
+  updateFolder: (...a: unknown[]) => updateFolder(...a),
   setFolderSensitive: (...a: unknown[]) => setFolderSensitive(...a),
 }));
 vi.mock("@/lib/portal/admin/actions", () => ({ setPlanApprover: vi.fn(), setMinistryWritesPlan: vi.fn() }));
 
-const { FolderRow } = await import("./FolderEditor");
+const { FolderRow, FoldersTable } = await import("./FolderEditor");
 
 afterEach(cleanup);
 
@@ -26,11 +28,11 @@ const folder = (over: Partial<FolderEntry> = {}): FolderEntry => ({
   ...over,
 });
 
-const row = (f: FolderEntry, superAdmin: boolean) =>
+const row = (f: FolderEntry, superAdmin: boolean, preview = false) =>
   render(
     <table>
       <tbody>
-        <FolderRow folder={f} ministryName="Intercession" superAdmin={superAdmin} />
+        <FolderRow folder={f} ministryName="Intercession" superAdmin={superAdmin} preview={preview} />
       </tbody>
     </table>,
   );
@@ -62,6 +64,46 @@ describe("FolderRow Sensitive switch", () => {
 
   it("guard: hides the switch on a church-wide folder", () => {
     row(folder({ visibility: "all", ministryId: null }), true);
+    expect(screen.queryByRole("switch", { name: "Sensitive" })).toBeNull();
+  });
+});
+
+describe("FolderRow preview (dev only)", () => {
+  it("flips the Sensitive switch locally and never calls the server", async () => {
+    row(folder({ sensitive: true }), true, true);
+    const sw = screen.getByRole("switch", { name: "Sensitive" });
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    await act(async () => {
+      fireEvent.click(sw);
+    });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    expect(setFolderSensitive).not.toHaveBeenCalled();
+  });
+
+  it("Save does nothing on the server", async () => {
+    row(folder(), true, true);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    expect(updateFolder).not.toHaveBeenCalled();
+    expect(deleteFolder).not.toHaveBeenCalled();
+  });
+});
+
+describe("FoldersTable", () => {
+  it("names each folder's ministry, church-wide or archived, and only super admins get the switch", () => {
+    const folders = [
+      folder({ id: "a1", name: "Altar Call", ministryId: "m1" }),
+      folder({ id: "b2", name: "Policies", visibility: "all", ministryId: null }),
+      folder({ id: "c3", name: "Old plans", ministryId: "gone" }),
+    ];
+    const { unmount } = render(<FoldersTable folders={folders} ministries={[{ id: "m1", name: "Intercession" }]} superAdmin />);
+    expect(screen.getByText("Intercession")).toBeTruthy();
+    expect(screen.getByText("Church-wide")).toBeTruthy();
+    expect(screen.getByText("Archived ministry")).toBeTruthy();
+    expect(screen.getAllByRole("switch", { name: "Sensitive" })).toHaveLength(2);
+    unmount();
+    render(<FoldersTable folders={folders} ministries={[]} superAdmin={false} />);
     expect(screen.queryByRole("switch", { name: "Sensitive" })).toBeNull();
   });
 });

@@ -16,10 +16,12 @@ type Props = {
   uploadPreview?: UploadState;
   /** Dev preview only: the unlocked banner never calls the server or refreshes. */
   preview?: boolean;
+  /** Dev preview only: an error line on the first file's buttons (record full, missing file). */
+  fileErrorPreview?: string;
 };
 
 /** One folder: its files, and the upload form for people who may add to it. */
-export function FolderScreen({ basePath, data, error, uploadPreview, preview }: Props) {
+export function FolderScreen({ basePath, data, error, uploadPreview, preview, fileErrorPreview }: Props) {
   return (
     <div className={pageClass()}>
       <Link href={basePath} className={BACK}>
@@ -33,16 +35,16 @@ export function FolderScreen({ basePath, data, error, uploadPreview, preview }: 
       {data?.lockAt ? (
         // An unlocked sensitive folder: everything below goes at lockAt.
         <UnlockedBanner lockAt={data.lockAt} preview={preview}>
-          <FolderBody data={data} uploadPreview={uploadPreview} />
+          <FolderBody data={data} uploadPreview={uploadPreview} fileErrorPreview={fileErrorPreview} />
         </UnlockedBanner>
       ) : data ? (
-        <FolderBody data={data} uploadPreview={uploadPreview} />
+        <FolderBody data={data} uploadPreview={uploadPreview} fileErrorPreview={fileErrorPreview} />
       ) : null}
     </div>
   );
 }
 
-function FolderBody({ data, uploadPreview }: { data: FolderData; uploadPreview?: UploadState }) {
+function FolderBody({ data, uploadPreview, fileErrorPreview }: { data: FolderData; uploadPreview?: UploadState; fileErrorPreview?: string }) {
   const { folder, files } = data;
   const count = files.length === 1 ? "1 file" : `${files.length} files`;
   return (
@@ -65,6 +67,7 @@ function FolderBody({ data, uploadPreview }: { data: FolderData; uploadPreview?:
               canDelete={data.canDelete}
               deleteNote={data.deleteNote}
               folderId={folder.sensitive ? folder.id : undefined}
+              previewError={fileErrorPreview}
             />
           ) : (
             <EmptyState title="Nothing in this folder yet.">

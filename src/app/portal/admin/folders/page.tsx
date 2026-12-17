@@ -1,5 +1,5 @@
 import { AdminFrame, Empty, Panel } from "@/components/portal/admin/AdminFrame";
-import { FolderRow, NewFolderForm } from "@/components/portal/admin/FolderEditor";
+import { FoldersTable, NewFolderForm } from "@/components/portal/admin/FolderEditor";
 import { loadFolders } from "@/lib/portal/admin/load";
 
 export const dynamic = "force-dynamic";
@@ -20,30 +20,7 @@ export default async function FoldersPage() {
             {load.data.folders.length === 0 ? (
               <Empty>No folders yet.</Empty>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-left">
-                  <caption className="sr-only">Folders, who can see them and their order</caption>
-                  <thead className="text-xs uppercase tracking-wide text-burgundy">
-                    <tr>
-                      <th scope="col" className="pb-2 pr-3">Name</th>
-                      <th scope="col" className="pb-2 pr-3">Who can see it</th>
-                      <th scope="col" className="pb-2 pr-3">Ministry</th>
-                      <th scope="col" className="pb-2 pr-3">Order</th>
-                      <th scope="col" className="pb-2"><span className="sr-only">Actions</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {load.data.folders.map((f) => (
-                      <FolderRow
-                        key={f.id}
-                        folder={f}
-                        superAdmin={load.superAdmin}
-                        ministryName={f.ministryId ? (load.data.ministries.find((m) => m.id === f.ministryId)?.name ?? "Archived ministry") : "Church-wide"}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <FoldersTable folders={load.data.folders} ministries={load.data.ministries} superAdmin={load.superAdmin} />
             )}
           </Panel>
         </>

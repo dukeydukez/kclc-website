@@ -17,12 +17,14 @@ type Props = {
   viewable?: boolean;
   /** Replaces the delete control where only an admin may delete. */
   deleteNote?: string | null;
+  /** Dev preview only: an error line to show as if a click had just failed. */
+  previewError?: string;
 };
 
-export function FileActions({ fileId, folderId, name, canDelete, viewable = false, deleteNote }: Props) {
+export function FileActions({ fileId, folderId, name, canDelete, viewable = false, deleteNote, previewError }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(previewError ?? null);
 
   function download() {
     setError(null);
@@ -78,7 +80,7 @@ export function FileActions({ fileId, folderId, name, canDelete, viewable = fals
       </div>
       {!canDelete && deleteNote ? <p className="text-xs text-subtext">{deleteNote}</p> : null}
       {error ? (
-        <p role="alert" className="text-sm text-burgundy">
+        <p role="alert" className="max-w-xs text-sm text-burgundy sm:text-right">
           {error}
         </p>
       ) : null}
