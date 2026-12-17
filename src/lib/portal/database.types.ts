@@ -268,6 +268,7 @@ export type Database = {
           occurred_at: string
           person_email: string | null
           person_name: string | null
+          person_opens_sensitive: boolean
         }[]
       }
       claim_push_batch: {

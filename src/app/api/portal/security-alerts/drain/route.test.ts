@@ -41,6 +41,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   person_email: "tia@kclc.test",
   person_name: "Tia Team",
   admin_emails: ["a@kclc.test", "b@kclc.test"],
+  person_opens_sensitive: true,
   ...over,
 });
 
@@ -110,6 +111,17 @@ describe("GET /api/portal/security-alerts/drain", () => {
     expect(sent()[2]).toMatchObject({ to: "b@kclc.test", idempotencyKey: `security-alert:${ROW}:admin:${hashOf("b@kclc.test")}` });
     expect(String(sent()[0].subject)).toBe("Two-step sign-in: a new authenticator was added");
     expect(finishes()).toEqual([{ p_id: ROW, p_sent: true, p_no_recipient: false }]);
+  });
+
+  it("the person's email carries the one-day-wait line only when the row says they can open a sensitive folder", async () => {
+    claims = [{ data: [row()], error: null }, { data: [], error: null }];
+    await call(`Bearer ${SECRET}`);
+    expect(String(sent()[0].text)).toContain("sensitive folders");
+    vi.clearAllMocks();
+    claims = [{ data: [row({ person_opens_sensitive: false })], error: null }, { data: [], error: null }];
+    await call(`Bearer ${SECRET}`);
+    expect(String(sent()[0].text)).not.toContain("sensitive folders");
+    expect(String(sent()[1].text)).not.toContain("tell Dwayne");
   });
 
   it("a retry after the admin list changed reuses the keys of admins who stay, and keys carry no address", async () => {

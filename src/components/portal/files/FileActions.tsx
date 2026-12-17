@@ -5,7 +5,9 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteFile, downloadUrl, viewUrl } from "@/lib/portal/files/actions";
+import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 import { Button } from "../ui";
+import { useBannerNotice } from "./BannerNotice";
 
 type Props = {
   fileId: string;
@@ -24,7 +26,17 @@ type Props = {
 export function FileActions({ fileId, folderId, name, canDelete, viewable = false, deleteNote, previewError }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(previewError ?? null);
+  const [localError, setLocalError] = useState<string | null>(previewError ?? null);
+  const banner = useBannerNotice();
+  // A full access record is not about this one file, so it goes beside Lock now.
+  const setError = (message: string | null) => {
+    if (message === SENSITIVE_COPY.recordFull && banner) banner(message);
+    else {
+      banner?.("");
+      setLocalError(message);
+    }
+  };
+  const error = localError;
 
   function download() {
     setError(null);

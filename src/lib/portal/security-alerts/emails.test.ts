@@ -11,6 +11,7 @@ const base: AlertFacts = {
   occurredAt: AT,
   personName: "Tia Team",
   personEmail: "tia@kclc.test",
+  personOpensSensitive: true,
 };
 
 const all = (facts: AlertFacts) => {
@@ -40,10 +41,37 @@ describe("personAlertEmail", () => {
         "",
         "For your safety, it can’t open sensitive folders until a day has passed.",
         "",
-        "If this was you, you don’t need to do anything. If this wasn’t you, tell a super admin right away.",
+        "If this was you, you don’t need to do anything. If this wasn’t you, tell Dwayne right away.",
       ].join("\n"),
     );
-    expect(email?.html).toContain("If this wasn’t you, tell a super admin right\u00a0away.");
+    expect(email?.html).toContain("If this wasn’t you, tell Dwayne right\u00a0away.");
+  });
+
+  it("leaves the one-day-wait line out for someone who can't open a sensitive folder", () => {
+    const email = personAlertEmail({ ...base, personOpensSensitive: false });
+    expect(email?.text).not.toContain("sensitive folders");
+    expect(email?.html).not.toContain("sensitive folders");
+    expect(email?.text).toBe(
+      [
+        "A new authenticator was added",
+        "",
+        "Hi Tia Team,",
+        "",
+        "On December 16, 2026 at 3:42 p.m., an authenticator app was added to your KCLC staff portal account.",
+        "",
+        "If this was you, you don’t need to do anything. If this wasn’t you, tell Dwayne right away.",
+      ].join("\n"),
+    );
+  });
+
+  it("the removed email tells Dwayne, and never mentions sensitive folders", () => {
+    const email = personAlertEmail({ ...base, event: "factor_removed" });
+    expect(email?.text).toContain("If this wasn’t you, tell Dwayne right away.");
+    expect(email?.text).not.toContain("super admin");
+  });
+
+  it("the two super admin emails still say super admin where they speak to one", () => {
+    expect(adminAlertEmail(base).text).not.toContain("tell Dwayne");
   });
 
   it("a removed authenticator", () => {
@@ -110,11 +138,30 @@ describe("no stranded last word", () => {
 
   it("binds the last two words of every HTML paragraph, and leaves the plain text alone", () => {
     const person = personAlertEmail(base);
-    expect(person?.html).toContain(`tell a super admin right${NBSP}away.</p>`);
-    expect(person?.text).toContain("tell a super admin right away.");
+    expect(person?.html).toContain(`tell Dwayne right${NBSP}away.</p>`);
+    expect(person?.text).toContain("tell Dwayne right away.");
     expect(person?.text).not.toContain(NBSP);
     const admin = adminAlertEmail(base);
-    expect(admin.html).toContain(`Tia Team${NBSP}(tia@kclc.test).</p>`);
+    expect(admin.html).toContain(`Tia${NBSP}Team${NBSP}(tia@kclc.test).</p>`);
     expect(admin.text).not.toContain(NBSP);
+  });
+
+  it("keeps a whole personal name together in the HTML, and never in the plain text", () => {
+    const facts = { ...base, personName: "Odette Fraser", personEmail: "odette@kclc.test" };
+    const person = personAlertEmail(facts);
+    expect(person?.html).toContain(`Hi Odette${NBSP}Fraser,`);
+    expect(person?.text).toContain("Hi Odette Fraser,");
+    const admin = adminAlertEmail({ ...facts, event: "factor_unledgered" });
+    expect(admin.html).toContain(`Odette${NBSP}Fraser (odette@kclc.test)`);
+    expect(admin.html).toContain(`Ask Odette${NBSP}Fraser whether`);
+    expect(admin.html).toContain(`Odette${NBSP}Fraser’s`);
+    expect(admin.text).not.toContain(NBSP);
+  });
+
+  it("does not glue a very long last token to the word before it", () => {
+    const long = "a".repeat(30);
+    const admin = adminAlertEmail({ ...base, personName: null, personEmail: `${long}@kclc.test` });
+    expect(admin.html).not.toContain(`${NBSP}${long}`);
+    expect(admin.html).toContain(`account of ${long}@kclc.test.`);
   });
 });

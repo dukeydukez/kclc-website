@@ -29,6 +29,16 @@ export function lockAt(unlockedAt: Date): Date {
   return new Date(unlockedAt.getTime() + SENSITIVE_UNLOCK_MINUTES * 60_000);
 }
 
+/** When a pause that starts now ends: one attempt window on. The database still decides. */
+export function pauseEnds(start: Date): Date {
+  return new Date(start.getTime() + UNLOCK_ATTEMPT_WINDOW_MINUTES * 60_000);
+}
+
+/** A short name (Altar Call, a person's name) joined with no-break spaces so it never splits across lines. Long names are left to wrap. */
+export function keepWhole(name: string, max = 24): string {
+  return name.length <= max ? name.replace(/ /g, "\u00a0") : name;
+}
+
 const TORONTO_TIME = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Toronto",
   hour: "numeric",
@@ -49,14 +59,15 @@ export const SENSITIVE_COPY = {
     `Enter the 6-digit code from your authenticator app to open ${folderName} for ${SENSITIVE_UNLOCK_MINUTES} minutes.`,
   unlockButton: "Unlock folder",
   recordNotice:
-    "Each time you open this folder or a file in it, we record your name and the time. Super admins can see that record.",
+    "Each time you try a code, open this folder, open or download a file, or add or delete one, we record your name and the time. Super admins can see that record.",
   wrongCode: "That code didn’t work. Check your app and try again.",
-  paused: `Too many tries. Wait ${UNLOCK_ATTEMPT_WINDOW_MINUTES} minutes, then try again.`,
+  /** until is already a clock time ending in a period ("7:15 p.m."), so the sentence ends there. */
+  paused: (until: Date) => `Too many tries. Try again after ${formatLockTime(until)}`,
   needsTwoStep: "You need two-step sign-in to open this folder.",
   /** Shown on the no-factor card and the two-step setup screen: sensitive_factor_ready waits 24 hours from the first verify. */
   newFactorWait: "A new or changed authenticator can’t open sensitive folders until a day after you set it up.",
   factorTooNew:
-    "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask a super admin to remove the extra one. If you didn’t make a change, tell a super admin.",
+    "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask Dwayne to remove the extra one. If you didn’t make a change, tell Dwayne.",
   setUpTwoStep: "Set up two-step sign-in",
   unlockedBanner: (until: Date) => `Unlocked until ${formatLockTime(until)} It locks again on its own.`,
   lockNow: "Lock now",
@@ -65,6 +76,8 @@ export const SENSITIVE_COPY = {
   recordFull: "That’s as many files as one unlock allows. Lock the folder, then enter your code again to keep going.",
   cardHint: "Needs your code",
   adminSwitchLabel: "Sensitive",
+  /** The switch's accessible name in the folders table, so each switch says which folder it changes. */
+  adminSwitchName: (folderName: string) => `Sensitive folder: ${folderName}`,
   adminSwitchHint:
     "Only this ministry’s members and super admins can open it, with their two-step code each time. Only super admins can change its members.",
   membersLocked: "Only a super admin can change who’s on this ministry.",
@@ -73,7 +86,7 @@ export const SENSITIVE_COPY = {
 export const SENSITIVE_KIND_LABELS: Record<Database["public"]["Enums"]["sensitive_access_kind"], string> = {
   unlock_attempt: "Code attempt",
   unlock_failed: "Wrong code",
-  unlock: "Entered code",
+  unlock: "Unlocked with code",
   folder_open: "Opened folder",
   view: "Viewed file",
   download: "Downloaded file",

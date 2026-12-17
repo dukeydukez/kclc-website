@@ -114,6 +114,9 @@ const ROUTES = [
 ];
 
 const WIDTHS = [390, 1440];
+/** The admin folders table stacks up to 1280, so check the widths in between where it once overflowed. */
+const MID_WIDTHS = [700, 768, 1024, 1280];
+const MID_ROUTES = ["/portal/preview/admin/folders", "/portal/preview/admin/folders?state=off"];
 
 type Clip = { text: string; reason: string };
 
@@ -211,6 +214,22 @@ for (const width of WIDTHS) {
       const response = await page.goto(route, { waitUntil: "networkidle" });
       expect(response?.status(), `${route} should load`).toBe(200);
 
+      const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(scrollWidth, "page must not scroll sideways").toBeLessThanOrEqual(innerWidth);
+      expect(await clippedText(page)).toEqual([]);
+    });
+  }
+}
+
+for (const width of MID_WIDTHS) {
+  for (const route of MID_ROUTES) {
+    test(`${route} at ${width}px: no horizontal overflow, no clipped text`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const response = await page.goto(route, { waitUntil: "networkidle" });
+      expect(response?.status(), `${route} should load`).toBe(200);
       const { scrollWidth, innerWidth } = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,

@@ -8,7 +8,9 @@ import {
   UNLOCK_ATTEMPT_LIMIT,
   UNLOCK_ATTEMPT_WINDOW_MINUTES,
   formatLockTime,
+  keepWhole,
   lockAt,
+  pauseEnds,
   unlockInputSchema,
 } from "./sensitive";
 import type { Database } from "../database.types";
@@ -97,7 +99,7 @@ describe("SENSITIVE_KIND_LABELS", () => {
     expect(SENSITIVE_KIND_LABELS).toEqual({
       unlock_attempt: "Code attempt",
       unlock_failed: "Wrong code",
-      unlock: "Entered code",
+      unlock: "Unlocked with code",
       folder_open: "Opened folder",
       view: "Viewed file",
       download: "Downloaded file",
@@ -114,6 +116,7 @@ describe("SENSITIVE_COPY", () => {
     ...Object.values(SENSITIVE_COPY).flatMap((v) => (typeof v === "string" ? [v] : [])),
     SENSITIVE_COPY.lockedBody("Pastoral care"),
     SENSITIVE_COPY.unlockedBanner(new Date("2027-03-04T20:42:00Z")),
+    SENSITIVE_COPY.paused(new Date("2027-03-04T20:42:00Z")),
   ];
 
   it("renders the spec text", () => {
@@ -123,16 +126,16 @@ describe("SENSITIVE_COPY", () => {
     );
     expect(SENSITIVE_COPY.unlockButton).toBe("Unlock folder");
     expect(SENSITIVE_COPY.recordNotice).toBe(
-      "Each time you open this folder or a file in it, we record your name and the time. Super admins can see that record.",
+      "Each time you try a code, open this folder, open or download a file, or add or delete one, we record your name and the time. Super admins can see that record.",
     );
     expect(SENSITIVE_COPY.wrongCode).toBe("That code didn’t work. Check your app and try again.");
-    expect(SENSITIVE_COPY.paused).toBe("Too many tries. Wait 15 minutes, then try again.");
+    expect(SENSITIVE_COPY.paused(new Date("2027-03-04T20:42:00Z"))).toBe("Too many tries. Try again after 3:42 p.m.");
     expect(SENSITIVE_COPY.needsTwoStep).toBe("You need two-step sign-in to open this folder.");
     expect(SENSITIVE_COPY.newFactorWait).toBe(
       "A new or changed authenticator can’t open sensitive folders until a day after you set it up.",
     );
     expect(SENSITIVE_COPY.factorTooNew).toBe(
-      "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask a super admin to remove the extra one. If you didn’t make a change, tell a super admin.",
+      "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask Dwayne to remove the extra one. If you didn’t make a change, tell Dwayne.",
     );
     expect(SENSITIVE_COPY.recordFull).toBe(
       "That’s as many files as one unlock allows. Lock the folder, then enter your code again to keep going.",
@@ -151,8 +154,16 @@ describe("SENSITIVE_COPY", () => {
     expect(SENSITIVE_COPY.membersLocked).toBe("Only a super admin can change who’s on this ministry.");
   });
 
-  it("the pause reads its minutes from UNLOCK_ATTEMPT_WINDOW_MINUTES", () => {
-    expect(SENSITIVE_COPY.paused).toBe(`Too many tries. Wait ${UNLOCK_ATTEMPT_WINDOW_MINUTES} minutes, then try again.`);
+  it("the pause ends a whole attempt window after it starts, as a Toronto clock time", () => {
+    const start = new Date("2026-12-16T20:30:00Z");
+    expect(pauseEnds(start).toISOString()).toBe(new Date(start.getTime() + UNLOCK_ATTEMPT_WINDOW_MINUTES * 60_000).toISOString());
+    expect(SENSITIVE_COPY.paused(pauseEnds(start))).toBe("Too many tries. Try again after 3:45 p.m.");
+  });
+
+  it("keepWhole joins short names with no-break spaces and leaves long ones to wrap", () => {
+    expect(keepWhole("Altar Call")).toBe("Altar\u00a0Call");
+    const long = "Intercession prayer requests and pastoral follow-up";
+    expect(keepWhole(long)).toBe(long);
   });
 
   it("has no em dash and no straight apostrophe", () => {

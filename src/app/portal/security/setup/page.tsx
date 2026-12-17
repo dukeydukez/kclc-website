@@ -1,4 +1,5 @@
 import { AuthCard } from "@/components/portal/AuthCard";
+import { SETUP_INTRO } from "@/components/portal/setup-copy";
 import { SignOutButton } from "@/components/portal/SignOutButton";
 import { TotpSetup } from "@/components/portal/TotpSetup";
 import { safePortalNext } from "@/lib/portal/access";
@@ -32,7 +33,7 @@ export default async function SecuritySetupPage({ searchParams }: { searchParams
   return (
     <AuthCard
       title="Set up two-step sign-in"
-      intro="Each time you sign in, you’ll also enter a code from an app on your phone. It keeps the portal safe if your password ever gets out."
+      intro={SETUP_INTRO}
       footer={<SignOutButton />}
     >
       <TotpSetup next={next} showSensitiveWait={wait} />

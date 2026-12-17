@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState, useTransition } from "react";
 import { safePortalNext } from "@/lib/portal/access";
-import { SENSITIVE_COPY, UNLOCK_ATTEMPT_WINDOW_MINUTES } from "@/lib/portal/files/sensitive";
+import { SENSITIVE_COPY, UNLOCK_ATTEMPT_WINDOW_MINUTES, keepWhole } from "@/lib/portal/files/sensitive";
 import { type UnlockResult, unlockSensitiveFolder } from "@/lib/portal/files/unlock";
 import type { FolderCard } from "@/lib/portal/files/view";
 import { ButtonLink, buttonClass, pageClass } from "../ui";
@@ -32,6 +32,8 @@ type Props = {
   hasFactor: boolean;
   /** Dev preview only: the answer to show (null for none yet). Never calls the server. */
   preview?: UnlockResult | null;
+  /** Inside the unlocked banner after it locks: no back link, no page frame. */
+  embedded?: boolean;
 };
 
 /** The setup link comes back to this folder (always the live path) once two-step is on. */
@@ -39,13 +41,16 @@ function setupHref(folderId: string): string {
   return `/portal/security/setup?next=${encodeURIComponent(safePortalNext(`/portal/files/${folderId}`))}`;
 }
 
-export function SensitiveUnlock({ basePath, folder, hasFactor, preview }: Props) {
+export function SensitiveUnlock({ basePath, folder, hasFactor, preview, embedded = false }: Props) {
   const router = useRouter();
   const isPreview = preview !== undefined;
   const [failure, setFailure] = useState<Failure | null>(preview && !preview.ok ? preview : null);
   const [pending, startTransition] = useTransition();
   const needsSetup = !hasFactor || failure?.reason === "no_factor";
   const paused = failure?.reason === "paused";
+  // A too-new factor can't open anything yet: no code field to type into, as with no factor.
+  const tooNew = failure?.reason === "factor_too_new";
+  const showForm = !needsSetup && !tooNew;
 
   useEffect(() => {
     if (!paused || isPreview) return;
@@ -75,10 +80,12 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview }: Props)
   }
 
   return (
-    <div className={pageClass()}>
-      <Link href={basePath} className={BACK}>
-        <span aria-hidden="true">←</span> All folders
-      </Link>
+    <div className={embedded ? "mt-4" : pageClass()}>
+      {embedded ? null : (
+        <Link href={basePath} className={BACK}>
+          <span aria-hidden="true">←</span> All folders
+        </Link>
+      )}
       <section aria-labelledby="unlock-heading" className="mx-auto mt-4 w-full max-w-md overflow-hidden rounded-lg bg-white shadow-xl">
         <div className="flex justify-center bg-navy py-5">
           <LockMark className="h-10 w-10 text-gold" />
@@ -90,7 +97,9 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview }: Props)
             <h1 id="unlock-heading" className="mt-2 font-[family-name:var(--font-display)] text-2xl text-navy">
               {SENSITIVE_COPY.lockedTitle}
             </h1>
-            <p className="mt-2 text-sm text-subtext [overflow-wrap:anywhere]">{SENSITIVE_COPY.lockedBody(folder.name)}</p>
+            {showForm ? (
+              <p className="mt-2 text-sm text-subtext [overflow-wrap:anywhere]">{SENSITIVE_COPY.lockedBody(keepWhole(folder.name))}</p>
+            ) : null}
           </div>
           {failure && failure.reason !== "no_factor" ? (
             <p role="alert" className="mb-4 rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
@@ -105,7 +114,7 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview }: Props)
                 {SENSITIVE_COPY.setUpTwoStep}
               </ButtonLink>
             </div>
-          ) : (
+          ) : tooNew ? null : (
             <form onSubmit={onSubmit} noValidate>
               <label htmlFor="unlock-code" className="mb-1 block text-sm font-semibold text-navy">
                 6-digit code
@@ -119,6 +128,7 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview }: Props)
                 pattern="[0-9]{6}"
                 maxLength={6}
                 required
+                disabled={paused}
                 aria-invalid={failure ? true : undefined}
                 className={`mb-4 min-h-11 w-full rounded border bg-white px-3 py-2 text-center text-lg tracking-[0.4em] text-darktext ${failure ? "border-burgundy" : "border-line"} ${FOCUS}`}
               />
@@ -127,7 +137,7 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview }: Props)
               </button>
             </form>
           )}
-          <p className="mt-6 border-t border-silver pt-4 text-center text-xs text-subtext">{SENSITIVE_COPY.recordNotice}</p>
+          <p className="mt-6 border-t border-silver pt-4 text-center text-sm text-subtext">{SENSITIVE_COPY.recordNotice}</p>
         </div>
       </section>
     </div>

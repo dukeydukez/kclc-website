@@ -125,7 +125,7 @@ test("a super admin sees the member's rows on the record page", async ({ browser
   await as(browser, SUPER_ADMIN, async (page) => {
     await page.goto(`/portal/admin/sensitive-access?folder=${encodeURIComponent(env("folderId"))}`);
     const rows = page.locator("tbody tr");
-    for (const kind of ["Entered code", "Opened folder", "Downloaded file", "Locked"]) {
+    for (const kind of ["Unlocked with code", "Opened folder", "Downloaded file", "Locked"]) {
       await expect(rows.filter({ hasText: kind }).first()).toBeVisible();
     }
     await expect(rows.filter({ hasText: "Downloaded file" }).filter({ hasText: downloadedName }).first()).toBeVisible();

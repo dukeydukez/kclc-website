@@ -36,6 +36,14 @@ describe("SensitiveAccessScreen", () => {
     expect(within(second).getByText("Email not on file")).toBeTruthy();
   });
 
+  it("lets an email break only after @ or a dot, and keeps a folder name whole", () => {
+    const { container } = render(<SensitiveAccessScreen basePath="/portal/admin/sensitive-access" data={data()} />);
+    const email = screen.getByText("odette@kclc.test");
+    expect(email.innerHTML).toBe("odette@<wbr>kclc.<wbr>test");
+    expect(email.className).toContain("[overflow-wrap:normal]");
+    expect(container.textContent).toContain("Altar\u00a0Call");
+  });
+
   it("keeps each phone column label readable by screen readers (hidden from sm up by CSS only)", () => {
     render(<SensitiveAccessScreen basePath="/portal/admin/sensitive-access" data={data()} />);
     const cells = within(screen.getAllByRole("row")[1]).getAllByRole("cell");
@@ -57,7 +65,7 @@ describe("SensitiveAccessScreen", () => {
     expect(within(first).getByText("December 16, 2026, 3:27 p.m.")).toBeTruthy();
     expect(within(first).getByText("Downloaded file")).toBeTruthy();
     expect(within(first).getByText("names.pdf")).toBeTruthy();
-    expect(within(screen.getAllByRole("row")[2]).getByText("Entered code")).toBeTruthy();
+    expect(within(screen.getAllByRole("row")[2]).getByText("Unlocked with code")).toBeTruthy();
   });
 
   it("has a folder filter and no Older link on the last page", () => {

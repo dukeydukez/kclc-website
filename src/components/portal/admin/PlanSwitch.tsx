@@ -28,6 +28,7 @@ export function PlanSwitch({
   targetId,
   initial,
   preview = false,
+  bare,
 }: {
   kind: keyof typeof SWITCHES;
   /** The profile (approver), ministry (writesPlan) or folder (sensitive) the switch belongs to. */
@@ -35,6 +36,8 @@ export function PlanSwitch({
   initial: boolean;
   /** Dev preview only: flips locally and never calls the server. */
   preview?: boolean;
+  /** A table column holds the switch alone: no visible label or hint. `name` is its accessible name; `describedBy` is the id of a hint elsewhere. */
+  bare?: { name: string; describedBy?: string };
 }) {
   const { label, help, save } = SWITCHES[kind];
   const [on, setOn] = useState(initial);
@@ -63,22 +66,25 @@ export function PlanSwitch({
   return (
     <div>
       <div className="flex items-center justify-between gap-4">
-        <div>
-          <p id={labelId} className="font-semibold text-navy">
-            {label}
-          </p>
-          {help ? (
-            <p id={helpId} className="mt-1 max-w-[56ch] text-sm text-subtext">
-              {help}
+        {bare ? null : (
+          <div>
+            <p id={labelId} className="font-semibold text-navy">
+              {label}
             </p>
-          ) : null}
-        </div>
+            {help ? (
+              <p id={helpId} className="mt-1 max-w-[56ch] text-sm text-subtext">
+                {help}
+              </p>
+            ) : null}
+          </div>
+        )}
         <button
           type="button"
           role="switch"
           aria-checked={on}
-          aria-labelledby={labelId}
-          aria-describedby={help ? helpId : undefined}
+          aria-labelledby={bare ? undefined : labelId}
+          aria-label={bare?.name}
+          aria-describedby={bare ? bare.describedBy : help ? helpId : undefined}
           disabled={pending}
           onClick={toggle}
           className="relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-60"

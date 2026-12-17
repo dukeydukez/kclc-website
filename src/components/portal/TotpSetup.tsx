@@ -14,6 +14,10 @@ type State =
 
 /** Enrols a new TOTP factor: QR code, secret and the first code. */
 /** showSensitiveWait: the person can open sensitive folders, so warn about the day's wait. */
+/**
+ * `preview` runs the screen from fixture props with no Supabase call. Never pass it outside /portal/preview:
+ * it skips enrolment, so nothing would be set up.
+ */
 export function TotpSetup({ next, showSensitiveWait, preview }: { next: string; showSensitiveWait: boolean; preview?: { qrCode: string; secret: string } }) {
   const router = useRouter();
   const [state, setState] = useState<State>(preview ? { kind: "ready", factorId: "preview", ...preview } : { kind: "loading" });

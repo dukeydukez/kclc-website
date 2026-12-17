@@ -365,6 +365,7 @@ describe("the alert drain RPCs", () => {
     person_email: string | null;
     person_name: string | null;
     admin_emails: string[];
+    person_opens_sensitive: boolean;
   };
 
   it("nothing due on an empty outbox; claim hands over the person and every other approved super admin", async () => {
@@ -384,6 +385,50 @@ describe("the alert drain RPCs", () => {
     });
     expect(await svc("select * from portal.claim_security_alerts(10)")).toEqual([]);
     expect((await outbox())[0].status).toBe("sending");
+  });
+
+  describe("person_opens_sensitive: email 1 mentions sensitive folders only to people who can open one", () => {
+    async function sensitiveFolderFor(member: string): Promise<string> {
+      const { rows: m } = await db.query<{ id: string }>("insert into public.ministries (slug, name) values ('altar-call', 'Altar Call') returning id");
+      await db.query("insert into public.ministry_members (ministry_id, profile_id, role) values ($1, $2, 'team')", [m[0].id, member]);
+      const { rows } = await db.query<{ id: string }>(
+        "insert into public.folders (name, ministry_id, visibility) values ('Prayer requests', $1, 'ministry') returning id",
+        [m[0].id],
+      );
+      await db.query("update public.folders set sensitive = true where id = $1", [rows[0].id]);
+      return rows[0].id;
+    }
+
+    it("is false for plain staff", async () => {
+      await verifiedFactor(me);
+      const [row] = await (await asService(db))<Claimed>("select * from portal.claim_security_alerts(10)");
+      expect(row.person_opens_sensitive).toBe(false);
+    });
+
+    it("is true for a super admin", async () => {
+      await verifiedFactor(boss);
+      const [row] = await (await asService(db))<Claimed>("select * from portal.claim_security_alerts(10)");
+      expect(row.person_opens_sensitive).toBe(true);
+    });
+
+    it("is true for a member of a ministry that has a sensitive folder, and a ministry without one does not count", async () => {
+      const other = await person("other@kclc.test", "staff", "Otto Other");
+      const { rows: m } = await db.query<{ id: string }>("insert into public.ministries (slug, name) values ('hospitality', 'Hospitality') returning id");
+      await db.query("insert into public.ministry_members (ministry_id, profile_id, role) values ($1, $2, 'team')", [m[0].id, other]);
+      await sensitiveFolderFor(me);
+      await verifiedFactor(me);
+      await verifiedFactor(other);
+      const rows = await (await asService(db))<Claimed>("select * from portal.claim_security_alerts(10)");
+      expect(Object.fromEntries(rows.map((r) => [r.person_name, r.person_opens_sensitive]))).toEqual({ "Tia Team": true, "Otto Other": false });
+    });
+
+    it("is frozen when the alert is queued, so a retry matches", async () => {
+      const folder = await sensitiveFolderFor(me);
+      await verifiedFactor(me);
+      await db.query("update public.folders set sensitive = false where id = $1", [folder]);
+      const [row] = await (await asService(db))<Claimed>("select * from portal.claim_security_alerts(10)");
+      expect(row.person_opens_sensitive).toBe(true);
+    });
   });
 
   it("leaves a super admin out of their own admin list", async () => {

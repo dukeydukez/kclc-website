@@ -40,7 +40,7 @@ const row = (f: FolderEntry, superAdmin: boolean, preview = false) =>
 describe("FolderRow Sensitive switch", () => {
   it("shows the switch and its hint to a super admin on a ministry folder", () => {
     row(folder(), true);
-    expect(screen.getByRole("switch", { name: "Sensitive" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Sensitive folder: Altar Call" })).toBeTruthy();
     expect(
       screen.getByText(
         "Only this ministry’s members and super admins can open it, with their two-step code each time. Only super admins can change its members.",
@@ -52,26 +52,44 @@ describe("FolderRow Sensitive switch", () => {
     setFolderSensitive.mockResolvedValue({ ok: true, message: "Saved." });
     row(folder(), true);
     await act(async () => {
-      fireEvent.click(screen.getByRole("switch", { name: "Sensitive" }));
+      fireEvent.click(screen.getByRole("switch", { name: "Sensitive folder: Altar Call" }));
     });
     expect(setFolderSensitive).toHaveBeenCalledWith("3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f", true);
   });
 
   it("guard: hides the switch from a content admin", () => {
     row(folder(), false);
-    expect(screen.queryByRole("switch", { name: "Sensitive" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Sensitive folder: Altar Call" })).toBeNull();
   });
 
   it("guard: hides the switch on a church-wide folder", () => {
     row(folder({ visibility: "all", ministryId: null }), true);
-    expect(screen.queryByRole("switch", { name: "Sensitive" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Sensitive folder: Altar Call" })).toBeNull();
+  });
+});
+
+describe("FolderRow table semantics", () => {
+  it("names the Sensitive column only for a super admin, and keeps explicit table roles", () => {
+    const folders = [folder()];
+    const { container, unmount } = render(<FoldersTable folders={folders} ministries={[{ id: "m1", name: "Intercession" }]} superAdmin />);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual(["Name", "Sensitive", "Who can see it", "Ministry", "Order", "Actions"]);
+    expect(container.querySelector("table")?.getAttribute("role")).toBe("table");
+    expect(container.querySelectorAll("[role=rowgroup]")).toHaveLength(2);
+    const sw = screen.getByRole("switch", { name: "Sensitive folder: Altar Call" });
+    const cells = screen.getAllByRole("cell");
+    expect(cells[0].contains(sw)).toBe(false);
+    const hint = document.getElementById(sw.getAttribute("aria-describedby") ?? "");
+    expect(hint && cells[0].contains(hint)).toBe(true);
+    unmount();
+    render(<FoldersTable folders={folders} ministries={[]} superAdmin={false} />);
+    expect(screen.queryByRole("columnheader", { name: "Sensitive" })).toBeNull();
   });
 });
 
 describe("FolderRow preview (dev only)", () => {
   it("flips the Sensitive switch locally and never calls the server", async () => {
     row(folder({ sensitive: true }), true, true);
-    const sw = screen.getByRole("switch", { name: "Sensitive" });
+    const sw = screen.getByRole("switch", { name: "Sensitive folder: Altar Call" });
     expect(sw.getAttribute("aria-checked")).toBe("true");
     await act(async () => {
       fireEvent.click(sw);
@@ -101,9 +119,9 @@ describe("FoldersTable", () => {
     expect(screen.getByText("Intercession")).toBeTruthy();
     expect(screen.getByText("Church-wide")).toBeTruthy();
     expect(screen.getByText("Archived ministry")).toBeTruthy();
-    expect(screen.getAllByRole("switch", { name: "Sensitive" })).toHaveLength(2);
+    expect(screen.getAllByRole("switch", { name: /^Sensitive folder: / })).toHaveLength(2);
     unmount();
     render(<FoldersTable folders={folders} ministries={[]} superAdmin={false} />);
-    expect(screen.queryByRole("switch", { name: "Sensitive" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Sensitive folder: Altar Call" })).toBeNull();
   });
 });

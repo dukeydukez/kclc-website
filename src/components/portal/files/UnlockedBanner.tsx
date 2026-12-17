@@ -10,6 +10,7 @@ import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 import { lockSensitiveFolders } from "@/lib/portal/files/unlock";
 import { Button } from "../ui";
+import { BannerNoticeContext } from "./BannerNotice";
 import { LockMark } from "./LockMark";
 
 const GENERIC = "Something went wrong. Please try again.";
@@ -21,13 +22,18 @@ type Props = {
   lockAt: string;
   /** Dev preview only: never calls the server or refreshes. */
   preview?: boolean;
+  /** Shown instead of the list once the folder locks again: the code form. */
+  lockedCard?: ReactNode;
+  /** A notice to show from the start (dev preview of the record-full state). */
+  notice?: string;
   children?: ReactNode;
 };
 
-export function UnlockedBanner({ lockAt, preview = false, children }: Props) {
+export function UnlockedBanner({ lockAt, preview = false, lockedCard, notice: initialNotice, children }: Props) {
   const router = useRouter();
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(initialNotice ?? null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -84,8 +90,13 @@ export function UnlockedBanner({ lockAt, preview = false, children }: Props) {
             {error}
           </p>
         ) : null}
+        {notice && !locked ? (
+          <p role="alert" className="mt-2 text-sm text-gold">
+            {notice}
+          </p>
+        ) : null}
       </div>
-      {locked ? null : children}
+      {locked ? lockedCard ?? null : <BannerNoticeContext.Provider value={setNotice}>{children}</BannerNoticeContext.Provider>}
     </>
   );
 }

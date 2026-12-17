@@ -55,7 +55,7 @@ describe("LibraryScreen sensitive folder card", () => {
 
   it("shows the lock mark and Needs your code, with no file count and no prefetch", () => {
     render(<LibraryScreen basePath="/portal/files" data={data({ folders: [folder, locked] })} />);
-    const card = screen.getByRole("link", { name: /Altar Call/ });
+    const card = screen.getByRole("link", { name: /Altar\sCall/ });
     expect(card.getAttribute("href")).toBe("/portal/files/s1");
     expect(card.getAttribute("data-prefetch")).toBe("false");
     expect(card.textContent).toContain("Needs your code");

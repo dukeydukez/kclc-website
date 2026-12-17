@@ -4,7 +4,7 @@ import type { LibraryData } from "@/lib/portal/files/load";
 import type { FolderCard } from "@/lib/portal/files/view";
 import { ThemeLine } from "../ThemeLine";
 import { Alert, Badge, Button, Card, EmptyState, pageClass } from "../ui";
-import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
+import { SENSITIVE_COPY, keepWhole } from "@/lib/portal/files/sensitive";
 import { FileList } from "./FileList";
 import { LockMark } from "./LockMark";
 
@@ -99,8 +99,8 @@ function FolderGrid({ folders, href, searching }: { folders: FolderCard[]; href:
               <span className="flex items-start gap-3">
                 {f.sensitive ? <LockMark className="mt-0.5 h-6 w-6 shrink-0 text-burgundy" /> : <FolderMark churchWide={f.churchWide} />}
                 <span className="min-w-0">
-                  <span className="block text-lg font-semibold text-navy [overflow-wrap:anywhere] group-hover:text-burgundy">{f.name}</span>
-                  <span className="block text-sm text-subtext">{f.owner}</span>
+                  <span className="block text-lg font-semibold text-navy [overflow-wrap:anywhere] group-hover:text-burgundy">{keepWhole(f.name)}</span>
+                  <span className="block text-sm text-subtext">{keepWhole(f.owner)}</span>
                   {f.sensitive ? <span className="mt-1 block text-sm font-semibold text-burgundy">{SENSITIVE_COPY.cardHint}</span> : null}
                 </span>
               </span>

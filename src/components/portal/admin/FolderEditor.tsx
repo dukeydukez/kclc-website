@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createFolder, deleteFolder, updateFolder } from "@/lib/portal/admin/content-actions";
 import type { FolderEntry, MinistryOption } from "@/lib/portal/admin/load";
 import type { FolderVisibility } from "@/lib/portal/database.aliases";
+import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { Field } from "./Field";
@@ -71,32 +72,50 @@ export function FolderRow({
   const [name, setName] = useState(folder.name);
   const [sortOrder, setSortOrder] = useState(String(folder.sortOrder));
   const { result, pending, run } = useAdminRun();
+  const sensitiveSwitch = superAdmin && folder.visibility === "ministry";
+  const hintId = `sensitive-hint-${folder.id}`;
   return (
-    <tr className="border-t border-silver align-top max-sm:block max-sm:py-3">
-      <td className="py-2 pr-3 max-sm:block max-sm:py-1 max-sm:pr-0">
+    <tr role="row" className="border-t border-silver align-top max-xl:block max-xl:py-3">
+      <td role="cell" className="py-2 pr-3 max-xl:block max-xl:py-1 max-xl:pr-0">
         <label htmlFor={`fn-${folder.id}`} className="sr-only">Folder name</label>
         <input id={`fn-${folder.id}`} className={INPUT} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         <FormMessage result={result} />
-        {superAdmin && folder.visibility === "ministry" ? (
-          <div className="mt-3 max-w-md">
-            <PlanSwitch kind="sensitive" targetId={folder.id} initial={folder.sensitive} preview={preview} />
-          </div>
+        {sensitiveSwitch ? (
+          <p id={hintId} className="mt-2 max-w-[44ch] text-sm text-subtext">
+            {SENSITIVE_COPY.adminSwitchHint}
+          </p>
         ) : null}
       </td>
-      <td className="py-2 pr-3 text-sm max-sm:block max-sm:py-0.5">
-        <span className="font-semibold text-navy sm:hidden">Who can see it: </span>
+      {superAdmin ? (
+        <td role="cell" className={`py-2 pr-3 max-xl:py-1 ${sensitiveSwitch ? "max-xl:block" : "max-xl:hidden"}`}>
+          {sensitiveSwitch ? (
+            <div className="flex items-center gap-3">
+              <span className="font-semibold text-navy xl:hidden">{SENSITIVE_COPY.adminSwitchLabel}</span>
+              <PlanSwitch
+                kind="sensitive"
+                targetId={folder.id}
+                initial={folder.sensitive}
+                preview={preview}
+                bare={{ name: SENSITIVE_COPY.adminSwitchName(folder.name), describedBy: hintId }}
+              />
+            </div>
+          ) : null}
+        </td>
+      ) : null}
+      <td role="cell" className="py-2 pr-3 text-sm max-xl:block max-xl:py-0.5">
+        <span className="font-semibold text-navy xl:hidden">Who can see it: </span>
         {VISIBILITY_LABELS[folder.visibility]}
       </td>
-      <td className="py-2 pr-3 text-sm max-sm:block max-sm:py-0.5">
-        <span className="font-semibold text-navy sm:hidden">Ministry: </span>
+      <td role="cell" className="py-2 pr-3 text-sm max-xl:block max-xl:py-0.5">
+        <span className="font-semibold text-navy xl:hidden">Ministry: </span>
         {ministryName}
       </td>
-      <td className="py-2 pr-3 max-sm:block max-sm:py-1">
+      <td role="cell" className="py-2 pr-3 max-xl:block max-xl:py-1">
         <label htmlFor={`fo-${folder.id}`} className="sr-only">Order</label>
-        <span aria-hidden="true" className="mb-1 block text-sm font-semibold text-navy sm:hidden">Order</span>
+        <span aria-hidden="true" className="mb-1 block text-sm font-semibold text-navy xl:hidden">Order</span>
         <input id={`fo-${folder.id}`} type="number" min={0} max={9999} className={`${INPUT} w-20`} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
       </td>
-      <td className="space-x-2 py-2 max-sm:block">
+      <td role="cell" className="space-x-2 py-2 max-xl:block">
         <button type="button" className={SECONDARY} disabled={pending} onClick={() => (preview ? undefined : run(() => updateFolder({ id: folder.id, name, sortOrder })))}>
           Save
         </button>
@@ -106,7 +125,7 @@ export function FolderRow({
   );
 }
 
-/** The folders table: one row each on a desktop, stacked cards at 390 so nothing scrolls sideways. */
+/** The folders table: one row each on a desktop, stacked cards up to 1280 so nothing scrolls sideways. */
 export function FoldersTable({
   folders,
   ministries,
@@ -119,18 +138,20 @@ export function FoldersTable({
   preview?: boolean;
 }) {
   return (
-    <table className="w-full text-left">
+    // Explicit roles: stacked into cards the rows are display:block, which drops table semantics in some browsers.
+    <table role="table" className="w-full text-left">
       <caption className="sr-only">Folders, who can see them and their order</caption>
-      <thead className="text-xs uppercase tracking-wide text-burgundy sr-only sm:not-sr-only">
-        <tr>
-          <th scope="col" className="pb-2 pr-3">Name</th>
-          <th scope="col" className="pb-2 pr-3">Who can see it</th>
-          <th scope="col" className="pb-2 pr-3">Ministry</th>
-          <th scope="col" className="pb-2 pr-3">Order</th>
-          <th scope="col" className="pb-2"><span className="sr-only">Actions</span></th>
+      <thead role="rowgroup" className="text-xs uppercase tracking-wide text-burgundy sr-only xl:not-sr-only">
+        <tr role="row">
+          <th role="columnheader" scope="col" className="pb-2 pr-3">Name</th>
+          {superAdmin ? <th role="columnheader" scope="col" className="pb-2 pr-3">{SENSITIVE_COPY.adminSwitchLabel}</th> : null}
+          <th role="columnheader" scope="col" className="pb-2 pr-3">Who can see it</th>
+          <th role="columnheader" scope="col" className="pb-2 pr-3">Ministry</th>
+          <th role="columnheader" scope="col" className="pb-2 pr-3">Order</th>
+          <th role="columnheader" scope="col" className="pb-2"><span className="sr-only">Actions</span></th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {folders.map((f) => (
           <FolderRow
             key={f.id}

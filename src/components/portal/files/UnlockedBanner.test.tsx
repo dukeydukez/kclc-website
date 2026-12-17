@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/portal/files/unlock", () => ({ lockSensitiveFolders: () => lockSensitiveFolders() }));
 
 const { UnlockedBanner } = await import("./UnlockedBanner");
+const { useBannerNotice } = await import("./BannerNotice");
 
 // 3:42 p.m. in Toronto on December 16, 2026 (EST, UTC-5).
 const LOCK_AT = "2026-12-16T20:42:00.000Z";
@@ -102,5 +103,33 @@ describe("UnlockedBanner", () => {
       fireEvent.click(screen.getByRole("button", { name: "Lock now" }));
     });
     expect(lockSensitiveFolders).not.toHaveBeenCalled();
+  });
+
+  it("locked again shows the lock card in place of the list, so the code form comes back", () => {
+    render(
+      <UnlockedBanner lockAt={LOCK_AT} lockedCard={<form aria-label="Unlock form"><input aria-label="Code" /><button type="submit">Unlock folder</button></form>}>
+        <p>Secret list</p>
+      </UnlockedBanner>,
+    );
+    expect(screen.queryByLabelText("Unlock form")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(12 * 60_000);
+    });
+    expect(screen.getByText(LOCKED_AGAIN)).toBeTruthy();
+    expect(screen.getByLabelText("Code")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Unlock folder" })).toBeTruthy();
+    expect(screen.queryByText("Secret list")).toBeNull();
+  });
+
+  it("shows a notice beside Lock now, from the prop or from a file button", () => {
+    function Child() {
+      const set = useBannerNotice();
+      return <button onClick={() => set?.("Record is full.")}>trigger</button>;
+    }
+    render(<UnlockedBanner lockAt={LOCK_AT} notice="Preview notice"><Child /></UnlockedBanner>);
+    expect(screen.getByText("Preview notice")).toBeTruthy();
+    fireEvent.click(screen.getByText("trigger"));
+    expect(screen.getByText("Record is full.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Lock now" })).toBeTruthy();
   });
 });

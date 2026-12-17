@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { SensitiveAccessData } from "@/lib/portal/admin/sensitive-access-load";
-import { SENSITIVE_KIND_LABELS, formatLockTime } from "@/lib/portal/files/sensitive";
+import { SENSITIVE_KIND_LABELS, formatLockTime, keepWhole } from "@/lib/portal/files/sensitive";
 import { Empty } from "./AdminFrame";
 import { INPUT, SECONDARY } from "./format";
 
@@ -11,6 +11,21 @@ const DAY = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", ye
 function when(iso: string): string {
   const at = new Date(iso);
   return `${DAY.format(at)}, ${formatLockTime(at)}`;
+}
+
+/** An email breaks only after "@" or ".", never in the middle of a domain label. */
+function EmailBreaks({ email }: { email: string }) {
+  const parts = email.split(/(?<=[@.])/);
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 ? <wbr /> : null}
+          {part}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 function olderHref(basePath: string, folderId: string | null, before: number): string {
@@ -67,10 +82,12 @@ export function SensitiveAccessScreen({ basePath, data }: { basePath: string; da
                 <Cell label="When">{when(e.at)}</Cell>
                 <Cell label="Who">
                   {e.actorName}
-                  <span className="block text-xs text-subtext">{e.actorEmail ?? "Email not on file"}</span>
+                  <span className="block text-xs text-subtext [overflow-wrap:normal]">
+                    {e.actorEmail ? <EmailBreaks email={e.actorEmail} /> : "Email not on file"}
+                  </span>
                 </Cell>
                 <Cell label="What happened">{SENSITIVE_KIND_LABELS[e.kind] ?? e.kind}</Cell>
-                <Cell label="Folder">{e.folderName}</Cell>
+                <Cell label="Folder">{keepWhole(e.folderName)}</Cell>
                 <Cell label="File" last>
                   {e.fileName ?? "None"}
                 </Cell>

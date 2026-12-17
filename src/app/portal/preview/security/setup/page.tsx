@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AuthCard } from "@/components/portal/AuthCard";
+import { SETUP_INTRO } from "@/components/portal/setup-copy";
 import { SignOutButton } from "@/components/portal/SignOutButton";
 import { TotpSetup } from "@/components/portal/TotpSetup";
 
@@ -20,8 +21,8 @@ export default async function SecuritySetupPreviewPage({ searchParams }: { searc
   return (
     <AuthCard
       title="Set up two-step sign-in"
-      intro="Each time you sign in, you’ll also enter a code from an app on your phone. It keeps the portal safe if your password ever gets out."
-      footer={<SignOutButton />}
+      intro={SETUP_INTRO}
+      footer={<SignOutButton preview />}
     >
       <TotpSetup next="/portal" showSensitiveWait={wait} preview={{ qrCode: QR, secret: SECRET }} />
     </AuthCard>

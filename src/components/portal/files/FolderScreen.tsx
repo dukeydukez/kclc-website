@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { keepWhole } from "@/lib/portal/files/sensitive";
 import type { FolderData } from "@/lib/portal/files/load";
 import { FileUpload, type UploadState } from "../FileUpload";
 import { Alert, Badge, Card, EmptyState, pageClass } from "../ui";
 import { FileList } from "./FileList";
+import { SensitiveUnlock } from "./SensitiveUnlock";
 import { UnlockedBanner } from "./UnlockedBanner";
 
 const BACK =
@@ -18,10 +20,12 @@ type Props = {
   preview?: boolean;
   /** Dev preview only: an error line on the first file's buttons (record full, missing file). */
   fileErrorPreview?: string;
+  /** Dev preview only: a notice beside Lock now (record full). */
+  bannerNoticePreview?: string;
 };
 
 /** One folder: its files, and the upload form for people who may add to it. */
-export function FolderScreen({ basePath, data, error, uploadPreview, preview, fileErrorPreview }: Props) {
+export function FolderScreen({ basePath, data, error, uploadPreview, preview, fileErrorPreview, bannerNoticePreview }: Props) {
   return (
     <div className={pageClass()}>
       <Link href={basePath} className={BACK}>
@@ -34,7 +38,16 @@ export function FolderScreen({ basePath, data, error, uploadPreview, preview, fi
       ) : null}
       {data?.lockAt ? (
         // An unlocked sensitive folder: everything below goes at lockAt.
-        <UnlockedBanner lockAt={data.lockAt} preview={preview}>
+        // Keyed by lockAt so a fresh unlock starts a fresh banner. When it locks again the code form takes the list's place.
+        <UnlockedBanner
+          key={data.lockAt}
+          lockAt={data.lockAt}
+          preview={preview}
+          notice={bannerNoticePreview}
+          lockedCard={
+            <SensitiveUnlock embedded basePath={basePath} folder={data.folder} hasFactor preview={preview ? null : undefined} />
+          }
+        >
           <FolderBody data={data} uploadPreview={uploadPreview} fileErrorPreview={fileErrorPreview} />
         </UnlockedBanner>
       ) : data ? (
@@ -50,9 +63,9 @@ function FolderBody({ data, uploadPreview, fileErrorPreview }: { data: FolderDat
   return (
     <>
       <header className="mb-6 mt-3">
-        <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{folder.owner}</p>
+        <p className="text-xs font-semibold uppercase tracking-eyebrow text-burgundy">{keepWhole(folder.owner)}</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-navy [overflow-wrap:anywhere] sm:text-4xl">
-          {folder.name}
+          {keepWhole(folder.name)}
         </h1>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-subtext">
           <Badge tone={folder.access === "All staff" ? "neutral" : "burgundy"}>{folder.access}</Badge>

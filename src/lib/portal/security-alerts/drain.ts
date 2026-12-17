@@ -13,7 +13,7 @@ import { ALERT_EVENTS, adminAlertEmail, personAlertEmail, type AlertEvent, type 
 // row retried after a partial send never mails anyone twice within Resend's
 // 24 hours, and an admin list that changed between tries only adds or drops
 // keys. The person's name comes from the outbox row, frozen when it was
-// queued, so a retry's payload matches the first try. Logs carry codes only,
+// queued (as is whether they can open a sensitive folder), so a retry's payload matches the first try. Logs carry codes only,
 // never names or emails.
 
 type ClaimedRow = Database["portal"]["Functions"]["claim_security_alerts"]["Returns"][number];
@@ -48,6 +48,7 @@ async function sendRow(row: ClaimedRow, send: AlertDrainDeps["send"]): Promise<R
     occurredAt: new Date(row.occurred_at),
     personName: row.person_name,
     personEmail: row.person_email,
+    personOpensSensitive: row.person_opens_sensitive === true,
   };
   const messages = [];
   const personEmail = personAlertEmail(facts);

@@ -22,7 +22,7 @@ afterEach(cleanup);
 
 function data(canUpload: boolean, churchWide: boolean): FolderData {
   return {
-    folder: { id: "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f", name: "Policies", churchWide, ministryName: null, visibility: "all" },
+    folder: { id: "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f", name: "Policies", owner: "Church-wide", churchWide, access: "All staff", sensitive: false },
     files: [],
     canUpload,
     canDelete: false,
@@ -71,8 +71,10 @@ describe("FolderScreen for an unlocked sensitive folder", () => {
       vi.advanceTimersByTime(60_000);
     });
     expect(screen.queryByText("Prayer requests December.pdf")).toBeNull();
-    expect(screen.queryByText("Altar Call")).toBeNull();
     expect(screen.getByText("This folder locked again. Enter your code to keep going.")).toBeTruthy();
+    // The code form comes back in place of the list.
+    expect(screen.getByLabelText(/6-digit code/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Unlock folder" })).toBeTruthy();
     expect(refresh).toHaveBeenCalled();
   });
 

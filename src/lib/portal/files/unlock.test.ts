@@ -109,7 +109,13 @@ describe("unlockSensitiveFolder", () => {
 
   it("4. a throttled attempt is paused, with the attempt-window copy", async () => {
     rpcResults.begin_sensitive_unlock_attempt = { data: false, error: null };
-    expect(await unlock()).toEqual({ ok: false, reason: "paused", message: "Too many tries. Wait 15 minutes, then try again." });
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-16T20:30:00Z"));
+    try {
+      expect(await unlock()).toEqual({ ok: false, reason: "paused", message: "Too many tries. Try again after 3:45 p.m." });
+    } finally {
+      vi.useRealTimers();
+    }
     expect(challengeAndVerify).not.toHaveBeenCalled();
   });
 
@@ -183,7 +189,7 @@ describe("unlockSensitiveFolder", () => {
       ok: false,
       reason: "factor_too_new",
       message:
-        "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask a super admin to remove the extra one. If you didn’t make a change, tell a super admin.",
+        "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask Dwayne to remove the extra one. If you didn’t make a change, tell Dwayne.",
     });
     expect(order).not.toContain("current_unlock_until");
     expect(revalidatePath).not.toHaveBeenCalled();

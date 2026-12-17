@@ -45,7 +45,7 @@ describe("SensitiveUnlock", () => {
     expect(screen.getByRole("heading", { level: 1, name: "This folder is locked" })).toBeTruthy();
     expect(screen.getByText("Enter the 6-digit code from your authenticator app to open Altar Call for 15 minutes.")).toBeTruthy();
     expect(
-      screen.getByText("Each time you open this folder or a file in it, we record your name and the time. Super admins can see that record."),
+      screen.getByText("Each time you try a code, open this folder, open or download a file, or add or delete one, we record your name and the time. Super admins can see that record."),
     ).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -84,19 +84,20 @@ describe("SensitiveUnlock", () => {
     expect(screen.getByRole("alert").textContent).toBe("Enter the 6-digit code from your authenticator app.");
   });
 
-  it("paused disables the button", async () => {
-    unlockSensitiveFolder.mockResolvedValue(fail("paused", "Too many tries. Wait 15 minutes, then try again."));
+  it("paused disables the field as well as the button", async () => {
+    unlockSensitiveFolder.mockResolvedValue(fail("paused", "Too many tries. Try again after 3:45 p.m."));
     render(<SensitiveUnlock basePath="/portal/files" folder={folder} hasFactor />);
     typeCode("123456");
     await submit();
-    expect(screen.getByRole("alert").textContent).toBe("Too many tries. Wait 15 minutes, then try again.");
+    expect(screen.getByRole("alert").textContent).toBe("Too many tries. Try again after 3:45 p.m.");
     expect((screen.getByRole("button", { name: "Unlock folder" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByLabelText("6-digit code") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("the paused button re-enables on its own when the pause ends, without a reload", async () => {
     vi.useFakeTimers();
     try {
-      unlockSensitiveFolder.mockResolvedValue(fail("paused", "Too many tries. Wait 15 minutes, then try again."));
+      unlockSensitiveFolder.mockResolvedValue(fail("paused", "Too many tries. Try again after 3:45 p.m."));
       render(<SensitiveUnlock basePath="/portal/files" folder={folder} hasFactor />);
       typeCode("123456");
       await submit();
@@ -106,6 +107,7 @@ describe("SensitiveUnlock", () => {
       expect(button().disabled).toBe(true);
       act(() => vi.advanceTimersByTime(1));
       expect(button().disabled).toBe(false);
+      expect((screen.getByLabelText("6-digit code") as HTMLInputElement).disabled).toBe(false);
       expect(screen.queryByRole("alert")).toBeNull();
       expect(refresh).not.toHaveBeenCalled();
     } finally {
@@ -113,15 +115,17 @@ describe("SensitiveUnlock", () => {
     }
   });
 
-  it("a factor_too_new answer shows its message and keeps the code form", async () => {
+  it("a factor_too_new answer shows its message and takes the code form and the code line away", async () => {
     const message =
-      "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask a super admin to remove the extra one. If you didn’t make a change, tell a super admin.";
+      "Your two-step sign-in can’t open sensitive folders yet. If you set up or changed your authenticator in the last day, try again tomorrow. If you have more than one authenticator, ask Dwayne to remove the extra one. If you didn’t make a change, tell Dwayne.";
     unlockSensitiveFolder.mockResolvedValue(fail("factor_too_new", message));
     render(<SensitiveUnlock basePath="/portal/files" folder={folder} hasFactor />);
     typeCode("123456");
     await submit();
     expect(screen.getByRole("alert").textContent).toBe(message);
-    expect(screen.getByLabelText("6-digit code")).toBeTruthy();
+    expect(screen.queryByLabelText("6-digit code")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Unlock folder" })).toBeNull();
+    expect(screen.queryByText(/Enter the 6-digit code from your authenticator app to open/)).toBeNull();
     expect(screen.queryByRole("link", { name: "Set up two-step sign-in" })).toBeNull();
   });
 

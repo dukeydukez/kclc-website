@@ -18,7 +18,7 @@ import { planTotpSetup } from "../security/factors";
 import { createPortalAdminClient } from "../supabase/admin";
 import { allowed } from "./checks";
 import { isSensitiveFolder } from "./record";
-import { SENSITIVE_COPY, lockAt, unlockInputSchema } from "./sensitive";
+import { SENSITIVE_COPY, lockAt, pauseEnds, unlockInputSchema } from "./sensitive";
 import { type FilesCaller, filesCaller, logFilesFailure } from "./session";
 
 export type UnlockResult =
@@ -86,7 +86,7 @@ export async function unlockSensitiveFolder(input: { folderId: string; code: str
     // 42501: refused by the database (defence in depth: can_see_folder already hides the folder from anyone else).
     if (attempt.error?.code === "42501") return fail("not_found", NOT_FOUND);
     if (attempt.error) throw attempt.error;
-    if (attempt.data !== true) return fail("paused", SENSITIVE_COPY.paused);
+    if (attempt.data !== true) return fail("paused", SENSITIVE_COPY.paused(pauseEnds(new Date())));
 
     const factors = await caller.supabase.auth.mfa.listFactors();
     if (factors.error) throw factors.error;
