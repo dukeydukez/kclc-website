@@ -140,7 +140,7 @@ Rows tagged "(portal alerts, this branch)" belong to `feat/portal-notifications`
   - `select jobname, schedule, command from cron.job;` shows `portal-prune-logs` and `portal-prune-stale-records`.
   - Keyboard-only and screen-reader pass on `/privacy` and every portal form.
 - Open items before December 31, 2026:
-  - `CRON_SECRET` is not set in Vercel. The hourly storage sweep returns 401 without it, so orphaned forum files and old profile pictures are never removed. The digest and the Word This Week reminder are refused too.
+  - `CRON_SECRET` is set in Vercel Production (added December 14, 2026; confirmed by name on December 16, value never read). Unauthenticated calls to `/api/portal/storage-sweep` return 401. The digest stays off behind `PORTAL_DIGEST_ENABLED`. Still to confirm: a successful scheduled sweep run in the Vercel Cron Jobs page.
   - Supabase is on the Free plan until the Pro upgrade, due before December 31. Until then there are no backups and no Supabase-side session timeout.
   - 28 pre-existing lint errors; lint doesn't block CI until they're fixed.
   - Android real-device check (profile picture crop, People cards; `docs/portal/LAUNCH-CHECKLIST.md`, section 7).
