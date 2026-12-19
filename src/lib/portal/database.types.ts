@@ -14,6 +14,10 @@
 // - Hand-restored after each regenerate (the generator drops null): p_path and
 //   the return of admin_set_avatar and set_own_avatar (null removes the
 //   picture), avatar_path_owner's return, and log_admin_event p_target_id.
+//   Also restored by hand: admin_profile_facts, the my_details and my_access
+//   return fields, set_my_details args, claim_push_batch args and returns,
+//   claim_security_alerts returns, current_session_id, current_unlock,
+//   current_unlock_until, and the optional args of log_sensitive_access.
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
@@ -26,10 +30,20 @@
 //   portal.admin_profile_facts() (both super admin only); the proxy gate reads
 //   details_answered_at through portal.my_access(). preferred_name,
 //   birthday_month and birthday_day are selectable.
-// - Plan documents, comments and entry (20261220000100 to 0300): checked
-//   against a live regenerate on December 15, 2026 and matching. The generator
-//   drops null from set_plan_dates args (null clears a date) and writes plan
-//   content as NonNullable<Json>; keep the hand-written forms here.
+// - push_outbox and the drain RPCs (claim_push_batch, finish_push, push_due,
+//   skip_due_push, queue_birthday_pushes, prune_push) are service-role only:
+//   `authenticated` and `anon` have no grant. Only the app's drain route
+//   (createPortalAdminClient) calls them.
+// - sensitive_unlocks and sensitive_access_log have no `authenticated` write
+//   grant: rows are written only by definer functions (and the service role
+//   for sensitive_unlocks). sensitive_unlocks has no `authenticated` read
+//   either; sensitive_access_log is readable by approved super admins at aal2
+//   only. Never insert, update or select them from a user client.
+// - Plan documents, comments and entry (20261220000100 to 0300): the types were
+//   checked against a live regenerate on December 19, 2026 (null and
+//   NonNullable restorations kept by hand). The generator drops null from
+//   set_plan_dates args (null clears a date) and writes plan content as
+//   NonNullable<Json>; keep the hand-written forms here.
 //   `authenticated` inserts only ministry_id, section, parent_id, snapshot_id,
 //   kind, discussed_on, body and author_id on plan_comments; it never updates
 //   or deletes.

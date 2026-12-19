@@ -11,9 +11,19 @@
 //   means church-wide), and the uuid save_push_subscription returns (null when
 //   the endpoint is someone else's and the keys don't match). Treat those as
 //   nullable at call sites.
+// - Hand-restored after each regenerate (the generator drops null): p_path and
+//   the return of admin_set_avatar and set_own_avatar (null removes the
+//   picture), avatar_path_owner's return, and log_admin_event p_target_id.
+//   Also restored by hand: admin_profile_facts, the my_details and my_access
+//   return fields, set_my_details args, claim_push_batch args and returns,
+//   claim_security_alerts returns, current_session_id, current_unlock,
+//   current_unlock_until, and the optional args of log_sensitive_access.
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
+// - profiles.show_online has no column SELECT grant either (20261219000200):
+//   read the caller's own value through portal.my_show_online(), which returns
+//   null when the caller has no profile row.
 // - profiles.birth_year and profiles.details_answered_at appear in the types
 //   below but have no column SELECT grant (20261223000100): never select them.
 //   Read them through portal.my_details() (own row), portal.birth_years() and
@@ -29,3 +39,12 @@
 //   for sensitive_unlocks). sensitive_unlocks has no `authenticated` read
 //   either; sensitive_access_log is readable by approved super admins at aal2
 //   only. Never insert, update or select them from a user client.
+// - Plan documents, comments and entry (20261220000100 to 0300): the types were
+//   checked against a live regenerate on December 19, 2026 (null and
+//   NonNullable restorations kept by hand). The generator drops null from
+//   set_plan_dates args (null clears a date) and writes plan content as
+//   NonNullable<Json>; keep the hand-written forms here.
+//   `authenticated` inserts only ministry_id, section, parent_id, snapshot_id,
+//   kind, discussed_on, body and author_id on plan_comments; it never updates
+//   or deletes.
+
