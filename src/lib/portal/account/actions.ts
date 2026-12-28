@@ -5,6 +5,7 @@ import { z } from "zod";
 import { type ActionResult, fieldErrorsOf } from "../auth/schema";
 import { portalEnv } from "../env";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import { feedMinistriesSchema, profileInputFromForm, profileSchema } from "./schema";
 
 // Neutral copy only: Supabase error text never reaches the page.
@@ -19,11 +20,14 @@ export type FeedLinkResult = { ok: true; url: string } | { ok: false; error: str
 
 type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
 
-/** The user-session client and the caller's id, or null when signed out. */
+/**
+ * The user-session client and the caller's id, or null when signed out. Every
+ * action first returns readOnlyRefusal(), so this is never the viewed person.
+ */
 async function caller(): Promise<{ supabase: PortalClient; uid: string } | null> {
-  const supabase = await createPortalServerClient();
-  const { data } = await supabase.auth.getUser();
-  return data?.user ? { supabase, uid: data.user.id } : null;
+  const viewer = await getPortalViewer();
+  if (!viewer || viewer.viewingAs) return null;
+  return { supabase: await createPortalServerClient(), uid: viewer.uid };
 }
 
 const logFailure = (where: string, err: unknown) => {
@@ -33,6 +37,8 @@ const logFailure = (where: string, err: unknown) => {
 };
 
 export async function updateProfile(formData: FormData): Promise<ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const parsed = profileSchema.safeParse(profileInputFromForm(formData));
   if (!parsed.success) return { ok: false, error: FIX_FIELDS, fieldErrors: fieldErrorsOf(parsed.error) };
   const input = parsed.data;
@@ -87,6 +93,8 @@ async function issueFeedToken(supabase: PortalClient, uid: string): Promise<stri
 }
 
 export async function rotateCalendarFeedToken(): Promise<FeedLinkResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   try {
     const session = await caller();
     if (!session) return { ok: false, error: SIGNED_OUT };
@@ -101,6 +109,8 @@ export async function rotateCalendarFeedToken(): Promise<FeedLinkResult> {
 }
 
 export async function setFeedMinistries(ids: string[]): Promise<ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const parsed = feedMinistriesSchema.safeParse(ids);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? FIX_FIELDS };
   // No ministries chosen means the whole calendar.
@@ -129,6 +139,8 @@ export async function setFeedMinistries(ids: string[]): Promise<ActionResult> {
 
 /** Turns "Show me as online" on or off for the caller. The database guard also refuses anyone else's row. */
 export async function setShowOnline(on: boolean): Promise<ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const parsed = z.boolean().safeParse(on);
   if (!parsed.success) return { ok: false, error: GENERIC };
 
@@ -158,6 +170,8 @@ export async function setShowOnline(on: boolean): Promise<ActionResult> {
 
 /** "Include birthdays" in the caller's own phone feed. Only that column has an update grant. */
 export async function setFeedBirthdays(on: boolean): Promise<ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const parsed = z.boolean().safeParse(on);
   if (!parsed.success) return { ok: false, error: GENERIC };
 

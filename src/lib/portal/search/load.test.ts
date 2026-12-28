@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/portal/view-as/viewer", async () => (await import("@/test/viewerFromAuth")).viewerFromAuth());
 
 const rpc = vi.fn<(fn: string, args: unknown) => Promise<{ data: unknown; error: { code?: string } | null }>>();
 const schema = vi.fn((_name: string) => ({ rpc }));

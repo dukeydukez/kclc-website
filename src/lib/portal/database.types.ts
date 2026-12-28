@@ -313,6 +313,7 @@ export type Database = {
           profile_id: string
         }[]
       }
+      end_view_as: { Args: { p_reason?: string }; Returns: boolean }
       enqueue_push: {
         Args: {
           p_actor: string | null
@@ -375,6 +376,7 @@ export type Database = {
       is_leadership: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member: { Args: { ministry: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_viewing: { Args: Record<PropertyKey, never>; Returns: boolean }
       lock_my_sensitive_folders: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -438,6 +440,23 @@ export type Database = {
         }[]
       }
       my_show_online: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_view_state: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          church_role: Database["public"]["Enums"]["church_role"]
+          details_answered_at: string | null
+          mfa_required_from: string | null
+          sensitive_member: boolean
+          status: Database["public"]["Enums"]["account_status"]
+          view_expires_at: string | null
+          view_lapsed: string | null
+          viewing_as_id: string | null
+          viewing_as_mfa_enrolled: boolean | null
+          viewing_as_ministries: string[] | null
+          viewing_as_name: string | null
+          viewing_as_role: Database["public"]["Enums"]["church_role"] | null
+        }[]
+      }
       new_feed_token: { Args: Record<PropertyKey, never>; Returns: string }
       offboard_person: {
         Args: { p_profile: string; p_successor?: string }
@@ -603,6 +622,7 @@ export type Database = {
         Returns: string
       }
       upload_too_old: { Args: { path: string }; Returns: boolean }
+      start_view_as: { Args: { p_target: string }; Returns: string }
       submit_plan: {
         Args: { p_content: Json; p_ministry: string; p_revision: number }
         Returns: string
@@ -610,6 +630,7 @@ export type Database = {
       touch_push_subscription: { Args: { p_endpoint: string }; Returns: boolean }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
       upload_hourly_cap: { Args: Record<PropertyKey, never>; Returns: number }
+      viewer_id: { Args: Record<PropertyKey, never>; Returns: string | null }
     }
     Enums: {
       [_ in never]: never

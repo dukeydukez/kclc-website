@@ -1,6 +1,7 @@
 import "server-only";
 import { logPortalFailure } from "../log";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer } from "../view-as/viewer";
 import { CHANGES } from "../changes/entries";
 import { latestUnseen } from "../changes/view";
 import {
@@ -52,7 +53,7 @@ function newItems(supabase: PortalClient, section: Section, uid: string, since: 
     ? base.select(columns, { count: "exact", head: false })
     : base.select(columns);
   // A NULL author (offboarded, seeded or service-role rows) is someone else's, so `<>` alone would drop it.
-  // uid comes from auth.getUser(), a UUID, so it is safe inside the filter string.
+  // uid comes from getPortalViewer() (auth or my_view_state), a UUID, so it is safe inside the filter string.
   let q = select.gt("created_at", since.toISOString()).or(`${author}.is.null,${author}.neq.${uid}`);
   if (section === "calendar") q = q.neq("status", "declined");
   if (section === "forum") q = q.is("removed_at", null);
@@ -60,8 +61,7 @@ function newItems(supabase: PortalClient, section: Section, uid: string, since: 
 }
 
 async function readContext(supabase: PortalClient, now: Date) {
-  const { data: auth } = await supabase.auth.getUser();
-  const uid = auth?.user?.id;
+  const uid = (await getPortalViewer())?.uid;
   if (!uid) return null;
   const { data, error } = await supabase.from("section_visits").select("section, seen_at");
   if (error) {

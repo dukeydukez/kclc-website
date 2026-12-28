@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/portal/view-as/viewer", async () => (await import("@/test/viewerFromAuth")).viewerFromAuth());
 
 type Result = { data?: unknown; error: { code?: string; message?: string } | null; count?: number | null };
 type Call = { table: string; op: string; args: unknown[] };

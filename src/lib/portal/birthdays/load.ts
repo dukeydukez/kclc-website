@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { logPortalFailure } from "../log";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer } from "../view-as/viewer";
 
 /** The caller's own About you answers. The year is theirs alone (and super admins'). */
 export type MyDetails = {
@@ -35,10 +36,9 @@ export function toMyDetails(row: MyDetailsRow): MyDetails {
 /** The About you screen's data, read as the signed-in person through portal.my_details(). */
 export async function loadMyDetails(): Promise<MyDetailsLoad> {
   try {
-    const supabase = await createPortalServerClient();
-    const { data: userData } = await supabase.auth.getUser();
-    const uid = userData?.user?.id;
+    const uid = (await getPortalViewer())?.uid;
     if (!uid) return { kind: "signed_out" };
+    const supabase = await createPortalServerClient();
 
     const [profile, details] = await Promise.all([
       supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle(),

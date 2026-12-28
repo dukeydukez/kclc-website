@@ -7,6 +7,7 @@ import { readBirthdayPeople } from "../birthdays/people";
 import type { PlanDatesRow } from "../plans/view";
 import { PLANS_OPEN_TO_STAFF } from "../plans/release";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer } from "../view-as/viewer";
 import {
   CHURCH_POST_LIMIT,
   type HomeData,
@@ -30,13 +31,12 @@ type OwnName = { viewerId: string | null; fullName: string | null; preferredName
 const NO_NAME: OwnName = { viewerId: null, fullName: null, preferredName: null };
 
 /**
- * The signed-in person's id and own names for the greeting and their birthday
+ * The viewer's id and own names for the greeting and their birthday
  * card. Cosmetic: a failed read means no name, but the id still marks their card.
  */
 async function readOwnName(supabase: PortalClient): Promise<OwnName> {
   try {
-    const { data: auth } = await supabase.auth.getUser();
-    const uid = auth?.user?.id;
+    const uid = (await getPortalViewer())?.uid;
     if (!uid) return NO_NAME;
     const { data, error } = await supabase.from("profiles").select("full_name, preferred_name").eq("id", uid).maybeSingle();
     if (error) {
@@ -89,8 +89,7 @@ const NO_PLANS: MyPlans = { myPlans: [], planDates: null };
 async function readMyPlans(supabase: PortalClient, openToStaff: boolean): Promise<MyPlans> {
   if (!openToStaff) return NO_PLANS;
   try {
-    const { data: auth } = await supabase.auth.getUser();
-    const uid = auth?.user?.id;
+    const uid = (await getPortalViewer())?.uid;
     if (!uid) return NO_PLANS;
     const memberships = await supabase.from("ministry_members").select("ministry_id").eq("profile_id", uid);
     if (memberships.error) throw memberships.error;

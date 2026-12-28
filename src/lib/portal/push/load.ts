@@ -2,6 +2,7 @@ import "server-only";
 import { pushEnabled, vapidPublicKey } from "../env";
 import { logPortalFailure } from "../log";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer } from "../view-as/viewer";
 import { PUSH_CATEGORIES, type PushUserCategory } from "./payload";
 
 export type PushPrefs = Record<PushUserCategory, boolean>;
@@ -61,10 +62,12 @@ function toPrefs(row: Partial<Record<PushUserCategory, unknown>> | null): PushPr
 export async function loadPushSettings(): Promise<PushSettingsLoad> {
   if (!pushEnabled()) return OFF;
   try {
+    const viewer = await getPortalViewer();
+    // push_subscriptions and push_prefs stay on auth.uid() while viewing (they
+    // would be the admin's own rows), so nothing is read as the person.
+    if (!viewer || viewer.viewingAs) return { kind: "signed_out" };
+    const uid = viewer.uid;
     const supabase = await createPortalServerClient();
-    const { data: auth } = await supabase.auth.getUser();
-    const uid = auth?.user?.id;
-    if (!uid) return { kind: "signed_out" };
     const [devices, prefs, profile] = await Promise.all([
       supabase.from("push_subscriptions").select(DEVICE_COLUMNS).order("created_at", { ascending: true }),
       supabase.from("push_prefs").select(PREF_COLUMNS).eq("profile_id", uid).maybeSingle(),

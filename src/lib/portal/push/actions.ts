@@ -7,6 +7,7 @@ import { pushEnabled } from "../env";
 import { errorCode, logPortalFailure } from "../log";
 import { loadBadgeCount } from "../seen/load";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import { deviceLabelFrom } from "./device-label";
 import { nudgePushDrain } from "./nudge";
 import { deviceIdSchema, prefInputSchema, pushEndpointSchema, subscriptionInputSchema } from "./schema";
@@ -45,14 +46,17 @@ async function session(): Promise<PortalClient | null> {
   return (await sessionWithUser())?.supabase ?? null;
 }
 
+/** Null while viewing as someone too: every action refuses that first, so this is a backstop. */
 async function sessionWithUser(): Promise<{ supabase: PortalClient; userId: string } | null> {
-  const supabase = await createPortalServerClient();
-  const { data } = await supabase.auth.getUser();
-  return data?.user ? { supabase, userId: data.user.id } : null;
+  const viewer = await getPortalViewer();
+  if (!viewer || viewer.viewingAs) return null;
+  return { supabase: await createPortalServerClient(), userId: viewer.uid };
 }
 
 /** Saves this device's subscription. Only ever called from the person's tap on "Turn on alerts". */
 export async function savePushSubscription(input: unknown): Promise<SaveSubscriptionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   if (!pushEnabled()) return { ok: false, error: GENERIC };
   const parsed = subscriptionInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: COPY_BY_CODE["22023"] };
@@ -82,6 +86,8 @@ export async function savePushSubscription(input: unknown): Promise<SaveSubscrip
 
 /** Removes this device's row: "Turn off on this device" and the handover. The keys prove the device is in hand. */
 export async function forgetPushDevice(input: unknown): Promise<ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const parsed = subscriptionInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC };
   try {
@@ -101,6 +107,8 @@ export async function forgetPushDevice(input: unknown): Promise<ActionResult> {
 
 /** Removes one of the caller's devices from the list. RLS limits the delete to their own rows. */
 export async function removePushDevice(input: unknown): Promise<ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const parsed = deviceIdSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC };
   try {
@@ -116,6 +124,8 @@ export async function removePushDevice(input: unknown): Promise<ActionResult> {
 
 /** One switch, through portal.set_push_pref (never a direct upsert). */
 export async function setPushPref(input: unknown): Promise<ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   if (!pushEnabled()) return { ok: false, error: GENERIC };
   const parsed = prefInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC };
@@ -134,6 +144,8 @@ export async function setPushPref(input: unknown): Promise<ActionResult> {
 
 /** Queues "Alerts are on" for the caller (three an hour), then nudges the drain. */
 export async function sendTestPush(): Promise<ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   if (!pushEnabled()) return { ok: false, error: GENERIC };
   try {
     const supabase = await session();
@@ -153,6 +165,8 @@ export async function sendTestPush(): Promise<ActionResult> {
  * nothing, never treat it as "not owned". The endpoint travels only in the RPC body.
  */
 export async function touchPushDevice(input: unknown): Promise<TouchResult> {
+  // It refreshes last_seen_at on the admin's own device row: skipped while viewing.
+  if (readOnlyRefusal(await getPortalViewer())) return { ok: false };
   if (!pushEnabled()) return { ok: false };
   const parsed = touchSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
@@ -173,8 +187,10 @@ export async function touchPushDevice(input: unknown): Promise<TouchResult> {
   }
 }
 
-/** The app-icon count for BadgeSync, or null (alerts off, or the read failed). */
+/** The app-icon count for BadgeSync, or null (alerts off, the read failed, or viewing as someone). */
 export async function loadMyBadge(): Promise<number | null> {
+  // The badge is on the admin's own device, so the person's count never lands there.
+  if (readOnlyRefusal(await getPortalViewer())) return null;
   if (!pushEnabled()) return null;
   return loadBadgeCount();
 }

@@ -7,6 +7,7 @@ import { safePortalNext, torontoDate } from "../access";
 import type { ActionResult } from "../auth/schema";
 import { logPortalFailure } from "../log";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import { detailsInputFromForm, detailsSchemaFor } from "./schema";
 
 // Neutral copy only: database error text never reaches the page.
@@ -59,10 +60,12 @@ export async function saveMyDetails(formData: FormData): Promise<ActionResult> {
 
   try {
     // Session first, so a signed-out poster gets the session-ended copy, not field errors.
+    const viewer = await getPortalViewer();
+    if (!viewer) return { ok: false, error: SIGNED_OUT };
+    const readOnly = readOnlyRefusal(viewer);
+    if (readOnly) return readOnly;
+    const uid = viewer.uid;
     const supabase = await createPortalServerClient();
-    const { data: userData } = await supabase.auth.getUser();
-    const uid = userData?.user?.id;
-    if (!uid) return { ok: false, error: SIGNED_OUT };
 
     const parsed = detailsSchemaFor(currentYear).safeParse(detailsInputFromForm(formData));
     if (!parsed.success) {

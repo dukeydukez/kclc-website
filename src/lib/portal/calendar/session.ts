@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../database.types";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer } from "../view-as/viewer";
 
 export type CalendarCaller = {
   supabase: SupabaseClient<Database>;
@@ -24,15 +25,16 @@ export const logCalendarFailure = (where: string, err: unknown) => {
 };
 
 /**
- * The signed-in, approved caller with their current role from portal.my_access(),
- * or null. Fails closed: any read error means null. RLS still governs every
- * query made with the returned client.
+ * The approved viewer with their current role from portal.my_access(), or null.
+ * While a Super Admin views as someone, uid and the role flags are that person's
+ * (my_access() describes the viewed person). Fails closed: any read error means
+ * null. RLS still governs every query made with the returned client.
  */
 export async function calendarCaller(): Promise<CalendarCaller | null> {
+  const viewer = await getPortalViewer();
+  if (!viewer) return null;
+  const uid = viewer.uid;
   const supabase = await createPortalServerClient();
-  const { data } = await supabase.auth.getUser();
-  const uid = data?.user?.id;
-  if (!uid) return null;
   const access = await supabase.schema("portal").rpc("my_access");
   if (access.error) {
     logCalendarFailure("access read", access.error);

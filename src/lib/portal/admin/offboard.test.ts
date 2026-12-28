@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checklistItems } from "./offboard-checklist";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/portal/view-as/viewer", async () => (await import("@/test/viewerFromAuth")).viewerFromAuth());
 
 type RpcResult = { data: unknown; error: { code?: string; message?: string } | null };
 

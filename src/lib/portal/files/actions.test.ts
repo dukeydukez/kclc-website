@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const RECORD_FULL = "That’s as many files as one unlock allows. Lock the folder, then enter your code again to keep going.";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/portal/view-as/viewer", async () => (await import("@/test/viewerFromAuth")).viewerFromAuth());
 
 type Result = { data?: unknown; error: { code?: string; message?: string; status?: number; statusCode?: string } | null };
 type Call = { table: string; op: string; args: unknown[] };

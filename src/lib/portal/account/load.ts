@@ -4,6 +4,7 @@ import { signAvatarUrl } from "../avatars/sign";
 import { planTotpSetup } from "../security/factors";
 import { type MyDetails, toMyDetails } from "../birthdays/load";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer } from "../view-as/viewer";
 import { type PushSettings, loadPushSettings } from "../push/load";
 import type { ChurchRole } from "../database.aliases";
 
@@ -40,10 +41,12 @@ export type AccountLoad = { kind: "ok"; view: AccountView } | { kind: "signed_ou
 /** Everything the account page shows, read as the signed-in person. Never reads the feed token. */
 export async function loadAccount(): Promise<AccountLoad> {
   try {
+    const viewer = await getPortalViewer();
+    // Account details are private, and the feed, alerts and two-step factors
+    // would be the admin's own: nothing is read while viewing as someone.
+    if (!viewer || viewer.viewingAs) return { kind: "signed_out" };
+    const uid = viewer.uid;
     const supabase = await createPortalServerClient();
-    const { data: userData } = await supabase.auth.getUser();
-    const uid = userData?.user?.id;
-    if (!uid) return { kind: "signed_out" };
 
     const [profile, access, contact, factors, feed, ministries, online, details, alerts] = await Promise.all([
       // Only the shared columns are selectable by `authenticated` (migration 0800): the

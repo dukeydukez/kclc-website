@@ -7,6 +7,7 @@ import { normalizeQuery } from "../forum/load";
 import { logPortalFailure } from "../log";
 import { SECTIONS, type Section, hrefFor } from "../seen/sections";
 import { createPortalServerClient } from "../supabase/server";
+import { getPortalViewer } from "../view-as/viewer";
 
 export const PER_SECTION = 10;
 
@@ -44,9 +45,8 @@ export async function searchPortal(raw: string): Promise<PortalSearch> {
   const q = normalizeQuery(raw);
   if (q === null) return { kind: "too_short" };
   try {
+    if (!(await getPortalViewer())) return { kind: "signed_out" };
     const supabase = await createPortalServerClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth?.user) return { kind: "signed_out" };
     const { data, error } = await supabase.schema("portal").rpc("search_portal", { p_q: q, p_per_section: PER_SECTION });
     if (error) {
       logPortalFailure("portal search", error);

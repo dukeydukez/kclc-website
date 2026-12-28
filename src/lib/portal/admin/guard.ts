@@ -3,6 +3,7 @@ import type { Json } from "../database.types";
 import type { ChurchRole, AccountStatus } from "../database.aliases";
 import { createPortalServerClient } from "../supabase/server";
 import { errorCode } from "../log";
+import { getPortalViewer } from "../view-as/viewer";
 
 export type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
 export type AdminSession = { supabase: PortalClient; uid: string };
@@ -29,15 +30,15 @@ export const logFailure = (where: string, err: unknown) => {
 };
 
 /**
- * The signed-in admin's session client, or null. portal.can_administer() is
- * true only for an approved admin past the two-factor gate; RLS still applies
- * to every query that follows.
+ * The admin's session client, or null. portal.can_administer() is true only
+ * for an approved admin past the two-factor gate; RLS still applies to every
+ * query that follows. While viewing as someone, uid and the gate are theirs.
  */
 export async function requireAdmin(): Promise<AdminSession | null> {
+  const viewer = await getPortalViewer();
+  if (!viewer) return null;
+  const uid = viewer.uid;
   const supabase = await createPortalServerClient();
-  const { data } = await supabase.auth.getUser();
-  const uid = data?.user?.id;
-  if (!uid) return null;
   const gate = await supabase.schema("portal").rpc("can_administer");
   if (gate.error) {
     logFailure("admin gate", gate.error);
@@ -52,10 +53,10 @@ export async function requireAdmin(): Promise<AdminSession | null> {
  * people-management action and page goes through this, not requireAdmin().
  */
 export async function requireSuperAdmin(): Promise<AdminSession | null> {
+  const viewer = await getPortalViewer();
+  if (!viewer) return null;
+  const uid = viewer.uid;
   const supabase = await createPortalServerClient();
-  const { data } = await supabase.auth.getUser();
-  const uid = data?.user?.id;
-  if (!uid) return null;
   const session = { supabase, uid };
   return (await isSuperAdmin(session)) ? session : null;
 }
