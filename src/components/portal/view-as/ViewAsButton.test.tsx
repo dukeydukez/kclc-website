@@ -55,6 +55,20 @@ describe("ViewAsButton", () => {
     expect(FakeChannel.posted).toEqual([]);
   });
 
+  it("shows a try-again when the action throws, and stays put", async () => {
+    startViewAs.mockRejectedValue(new Error("network"));
+    start();
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(await screen.findByText("We couldn’t start viewing as them. Please try again.")).toBeTruthy();
+    expect(goTo).not.toHaveBeenCalled();
+    expect(FakeChannel.posted).toEqual([]);
+  });
+
+  it("names a person with a blank stored name as this person", () => {
+    render(<ViewAsButton personId={CELINE_ID} name="  " />);
+    expect(screen.getByRole("button", { name: "View as this person" })).toBeTruthy();
+  });
+
   it("Cancel goes back without starting", () => {
     start();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

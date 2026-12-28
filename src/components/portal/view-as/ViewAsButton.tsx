@@ -2,13 +2,15 @@
 
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/portal/auth/schema";
-import { shortName } from "@/lib/portal/names";
+import { UNNAMED_PERSON, oneLine, shortName } from "@/lib/portal/names";
 import { startViewAs } from "@/lib/portal/view-as/actions";
 import { FormMessage } from "../auth/fields";
 import { PRIMARY, SECONDARY } from "../admin/format";
 import { announceViewChange } from "./broadcast";
 import { goTo } from "./reload";
 import { useViewAs } from "./ViewAsContext";
+
+const START_FAILED = "We couldn’t start viewing as them. Please try again.";
 
 /**
  * "View as" on an approved person's row and page, for a Super Admin. Asks first,
@@ -22,9 +24,16 @@ export function ViewAsButton({ personId, name }: { personId: string; name: strin
   const [pending, startTransition] = useTransition();
   if (readOnly) return null;
 
+  // A blank stored name still gives the button a name, as NameLink does in People.
+  const label = oneLine(name) || UNNAMED_PERSON;
   const start = () =>
     startTransition(async () => {
-      const out = await startViewAs(personId);
+      let out: ActionResult;
+      try {
+        out = await startViewAs(personId);
+      } catch {
+        out = { ok: false, error: START_FAILED };
+      }
       if (out.ok) {
         announceViewChange("started");
         goTo("/portal");
@@ -37,7 +46,7 @@ export function ViewAsButton({ personId, name }: { personId: string; name: strin
   return (
     <div className="inline-block align-top">
       {asking ? (
-        <span role="group" aria-label={`View as ${name}`} className="inline-flex flex-wrap items-center gap-2">
+        <span role="group" aria-label={`View as ${label}`} className="inline-flex flex-wrap items-center gap-2">
           <span className="text-sm text-darktext">{`See the portal as ${shortName(name)}, read-only, for 30 minutes? It’s recorded in the audit log.`}</span>
           <button type="button" className={PRIMARY} onClick={start} disabled={pending}>
             {pending ? "Please wait…" : "Start"}
@@ -49,7 +58,7 @@ export function ViewAsButton({ personId, name }: { personId: string; name: strin
       ) : (
         <button
           type="button"
-          aria-label={`View as ${name}`}
+          aria-label={`View as ${label}`}
           className={`${SECONDARY} whitespace-nowrap`}
           onClick={() => {
             setResult(null);

@@ -194,6 +194,12 @@ describe("the banner and the expiry notice in the frame", () => {
     expect(container.querySelector("[data-view-as-banner]")).toBeNull();
   });
 
+  it("shows the expiry notice on a bare page too, where an expiry reload can land", () => {
+    pathname = "/portal/security";
+    const view = render(<PortalFrame viewer={{ ...BASE, viewEnded: "expired" }}>page</PortalFrame>);
+    expect(view.getAllByText("View as ended after 30 minutes.")).toHaveLength(1);
+  });
+
   it("shows the expiry notice once on the load where the view ran out", () => {
     pathname = "/portal";
     const view = render(<PortalFrame viewer={{ ...BASE, viewEnded: "expired" }}>page</PortalFrame>);

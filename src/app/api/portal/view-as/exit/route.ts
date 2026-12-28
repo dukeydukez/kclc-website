@@ -6,9 +6,18 @@
 // person's admin page (exit), Admin > People (switch) or sign-in (sign_out).
 // Same-origin posts only. Not viewing is no error: end_view_as returns false,
 // logs nothing, and the answer is the same.
+//
+// sign_out signs the session out here, on the server, after trying to end the
+// view: the proxy refuses the signOut action (a POST) while viewing, so a
+// client that ended the view and then posted signOut would stay signed in
+// whenever the exit failed. It signs out even when end_view_as fails; the
+// orphan view row lapses within 30 minutes and prune_logs sweeps it. The
+// cleared session cookies ride on this response.
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { endPortalSession } from "@/lib/portal/auth/end-session";
 import { logPortalFailure } from "@/lib/portal/log";
+import { subscriptionInputSchema } from "@/lib/portal/push/schema";
 import { createPortalServerClient } from "@/lib/portal/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +25,11 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const PEOPLE = "/portal/admin/people";
 
-const bodySchema = z.strictObject({ reason: z.enum(["exit", "switch", "sign_out"]) });
+const bodySchema = z.strictObject({
+  reason: z.enum(["exit", "switch", "sign_out"]),
+  // sign_out only: this device's alert subscription, forgotten as the signOut action does.
+  device: subscriptionInputSchema.optional(),
+});
 type Reason = z.infer<typeof bodySchema>["reason"];
 
 const targetSchema = z.uuid();
@@ -63,19 +76,29 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
   const parsed = bodySchema.safeParse(raw);
   if (!parsed.success) return json({ error: "bad_request" }, 400);
-  const { reason } = parsed.data;
+  const { reason, device } = parsed.data;
 
+  const ended = await endView(reason);
+  if (reason === "sign_out") {
+    await endPortalSession(device ?? null);
+    return json({ next: nextFor(reason, null) }, 200);
+  }
+  return ended.ok ? json({ next: nextFor(reason, ended.target) }, 200) : json({ error: "unavailable" }, 503);
+}
+
+/** Ends this session's view with the reason. `target` is who was being viewed, read first. */
+async function endView(reason: Reason): Promise<{ ok: true; target: string | null } | { ok: false }> {
   try {
     const supabase = await createPortalServerClient();
     const target = await currentTarget(supabase);
     const { error } = await supabase.schema("portal").rpc("end_view_as", { p_reason: reason });
     if (error) {
       logPortalFailure("view-as exit", error);
-      return json({ error: "unavailable" }, 503);
+      return { ok: false };
     }
-    return json({ next: nextFor(reason, target) }, 200);
+    return { ok: true, target };
   } catch (err) {
     logPortalFailure("view-as exit", err);
-    return json({ error: "unavailable" }, 503);
+    return { ok: false };
   }
 }

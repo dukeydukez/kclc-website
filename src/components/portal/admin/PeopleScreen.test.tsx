@@ -170,16 +170,23 @@ describe("View as in People", () => {
   it("not on own row", () => {
     render(<PeopleScreen people={[GRACE, ME]} selfId="me" canViewAs />);
     expect(viewAsButtons(ME.fullName)).toHaveLength(0);
+    // The same list's approved row for someone else does offer it.
+    expect(viewAsButtons(GRACE.fullName)).toHaveLength(2);
   });
 
   it("not on suspended or declined rows", () => {
-    render(<PeopleScreen people={[NIA, DECLINED]} selfId="me" canViewAs />);
+    render(<PeopleScreen people={[NIA, DECLINED, GRACE]} selfId="me" canViewAs />);
     expect(viewAsButtons(NIA.fullName)).toHaveLength(0);
     expect(viewAsButtons(DECLINED.fullName)).toHaveLength(0);
+    expect(viewAsButtons(GRACE.fullName)).toHaveLength(2);
   });
 
   it("not for an admin who isn't a super admin", () => {
     render(<PeopleScreen people={[GRACE, NIA, ME]} selfId="me" />);
     expect(screen.queryAllByRole("button", { name: /^View as/ })).toHaveLength(0);
+    cleanup();
+    // The same people, for a Super Admin, do offer it.
+    render(<PeopleScreen people={[GRACE, NIA, ME]} selfId="me" canViewAs />);
+    expect(viewAsButtons(GRACE.fullName)).toHaveLength(2);
   });
 });

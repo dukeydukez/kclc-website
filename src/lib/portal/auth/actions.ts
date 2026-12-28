@@ -17,10 +17,10 @@ import { clientIp } from "@/lib/announcements/rate-limit";
 import { verifyTurnstile } from "@/lib/announcements/turnstile";
 import { PORTAL_MODE_COOKIE, PORTAL_SEEN_COOKIE, safePortalNext, type SessionMode } from "../access";
 import { portalEnv } from "../env";
-import { logPortalFailure } from "../log";
 import { subscriptionInputSchema } from "../push/schema";
 import { portalCookieOptions } from "../session-cookies";
 import { createPortalServerClient } from "../supabase/server";
+import { endPortalSession } from "./end-session";
 import { allowAuthAttempt, type ThrottleResult } from "./throttle";
 import {
   type ActionResult,
@@ -244,36 +244,6 @@ function pushFieldsOf(formData: FormData | undefined) {
  * the forget succeed.
  */
 export async function signOut(formData?: FormData): Promise<void> {
-  const device = pushFieldsOf(formData instanceof FormData ? formData : undefined);
-  try {
-    const supabase = await createPortalServerClient();
-    if (device) {
-      try {
-        const { error } = await supabase.schema("portal").rpc("forget_push_endpoint", {
-          p_endpoint: device.endpoint,
-          p_p256dh: device.keys.p256dh,
-          p_auth: device.keys.auth,
-        });
-        if (error) logPortalFailure("signout push forget", error);
-      } catch (err) {
-        logPortalFailure("signout push forget", err);
-      }
-    }
-    // Sensitive unlocks are tied to this session id; end them server-side
-    // before the session goes, so a copied session token can't reopen them.
-    try {
-      const { error } = await supabase.schema("portal").rpc("lock_my_session_sensitive_folders");
-      if (error) logPortalFailure("signout sensitive lock", error);
-    } catch (err) {
-      logPortalFailure("signout sensitive lock", err);
-    }
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) console.error("[portal signout] failed", error.code ?? error.name);
-  } catch (err) {
-    console.error("[portal signout] threw", err instanceof Error ? err.name : "unknown");
-  }
-  const store = await cookies();
-  store.set(PORTAL_MODE_COOKIE, "", { ...portalCookieOptions(), maxAge: 0 });
-  store.set(PORTAL_SEEN_COOKIE, "", { ...portalCookieOptions(), maxAge: 0 });
+  await endPortalSession(pushFieldsOf(formData instanceof FormData ? formData : undefined));
   redirect("/portal/sign-in");
 }

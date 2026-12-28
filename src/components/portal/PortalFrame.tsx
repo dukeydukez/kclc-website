@@ -147,6 +147,8 @@ export function PortalFrame({
   useEffect(() => listenForViewChanges(reloadPage), []);
   // Above the shell, never inside it, so it can't read as normal portal UI.
   const banner = viewAs ? <ViewAsBanner value={viewAs} /> : null;
+  // An expiry reload can land on a bare route (security, pending), so both branches show it.
+  const notice = current.viewEnded === "expired" && !viewAs ? <ViewEndedNotice /> : null;
   // The worker belongs to the signed-in shell. The dev preview renders bare but
   // registers it too, so the Playwright check can see it; nothing ever subscribes there.
   // With the switch off, RegisterWorker removes a worker installed earlier.
@@ -156,6 +158,7 @@ export function PortalFrame({
     return (
       <ViewAsProvider value={viewAs}>
         {banner}
+        {notice}
         {worker}
         {children}
       </ViewAsProvider>
@@ -174,7 +177,7 @@ export function PortalFrame({
           </>
         ) : null}
         <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
-          {current.viewEnded === "expired" && !viewAs ? <ViewEndedNotice /> : null}
+          {notice}
           {children}
         </PortalShell>
       </OnlineProvider>

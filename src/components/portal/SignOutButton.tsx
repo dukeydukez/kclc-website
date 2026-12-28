@@ -13,7 +13,10 @@ import {
 } from "./push/browser";
 import { clearAllDeviceCopies } from "./plans/useAutosave";
 import { postExit } from "./view-as/exit";
+import { goTo } from "./view-as/reload";
 import { useViewAs } from "./view-as/ViewAsContext";
+
+const SIGN_OUT_FAILED = "We couldn’t sign you out. Check your connection and try again.";
 
 const LOOKS = {
   /** Full-width, for pages a two-factor-blocked person can still reach. */
@@ -67,9 +70,9 @@ function useDeviceSubscription(active: boolean) {
 export function SignOutButton({ look = "block", preview = false }: { look?: keyof typeof LOOKS; preview?: boolean }) {
   const { subscription, fields } = useDeviceSubscription(!preview);
   const { firstName: viewingAs } = useViewAs();
-  const formRef = useRef<HTMLFormElement>(null);
-  // Set once the view has been ended (or the attempt failed), so the second submit goes through.
-  const exited = useRef(false);
+  // While viewing: a sign-out is on its way, so a second tap waits for it.
+  const inFlight = useRef(false);
+  const [failed, setFailed] = useState(false);
   if (preview) {
     return (
       <button type="button" className={LOOKS[look]}>
@@ -80,35 +83,48 @@ export function SignOutButton({ look = "block", preview = false }: { look?: keyo
   // Plan text kept on this device goes with the session, before the server signs them out.
   // A tapped Sign out also ends this device's alerts: the server forgets the row from the
   // hidden fields, and the device unsubscribes here. Neither step holds up the submit.
-  //
-  // While viewing as someone, the proxy refuses the sign-out action (a POST), so the view
-  // ends first through the exit route, then the form submits again. A failed exit
-  // still signs out: the view row belongs to this session and goes with it.
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    if (viewingAs !== null && !exited.current) {
-      e.preventDefault();
-      const form = formRef.current;
-      void postExit("sign_out")
-        .catch(() => undefined)
-        .finally(() => {
-          exited.current = true;
-          form?.requestSubmit();
-        });
-      return;
-    }
+  const forgetThisDevice = () => {
     clearAllDeviceCopies();
     clearLocalOptIn();
     void unsubscribeQuietly(subscription.current);
     void applyBadge(0);
   };
+  // While viewing as someone, the proxy refuses the signOut action (a POST). The exit
+  // route is the one write it allows, so it ends the view and signs the session out on
+  // the server, then this page loads sign-in in full. If the request never gets an
+  // answer, nothing changed: say so and leave the button ready for another try.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    if (viewingAs === null) {
+      forgetThisDevice();
+      return;
+    }
+    e.preventDefault();
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setFailed(false);
+    postExit("sign_out", fields)
+      .then((next) => {
+        forgetThisDevice();
+        goTo(next);
+      })
+      .catch(() => {
+        inFlight.current = false;
+        setFailed(true);
+      });
+  };
   return (
-    <form ref={formRef} action={signOut} onSubmit={onSubmit}>
+    <form action={signOut} onSubmit={onSubmit}>
       <input type="hidden" name="push_endpoint" value={fields?.endpoint ?? ""} />
       <input type="hidden" name="push_p256dh" value={fields?.keys.p256dh ?? ""} />
       <input type="hidden" name="push_auth" value={fields?.keys.auth ?? ""} />
       <button type="submit" className={LOOKS[look]}>
         Sign out
       </button>
+      {failed ? (
+        <p role="alert" className={`mt-2 text-sm ${look === "onNavy" ? "px-3 text-white" : "text-burgundy"}`}>
+          {SIGN_OUT_FAILED}
+        </p>
+      ) : null}
     </form>
   );
 }
