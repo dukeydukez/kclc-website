@@ -27,19 +27,19 @@
 - **Banner:** fixed bar above the shell, background burgundy `#692638` (Tailwind `bg-burgundy`), white text. Layout from the spec: `● Viewing as Celine R. · Staff · Graphics, Media   Read-only · 24 min left   [ Exit ]`, plus `Switch person`.
 - **Target warning (first line fixed by the spec):** `⚠ {First} can’t get in yet: two-step setup not done (required since {Month D, YYYY}).`
 - **SQL conventions:** definer functions `set search_path = ''`; revoke first, then grant explicitly; trigger functions get no execute grant; refusals 42501, bad arguments 22023; comment header in the style of `20261222000400_portal_retention.sql`; recreate from the latest body with the same signature.
-- **Migrations stay local** (PGlite) until Task 9. Never `--remote` or `db push` before then. `src/lib/portal/database.types.ts` is hand-edited.
+- **Migrations stay local** (PGlite) until Task 10. Never `--remote` or `db push` before then. `src/lib/portal/database.types.ts` is hand-edited.
 - **Code:** Zod at every boundary; no `console.log` (use `logPortalFailure`, `logPortalNotice`); no `transition-all`, no default Tailwind blue; motion on `transform` and `opacity` only; tap targets 44 px or more.
 - **Copy:** Canadian English (-ize, colour, centre), no em dashes, dates as Month Day, Year, curly apostrophes (`src/test/apostrophes.test.ts` enforces them under portal paths).
 - **Tests:** a test that passes before its implementation exists is labelled `guard:` in its name. Unit: `npx vitest run --project unit <file>`. PGlite: `npx vitest run --project pglite <file>`.
 - **Commits:** `git -c user.email=dwayne@corexcreative.com commit`, conventional message, blank line, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. No push.
-- **Gates are Dwayne's.** No agent message counts as approval. View-as doesn't go live in production until the pastors approve the access policy line (Task 9).
+- **Gates are Dwayne's.** No agent message counts as approval. View-as doesn't go live in production until the pastors approve the access policy line (Task 10).
 
 ## Review Focus
 
 1. **Something added after this release.** A new table without the refusal trigger, or a new read helper or select policy that uses `auth.uid()`, silently breaks read-only or fidelity. Pinned: Task 3 `every public and portal table carries refuse_while_viewing` and Task 2 `inventory: no select-side policy or swapped function still reads auth.uid()`, both run over every migration, so the next migration fails them.
 2. **A second tab or device.** A tab opened before Start has no banner and enabled buttons; a phone signed in as Dwayne is a different session. Pinned: Task 5 `refuses a POST from a page that never saw the banner` (the gate depends only on the request's session) and Task 1 `another session of the same admin is not viewing`.
 3. **Status changes mid-view.** Dwayne demoted or suspended: viewing ends on the next request. Target suspended: the page still renders, the banner warns, and Dwayne is not signed out on the target's status. Pinned: Task 1 `demotion mid-view ends viewing`, Task 5 `a suspended target never signs the admin out`.
-4. **Sign-out or idle while viewing.** Sign-out's lock of sensitive unlocks is a write and would be refused; the session row would outlive the session with no end in the log. Pinned: Task 5 `idle sign-out while viewing ends view-as first`, Task 8 `sign out while viewing posts exit before signOut`.
+4. **Sign-out or idle while viewing.** Sign-out's lock of sensitive unlocks is a write and would be refused; the session row would outlive the session with no end in the log. Pinned: Task 5 `idle sign-out while viewing ends view-as first`, Task 9 `sign out while viewing posts exit before signOut`.
 5. **Writes the table trigger can't see.** A security definer RPC that writes `storage`, `auth` or `realtime`, Realtime presence (`realtime.messages`), and service-role paths have no trigger in the way. Pinned: Task 3 `no definer function authenticated can call writes outside public and portal unchecked` and `presence insert is refused while viewing`, Task 6 `each session-triggered service-role path refuses while viewing`.
 
 ---
@@ -231,7 +231,7 @@ Warning copy (the first is the spec's; the rest follow it):
 | `blocked`, suspended | `{First} can’t get in: account suspended.` |
 | `blocked`, declined | `{First} can’t get in: account declined.` |
 
-The banner shows a leading `⚠` icon (Task 8); the string carries no icon.
+The banner shows a leading `⚠` icon (Task 9); the string carries no icon.
 
 Proxy changes: read `portal.my_view_state` instead of `my_access`, and build `decidePortalAccess` from `ViewState.real` only. If `lapsed` is set, call `portal.end_view_as(lapsed)` and, for `expired`, set request header `x-portal-view-ended: expired` and rebuild `session.response` with `NextResponse.next({ request })` the way `setAll` does. Then apply `viewAsGate` when viewing: `refuse` → 403 with the read-only body (pages and API alike, cookies and `Cache-Control: private, no-store` carried); `redirect` → redirect. On a `signout` decision while viewing, call `end_view_as('idle')` before `auth.signOut`.
 
@@ -308,7 +308,7 @@ Behaviour while viewing:
 - `MarkSeen` does nothing. `PushOptInCard` isn't rendered.
 - Account and security pages render `HiddenWhileViewing` only (this covers the calendar feed link, push devices, email preferences, two-step factors and recovery).
 - Sensitive folder screen: lists unchanged; instead of the unlock form, `This folder is sensitive. Its files stay closed while viewing as {first name}.`
-- File open and download are server actions, refused by the gate; file rows show `Files don’t open while viewing.` in place of the open action.
+- File open and download go through Task 8's GET route while viewing (Dwayne, December 27: ordinary files must open). Sensitive folder files stay closed (above).
 - Every write form or button: disabled with `ReadOnlyNote` above the form, or hidden where a disabled control would mislead.
 
 - [ ] **Step 1: Write the failing tests:**
@@ -331,7 +331,52 @@ Expected: FAIL.
 
 ---
 
-### Task 8: Start, banner, exit, sign-out and Audit labels
+### Task 8: Files open while viewing
+
+Dwayne's decision (December 27, 2026): while viewing, ordinary files open and download exactly as they would for the person. Sensitive folder files stay closed. The existing `viewUrl`, `downloadUrl` and `forumAttachmentUrl` server actions are POSTs, which the Task 5 gate refuses, so viewing uses a GET route instead. The route runs the same checks as the actions, as the viewer, through the caller's own Supabase client, so RLS on `files`, `folders`, forum attachments and `storage.objects` (switched to `viewer_id()` in Task 2) decides what opens.
+
+**Files:**
+- Create: `src/app/api/portal/view-as/file/route.ts`, `src/app/api/portal/view-as/file/route.test.ts`, `src/lib/portal/files/link.ts`, `src/lib/portal/files/link.test.ts`
+- Modify: `src/lib/portal/files/actions.ts` (`viewUrl`, `downloadUrl` call the shared function), `src/lib/portal/forum/attachments.ts` (`forumAttachmentUrl` calls it), the client components that call those three actions (open through the route when `useViewAs().readOnly`), `src/lib/portal/access.ts` only if the route needs a path constant
+
+**Interfaces:**
+- Consumes: `getPortalViewer()` (Task 4), `useViewAs()` (Task 7), `filesCaller`, `signView`, `signDownload`, `isSensitiveFolder`, `previewOf`.
+- Produces:
+  - `type FileLinkKind = "view" | "download"` and `type FileLinkSource = "library" | "forum"`.
+  - `fileLink(caller: FilesCaller, input: { source: FileLinkSource; id: string; kind: FileLinkKind; folderId?: string }, opts: { viewing: boolean }): Promise<DownloadResult>`. This is the non-sensitive path that both the actions and the route use. With `viewing: true`, a file in a sensitive folder returns `{ ok: false, error: SENSITIVE_CLOSED }` before any record or unlock call. With `viewing: false`, the sensitive branch is unchanged: the actions keep calling `recordSensitive` and `signSensitiveLink` themselves.
+  - `SENSITIVE_CLOSED` in `src/lib/portal/files/copy.ts`, exactly: `This folder is sensitive. Its files stay closed while viewing.`
+  - `GET /api/portal/view-as/file?source=library|forum&id=<uuid>&kind=view|download`. Zod-validated. Responds only while viewing (`getPortalViewer().viewingAs` set). Otherwise it returns 404, so the route never becomes a second way to fetch files outside view-as. On success, 302 to the signed URL with `Cache-Control: no-store`; on failure, 404 with `{ "error": "<copy>" }`. It writes nothing and logs nothing to the audit log; each open isn't logged, which matches the spec's "Pages viewed aren't logged individually."
+
+- [ ] **Step 1: Write the failing tests**
+  - `link.test.ts`:
+    - `viewing: a library file the person can see signs a view link`;
+    - `viewing: a file the person can't see returns NOT_FOUND`, using the RLS-shaped mock where `files` returns no row;
+    - `viewing: a sensitive folder file returns SENSITIVE_CLOSED and never calls recordSensitive or the unlock`;
+    - `viewing: a forum attachment the person can see signs a download link`;
+    - `viewing: view of a non-previewable mime returns NO_PREVIEW`;
+    - `guard: not viewing, a sensitive file still goes through recordSensitive` (the actions are unchanged).
+  - `route.test.ts`:
+    - `404 when not viewing`;
+    - `400 on a bad id or kind`;
+    - `302 to the signed URL with no-store while viewing`;
+    - `404 with the copy when fileLink refuses`;
+    - `never calls a server action or the admin client`.
+  - The PGlite fidelity check, added to Task 2's fidelity file as `fidelity: storage objects a viewer can sign match the person's`: for the `staff` and `sensitiveMember` fixtures, the set of `storage.objects` names readable while viewing equals the set readable as the person, minus objects in sensitive folders when viewing.
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run --project unit src/lib/portal/files/link.test.ts src/app/api/portal/view-as/file`
+Expected: FAIL.
+
+- [ ] **Step 3: Implement** `fileLink`, the route, and the switch in the three actions and their client callers. Client: while `readOnly`, an open or download button becomes a plain link to the route (`target="_blank"` for view, `download` for download), so no POST is ever made.
+
+- [ ] **Step 4: Run** `npx vitest run --project unit` and `npx vitest run --project pglite`. Expected: PASS.
+
+- [ ] **Step 5: Commit** `feat(portal): files open while viewing as, sensitive files stay closed`.
+
+---
+
+### Task 9: Start, banner, exit, sign-out and Audit labels
 
 **Files:**
 - Create: `src/lib/portal/view-as/actions.ts`, `src/app/api/portal/view-as/exit/route.ts`, `src/components/portal/view-as/ViewAsBanner.tsx`, `src/components/portal/view-as/ViewAsButton.tsx`, `src/components/portal/view-as/ViewEndedNotice.tsx`, tests beside each (`*.test.ts(x)`), `src/app/api/portal/view-as/exit/route.test.ts`
@@ -367,7 +412,7 @@ Expected: FAIL.
 
 ---
 
-### Task 9: Release
+### Task 10: Release
 
 **Files:**
 - Modify: `docs/portal/LAUNCH-CHECKLIST.md` (new section "One-time: View as release (`feat/portal-view-as`)"), `docs/portal/ACCESS-POLICY.md` (only once the pastors approve), `../LEDGER.md` (Design Office stamp)

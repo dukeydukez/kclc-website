@@ -208,6 +208,7 @@ Builder's calls, for Dwayne to check:
 - Super Admin only; 30-minute expiry; one person at a time; switching goes through Exit.
 - Hidden while viewing: account, security, calendar feed link, push devices, email preferences.
 - Sensitive folder files stay closed while viewing, even for a Super Admin.
+- Ordinary files open and download while viewing, exactly as they would for the person, through a read-only GET route (Dwayne, December 27).
 - Screens must match, not only the database (section 3a).
 - Staff aren't notified per view; starts and ends go in the admin audit log.
 
