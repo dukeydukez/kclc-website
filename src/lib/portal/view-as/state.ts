@@ -44,7 +44,8 @@ const realSchema = z.object({
 
 const viewingSchema = z.object({
   viewing_as_id: z.uuid(),
-  viewing_as_name: z.string().min(1),
+  // profiles.full_name is `not null default ''`: a blank name is still a live view.
+  viewing_as_name: z.string(),
   viewing_as_role: role,
   viewing_as_ministries: z.array(z.string()).nullish(),
   viewing_as_mfa_enrolled: z.boolean().nullish(),
@@ -52,6 +53,20 @@ const viewingSchema = z.object({
 });
 
 const lapsedSchema = z.enum(["expired", "access"]);
+
+/** The first name shown when the stored name is blank. */
+export const UNNAMED = "this person";
+
+/**
+ * True when the row names someone being viewed (viewing_as_id set) but the rest
+ * of it doesn't parse. The database is then reading as that person while the app
+ * can't describe them, so callers must fail closed rather than show the admin's
+ * own view: getPortalViewer() returns null for such a row.
+ */
+export function viewRowIsBroken(row: Record<string, unknown> | null | undefined): boolean {
+  if (!row || row.viewing_as_id === null || row.viewing_as_id === undefined) return false;
+  return !realSchema.safeParse(row).success || !viewingSchema.safeParse(row).success;
+}
 
 const NO_ROW: ViewState["real"] = {
   status: undefined,
@@ -63,8 +78,9 @@ const NO_ROW: ViewState["real"] = {
 
 /**
  * One portal.my_view_state() row as app state. Pure. A missing or malformed row
- * gives an undefined status (the proxy treats that as pending) and no viewing:
- * anything unexpected fails closed to the signed-in person's own view.
+ * gives an undefined status (the proxy treats that as pending) and no viewing.
+ * A row that names someone being viewed but doesn't parse is caught by
+ * viewRowIsBroken() first: getPortalViewer() fails closed on it.
  */
 export function viewStateFrom(row: Record<string, unknown> | null | undefined): ViewState {
   if (!row) return { real: NO_ROW, viewingAs: null, lapsed: null };
@@ -86,7 +102,7 @@ export function viewStateFrom(row: Record<string, unknown> | null | undefined): 
         ? {
             id: viewing.data.viewing_as_id,
             name: viewing.data.viewing_as_name,
-            firstName: firstName(viewing.data.viewing_as_name) ?? viewing.data.viewing_as_name,
+            firstName: firstName(viewing.data.viewing_as_name) ?? (viewing.data.viewing_as_name.trim() || UNNAMED),
             role: viewing.data.viewing_as_role,
             ministries: [...(viewing.data.viewing_as_ministries ?? [])],
             expiresAt: viewing.data.view_expires_at,

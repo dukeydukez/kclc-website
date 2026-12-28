@@ -17,6 +17,7 @@ import {
   requireAdmin,
   requireSuperAdmin,
 } from "./guard";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import {
   folderSchema,
   folderUpdateSchema,
@@ -57,6 +58,8 @@ async function run<S extends z.ZodType>(
 ): Promise<ActionResult> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? GENERIC);
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const session = await requireAdmin();
   if (!session) return fail(NOT_ADMIN);
   if (publicCopy && !(await requireAal2(session))) return fail(NEEDS_AAL2);
@@ -204,6 +207,8 @@ const SENSITIVE_ERRORS: Record<string, string> = {
 export async function setFolderSensitive(folderId: string, on: boolean): Promise<ActionResult> {
   const parsed = sensitiveSchema.safeParse({ folderId, on });
   if (!parsed.success) return fail(GENERIC);
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const session = await requireSuperAdmin();
   if (!session) return fail(NOT_SUPER_ADMIN);
   // Security review M1: aal2 explicitly, whatever the two-step date says.

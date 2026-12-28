@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { BAN_FOREVER, setBan } from "./auth-admin";
 import { type AdminSession, GENERIC, NEEDS_AAL2, NOT_FOUND, NOT_SUPER_ADMIN, logAdminAction, logFailure, requireAal2, requireSuperAdmin } from "./guard";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import { type OffboardSummary, parseOffboardSummary } from "./offboard-checklist";
 import { PENDING_NO_OFFBOARD, PENDING_OFFBOARD_DB_MESSAGE, profileIdSchema } from "./schema";
 
@@ -80,9 +81,11 @@ export async function offboardPerson(input: { profileId: string; successorId: st
   if (!parsed.success) return fail(NOT_FOUND);
   const { profileId, successorId } = parsed.data;
 
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return fail(readOnly.error);
   const session = await requireSuperAdmin();
   if (!session) return fail(NOT_SUPER_ADMIN);
-  if (profileId === session.uid) return fail("You can’t offboard yourself.");
+  if (profileId === session.realUid) return fail("You can’t offboard yourself.");
   if (successorId === profileId) return fail("Choose someone else to take over their events.");
   if (!(await requireAal2(session))) return fail(NEEDS_AAL2);
 
@@ -126,9 +129,11 @@ export async function retryOffboardBan(profileId: string): Promise<RetryBanResul
   const id = profileIdSchema.safeParse(profileId);
   if (!id.success) return fail(NOT_FOUND);
 
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return fail(readOnly.error);
   const session = await requireSuperAdmin();
   if (!session) return fail(NOT_SUPER_ADMIN);
-  if (id.data === session.uid) return fail("You can’t offboard yourself.");
+  if (id.data === session.realUid) return fail("You can’t offboard yourself.");
   if (!(await requireAal2(session))) return fail(NEEDS_AAL2);
 
   const state = await offboardState(session, id.data);

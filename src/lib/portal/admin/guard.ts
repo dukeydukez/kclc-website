@@ -6,7 +6,12 @@ import { errorCode } from "../log";
 import { getPortalViewer } from "../view-as/viewer";
 
 export type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
-export type AdminSession = { supabase: PortalClient; uid: string };
+/**
+ * `uid` is whose admin screens these are (the viewed person while a Super Admin
+ * views as someone); `realUid` is who is signed in. "Not yourself" checks on
+ * writes compare against realUid.
+ */
+export type AdminSession = { supabase: PortalClient; uid: string; realUid: string };
 
 export type AdminAuditAction = "auth.ban" | "auth.unban" | "auth.mfa_reset" | "email.approved" | "email.declined";
 
@@ -44,7 +49,7 @@ export async function requireAdmin(): Promise<AdminSession | null> {
     logFailure("admin gate", gate.error);
     return null;
   }
-  return gate.data === true ? { supabase, uid } : null;
+  return gate.data === true ? { supabase, uid, realUid: viewer.realUid } : null;
 }
 
 /**
@@ -57,7 +62,7 @@ export async function requireSuperAdmin(): Promise<AdminSession | null> {
   if (!viewer) return null;
   const uid = viewer.uid;
   const supabase = await createPortalServerClient();
-  const session = { supabase, uid };
+  const session = { supabase, uid, realUid: viewer.realUid };
   return (await isSuperAdmin(session)) ? session : null;
 }
 

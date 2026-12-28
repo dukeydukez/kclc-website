@@ -12,6 +12,7 @@ import { profileIdSchema } from "../admin/schema";
 import { filesCaller } from "../files/session";
 import { type BeginResult, countAndSign } from "../files/upload";
 import { logPortalFailure, logPortalNotice } from "../log";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import { AVATAR_COPY } from "./copy";
 import { AVATAR_BUCKET, type AvatarExt, avatarObjectPath, isAvatarPathFor } from "./paths";
 
@@ -62,6 +63,8 @@ async function ownSession(): Promise<Session | null> {
 
 /** An admin at aal2 acting on a valid profile id, or the refusal. */
 async function adminSession(profileId: string): Promise<{ session: AdminSession; id: string } | { error: string }> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return { error: readOnly.error };
   const id = profileIdSchema.safeParse(profileId);
   if (!id.success) return { error: AVATAR_COPY.notSaved };
   const session = await requireAdmin();

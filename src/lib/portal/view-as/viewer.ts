@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { ActionResult } from "../auth/schema";
 import { logPortalFailure } from "../log";
 import { createPortalServerClient } from "../supabase/server";
-import { type ViewState, type ViewingAs, viewStateFrom } from "./state";
+import { type ViewState, type ViewingAs, viewRowIsBroken, viewStateFrom } from "./state";
 
 /**
  * Whose portal this request shows. `uid` is the person being viewed while a
@@ -30,7 +30,13 @@ export const getPortalViewState = cache(async (): Promise<PortalViewState | null
       logPortalFailure("view state read", error);
       return null;
     }
-    return { realUid, state: viewStateFrom(rows?.[0]) };
+    const row = rows?.[0];
+    // Viewing someone the app can't describe: no screen, rather than the admin's own.
+    if (viewRowIsBroken(row)) {
+      logPortalFailure("view state read", { code: "view_state_malformed" });
+      return null;
+    }
+    return { realUid, state: viewStateFrom(row) };
   } catch (err) {
     logPortalFailure("view state read", err);
     return null;

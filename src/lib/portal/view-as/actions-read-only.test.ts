@@ -16,13 +16,34 @@ const VIEWING: PortalViewer = {
 };
 const READ_ONLY = { ok: false, error: "Read-only while viewing as Celine." };
 
+// The cookie client exists only for the notSelf case below, which switches the
+// read-only layer off to test the guard behind it.
+let sessionClient: unknown = null;
 const createPortalServerClient = vi.fn(async () => {
-  throw new Error("no client while viewing");
+  if (!sessionClient) throw new Error("no client while viewing");
+  return sessionClient;
 });
+const createPortalAdminClient = vi.fn(() => {
+  throw new Error("no service-role client while viewing");
+});
+let bypassReadOnly = false;
 vi.mock("@/lib/portal/supabase/server", () => ({ createPortalServerClient }));
-vi.mock("@/lib/portal/view-as/viewer", async () => ({
-  ...(await vi.importActual<typeof import("./viewer")>("./viewer")),
-  getPortalViewer: async () => VIEWING,
+vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient }));
+vi.mock("@/lib/portal/view-as/viewer", async () => {
+  const actual = await vi.importActual<typeof import("./viewer")>("./viewer");
+  return {
+    ...actual,
+    getPortalViewer: async () => VIEWING,
+    readOnlyRefusal: (v: PortalViewer | null) => (bypassReadOnly ? null : actual.readOnlyRefusal(v)),
+  };
+});
+const setBan = vi.fn(async () => true);
+const deleteAllFactors = vi.fn(async () => ({ deleted: 1, failed: 0 }));
+vi.mock("@/lib/portal/admin/auth-admin", () => ({
+  BAN_FOREVER: "876000h",
+  setBan,
+  deleteAllFactors,
+  isBanned: vi.fn(async () => false),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ getAll: () => [] }) }));
@@ -38,6 +59,11 @@ vi.spyOn(console, "error").mockImplementation(() => {});
 const account = await import("../account/actions");
 const birthdays = await import("../birthdays/actions");
 const push = await import("../push/actions");
+const admin = await import("../admin/actions");
+const content = await import("../admin/content-actions");
+const offboard = await import("../admin/offboard");
+const digest = await import("../admin/digest-actions");
+const avatars = await import("../avatars/actions");
 
 const form = (entries: Record<string, string>) => {
   const fd = new FormData();
@@ -46,7 +72,11 @@ const form = (entries: Record<string, string>) => {
 };
 const SUBSCRIPTION = { endpoint: "https://fcm.googleapis.com/fcm/send/abc123", keys: { p256dh: "x".repeat(87), auth: "y".repeat(22) } };
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  sessionClient = null;
+  bypassReadOnly = false;
+});
 
 describe("actions refuse while viewing", () => {
   const cases: [string, () => Promise<unknown>, unknown][] = [
@@ -68,6 +98,54 @@ describe("actions refuse while viewing", () => {
   it.each(cases)("%s returns the read-only result and makes no client call", async (_name, act, expected) => {
     expect(await act()).toEqual(expected);
     expect(createPortalServerClient).not.toHaveBeenCalled();
+  });
+});
+
+const OTHER = "55555555-5555-4555-8555-555555555555";
+const MINISTRY = "66666666-6666-4666-8666-666666666666";
+
+describe("admin writes refuse while viewing", () => {
+  const cases: [string, () => Promise<unknown>][] = [
+    ["resetTwoFactor", () => admin.resetTwoFactor(OTHER)],
+    ["reinstatePerson", () => admin.reinstatePerson(OTHER)],
+    ["suspendPerson", () => admin.suspendPerson(OTHER)],
+    ["setChurchRole", () => admin.setChurchRole(OTHER, "staff")],
+    ["setMfaRequiredFrom", () => admin.setMfaRequiredFrom(OTHER, null)],
+    ["approvePerson", () => admin.approvePerson({ profileId: OTHER, churchRole: "leadership", memberships: [] })],
+    ["declinePerson", () => admin.declinePerson(OTHER)],
+    ["setPlanApprover", () => admin.setPlanApprover(OTHER, true)],
+    ["clearPreferredName", () => admin.clearPreferredName(OTHER)],
+    ["setFolderSensitive", () => content.setFolderSensitive(MINISTRY, true)],
+    ["removeMinistryMember", () => content.removeMinistryMember(MINISTRY, OTHER)],
+    ["offboardPerson", () => offboard.offboardPerson({ profileId: OTHER, successorId: null })],
+    ["retryOffboardBan", () => offboard.retryOffboardBan(OTHER)],
+    ["removeAdminAvatar", () => avatars.removeAdminAvatar(OTHER)],
+  ];
+
+  it.each(cases)("%s returns the read-only result and makes no client or service-role call", async (_name, act) => {
+    expect(await act()).toEqual(READ_ONLY);
+    expect(createPortalServerClient).not.toHaveBeenCalled();
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
+    expect(setBan).not.toHaveBeenCalled();
+    expect(deleteAllFactors).not.toHaveBeenCalled();
+  });
+
+  it("sendDigestNow refuses before any client", async () => {
+    expect(await digest.sendDigestNow({ weekStart: "2026-12-28" })).toEqual(READ_ONLY);
+    expect(createPortalServerClient).not.toHaveBeenCalled();
+  });
+});
+
+describe("notSelf compares against the real admin", () => {
+  it("refuses the real admin's own id while viewing someone else, even with the read-only layer off", async () => {
+    bypassReadOnly = true;
+    // The viewed person is a super admin: the people gate passes as them.
+    const rpc = vi.fn(async (fn: string) => ({ data: fn === "can_manage_people" ? true : null, error: null }));
+    sessionClient = { schema: () => ({ rpc }), from: () => ({}) };
+    expect(await admin.resetTwoFactor(A)).toEqual({ ok: false, error: "You can’t reset your own two-step sign-in. Ask another super admin." });
+    expect(await offboard.retryOffboardBan(A)).toEqual({ ok: false, error: "You can’t offboard yourself." });
+    expect(deleteAllFactors).not.toHaveBeenCalled();
+    expect(setBan).not.toHaveBeenCalled();
   });
 });
 

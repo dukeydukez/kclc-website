@@ -79,9 +79,15 @@ const AS_ADMIN_VIEWING: PortalViewer = {
   viewingAs: { id: T, name: "Celine Robinson", firstName: "Celine", role: "staff", ministries: ["Media"], expiresAt: "2026-12-27T18:30:00Z", mfaEnrolled: true },
 };
 
-/** Drops the live client from a caller so two runs compare by value. */
+/**
+ * Drops the live client from a caller so two runs compare by value. An admin
+ * session's realUid is who is signed in by design (writes' "not yourself"
+ * checks); it never reaches a query, so it's set aside here too.
+ */
 const withoutClient = (value: unknown) =>
-  value && typeof value === "object" && "supabase" in value ? { ...(value as object), supabase: "client" } : value;
+  value && typeof value === "object" && "supabase" in value
+    ? { ...(value as object), supabase: "client", ...("realUid" in value ? { realUid: "signed-in" } : {}) }
+    : value;
 
 async function run(load: () => Promise<unknown>, as: PortalViewer): Promise<{ data: unknown; calls: RecordedCall[] }> {
   viewer = as;

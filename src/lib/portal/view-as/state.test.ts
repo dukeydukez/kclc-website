@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { viewStateFrom } from "./state";
+import { UNNAMED, viewRowIsBroken, viewStateFrom } from "./state";
 
 const REAL = {
   status: "approved",
@@ -86,5 +86,31 @@ describe("viewStateFrom", () => {
   it("a viewing row with a bad id or role is not viewing", () => {
     expect(viewStateFrom({ ...NOT_VIEWING, viewing_as_id: "not-a-uuid", viewing_as_name: "X", viewing_as_role: "staff" }).viewingAs).toBeNull();
     expect(viewStateFrom({ ...NOT_VIEWING, viewing_as_id: TARGET, viewing_as_name: "X", viewing_as_role: "pope" }).viewingAs).toBeNull();
+  });
+
+  it("a blank stored name is still viewing, shown as this person", () => {
+    for (const name of ["", "   "]) {
+      const state = viewStateFrom({ ...NOT_VIEWING, viewing_as_id: TARGET, viewing_as_name: name, viewing_as_role: "staff", view_expires_at: "2026-12-27T18:30:00Z" });
+      expect(state.viewingAs).toMatchObject({ id: TARGET, name, firstName: UNNAMED });
+    }
+  });
+});
+
+describe("viewRowIsBroken", () => {
+  const LIVE = { ...NOT_VIEWING, viewing_as_id: TARGET, viewing_as_name: "", viewing_as_role: "staff", view_expires_at: "2026-12-27T18:30:00Z" };
+
+  it("a valid live row, or no viewing at all, is not broken", () => {
+    expect(viewRowIsBroken(LIVE)).toBe(false);
+    expect(viewRowIsBroken(NOT_VIEWING)).toBe(false);
+    expect(viewRowIsBroken(null)).toBe(false);
+    expect(viewRowIsBroken({ ...NOT_VIEWING, status: "nonsense" })).toBe(false);
+  });
+
+  it("a malformed field alongside a viewing_as_id is broken", () => {
+    expect(viewRowIsBroken({ ...LIVE, viewing_as_role: "pope" })).toBe(true);
+    expect(viewRowIsBroken({ ...LIVE, viewing_as_name: null })).toBe(true);
+    expect(viewRowIsBroken({ ...LIVE, view_expires_at: null })).toBe(true);
+    expect(viewRowIsBroken({ ...LIVE, status: "nonsense" })).toBe(true);
+    expect(viewRowIsBroken({ ...LIVE, viewing_as_id: "not-a-uuid" })).toBe(true);
   });
 });

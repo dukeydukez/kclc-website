@@ -11,6 +11,7 @@ import { digestWeek } from "../digest/week";
 import { sendPortalEmail } from "../email/send";
 import { digestAlertEmail, digestEnabled } from "../env";
 import { type AdminSession, GENERIC, NEEDS_AAL2, NOT_SUPER_ADMIN, logAdminEvent, requireAal2, requireSuperAdmin } from "./guard";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 
 const DIGEST_OFF = "The digest is switched off.";
 const STALE_WEEK = "A new week has started since this page loaded. Refresh the page and try again.";
@@ -54,6 +55,8 @@ export async function sendDigestNow(input: unknown): Promise<ActionResult> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC };
 
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const session = await requireSuperAdmin();
   if (!session) return { ok: false, error: NOT_SUPER_ADMIN };
   if (!(await requireAal2(session))) return { ok: false, error: NEEDS_AAL2 };

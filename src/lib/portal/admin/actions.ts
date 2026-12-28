@@ -8,6 +8,7 @@ import { portalEnv } from "../env";
 import { sendPortalEmail } from "../email/send";
 import { approvedEmail, declinedEmail, type PortalEmail } from "../email/templates";
 import { BAN_FOREVER, deleteAllFactors, isBanned, setBan } from "./auth-admin";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import {
   type AdminSession,
   GENERIC,
@@ -52,13 +53,19 @@ const done = (message: string): ActionResult => {
 type Ctx = { session: AdminSession; target: TargetProfile };
 type BeginOpts = { notSelf?: string; aal2?: boolean };
 
-/** Validates the id, checks the caller is a super admin (and at aal2 when asked), then loads the target. */
+/**
+ * Refuses while viewing as someone (several of these writes use the service-role
+ * client, which the database can't refuse), then validates the id, checks the
+ * caller is a super admin (and at aal2 when asked) and loads the target.
+ */
 async function begin(profileId: string, opts: BeginOpts = {}): Promise<Ctx | ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const id = profileIdSchema.safeParse(profileId);
   if (!id.success) return fail(NOT_FOUND);
   const session = await requireSuperAdmin();
   if (!session) return fail(NOT_SUPER_ADMIN);
-  if (opts.notSelf && id.data === session.uid) return fail(opts.notSelf);
+  if (opts.notSelf && id.data === session.realUid) return fail(opts.notSelf);
   if (opts.aal2 && !(await requireAal2(session))) return fail(NEEDS_AAL2);
   const target = await readTarget(session, id.data);
   return target ? { session, target } : fail(NOT_FOUND);
@@ -72,7 +79,7 @@ async function adminRemovalAllowed({ session, target }: Ctx): Promise<ActionResu
   if (target.church_role !== "super_admin" || target.status !== "approved") return null;
   const count = await countApprovedSuperAdmins(session);
   if (count === null) return fail(GENERIC);
-  return canRemoveAdmin(count, target.id === session.uid) ? null : fail(LAST_ADMIN);
+  return canRemoveAdmin(count, target.id === session.realUid) ? null : fail(LAST_ADMIN);
 }
 
 /** The two-step date change that goes with becoming super admin, admin or leadership, if any. */
@@ -283,6 +290,8 @@ async function planSwitch(
   invalidCopy: string,
   message: string,
 ): Promise<ActionResult> {
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const session = await requireAdmin();
   if (!session) return fail(NOT_ADMIN);
   if (!(await requireAal2(session))) return fail(NEEDS_AAL2);
@@ -334,6 +343,8 @@ export async function setMinistryWritesPlan(ministryId: string, on: boolean): Pr
 export async function clearPreferredName(profileId: string): Promise<ActionResult> {
   const id = profileIdSchema.safeParse(profileId);
   if (!id.success) return fail(NOT_FOUND);
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
   const session = await requireSuperAdmin();
   if (!session) return fail(NOT_SUPER_ADMIN);
   try {
