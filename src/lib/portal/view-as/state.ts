@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Constants } from "../database.types";
 import type { AccountStatus, ChurchRole } from "../database.aliases";
-import { firstName } from "../names";
+import { UNNAMED_PERSON, firstName } from "../names";
 
 /** The person a Super Admin is viewing as, from portal.my_view_state(). */
 export type ViewingAs = {
@@ -55,7 +55,7 @@ const viewingSchema = z.object({
 const lapsedSchema = z.enum(["expired", "access"]);
 
 /** The first name shown when the stored name is blank. */
-export const UNNAMED = "this person";
+export const UNNAMED = UNNAMED_PERSON;
 
 /**
  * True when the row names someone being viewed (viewing_as_id set) but the rest

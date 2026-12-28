@@ -8,7 +8,7 @@ export default async function PeoplePage() {
   const load = await loadPeople();
   return (
     <AdminFrame title="People" current="/portal/admin/people" load={load}>
-      {load.kind === "ok" ? <PeopleScreen people={load.data.people} selfId={load.data.selfId} /> : null}
+      {load.kind === "ok" ? <PeopleScreen people={load.data.people} selfId={load.data.selfId} canViewAs={load.superAdmin} /> : null}
     </AdminFrame>
   );
 }

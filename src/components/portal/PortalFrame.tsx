@@ -13,8 +13,11 @@ import { PortalShell } from "./PortalShell";
 import { BadgeSync } from "./push/BadgeSync";
 import { PushDeviceCheck } from "./push/PushDeviceCheck";
 import { RegisterWorker } from "./push/RegisterWorker";
+import { listenForViewChanges } from "./view-as/broadcast";
 import { reloadPage } from "./view-as/reload";
+import { ViewAsBanner } from "./view-as/ViewAsBanner";
 import { ViewAsProvider } from "./view-as/ViewAsContext";
+import { ViewEndedNotice } from "./view-as/ViewEndedNotice";
 
 const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD, me: null, viewAs: null, viewEnded: null };
 
@@ -140,6 +143,10 @@ export function PortalFrame({
   const inShell = showsPortalShell(pathname);
   const current = useShellViewer(viewer, pathname, inShell);
   const viewAs = current.viewAs;
+  // Another tab started or ended a view: this tab's controls and data are stale, so load again.
+  useEffect(() => listenForViewChanges(reloadPage), []);
+  // Above the shell, never inside it, so it can't read as normal portal UI.
+  const banner = viewAs ? <ViewAsBanner value={viewAs} /> : null;
   // The worker belongs to the signed-in shell. The dev preview renders bare but
   // registers it too, so the Playwright check can see it; nothing ever subscribes there.
   // With the switch off, RegisterWorker removes a worker installed earlier.
@@ -148,6 +155,7 @@ export function PortalFrame({
   if (!inShell) {
     return (
       <ViewAsProvider value={viewAs}>
+        {banner}
         {worker}
         {children}
       </ViewAsProvider>
@@ -156,6 +164,7 @@ export function PortalFrame({
   // Shell only: the badge and the handover check run on every signed-in page, never on the bare routes.
   return (
     <ViewAsProvider value={viewAs}>
+      {banner}
       <OnlineProvider me={viewAs ? null : current.me} canSee={current.admin}>
         {worker}
         {pushEnabled && !viewAs ? (
@@ -165,6 +174,7 @@ export function PortalFrame({
           </>
         ) : null}
         <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
+          {current.viewEnded === "expired" && !viewAs ? <ViewEndedNotice /> : null}
           {children}
         </PortalShell>
       </OnlineProvider>

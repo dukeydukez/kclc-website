@@ -17,6 +17,8 @@ vi.mock("@/lib/portal/admin/actions", () => ({
   resetTwoFactor: vi.fn(),
 }));
 
+vi.mock("@/lib/portal/view-as/actions", () => ({ startViewAs: vi.fn() }));
+
 const { PeopleScreen } = await import("./PeopleScreen");
 
 const GRACE: PersonEntry = {
@@ -152,5 +154,32 @@ describe("church role picker", () => {
     render(<PeopleScreen people={[{ ...ME, churchRole: "super_admin" }]} selfId="me" />);
     const [picker] = screen.getAllByRole("combobox", { name: `Church role for ${ME.fullName}` }) as HTMLSelectElement[];
     expect(picker.selectedOptions[0].textContent).toBe("Super admin");
+  });
+});
+
+describe("View as in People", () => {
+  const DECLINED: PersonEntry = { ...GRACE, id: "p-dee", fullName: "Dee Marsh", status: "declined" };
+  const viewAsButtons = (name: string) => screen.queryAllByRole("button", { name: `View as ${name}` });
+
+  it("shows View as on approved rows for a super admin", () => {
+    render(<PeopleScreen people={[GRACE, NIA, ME]} selfId="me" canViewAs />);
+    // Once in the card list and once in the table.
+    expect(viewAsButtons(GRACE.fullName)).toHaveLength(2);
+  });
+
+  it("not on own row", () => {
+    render(<PeopleScreen people={[GRACE, ME]} selfId="me" canViewAs />);
+    expect(viewAsButtons(ME.fullName)).toHaveLength(0);
+  });
+
+  it("not on suspended or declined rows", () => {
+    render(<PeopleScreen people={[NIA, DECLINED]} selfId="me" canViewAs />);
+    expect(viewAsButtons(NIA.fullName)).toHaveLength(0);
+    expect(viewAsButtons(DECLINED.fullName)).toHaveLength(0);
+  });
+
+  it("not for an admin who isn't a super admin", () => {
+    render(<PeopleScreen people={[GRACE, NIA, ME]} selfId="me" />);
+    expect(screen.queryAllByRole("button", { name: /^View as/ })).toHaveLength(0);
   });
 });

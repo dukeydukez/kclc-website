@@ -6,6 +6,7 @@ import { PersonAccountActions } from "./PersonAccountActions";
 import { PlanSwitch } from "./PlanSwitch";
 import { PreferredNameLine } from "./PreferredNameLine";
 import { STATUS_LABELS } from "./format";
+import { ViewAsButton } from "../view-as/ViewAsButton";
 
 /** Who "Can approve plans" can be turned on for: they carry two-factor. portal.set_plan_approver checks again. */
 const APPROVER_ROLES: ReadonlySet<string> = new Set(["leadership", "admin", "super_admin"]);
@@ -14,7 +15,16 @@ const BACK =
   "inline-flex min-h-11 items-center text-sm text-navy underline underline-offset-4 hover:text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 /** One person's admin page: who they are, their profile picture (any status, yourself included) and, for anyone else past the queue, the two-step reset and offboarding. */
-export function PersonScreen({ data, preview = false }: { data: PersonPageData; preview?: boolean }) {
+export function PersonScreen({
+  data,
+  preview = false,
+  canViewAs = false,
+}: {
+  data: PersonPageData;
+  preview?: boolean;
+  /** The signed-in admin is a Super Admin: an approved person's page offers View as. */
+  canViewAs?: boolean;
+}) {
   const back = (
     <Link href="/portal/admin/people" className={BACK}>
       Back to People
@@ -57,6 +67,12 @@ export function PersonScreen({ data, preview = false }: { data: PersonPageData; 
           <h2 id="person-account" className="mb-4 font-[family-name:var(--font-display)] text-xl text-navy">
             Account
           </h2>
+          {canViewAs && person.status === "approved" && !preview ? (
+            <div className="mb-4">
+              <p className="mb-2 text-sm text-darktext">See the portal as they do, read-only, for up to 30 minutes.</p>
+              <ViewAsButton personId={person.id} name={person.fullName} />
+            </div>
+          ) : null}
           <PersonAccountActions person={person} preview={preview} />
         </section>
       )}

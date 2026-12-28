@@ -23,3 +23,24 @@ export function firstName(value: string): string | null {
   const first = words.length > 1 && HONORIFIC.test(words[0]) ? words[1] : words[0];
   return !first || first.endsWith(",") ? null : first;
 }
+
+/** How a person with a blank stored name is referred to mid-sentence. */
+export const UNNAMED_PERSON = "this person";
+
+/**
+ * "Celine Robinson" -> "Celine R.": the first name (past an honorific), then the
+ * last word's initial and a full stop. A one-word name stays as it is; a name
+ * firstName() can't split ("Smith, Keisha") stays whole. A blank name is
+ * UNNAMED_PERSON, never an empty or odd string.
+ */
+export function shortName(fullName: string): string {
+  const clean = oneLine(fullName.replace(/\p{Cf}/gu, ""));
+  if (!clean) return UNNAMED_PERSON;
+  const first = firstName(clean);
+  if (!first) return clean;
+  const words = clean.split(/\s+/);
+  const last = words[words.length - 1];
+  if (words.indexOf(first) === words.length - 1) return first;
+  const initial = Array.from(last)[0] ?? "";
+  return `${first} ${initial}.`;
+}

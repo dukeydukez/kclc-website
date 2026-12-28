@@ -15,7 +15,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       current="/portal/admin/people"
       load={load}
     >
-      {load.kind === "ok" ? <PersonScreen data={load.data} /> : null}
+      {load.kind === "ok" ? <PersonScreen data={load.data} canViewAs={load.superAdmin} /> : null}
     </AdminFrame>
   );
 }

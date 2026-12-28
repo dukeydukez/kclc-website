@@ -2,3 +2,8 @@
 export function reloadPage(): void {
   window.location.reload();
 }
+
+/** A full load of another portal page, for the same reason: the layout must render again. */
+export function goTo(href: string): void {
+  window.location.assign(href);
+}

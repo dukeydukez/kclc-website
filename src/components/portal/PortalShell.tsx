@@ -276,7 +276,7 @@ export function PortalShell({ isAdmin, plans = false, unread = NO_UNREAD, childr
         on short windows only the middle (sections and Follow Kingsway) scrolls, and its
         padding keeps the gold focus ring inside the scroll box.
       */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-navy px-5 py-6 lg:flex">
+      <aside className="fixed bottom-0 left-0 top-[var(--view-as-bar,0px)] hidden w-64 flex-col bg-navy px-5 py-6 lg:flex">
         <div className="flex-none">
           <Wordmark />
           <PortalClock look="sidebar" />
@@ -340,7 +340,7 @@ export function PortalShell({ isAdmin, plans = false, unread = NO_UNREAD, childr
       </aside>
 
       {/* Mobile top bar. Sign out lives on the Account page (and the desktop sidebar). */}
-      <header ref={headerRef} data-portal-header className="sticky top-0 z-30 flex items-center justify-between bg-navy px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
+      <header ref={headerRef} data-portal-header className="sticky top-[var(--view-as-bar,0px)] z-30 flex items-center justify-between bg-navy px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
         <Wordmark />
         <div className="flex items-center gap-3">
           <PortalClock look="bar" />

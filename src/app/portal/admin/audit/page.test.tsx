@@ -70,4 +70,13 @@ describe("/portal/admin/audit", () => {
     render(await AuditPage());
     expect(screen.getByText("something.new")).toBeTruthy();
   });
+
+  it("labels view-as events", async () => {
+    loadAudit.mockResolvedValue({ kind: "ok", data: [row("v-1", "view_as.start"), row("v-2", "view_as.end")] });
+    render(await AuditPage());
+    expect(screen.getByText("View as started")).toBeTruthy();
+    expect(screen.getByText("View as ended")).toBeTruthy();
+    expect(screen.queryByText("view_as.start")).toBeNull();
+    expect(screen.queryByText("view_as.end")).toBeNull();
+  });
 });

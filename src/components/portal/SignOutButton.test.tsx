@@ -6,6 +6,9 @@ const signOut = vi.fn();
 vi.mock("@/lib/portal/auth/actions", () => ({ signOut }));
 
 const { SignOutButton } = await import("./SignOutButton");
+const { ViewAsProvider } = await import("./view-as/ViewAsContext");
+const { CELINE_BANNER } = await import("./view-as/fixtures");
+const { VIEW_AS_EXIT_ROUTE } = await import("@/lib/portal/access");
 const { OPTED_IN_KEY, PUSH_CHANGED_EVENT } = await import("./push/browser");
 const { TEST_ENDPOINT, TEST_KEYS, restorePushBrowser, stubPushBrowser } = await import("./push/testing");
 
@@ -117,5 +120,51 @@ describe("SignOutButton and alerts", () => {
     render(<SignOutButton preview />);
     await new Promise((r) => setTimeout(r, 10));
     expect(env.getRegistration).not.toHaveBeenCalled();
+  });
+});
+
+describe("SignOutButton while viewing as someone", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const viewing = () =>
+    render(
+      <ViewAsProvider value={CELINE_BANNER}>
+        <SignOutButton />
+      </ViewAsProvider>,
+    );
+
+  it("sign out while viewing posts exit before signOut", async () => {
+    signOut.mockClear();
+    let answer: (r: Response) => void = () => {};
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
+    vi.stubGlobal("fetch", fetchMock);
+    viewing();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledWith(
+      VIEW_AS_EXIT_ROUTE,
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ reason: "sign_out" }) }),
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    expect(signOut).not.toHaveBeenCalled();
+    await act(async () => answer(new Response(JSON.stringify({ next: "/portal/sign-in" }), { status: 200 })));
+    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
+  });
+
+  it("guard: signs out even when the exit post fails", async () => {
+    signOut.mockClear();
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
+    viewing();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
+  });
+
+  it("guard: not viewing, Sign out posts nothing to the exit route", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SignOutButton />);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

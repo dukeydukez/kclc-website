@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstName, oneLine, unbreakableName } from "./names";
+import { firstName, oneLine, shortName, unbreakableName } from "./names";
 
 describe("unbreakableName", () => {
   it("swaps every hyphen for a non-breaking hyphen (U+2011)", () => {
@@ -45,5 +45,28 @@ describe("firstName", () => {
 describe("oneLine", () => {
   it("folds every kind of line break into one space and trims", () => {
     expect(oneLine("  Youth\r\nNight Out Again\u0085now ")).toBe("Youth Night Out Again now");
+  });
+});
+
+describe("shortName", () => {
+  it("is the first name, the last word’s initial and a full stop", () => {
+    expect(shortName("Celine Robinson")).toBe("Celine R.");
+    expect(shortName("  Grace   Adeyemi-Williamson ")).toBe("Grace A.");
+    expect(shortName("Pastor Marcus Reid")).toBe("Marcus R.");
+  });
+
+  it("keeps a one-word name as it is", () => {
+    expect(shortName("Celine")).toBe("Celine");
+    expect(shortName("Pastor Marcus")).toBe("Marcus");
+  });
+
+  it("is “this person” for a blank name, never an odd string", () => {
+    expect(shortName("")).toBe("this person");
+    expect(shortName("   ")).toBe("this person");
+    expect(shortName("\u200b")).toBe("this person");
+  });
+
+  it("keeps a name it can’t split (a comma after the first word) whole", () => {
+    expect(shortName("Smith, Keisha")).toBe("Smith, Keisha");
   });
 });

@@ -21,6 +21,8 @@ vi.mock("@/lib/portal/admin/actions", () => ({
   setMinistryWritesPlan: vi.fn(),
 }));
 
+vi.mock("@/lib/portal/view-as/actions", () => ({ startViewAs: vi.fn() }));
+
 const { PersonScreen } = await import("./PersonScreen");
 const { PersonRow } = await import("./PersonRow");
 const { AdminFrame } = await import("./AdminFrame");
@@ -274,5 +276,27 @@ describe("AdminFrame header avatar", () => {
     );
     const heading = screen.getByRole("heading", { level: 1, name: "Jordan Clarke" });
     expect(heading.parentElement?.contains(screen.getByTestId("lead"))).toBe(true);
+  });
+});
+
+describe("View as on the person page", () => {
+  const button = () => screen.queryByRole("button", { name: /^View as/ });
+
+  it("person page shows View as for an approved person", () => {
+    render(<PersonScreen data={{ person: person("approved"), isSelf: false }} canViewAs />);
+    expect(button()).toBeTruthy();
+  });
+
+  it("guard: not for anyone else, nor on your own page, nor without Super Admin", () => {
+    for (const status of ["pending", "suspended", "declined"] as const) {
+      render(<PersonScreen data={{ person: person(status), isSelf: false }} canViewAs />);
+      expect(button()).toBeNull();
+      cleanup();
+    }
+    render(<PersonScreen data={{ person: person("approved"), isSelf: true }} canViewAs />);
+    expect(button()).toBeNull();
+    cleanup();
+    render(<PersonScreen data={{ person: person("approved"), isSelf: false }} />);
+    expect(button()).toBeNull();
   });
 });

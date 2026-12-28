@@ -8,13 +8,24 @@ import { PersonCard, PersonRow } from "./PersonRow";
  * real table. Only one is displayed at a time, so assistive tech meets one.
  * The name opens the person's page, which holds the rarer account actions.
  */
-export function PeopleScreen({ people, selfId, preview = false }: { people: PersonEntry[]; selfId: string; preview?: boolean }) {
+export function PeopleScreen({
+  people,
+  selfId,
+  preview = false,
+  canViewAs = false,
+}: {
+  people: PersonEntry[];
+  selfId: string;
+  preview?: boolean;
+  /** The signed-in admin is a Super Admin: approved rows offer View as. */
+  canViewAs?: boolean;
+}) {
   if (people.length === 0) return <Empty>No approved, suspended or declined people yet.</Empty>;
   return (
     <>
       <ul role="list" aria-label="People" className="space-y-5 xl:hidden">
         {people.map((p) => (
-          <PersonCard key={p.id} person={p} isSelf={p.id === selfId} preview={preview} />
+          <PersonCard key={p.id} person={p} isSelf={p.id === selfId} preview={preview} canViewAs={canViewAs} />
         ))}
       </ul>
       <div className="hidden rounded-lg bg-white p-4 shadow-sm xl:block">
@@ -32,7 +43,7 @@ export function PeopleScreen({ people, selfId, preview = false }: { people: Pers
           </thead>
           <tbody>
             {people.map((p) => (
-              <PersonRow key={p.id} person={p} isSelf={p.id === selfId} preview={preview} />
+              <PersonRow key={p.id} person={p} isSelf={p.id === selfId} preview={preview} canViewAs={canViewAs} />
             ))}
           </tbody>
         </table>

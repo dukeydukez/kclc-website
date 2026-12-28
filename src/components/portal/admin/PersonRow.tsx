@@ -17,6 +17,7 @@ import { useAdminRun } from "./useAdminRun";
 import { GRANTABLE_ROLES, INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay, ministryList, roleLine } from "./format";
 import { unbreakableName } from "@/lib/portal/names";
 import { useViewAs } from "../view-as/ViewAsContext";
+import { ViewAsButton } from "../view-as/ViewAsButton";
 
 function RoleControl({ person, preview, layout }: { person: PersonEntry; preview: boolean; layout: Layout }) {
   // Rows carry no note of their own while viewing: the banner says read-only and the buttons go dim.
@@ -91,7 +92,8 @@ function MfaSummary({ person }: { person: PersonEntry }) {
 }
 
 type Layout = "card" | "table";
-type RowProps = { person: PersonEntry; isSelf: boolean; preview?: boolean };
+/** `canViewAs`: the signed-in admin is a Super Admin, so approved rows (not their own) offer View as. */
+type RowProps = { person: PersonEntry; isSelf: boolean; preview?: boolean; canViewAs?: boolean };
 
 const NAME_LINK =
   "inline-flex min-h-11 items-center rounded leading-snug underline-offset-4 hover:text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
@@ -111,9 +113,19 @@ function RoleLine({ person, isSelf, className }: { person: PersonEntry; isSelf: 
   return line ? <span className={className}>{line}</span> : null;
 }
 
-/** Suspend or Reinstate, the one account action kept in the list. Rarer ones live on the person page. */
-function AccountAction({ person, isSelf, preview }: { person: PersonEntry; isSelf: boolean; preview: boolean }) {
+/** Suspend or Reinstate, the one account action kept in the list, and View as for a Super Admin. Rarer ones live on the person page. */
+function AccountAction({ person, isSelf, preview, canViewAs }: { person: PersonEntry; isSelf: boolean; preview: boolean; canViewAs: boolean }) {
   if (isSelf) return <p className="text-xs text-subtext">Managed by another admin.</p>;
+  const viewAs = canViewAs && person.status === "approved" && !preview ? <ViewAsButton personId={person.id} name={person.fullName} /> : null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      <SuspendOrReinstate person={person} preview={preview} />
+      {viewAs}
+    </div>
+  );
+}
+
+function SuspendOrReinstate({ person, preview }: { person: PersonEntry; preview: boolean }) {
   return person.status === "suspended" ? (
     <ActionButton label="Reinstate" confirm={`Let ${person.fullName} sign in again?`} action={() => reinstatePerson(person.id)} preview={preview} />
   ) : (
@@ -131,7 +143,7 @@ const MINISTRIES = "text-sm text-balance";
 const CELL = "py-3 pr-4 align-top";
 
 /** A table row, from xl. `preview`: dev preview only, never calls an action. */
-export function PersonRow({ person, isSelf, preview = false }: RowProps) {
+export function PersonRow({ person, isSelf, preview = false, canViewAs = false }: RowProps) {
   return (
     <tr className="border-t border-silver">
       <th scope="row" className={`${CELL} text-left font-semibold text-navy`}>
@@ -155,7 +167,7 @@ export function PersonRow({ person, isSelf, preview = false }: RowProps) {
         {isSelf ? <MfaSummary person={person} /> : <MfaControl person={person} preview={preview} layout="table" />}
       </td>
       <td className="py-3 align-top">
-        <AccountAction person={person} isSelf={isSelf} preview={preview} />
+        <AccountAction person={person} isSelf={isSelf} preview={preview} canViewAs={canViewAs} />
       </td>
     </tr>
   );
@@ -164,7 +176,7 @@ export function PersonRow({ person, isSelf, preview = false }: RowProps) {
 const TERM = "text-xs font-semibold uppercase tracking-wide text-burgundy";
 
 /** A card, below xl: the name at 18px with the status beside it, then label and value pairs. */
-export function PersonCard({ person, isSelf, preview = false }: RowProps) {
+export function PersonCard({ person, isSelf, preview = false, canViewAs = false }: RowProps) {
   return (
     <li className="rounded-lg bg-white p-4 shadow-sm">
       <div className="flex items-start gap-3">
@@ -201,7 +213,7 @@ export function PersonCard({ person, isSelf, preview = false }: RowProps) {
         <div>
           <dt className={TERM}>Account</dt>
           <dd className="mt-1">
-            <AccountAction person={person} isSelf={isSelf} preview={preview} />
+            <AccountAction person={person} isSelf={isSelf} preview={preview} canViewAs={canViewAs} />
           </dd>
         </div>
       </dl>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { signOut } from "@/lib/portal/auth/actions";
 import { applyBadge } from "@/lib/portal/push/badge";
 import {
@@ -12,6 +12,8 @@ import {
   unsubscribeQuietly,
 } from "./push/browser";
 import { clearAllDeviceCopies } from "./plans/useAutosave";
+import { postExit } from "./view-as/exit";
+import { useViewAs } from "./view-as/ViewAsContext";
 
 const LOOKS = {
   /** Full-width, for pages a two-factor-blocked person can still reach. */
@@ -64,6 +66,10 @@ function useDeviceSubscription(active: boolean) {
 /** `preview`: the fixture previews render the button but never sign anyone out. */
 export function SignOutButton({ look = "block", preview = false }: { look?: keyof typeof LOOKS; preview?: boolean }) {
   const { subscription, fields } = useDeviceSubscription(!preview);
+  const { firstName: viewingAs } = useViewAs();
+  const formRef = useRef<HTMLFormElement>(null);
+  // Set once the view has been ended (or the attempt failed), so the second submit goes through.
+  const exited = useRef(false);
   if (preview) {
     return (
       <button type="button" className={LOOKS[look]}>
@@ -74,14 +80,29 @@ export function SignOutButton({ look = "block", preview = false }: { look?: keyo
   // Plan text kept on this device goes with the session, before the server signs them out.
   // A tapped Sign out also ends this device's alerts: the server forgets the row from the
   // hidden fields, and the device unsubscribes here. Neither step holds up the submit.
-  const onSubmit = () => {
+  //
+  // While viewing as someone, the proxy refuses the sign-out action (a POST), so the view
+  // ends first through the exit route, then the form submits again. A failed exit
+  // still signs out: the view row belongs to this session and goes with it.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    if (viewingAs !== null && !exited.current) {
+      e.preventDefault();
+      const form = formRef.current;
+      void postExit("sign_out")
+        .catch(() => undefined)
+        .finally(() => {
+          exited.current = true;
+          form?.requestSubmit();
+        });
+      return;
+    }
     clearAllDeviceCopies();
     clearLocalOptIn();
     void unsubscribeQuietly(subscription.current);
     void applyBadge(0);
   };
   return (
-    <form action={signOut} onSubmit={onSubmit}>
+    <form ref={formRef} action={signOut} onSubmit={onSubmit}>
       <input type="hidden" name="push_endpoint" value={fields?.endpoint ?? ""} />
       <input type="hidden" name="push_p256dh" value={fields?.keys.p256dh ?? ""} />
       <input type="hidden" name="push_auth" value={fields?.keys.auth ?? ""} />

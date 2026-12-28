@@ -25,6 +25,8 @@ const ACTION_LABELS: Record<string, string> = {
   "mfa.factor_unledgered": "Unrecorded authenticator found",
   "mfa.alert_failed": "Authenticator alert failed",
   "mfa.alert_undelivered": "Authenticator alert not delivered",
+  "view_as.start": "View as started",
+  "view_as.end": "View as ended",
 };
 
 export default async function AuditPage() {
