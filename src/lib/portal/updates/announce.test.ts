@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+// Not viewing: the service-role guard allows. (view-as/service-role.test.ts covers the refusals.)
+vi.mock("@/lib/portal/view-as/viewer", () => ({ serviceRoleRefusal: async () => null }));
 
 const batchSend = vi.fn();
 vi.mock("resend", () => ({

@@ -6,7 +6,7 @@
 // with the service role and send.
 import { fieldErrorsOf } from "../auth/schema";
 import { calendarCaller } from "../calendar/session";
-import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
+import { serviceRoleRefusal } from "../view-as/viewer";
 import { relayContact } from "./relay";
 import { CONTACT_LIMIT_MESSAGE, type ContactFields, contactSchema } from "./schema";
 
@@ -34,7 +34,7 @@ export async function contactPerson(input: ContactFields): Promise<ContactResult
   const { toProfileId, message } = parsed.data;
 
   // relayContact reads both addresses with the service role: never as a viewed person.
-  const readOnly = readOnlyRefusal(await getPortalViewer());
+  const readOnly = await serviceRoleRefusal();
   if (readOnly) return readOnly;
 
   let senderId: string;

@@ -19,7 +19,7 @@ import { createPortalAdminClient } from "../supabase/admin";
 import { allowed } from "./checks";
 import { isSensitiveFolder } from "./record";
 import { SENSITIVE_COPY, lockAt, pauseEnds, unlockInputSchema } from "./sensitive";
-import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
+import { serviceRoleRefusal } from "../view-as/viewer";
 import { type FilesCaller, filesCaller, logFilesFailure } from "./session";
 
 export type UnlockResult =
@@ -77,7 +77,7 @@ export async function unlockSensitiveFolder(input: { folderId: string; code: str
   if (!parsed.success) return fail("invalid", INVALID);
   const folderId = parsed.data.folderId.toLowerCase();
   // The grant is a service-role write the viewing database rules can't see: refuse first.
-  const readOnly = readOnlyRefusal(await getPortalViewer());
+  const readOnly = await serviceRoleRefusal();
   if (readOnly) return fail("error", readOnly.error);
   try {
     const caller = await filesCaller();

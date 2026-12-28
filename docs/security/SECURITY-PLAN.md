@@ -130,6 +130,8 @@ Rows tagged "(portal alerts, this branch)" belong to `feat/portal-notifications`
 
 ## View as and the service role
 
+The guard is `serviceRoleRefusal()` (`src/lib/portal/view-as/viewer.ts`): it refuses while viewing, and when a user is signed in but their view state can’t be read; only a genuinely signed-out or not-viewing request goes through.
+
 While a Super Admin views the portal as someone, the database refuses every write and the proxy refuses every non-GET (see the view-as design). The service role bypasses both, so each path that uses it and starts from a signed-in request refuses first, before `createPortalAdminClient()` runs. Audit of every `createPortalAdminClient` user (`grep -rln createPortalAdminClient src`), with the test that pins each row in `src/lib/portal/view-as/service-role.test.ts` (this branch, `feat/portal-view-as`):
 
 | Path | Triggered by | While viewing |
@@ -139,7 +141,9 @@ While a Super Admin views the portal as someone, the database refuses every writ
 | `admin/digest-load.ts` (`weekRun`) | An admin page GET; reads only, no per-person data | Allowed. |
 | `files/unlock.ts` grant | A session request (unlock screen) | Refused after input validation, before the code check and the grant. |
 | `files/sensitive-sign.ts` | A session request (download or view in a sensitive folder) | Refused before the ticket check and the signing. |
-| `auth/notify-admins.ts` | The email-confirmation route | The sign-in confirmation still completes; the notify step is skipped when the request arrived while viewing. |
+| `auth/notify-admins.ts` | The email-confirmation route | The sign-in confirmation still completes; the notify step is skipped when the request arrived while viewing or with an unreadable view state. |
+| In-process push drain (`nudgePushDrain()` in the confirm route, `drainPushOutbox` with the service role) | The email-confirmation GET (the proxy's non-GET gate doesn't apply) | Skipped when the request arrived while viewing or with an unreadable view state. The minute cron sweep still delivers the alert. |
+| `auth/throttle.ts` `allowAuthAttempt` (`auth/actions.ts`) | Sign-in and sign-up POST server actions | Not reachable while viewing: the proxy refuses non-GET while viewing. No change. |
 | `updates/announce.ts` | A session request (church-wide post) | Refused (reported as not sent). The post insert is already refused by the database. |
 | `auth/throttle.ts` `allowPushSave` | A session request (`savePushSubscription`) | Refused by the action's read-only check before the throttle. |
 | `admin/auth-admin.ts` (`setBan`, `isBanned`, `deleteAllFactors`) | Admin actions and offboarding | Refused inside each function, behind the callers' own read-only check. |

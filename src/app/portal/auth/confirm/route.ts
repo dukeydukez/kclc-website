@@ -6,7 +6,7 @@ import { logPortalFailure } from "@/lib/portal/log";
 import { nudgePushDrain } from "@/lib/portal/push/nudge";
 import { portalCookieOptions } from "@/lib/portal/session-cookies";
 import { createPortalServerClient } from "@/lib/portal/supabase/server";
-import { getPortalViewer, readOnlyRefusal } from "@/lib/portal/view-as/viewer";
+import { serviceRoleRefusal } from "@/lib/portal/view-as/viewer";
 
 const ALLOWED_TYPES = ["signup", "email", "recovery", "magiclink", "invite"] as const;
 type ConfirmType = (typeof ALLOWED_TYPES)[number];
@@ -35,8 +35,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   // Read before verifyOtp swaps the session: an admin viewing as someone who opens a
-  // sign-up link still gets signed in, but nobody is emailed from their session.
-  const viewingAs = readOnlyRefusal(await getPortalViewer()) !== null;
+  // sign-up link (or a session whose view state can't be read) still gets signed in, but nothing
+  // service-role runs from their session.
+  const refused = (await serviceRoleRefusal()) !== null;
 
   let userId: string | undefined;
   try {
@@ -54,14 +55,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   if (type === "signup") {
     try {
-      if (!viewingAs) await notifyAdminsOfSignup(userId);
+      if (!refused) await notifyAdminsOfSignup(userId);
     } catch (err) {
       // notifyAdminsOfSignup never throws by contract; this guards the redirect regardless.
       console.error("[portal confirm] admin email failed", err instanceof Error ? err.name : "unknown");
     }
     try {
       // The confirmed sign-up queued the super admins' alert; send it now.
-      nudgePushDrain();
+      // The drain runs in this process with the service role; the cron sweep delivers later.
+      if (!refused) nudgePushDrain();
     } catch (err) {
       // nudgePushDrain never throws by contract; this guards the redirect regardless.
       logPortalFailure("confirm alert nudge", err);

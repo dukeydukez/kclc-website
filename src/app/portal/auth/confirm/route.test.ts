@@ -8,11 +8,8 @@ vi.mock("@/lib/portal/supabase/server", () => ({
   createPortalServerClient: async () => ({ auth: { verifyOtp } }),
 }));
 vi.mock("@/lib/portal/auth/notify-admins", () => ({ notifyAdminsOfSignup }));
-let viewingAs: { firstName: string } | null = null;
-vi.mock("@/lib/portal/view-as/viewer", () => ({
-  getPortalViewer: async () => ({ uid: "u0", realUid: "u0", viewingAs }),
-  readOnlyRefusal: (v: { viewingAs: unknown } | null) => (v?.viewingAs ? { ok: false, error: "read-only" } : null),
-}));
+let refusal: { ok: false; error: string } | null = null;
+vi.mock("@/lib/portal/view-as/viewer", () => ({ serviceRoleRefusal: async () => refusal }));
 const nudgePushDrain = vi.fn();
 vi.mock("@/lib/portal/push/nudge", () => ({ nudgePushDrain }));
 
@@ -25,7 +22,7 @@ describe("GET /portal/auth/confirm", () => {
   beforeEach(() => {
     verifyOtp.mockReset();
     notifyAdminsOfSignup.mockReset();
-    viewingAs = null;
+    refusal = null;
     nudgePushDrain.mockReset();
     verifyOtp.mockResolvedValue({ data: { user: { id: "u1" }, session: {} }, error: null });
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -48,12 +45,13 @@ describe("GET /portal/auth/confirm", () => {
     expect(notifyAdminsOfSignup).toHaveBeenCalledWith("u1");
   });
 
-  it("still confirms a sign-up opened while viewing as someone, without emailing the admins", async () => {
-    viewingAs = { firstName: "Celine" };
+  it("still confirms a sign-up opened while viewing as someone, without emailing the admins or draining alerts", async () => {
+    refusal = { ok: false, error: "read-only" };
     const res = await get("?token_hash=abc&type=signup");
     expect(verifyOtp).toHaveBeenCalledWith({ type: "signup", token_hash: "abc" });
     expect(location(res)).toBe("/portal/pending");
     expect(notifyAdminsOfSignup).not.toHaveBeenCalled();
+    expect(nudgePushDrain).not.toHaveBeenCalled();
   });
 
   it("nudges the alert drain once for a confirmed sign-up only", async () => {

@@ -1,11 +1,11 @@
 import "server-only";
 import { createPortalAdminClient } from "../supabase/admin";
-import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
+import { serviceRoleRefusal } from "../view-as/viewer";
 import { logFailure } from "./guard";
 
 /** True while a Super Admin is viewing as someone: the Auth admin API bypasses every database rule, so refuse first. */
 async function viewing(): Promise<boolean> {
-  return readOnlyRefusal(await getPortalViewer()) !== null;
+  return (await serviceRoleRefusal()) !== null;
 }
 
 // The only service-role (Auth admin) calls in the admin area. Callers must have

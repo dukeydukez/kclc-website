@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { recordingClient } from "@/test/recordingClient";
-import type { PortalViewer } from "./viewer";
 
 // Review Focus 5. Paths that use the service role (RLS and triggers don't apply)
 // and are started by a signed-in request refuse while a Super Admin is viewing
@@ -13,27 +12,43 @@ vi.mock("server-only", () => ({}));
 const T = "11111111-1111-4111-8111-111111111111";
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const F = "22222222-2222-4222-8222-222222222222";
-const VIEWING: PortalViewer = {
-  uid: T,
-  realUid: A,
-  viewingAs: { id: T, name: "Celine Robinson", firstName: "Celine", role: "staff", ministries: [], expiresAt: "2026-12-27T18:30:00Z", mfaEnrolled: true },
-};
-const NOT_VIEWING: PortalViewer = { uid: A, realUid: A, viewingAs: null };
 const READ_ONLY = "Read-only while viewing as Celine.";
 
-let viewing = true;
+type Mode = "viewing" | "not_viewing" | "unreadable";
+let mode: Mode = "viewing";
+const BASE_ROW = {
+  status: "approved",
+  church_role: "super_admin",
+  mfa_required_from: null,
+  details_answered_at: "2026-12-20T15:00:00Z",
+  sensitive_member: false,
+  viewing_as_id: null,
+  viewing_as_name: null,
+  viewing_as_role: null,
+  viewing_as_ministries: null,
+  viewing_as_mfa_enrolled: null,
+  view_expires_at: null,
+  view_lapsed: null,
+};
+const VIEW_ROW = { ...BASE_ROW, viewing_as_id: T, viewing_as_name: "Celine Robinson", viewing_as_role: "staff", viewing_as_ministries: [], viewing_as_mfa_enrolled: true, view_expires_at: "2026-12-27T18:30:00Z" };
+const viewState = () =>
+  mode === "unreadable" ? { data: null, error: { code: "XX000" } } : { data: [mode === "viewing" ? VIEW_ROW : BASE_ROW], error: null };
 const adminClient = recordingClient({ authUid: null, tables: { profiles: { data: null, error: null } }, rpcs: { grant_sensitive_unlock: { data: "grant-1", error: null } } });
 const createPortalAdminClient = vi.fn(() => adminClient.client);
 vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient }));
 const createPortalServerClient = vi.fn(async () => ({
-  auth: { verifyOtp: async () => ({ data: { user: { id: T } }, error: null }) },
+  auth: {
+    getUser: async () => ({ data: { user: { id: A } }, error: null }),
+    verifyOtp: async () => ({ data: { user: { id: T } }, error: null }),
+  },
+  schema: () => ({ rpc: async () => viewState() }),
 }));
 vi.mock("@/lib/portal/supabase/server", () => ({ createPortalServerClient }));
-vi.mock("@/lib/portal/view-as/viewer", async () => {
-  const actual = await vi.importActual<typeof import("./viewer")>("./viewer");
-  return { ...actual, getPortalViewer: async () => (viewing ? VIEWING : NOT_VIEWING) };
-});
 const callerClient = {
+  from: () => {
+    const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: { status: "confirmed", approved_by: A, owner_id: T }, error: null }) };
+    return chain;
+  },
   auth: {
     getClaims: async () => ({ data: { claims: { sub: A, session_id: "s1" } }, error: null }),
     mfa: {
@@ -79,7 +94,7 @@ const confirmRequest = () => new NextRequest("https://portal.test/portal/auth/co
 
 afterEach(() => {
   vi.clearAllMocks();
-  viewing = true;
+  mode = "viewing";
 });
 
 describe("each session-triggered service-role path refuses while viewing", () => {
@@ -139,16 +154,39 @@ describe("each session-triggered service-role path refuses while viewing", () =>
 
 describe("guard: the same paths reach the admin client when not viewing", () => {
   it("guard: the unlock grant", async () => {
-    viewing = false;
+    mode = "not_viewing";
     const out = await unlock.unlockSensitiveFolder({ folderId: F, code: "123456" });
     expect(createPortalAdminClient).toHaveBeenCalled();
     expect(adminClient.calls.some((c) => c.target === "rpc:grant_sensitive_unlock")).toBe(true);
     expect(out).toMatchObject({ ok: true });
   });
 
+  it("guard: decidedEventOwner", async () => {
+    mode = "not_viewing";
+    await owner.decidedEventOwner(fakeCaller as never, F, "confirmed");
+    expect(createPortalAdminClient).toHaveBeenCalled();
+  });
+
   it("guard: notifyAdminsOfSignup through the confirm route", async () => {
-    viewing = false;
+    mode = "not_viewing";
     await confirm.GET(confirmRequest());
     expect(createPortalAdminClient).toHaveBeenCalled();
+  });
+});
+
+describe("a signed-in person whose view state can't be read is refused like a viewer", () => {
+  const UNREADABLE = "We couldn’t confirm whose portal this is. Please try again.";
+
+  it("unlock, signing, announce, auth-admin, owner contact, contact person and the confirm route", async () => {
+    mode = "unreadable";
+    expect(await unlock.unlockSensitiveFolder({ folderId: F, code: "123456" })).toMatchObject({ ok: false, message: UNREADABLE });
+    expect(await sign.signSensitiveLink(fakeCaller as never, "folder/file.pdf", null)).toEqual({ ok: false, error: UNREADABLE });
+    expect(await announce.announceChurchWide({ id: F, title: "t", body: "b", authorName: null })).toEqual({ kind: "failed" });
+    expect(await authAdmin.setBan(T, authAdmin.BAN_FOREVER)).toBe(false);
+    expect(await owner.decidedEventOwner(fakeCaller as never, F, "confirmed")).toBeNull();
+    expect(await directory.contactPerson({ toProfileId: F, message: "Hello, can we talk this week?" })).toEqual({ ok: false, error: UNREADABLE });
+    const res = await confirm.GET(confirmRequest());
+    expect(res.status).toBe(307);
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
   });
 });

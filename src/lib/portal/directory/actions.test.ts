@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+// Not viewing: the service-role guard allows. (view-as/service-role.test.ts covers the refusals.)
+vi.mock("@/lib/portal/view-as/viewer", () => ({ serviceRoleRefusal: async () => null }));
 
 const SENDER = "11111111-1111-4111-8111-111111111111";
 const RECIPIENT = "22222222-2222-4222-8222-222222222222";

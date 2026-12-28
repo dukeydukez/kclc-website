@@ -11,7 +11,7 @@ import "server-only";
 // The caller passes the path from the files row it read under RLS, never from
 // the browser. actions.ts is the only importer (a guard test pins it).
 import { createPortalAdminClient } from "../supabase/admin";
-import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
+import { serviceRoleRefusal } from "../view-as/viewer";
 import { GENERIC } from "./checks";
 import { SENSITIVE_COPY } from "./sensitive";
 import { BUCKET, type FilesCaller, logFilesFailure } from "./session";
@@ -38,7 +38,7 @@ export async function signSensitiveLink(
 ): Promise<DownloadResult> {
   try {
     // The service role signs past RLS, so viewing as someone refuses before the ticket check.
-    const readOnly = readOnlyRefusal(await getPortalViewer());
+    const readOnly = await serviceRoleRefusal();
     if (readOnly) return { ok: false, error: readOnly.error };
     if (!(await hasTicket(caller, path))) return { ok: false, error: SENSITIVE_COPY.lockedAgain };
     const options = downloadName === null ? undefined : { download: downloadName.trim() || true };
