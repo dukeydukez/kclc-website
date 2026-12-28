@@ -64,6 +64,10 @@ const HAND_KEEP = {
 const HOLD_POLICIES = {
   "public.calendar_feeds.calendar_feeds_own":
     "the row holds the person's calendar feed token, a secret of theirs (spec anti-goal); while viewing the super admin sees only their own feed row",
+  "public.push_subscriptions.push_subscriptions_select_own":
+    "the person's push devices (spec anti-goal; outside view-as a super admin can't read them either); while viewing the super admin sees only their own devices",
+  "public.push_prefs.push_prefs_select_own":
+    "the person's notification preferences, hidden while viewing (spec section 6), held like calendar_feeds; while viewing the super admin sees only their own prefs",
 };
 
 async function boot() {

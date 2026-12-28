@@ -217,6 +217,25 @@ describe("fidelity", () => {
     expect(feeds.map((r) => r.profile_id)).not.toContain(f.staff);
   });
 
+  it("held: the person's push devices aren't readable while viewing", async () => {
+    expect(HELD.has("public.push_subscriptions")).toBe(true);
+    const viewer = await viewerFor(f.staff);
+    const devices = await viewer<{ profile_id: string }>("select profile_id from public.push_subscriptions");
+    expect(devices.map((r) => r.profile_id)).not.toContain(f.staff);
+    // The person still reads their own.
+    const me = await asPerson(f.staff);
+    expect((await me<{ profile_id: string }>("select profile_id from public.push_subscriptions")).map((r) => r.profile_id)).toEqual([f.staff]);
+  });
+
+  it("held: the person's notification preferences aren't readable while viewing", async () => {
+    expect(HELD.has("public.push_prefs")).toBe(true);
+    const viewer = await viewerFor(f.staff);
+    const prefs = await viewer<{ profile_id: string }>("select profile_id from public.push_prefs");
+    expect(prefs.map((r) => r.profile_id)).not.toContain(f.staff);
+    const me = await asPerson(f.staff);
+    expect((await me<{ profile_id: string }>("select profile_id from public.push_prefs")).map((r) => r.profile_id)).toEqual([f.staff]);
+  });
+
   it("fidelity: sensitive files stay closed while viewing", async () => {
     const folder = f.folders.prayer;
     const memberSession = defaultSessionId(f.sensitiveMember);

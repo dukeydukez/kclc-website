@@ -25,7 +25,7 @@
 --      keep portal.viewer_id(), portal.is_viewing(), portal.my_view_state(),
 --        portal.start_view_as(uuid), portal.end_view_as(text): view-as
 --        itself.
--- 2. Policies (6): every SELECT or ALL policy in public, portal,
+-- 2. Policies (4): every SELECT or ALL policy in public, portal,
 --    storage and realtime whose using clause reads auth.uid() gets that clause
 --    with portal.viewer_id() instead. An ALL policy with no with check of its
 --    own would otherwise use the new using for inserts and updates too, so it
@@ -36,6 +36,14 @@
 --      public.calendar_feeds calendar_feeds_own: the row holds the person's
 --        calendar feed token, a secret of theirs (spec anti-goal); while
 --        viewing the super admin sees only their own feed row.
+--      public.push_prefs push_prefs_select_own: the person's notification
+--        preferences, hidden while viewing (spec section 6), held like
+--        calendar_feeds; while viewing the super admin sees only their own
+--        prefs.
+--      public.push_subscriptions push_subscriptions_select_own: the person's
+--        push devices (spec anti-goal; outside view-as a super admin can't
+--        read them either); while viewing the super admin sees only their own
+--        devices.
 --
 -- Not viewing, viewer_id() is auth.uid(), so nothing changes for anyone.
 -- Sensitive folders stay closed while viewing without a rule of their own:
@@ -347,12 +355,6 @@ $function$;
 -- 2 ---------------------------------------------------------------------------
 alter policy profiles_select on public.profiles
   using (((id = ( SELECT portal.viewer_id() AS uid)) OR (( SELECT portal.is_approved() AS is_approved) AND (status = 'approved'::public.account_status)) OR ( SELECT portal.is_super_admin() AS is_super_admin)));
-
-alter policy push_prefs_select_own on public.push_prefs
-  using (((profile_id = ( SELECT portal.viewer_id() AS uid)) AND ( SELECT portal.is_approved() AS is_approved)));
-
-alter policy push_subscriptions_select_own on public.push_subscriptions
-  using (((profile_id = ( SELECT portal.viewer_id() AS uid)) AND ( SELECT portal.is_approved() AS is_approved)));
 
 alter policy section_visits_select_own on public.section_visits
   using (((profile_id = ( SELECT portal.viewer_id() AS uid)) AND ( SELECT portal.is_approved() AS is_approved)));
