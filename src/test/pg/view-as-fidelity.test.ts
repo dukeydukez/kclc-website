@@ -259,6 +259,33 @@ describe("fidelity", () => {
     expect(await viewer("select id from public.files where folder_id = $1", [folder])).toEqual([]);
     expect(await viewer("select portal.current_unlock_until($1) as until", [folder])).toEqual([{ until: null }]);
   });
+
+  it("fidelity: storage objects a viewer can sign match the person's", async () => {
+    // The person holds a live unlock of the sensitive folder: still nothing in it signs while viewing.
+    const folder = f.folders.prayer;
+    const memberSession = defaultSessionId(f.sensitiveMember);
+    const { rows } = await db.query<{ id: string }>(
+      "insert into public.sensitive_unlocks (profile_id, session_id, folder_id) values ($1, $2, $3) returning id",
+      [f.sensitiveMember, memberSession, folder],
+    );
+    await db.query(
+      `insert into public.sensitive_access_log (actor_id, actor_name, kind, unlock_id, folder_id, folder_name, session_id)
+       values ($1, 'intercessor', 'folder_open', $2, $3, 'Prayer requests', $4)`,
+      [f.sensitiveMember, rows[0].id, folder, memberSession],
+    );
+    const sensitive = (await db.query<{ id: string }>("select id from public.folders where sensitive")).rows.map((r) => `${r.id}/`);
+    const inSensitive = (name: string) => sensitive.some((prefix) => name.startsWith(prefix));
+    // Signing a link (createSignedUrl) needs the object readable as the caller in this bucket.
+    const objects = "select name from storage.objects where bucket_id = 'portal-files' order by 1";
+
+    for (const who of [f.staff, f.sensitiveMember]) {
+      const person = (await (await asPerson(who))<{ name: string }>(objects)).map((r) => r.name);
+      const viewing = (await (await viewerFor(who))<{ name: string }>(objects)).map((r) => r.name);
+      expect(person.length).toBeGreaterThan(0);
+      expect(viewing.filter(inSensitive)).toEqual([]);
+      expect(viewing.sort()).toEqual(person.filter((n) => !inSensitive(n)).sort());
+    }
+  });
 });
 
 describe("not viewing", () => {

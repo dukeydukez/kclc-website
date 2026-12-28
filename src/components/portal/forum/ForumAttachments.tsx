@@ -10,7 +10,8 @@ import { abandonForumAttachment, beginForumAttachment, finishForumAttachment, fo
 import type { ForumAttachment } from "@/lib/portal/forum/view";
 import { ACCEPT, ALLOWED_SUMMARY, BUCKET, mimeForName, validateUpload } from "@/lib/portal/files/rules";
 import { createPortalBrowserClient } from "@/lib/portal/supabase/browser";
-import { Button } from "../ui";
+import { viewAsFileHref } from "@/lib/portal/access";
+import { Button, buttonClass } from "../ui";
 import { useViewAs } from "../view-as/ViewAsContext";
 import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
@@ -28,6 +29,8 @@ type Props = {
 };
 
 function DownloadButton({ file, preview }: { file: ForumAttachment; preview?: boolean }) {
+  // While viewing, a plain GET link to the read-only route: the proxy refuses every POST.
+  const { readOnly } = useViewAs();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   function download() {
@@ -41,9 +44,15 @@ function DownloadButton({ file, preview }: { file: ForumAttachment; preview?: bo
   }
   return (
     <div className="flex flex-col items-start gap-1 sm:items-end">
-      <Button variant="secondary" disabled={pending} onClick={download} aria-label={`Download ${file.name}`}>
-        Download
-      </Button>
+      {readOnly && !preview ? (
+        <a href={viewAsFileHref("forum", file.id, "download")} download className={buttonClass("secondary")} aria-label={`Download ${file.name}`}>
+          Download
+        </a>
+      ) : (
+        <Button variant="secondary" disabled={pending} onClick={download} aria-label={`Download ${file.name}`}>
+          Download
+        </Button>
+      )}
       {error ? (
         <p role="alert" className="text-sm text-burgundy">
           {error}
@@ -54,7 +63,6 @@ function DownloadButton({ file, preview }: { file: ForumAttachment; preview?: bo
 }
 
 function AttachForm({ threadId, replyId, preview }: { threadId: string; replyId?: string; preview?: boolean }) {
-  // Downloads switch to the read-only GET route while viewing (Task 8); attaching is a write.
   const { readOnly, firstName } = useViewAs();
   const router = useRouter();
   const ids = useId();

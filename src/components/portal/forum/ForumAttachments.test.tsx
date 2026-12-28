@@ -35,3 +35,20 @@ describe("ForumAttachments heading", () => {
     expect(screen.getByRole("heading", { name: "Attachments", level: 3 })).toBeTruthy();
   });
 });
+
+describe("ForumAttachments while viewing as someone", () => {
+  const files = [{ id: "a1", name: "rota.pdf", kind: "PDF", size: "120 KB" }];
+
+  it("downloads through the read-only route as a plain link", async () => {
+    const { ViewAsProvider } = await import("../view-as/ViewAsContext");
+    const banner = { id: "p", name: "Celine R.", firstName: "Celine", role: "staff" as const, ministries: [], expiresAt: "", warning: null };
+    render(
+      <ViewAsProvider value={banner}>
+        <ForumAttachments threadId="t1" attachments={files} canAttach={false} />
+      </ViewAsProvider>,
+    );
+    const link = screen.getByRole("link", { name: "Download rota.pdf" });
+    expect(link.getAttribute("href")).toBe("/api/portal/view-as/file?source=forum&id=a1&kind=download");
+    expect(link.hasAttribute("download")).toBe(true);
+  });
+});

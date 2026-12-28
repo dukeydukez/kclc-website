@@ -22,17 +22,16 @@ import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
 import { GENERIC, NO_UPLOAD, allowed, checkPostAttachment, checkStoredObject, mapUploadError } from "./checks";
 import { ASK_ADMIN_NOTE } from "./copy";
-import { isSensitiveFolder, recordSensitive, unlockUntil } from "./record";
+import { type FileLinkKind, NOT_FOUND, type SensitiveFile, fileLink, missingFile } from "./link";
+import { isSensitiveFolder, recordSensitive } from "./record";
 import { displayName, isUploadPathFor, safeNameOf, storagePathFor, validateUpload } from "./rules";
 import { BUCKET, type FilesCaller, filesCaller, logFilesFailure } from "./session";
-import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload, signView } from "./upload";
+import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan } from "./upload";
 import { SENSITIVE_COPY } from "./sensitive";
 import { signSensitiveLink } from "./sensitive-sign";
-import { previewOf } from "./view";
+import { getPortalViewer } from "../view-as/viewer";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
-const NOT_FOUND = "We couldn’t find that file.";
-const NO_PREVIEW = "This file can’t be previewed. Download it instead.";
 const LEAD_ONLY = "Only the ministry lead or an admin can delete this file.";
 const BAD_PATH = "That upload doesn’t match this folder. Please try again.";
 const FILES = "/portal/files";
@@ -164,80 +163,41 @@ export async function abandonUpload(input: { folderId: string; path: string; nam
 }
 
 /**
- * A file row the caller can't read. When the screen passed its folder and that
- * folder really is sensitive and visible to the caller (checked here, never
- * taken from the client) and the caller's unlock of it has ended, the row is
- * hidden because the folder locked: ask for the code again. Anything else,
- * including a file someone else deleted while the folder is still unlocked,
- * stays "couldn't find that file".
+ * Not viewing, a sensitive file: record the view or download (needs a live
+ * unlock), then signSensitiveLink checks the ticket and signs; no record or no
+ * ticket means the unlock ended, so ask for the code again.
  */
-async function missingFile(caller: FilesCaller, folderId: string | undefined): Promise<string> {
-  if (!folderId || !id.safeParse(folderId).success) return NOT_FOUND;
-  const folder = folderId.toLowerCase();
-  const relocked =
-    (await allowed(caller, "can_see_folder", folder)) &&
-    (await isSensitiveFolder(caller, folder)) &&
-    (await unlockUntil(caller, folder)) === null;
-  return relocked ? LOCKED_AGAIN : NOT_FOUND;
+async function sensitiveLink(caller: FilesCaller, file: SensitiveFile, kind: FileLinkKind): Promise<DownloadResult> {
+  const recorded = await recordSensitive(caller, kind, file.folder_id, file.id);
+  if (recorded !== "ok") return { ok: false, error: notRecorded(recorded) };
+  return signSensitiveLink(caller, file.storage_path, kind === "view" ? null : (file.name ?? ""));
+}
+
+/** Library links through fileLink, as the caller. Viewing as someone, sensitive files stay closed. */
+async function libraryLink(fileId: string, folderId: string | undefined, kind: FileLinkKind, where: string): Promise<DownloadResult> {
+  if (!id.safeParse(fileId).success) return { ok: false, error: NOT_FOUND };
+  try {
+    const caller = await filesCaller();
+    if (!caller) return { ok: false, error: SIGNED_OUT };
+    const viewing = Boolean((await getPortalViewer())?.viewingAs);
+    return await fileLink(caller, { source: "library", id: fileId, kind, folderId }, { viewing, onSensitive: (file, k) => sensitiveLink(caller, file, k) });
+  } catch (err) {
+    logFilesFailure(where, err);
+    return { ok: false, error: GENERIC };
+  }
 }
 
 /**
  * A 60-second, download-only link, after checking the caller can see the folder.
  * `folderId` is the screen's folder, used only to explain a row that vanished.
- * In a sensitive folder: record the download (needs a live unlock), then
- * signSensitiveLink checks the ticket and signs; no record or no ticket means
- * the unlock ended, so ask for the code again.
  */
 export async function downloadUrl(fileId: string, folderId?: string): Promise<DownloadResult> {
-  if (!id.safeParse(fileId).success) return { ok: false, error: NOT_FOUND };
-  try {
-    const caller = await filesCaller();
-    if (!caller) return { ok: false, error: SIGNED_OUT };
-    const { data: file, error } = await caller.supabase
-      .from("files")
-      .select("id, folder_id, storage_path, name")
-      .eq("id", fileId)
-      .maybeSingle();
-    if (error) throw error;
-    if (!file) return { ok: false, error: await missingFile(caller, folderId) };
-    if (!(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
-    if (await isSensitiveFolder(caller, file.folder_id)) {
-      const recorded = await recordSensitive(caller, "download", file.folder_id, file.id);
-      if (recorded !== "ok") return { ok: false, error: notRecorded(recorded) };
-      return await signSensitiveLink(caller, file.storage_path, file.name ?? "");
-    }
-    return await signDownload(caller, file.storage_path, file.name);
-  } catch (err) {
-    logFilesFailure("download link", err);
-    return { ok: false, error: GENERIC };
-  }
+  return libraryLink(fileId, folderId, "download", "download link");
 }
 
 /** A 60-second link the browser can show (PDFs and images), with the same checks as download. */
 export async function viewUrl(fileId: string, folderId?: string): Promise<DownloadResult> {
-  if (!id.safeParse(fileId).success) return { ok: false, error: NOT_FOUND };
-  try {
-    const caller = await filesCaller();
-    if (!caller) return { ok: false, error: SIGNED_OUT };
-    const { data: file, error } = await caller.supabase
-      .from("files")
-      .select("id, folder_id, storage_path, name, mime")
-      .eq("id", fileId)
-      .maybeSingle();
-    if (error) throw error;
-    if (!file) return { ok: false, error: await missingFile(caller, folderId) };
-    if (!(await allowed(caller, "can_see_folder", file.folder_id))) return { ok: false, error: NOT_FOUND };
-    if (!previewOf(file.mime)) return { ok: false, error: NO_PREVIEW };
-    if (await isSensitiveFolder(caller, file.folder_id)) {
-      const recorded = await recordSensitive(caller, "view", file.folder_id, file.id);
-      if (recorded !== "ok") return { ok: false, error: notRecorded(recorded) };
-      return await signSensitiveLink(caller, file.storage_path, null);
-    }
-    return await signView(caller, file.storage_path);
-  } catch (err) {
-    logFilesFailure("view link", err);
-    return { ok: false, error: GENERIC };
-  }
+  return libraryLink(fileId, folderId, "view", "view link");
 }
 
 /**

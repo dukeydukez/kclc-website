@@ -11,7 +11,8 @@ import { z } from "zod";
 import { GENERIC } from "../calendar/errors";
 import { checkStoredObject } from "../files/checks";
 import { displayName, safeNameOf, validateUpload } from "../files/rules";
-import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan, signDownload } from "../files/upload";
+import { type BeginResult, type DownloadResult, countAndSign, removeAbandoned, removeOrphan } from "../files/upload";
+import { fileLink } from "../files/link";
 import type { ForumResult } from "./actions";
 import { REMOVED, mapForumError } from "./errors";
 import { forumPathFor, isForumPathFor } from "./paths";
@@ -133,16 +134,13 @@ export async function abandonForumAttachment(input: { threadId: string; path: st
   }
 }
 
-/** A 60-second, download-only link. The attachment row's RLS decides who finds it. */
+/** A 60-second, download-only link. The attachment row's RLS decides who finds it (fileLink). */
 export async function forumAttachmentUrl(id: string): Promise<DownloadResult> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: NOT_FOUND };
   try {
     const caller = await forumCaller();
     if (!caller) return { ok: false, error: SIGNED_OUT };
-    const { data, error } = await caller.supabase.from("forum_attachments").select("id, storage_path, name").eq("id", id).maybeSingle();
-    if (error) throw error;
-    if (!data) return { ok: false, error: NOT_FOUND };
-    return await signDownload(caller, data.storage_path, data.name);
+    return await fileLink(caller, { source: "forum", id, kind: "download" }, { viewing: false });
   } catch (err) {
     logForumFailure("attachment link", err);
     return { ok: false, error: GENERIC };

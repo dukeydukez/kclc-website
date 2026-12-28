@@ -272,6 +272,14 @@ export function apiDenial(decision: AccessDecision): ApiDenial | null {
 
 /** The one write a viewing session may make: ending the view. Exact path only. */
 export const VIEW_AS_EXIT_ROUTE = "/api/portal/view-as/exit";
+
+/** The read-only GET route that opens a file while viewing as someone (Task 8). */
+export const VIEW_AS_FILE_ROUTE = "/api/portal/view-as/file";
+
+/** A link to that route. The route checks everything again; this only builds the URL. */
+export function viewAsFileHref(source: "library" | "forum", id: string, kind: "view" | "download"): string {
+  return `${VIEW_AS_FILE_ROUTE}?${new URLSearchParams({ source, id, kind }).toString()}`;
+}
 /**
  * Set on the request by the proxy only, when it ends a view that ran out, so the
  * page can say so once. The proxy strips any copy the browser sends.

@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteFile, downloadUrl, viewUrl } from "@/lib/portal/files/actions";
 import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
-import { Button } from "../ui";
+import { viewAsFileHref } from "@/lib/portal/access";
+import { Button, buttonClass } from "../ui";
 import { useBannerNotice } from "./BannerNotice";
 import { useViewAs } from "../view-as/ViewAsContext";
 
@@ -25,7 +26,7 @@ type Props = {
 };
 
 export function FileActions({ fileId, folderId, name, canDelete, viewable = false, deleteNote, previewError }: Props) {
-  // View and Download switch to the read-only GET route while viewing (Task 8); Delete is a write.
+  // While viewing, View and Download are plain links to the read-only GET route; Delete is a write.
   const { readOnly } = useViewAs();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -80,14 +81,36 @@ export function FileActions({ fileId, folderId, name, canDelete, viewable = fals
   return (
     <div className="flex flex-col items-start gap-1 sm:items-end">
       <div className="flex flex-wrap items-center gap-2">
-        {viewable ? (
-          <Button variant="secondary" disabled={pending} onClick={view} aria-label={`View ${name} (opens in a new tab)`}>
-            View
-          </Button>
-        ) : null}
-        <Button variant="secondary" disabled={pending} onClick={download} aria-label={`Download ${name}`}>
-          Download
-        </Button>
+        {readOnly ? (
+          // Plain GET links while viewing: the proxy refuses every POST, so no action is called.
+          <>
+            {viewable ? (
+              <a
+                href={viewAsFileHref("library", fileId, "view")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClass("secondary")}
+                aria-label={`View ${name} (opens in a new tab)`}
+              >
+                View
+              </a>
+            ) : null}
+            <a href={viewAsFileHref("library", fileId, "download")} download className={buttonClass("secondary")} aria-label={`Download ${name}`}>
+              Download
+            </a>
+          </>
+        ) : (
+          <>
+            {viewable ? (
+              <Button variant="secondary" disabled={pending} onClick={view} aria-label={`View ${name} (opens in a new tab)`}>
+                View
+              </Button>
+            ) : null}
+            <Button variant="secondary" disabled={pending} onClick={download} aria-label={`Download ${name}`}>
+              Download
+            </Button>
+          </>
+        )}
         {canDelete ? (
           <Button variant="quiet" disabled={pending || readOnly} onClick={remove} aria-label={`Delete ${name}`} className="sm:mr-2">
             Delete
