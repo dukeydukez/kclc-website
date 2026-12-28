@@ -14,7 +14,7 @@ The work runs over Dwayne's Jamaica trip (December 29 to January 12). He's bring
 
 ## Goals
 
-- A Super Admin picks any approved person and browses the whole portal as that person: same tabs, same lists, same counts, same empty states.
+- A Super Admin picks any approved person who isn't a Super Admin (Dwayne's call, December 28, 2026) and browses the whole portal as that person: same tabs, same lists, same counts, same empty states.
 - Fidelity comes from the database rules the portal already enforces, not from screens pretending, and every page loader reads as the same person (section 3a), so screens match too.
 - Strictly read-only while viewing. Nothing can be created, changed, approved, uploaded or deleted as anyone.
 - Every start and end is recorded in the admin audit log.
@@ -71,7 +71,7 @@ New table `portal.view_as_sessions`:
 
 RLS is on, with no direct grants. It's touched only through the functions below.
 
-- `portal.start_view_as(target uuid)`, security definer. It requires the **real** caller (by `auth.uid()`, never `viewer_id()`) to be an approved `super_admin` at aal2 with a non-null session id. The target must be approved and must not be the caller. It upserts the row for this session, so there's one target at a time, and logs `view_as_start` with the target to the admin audit log.
+- `portal.start_view_as(target uuid)`, security definer. It requires the **real** caller (by `auth.uid()`, never `viewer_id()`) to be an approved `super_admin` at aal2 with a non-null session id. The target must be approved, must not be the caller, and must not be a Super Admin (added December 28, 2026, migration 20261227000400). It upserts the row for this session, so there's one target at a time, and logs `view_as_start` with the target to the admin audit log.
 - `portal.end_view_as()` deletes this session's row and logs `view_as_end`.
 - Expired rows are ignored at read time and swept by the existing log-prune job.
 
@@ -87,6 +87,8 @@ select coalesce(
       and v.admin_id = (select auth.uid())
       and v.expires_at > now()
       and a.status = 'approved' and a.church_role = 'super_admin'),
+-- December 28, 2026 (security review M1, L1; migration 20261227000400): the view also
+-- needs the caller still at aal2 and their session still in auth.sessions.
   (select auth.uid()))
 ```
 

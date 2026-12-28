@@ -14,6 +14,8 @@ export type Query = <T = Record<string, unknown>>(
 
 export type Aal = "aal1" | "aal2";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Fresh in-memory Postgres with the Supabase stubs and every migration, in
  * filename order. `before` stops ahead of the first migration whose filename
@@ -108,7 +110,15 @@ export async function asUser(
     role: "authenticated",
     aal: opts.aal ?? "aal1",
   };
-  if (opts.sessionId !== null) claims.session_id = opts.sessionId ?? defaultSessionId(userId);
+  if (opts.sessionId !== null) {
+    claims.session_id = opts.sessionId ?? defaultSessionId(userId);
+    // A live sign-in session, as Supabase Auth keeps one while the user is signed in.
+    // Claims that aren't UUIDs (malformed-token tests) have no session row.
+    if (UUID.test(String(claims.session_id))) await db.query("insert into auth.sessions (id, user_id) values ($1, $2) on conflict (id) do nothing", [
+      claims.session_id,
+      userId,
+    ]);
+  }
   return scopedQuery(db, "authenticated", claims);
 }
 

@@ -31,6 +31,15 @@ create table auth.users (
   updated_at timestamptz not null default now()
 );
 
+-- Supabase Auth keeps one row per sign-in session; signing out or revoking a
+-- session deletes it. No foreign key here so tests can stage sessions freely.
+create table auth.sessions (
+  id uuid primary key,
+  user_id uuid not null,
+  created_at timestamptz not null default now(),
+  not_after timestamptz
+);
+
 create table auth.mfa_factors (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,

@@ -134,6 +134,15 @@ describe("start_view_as and viewer_id", () => {
     expect(await sessionRows()).toEqual([]);
   });
 
+  it("refuses a Super Admin target", async () => {
+    const admin = await person("dwayne@kclc.test", "super_admin");
+    const other = await person("second@kclc.test", "super_admin");
+    const q = await as(admin);
+    await expect(q("select portal.start_view_as($1)", [other])).rejects.toMatchObject({ code: "22023" });
+    expect(await sessionRows()).toEqual([]);
+    expect(await audit()).toEqual([]);
+  });
+
   it("refuses self", async () => {
     const admin = await person("dwayne@kclc.test", "super_admin");
     const q = await as(admin);
@@ -251,6 +260,41 @@ describe("viewing ends without end_view_as", () => {
     const q = await as(admin);
     await q("select portal.start_view_as($1)", [target]);
     await db.query("update public.profiles set status = 'suspended' where id = $1", [admin]);
+    expect(await one(q, "select portal.viewer_id()")).toBe(admin);
+    expect((await viewState(q)).view_lapsed).toBe("access");
+  });
+
+  it("losing two-step mid-view ends viewing", async () => {
+    const admin = await person("dwayne@kclc.test", "super_admin");
+    const target = await person("celine@kclc.test");
+    await (await as(admin))("select portal.start_view_as($1)", [target]);
+    // Same sign-in session, now at aal1 (factor removed or reset by another Super Admin).
+    const dropped = await as(admin, SESSION, "aal1");
+    expect(await one(dropped, "select portal.viewer_id()")).toBe(admin);
+    expect(await one(dropped, "select portal.is_viewing()")).toBe(false);
+    const state = await viewState(dropped);
+    expect(state.view_lapsed).toBe("access");
+    expect(state.viewing_as_id).toBeNull();
+  });
+
+  it("a signed-out or revoked session ends viewing", async () => {
+    const admin = await person("dwayne@kclc.test", "super_admin");
+    const target = await person("celine@kclc.test");
+    const q = await as(admin);
+    await q("select portal.start_view_as($1)", [target]);
+    expect(await one(q, "select portal.viewer_id()")).toBe(target);
+    await db.query("delete from auth.sessions where id = $1", [SESSION]);
+    expect(await one(q, "select portal.viewer_id()")).toBe(admin);
+    expect(await one(q, "select portal.is_viewing()")).toBe(false);
+    expect((await viewState(q)).view_lapsed).toBe("access");
+  });
+
+  it("a session past its not_after ends viewing", async () => {
+    const admin = await person("dwayne@kclc.test", "super_admin");
+    const target = await person("celine@kclc.test");
+    const q = await as(admin);
+    await q("select portal.start_view_as($1)", [target]);
+    await db.query("update auth.sessions set not_after = now() - interval '1 second' where id = $1", [SESSION]);
     expect(await one(q, "select portal.viewer_id()")).toBe(admin);
     expect((await viewState(q)).view_lapsed).toBe("access");
   });

@@ -67,7 +67,7 @@ export function PersonScreen({
           <h2 id="person-account" className="mb-4 font-[family-name:var(--font-display)] text-xl text-navy">
             Account
           </h2>
-          {canViewAs && person.status === "approved" && !preview ? (
+          {canViewAs && person.status === "approved" && person.churchRole !== "super_admin" && !preview ? (
             <div className="mb-4">
               <ViewAsButton personId={person.id} name={person.fullName} hint="See the portal as they do, read-only, for up to 30 minutes." />
             </div>

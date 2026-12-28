@@ -66,9 +66,25 @@ function userClaims(id: string): Claims {
   return { sub: id, role: "authenticated", aal: "aal2", session_id: `${SESSION.slice(0, -1)}5` };
 }
 
+/**
+ * start_view_as refuses a Super Admin target (20261227000400), but a target can
+ * still be promoted mid-view, so that identity stays covered: stage its row
+ * directly, as the superuser, the way start_view_as would have written it.
+ */
+async function begin(q: Query, target: string): Promise<void> {
+  if (target === f.otherSuperAdmin) {
+    await db.query(
+      "insert into portal.view_as_sessions (session_id, admin_id, target_id, expires_at) values ($1, $2, $3, now() + interval '30 minutes') on conflict (session_id) do update set target_id = excluded.target_id, expires_at = excluded.expires_at",
+      [SESSION, f.superAdmin, target],
+    );
+    return;
+  }
+  await q("select portal.start_view_as($1)", [target]);
+}
+
 async function startViewing(target: string): Promise<Query> {
   const q = await asUser(db, f.superAdmin, { aal: "aal2", sessionId: SESSION });
-  await q("select portal.start_view_as($1)", [target]);
+  await begin(q, target);
   return q;
 }
 

@@ -299,4 +299,12 @@ describe("View as on the person page", () => {
     render(<PersonScreen data={{ person: person("approved"), isSelf: false }} />);
     expect(button()).toBeNull();
   });
+
+  it("not on another Super Admin's page", () => {
+    render(<PersonScreen data={{ person: person("approved", { churchRole: "super_admin" }), isSelf: false }} canViewAs />);
+    expect(button()).toBeNull();
+    cleanup();
+    render(<PersonScreen data={{ person: person("approved", { churchRole: "admin" }), isSelf: false }} canViewAs />);
+    expect(button()).toBeTruthy();
+  });
 });
