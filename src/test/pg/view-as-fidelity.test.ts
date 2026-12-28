@@ -58,25 +58,9 @@ async function readableRelations(): Promise<{ rel: string; cols: string }[]> {
 /** Relations whose select policy is held on auth.uid() on purpose (see the inventory). */
 const HELD = new Set(INVENTORY.heldPolicies.map((p) => `${p.schema}.${p.table}`));
 
-/**
- * start_view_as refuses a Super Admin target (20261227000400), but a target can
- * still be promoted mid-view, so that identity stays covered: stage its row
- * directly, as the superuser, the way start_view_as would have written it.
- */
-async function begin(q: Query, target: string): Promise<void> {
-  if (target === f.otherSuperAdmin) {
-    await db.query(
-      "insert into portal.view_as_sessions (session_id, admin_id, target_id, expires_at) values ($1, $2, $3, now() + interval '30 minutes') on conflict (session_id) do update set target_id = excluded.target_id, expires_at = excluded.expires_at",
-      [SESSION, f.superAdmin, target],
-    );
-    return;
-  }
-  await q("select portal.start_view_as($1)", [target]);
-}
-
 async function viewerFor(target: string): Promise<Query> {
   const q = await asUser(db, f.superAdmin, { aal: "aal2", sessionId: SESSION });
-  await begin(q, target);
+  await q("select portal.start_view_as($1)", [target]);
   return q;
 }
 
@@ -102,7 +86,9 @@ async function functionNames(where = "true"): Promise<{ fn: string; viewer: bool
   });
 }
 
-const ROLES = ["staff", "lead", "leadership", "admin", "sensitiveMember", "otherSuperAdmin"] as const;
+// No otherSuperAdmin: a Super Admin can't be viewed (start refuses, and a promotion
+// mid-view ends it; view-as-session.test.ts).
+const ROLES = ["staff", "lead", "leadership", "admin", "sensitiveMember"] as const;
 
 describe("inventory", () => {
   beforeEach(async () => {

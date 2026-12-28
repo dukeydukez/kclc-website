@@ -10,7 +10,13 @@
 --    the app ends the view the same way it does on demotion.
 -- 3. portal.start_view_as() refuses a target who is a Super Admin (22023,
 --    the same refusal as an unapproved target or self). Dwayne's call,
---    December 28, 2026.
+--    December 28, 2026. viewer_id() also stops viewing a target who becomes
+--    a Super Admin mid-view (re-review R3), reported as view_lapsed 'access'.
+-- 4. Two-step is read from the sign-in session as well as the token
+--    (re-review R2): auth.sessions.aal must be aal2. A token keeps its aal
+--    claim until it expires (up to an hour), but Supabase Auth updates the
+--    session row when two-step changes, so a reset ends viewing at once.
+--    start_view_as checks the same.
 --
 -- Signatures and grants are unchanged, so create or replace keeps the
 -- privileges set in 20261227000100.
@@ -25,15 +31,18 @@ as $$
     (select v.target_id
        from portal.view_as_sessions v
        join public.profiles a on a.id = v.admin_id
+      join public.profiles t on t.id = v.target_id
       where v.session_id = portal.current_session_id()
         and v.admin_id = (select auth.uid())
         and v.expires_at > now()
         and a.status = 'approved' and a.church_role = 'super_admin'
+        and t.church_role <> 'super_admin'
         and coalesce((select auth.jwt()) ->> 'aal', '') = 'aal2'
         and exists (
           select 1 from auth.sessions s
           where s.id = v.session_id
             and s.user_id = v.admin_id
+            and s.aal::text = 'aal2'
             and (s.not_after is null or s.not_after > now())
         )),
     (select auth.uid()))
@@ -88,7 +97,12 @@ as $$
              select 1 from auth.sessions s
              where s.id = v.session_id
                and s.user_id = p.id
+               and s.aal::text = 'aal2'
                and (s.not_after is null or s.not_after > now())
+           ) then 'access'
+           when exists (
+             select 1 from public.profiles vt
+             where vt.id = v.target_id and vt.church_role = 'super_admin'
            ) then 'access'
          end
   from public.profiles p
@@ -114,6 +128,11 @@ begin
   if caller is null
      or session is null
      or coalesce((select auth.jwt()) ->> 'aal', '') <> 'aal2'
+     or not exists (
+       select 1 from auth.sessions s
+       where s.id = session and s.user_id = caller and s.aal::text = 'aal2'
+         and (s.not_after is null or s.not_after > now())
+     )
      or not exists (
        select 1 from public.profiles p
        where p.id = caller and p.status = 'approved' and p.church_role = 'super_admin'

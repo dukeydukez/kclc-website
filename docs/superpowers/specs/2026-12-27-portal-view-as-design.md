@@ -88,7 +88,8 @@ select coalesce(
       and v.expires_at > now()
       and a.status = 'approved' and a.church_role = 'super_admin'),
 -- December 28, 2026 (security review M1, L1; migration 20261227000400): the view also
--- needs the caller still at aal2 and their session still in auth.sessions.
+-- needs the caller still at aal2 and their session still in auth.sessions, at aal2;
+-- and it ends if the target becomes a Super Admin (re-review R2, R3).
   (select auth.uid()))
 ```
 

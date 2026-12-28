@@ -143,6 +143,17 @@ describe("start_view_as and viewer_id", () => {
     expect(await audit()).toEqual([]);
   });
 
+  it("refuses when the sign-in session is not at two-step, whatever the token says", async () => {
+    const admin = await person("dwayne@kclc.test", "super_admin");
+    const target = await person("celine@kclc.test");
+    const q = await as(admin);
+    await db.query("update auth.sessions set aal = 'aal1' where id = $1", [SESSION]);
+    await expect(q("select portal.start_view_as($1)", [target])).rejects.toMatchObject({ code: "42501" });
+    await db.query("delete from auth.sessions where id = $1", [SESSION]);
+    await expect(q("select portal.start_view_as($1)", [target])).rejects.toMatchObject({ code: "42501" });
+    expect(await sessionRows()).toEqual([]);
+  });
+
   it("refuses self", async () => {
     const admin = await person("dwayne@kclc.test", "super_admin");
     const q = await as(admin);
@@ -297,6 +308,34 @@ describe("viewing ends without end_view_as", () => {
     await db.query("update auth.sessions set not_after = now() - interval '1 second' where id = $1", [SESSION]);
     expect(await one(q, "select portal.viewer_id()")).toBe(admin);
     expect((await viewState(q)).view_lapsed).toBe("access");
+  });
+
+  it("a two-step reset ends viewing even while the token still says aal2", async () => {
+    const admin = await person("dwayne@kclc.test", "super_admin");
+    const target = await person("celine@kclc.test");
+    const q = await as(admin);
+    await q("select portal.start_view_as($1)", [target]);
+    // Auth drops the session to aal1 when two-step is reset; the old token keeps aal2 until it expires.
+    await db.query("update auth.sessions set aal = 'aal1' where id = $1", [SESSION]);
+    expect(await one(q, "select portal.viewer_id()")).toBe(admin);
+    expect(await one(q, "select portal.is_viewing()")).toBe(false);
+    expect((await viewState(q)).view_lapsed).toBe("access");
+  });
+
+  it("a target promoted to Super Admin mid-view ends viewing", async () => {
+    const admin = await person("dwayne@kclc.test", "super_admin");
+    const target = await person("celine@kclc.test");
+    const q = await as(admin);
+    await q("select portal.start_view_as($1)", [target]);
+    await db.query(
+      "update public.profiles set church_role = 'super_admin', mfa_required_from = '2999-01-01' where id = $1",
+      [target],
+    );
+    expect(await one(q, "select portal.viewer_id()")).toBe(admin);
+    expect(await one(q, "select portal.is_viewing()")).toBe(false);
+    const state = await viewState(q);
+    expect(state.view_lapsed).toBe("access");
+    expect(state.viewing_as_id).toBeNull();
   });
 
   it("another session of the same admin is not viewing", async () => {

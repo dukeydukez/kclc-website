@@ -114,10 +114,13 @@ export async function asUser(
     claims.session_id = opts.sessionId ?? defaultSessionId(userId);
     // A live sign-in session, as Supabase Auth keeps one while the user is signed in.
     // Claims that aren't UUIDs (malformed-token tests) have no session row.
-    if (UUID.test(String(claims.session_id))) await db.query("insert into auth.sessions (id, user_id) values ($1, $2) on conflict (id) do nothing", [
-      claims.session_id,
-      userId,
-    ]);
+    // Its aal follows the latest token, as Auth updates the session when two-step changes.
+    if (UUID.test(String(claims.session_id))) {
+      await db.query(
+        "insert into auth.sessions (id, user_id, aal) values ($1, $2, $3) on conflict (id) do update set aal = excluded.aal where auth.sessions.user_id = excluded.user_id",
+        [claims.session_id, userId, claims.aal],
+      );
+    }
   }
   return scopedQuery(db, "authenticated", claims);
 }

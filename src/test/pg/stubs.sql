@@ -36,6 +36,7 @@ create table auth.users (
 create table auth.sessions (
   id uuid primary key,
   user_id uuid not null,
+  aal text not null default 'aal1',
   created_at timestamptz not null default now(),
   not_after timestamptz
 );
