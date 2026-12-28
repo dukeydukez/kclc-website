@@ -71,10 +71,15 @@ async function libraryLink(caller: FilesCaller, input: FileLinkInput, opts: File
     if (opts.viewing || !opts.onSensitive) return { ok: false, error: SENSITIVE_CLOSED };
     return opts.onSensitive(file, input.kind);
   }
-  return input.kind === "view" ? signView(caller, file.storage_path) : signDownload(caller, file.storage_path, file.name);
+  // While viewing, a stored copy storage won't sign (missing, or refused: storage answers both
+  // as "Object not found") reads as not found, not as "try again".
+  const gone = opts.viewing ? NOT_FOUND : undefined;
+  return input.kind === "view"
+    ? signView(caller, file.storage_path, gone)
+    : signDownload(caller, file.storage_path, file.name, gone);
 }
 
-async function forumLink(caller: FilesCaller, input: FileLinkInput): Promise<DownloadResult> {
+async function forumLink(caller: FilesCaller, input: FileLinkInput, opts: FileLinkOptions): Promise<DownloadResult> {
   const { data, error } = await caller.supabase
     .from("forum_attachments")
     .select("id, storage_path, name, mime")
@@ -82,10 +87,11 @@ async function forumLink(caller: FilesCaller, input: FileLinkInput): Promise<Dow
     .maybeSingle();
   if (error) throw error;
   if (!data) return { ok: false, error: NOT_FOUND };
+  const gone = opts.viewing ? NOT_FOUND : undefined;
   if (input.kind === "view") {
-    return previewOf(data.mime) ? signView(caller, data.storage_path) : { ok: false, error: NO_PREVIEW };
+    return previewOf(data.mime) ? signView(caller, data.storage_path, gone) : { ok: false, error: NO_PREVIEW };
   }
-  return signDownload(caller, data.storage_path, data.name);
+  return signDownload(caller, data.storage_path, data.name, gone);
 }
 
 /**
@@ -94,5 +100,5 @@ async function forumLink(caller: FilesCaller, input: FileLinkInput): Promise<Dow
  */
 export async function fileLink(caller: FilesCaller, input: FileLinkInput, opts: FileLinkOptions): Promise<DownloadResult> {
   if (!id.safeParse(input.id).success) return { ok: false, error: NOT_FOUND };
-  return input.source === "forum" ? forumLink(caller, input) : libraryLink(caller, input, opts);
+  return input.source === "forum" ? forumLink(caller, input, opts) : libraryLink(caller, input, opts);
 }
