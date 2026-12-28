@@ -96,18 +96,20 @@ export function defaultSessionId(userId: string): string {
 /**
  * Runs each query in its own transaction as the `authenticated` role with the
  * JWT claims PostgREST would set for this user, including `session_id`.
+ * `sessionId: null` leaves the session_id claim out.
  */
 export async function asUser(
   db: PGlite,
   userId: string,
-  opts: { aal?: Aal; sessionId?: string } = {},
+  opts: { aal?: Aal; sessionId?: string | null } = {},
 ): Promise<Query> {
-  return scopedQuery(db, "authenticated", {
+  const claims: Record<string, unknown> = {
     sub: userId,
     role: "authenticated",
     aal: opts.aal ?? "aal1",
-    session_id: opts.sessionId ?? defaultSessionId(userId),
-  });
+  };
+  if (opts.sessionId !== null) claims.session_id = opts.sessionId ?? defaultSessionId(userId);
+  return scopedQuery(db, "authenticated", claims);
 }
 
 /** Runs each query as `anon` with no user. */
