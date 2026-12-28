@@ -1,0 +1,307 @@
+{
+  "swap": [
+    "portal.can_approve_plans()",
+    "portal.can_upload_to(uuid)",
+    "portal.current_unlock(uuid)",
+    "portal.has_file_ticket(text)",
+    "portal.has_read_ticket(text)",
+    "portal.is_admin()",
+    "portal.is_approved()",
+    "portal.is_lead(uuid)",
+    "portal.is_leadership()",
+    "portal.is_member(uuid)",
+    "portal.is_super_admin()",
+    "portal.mfa_satisfied()",
+    "portal.my_access()",
+    "portal.my_badge_count()",
+    "portal.my_details()",
+    "portal.my_show_online()",
+    "portal.opened_in_unlock(uuid)",
+    "portal.profile_contact(uuid)"
+  ],
+  "keep": [
+    {
+      "fn": "portal.admin_clear_preferred_name(uuid)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.audit_file_delete()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.audit_forum_moderation()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.audit_ministry_member_change()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.audit_ministry_plan()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.audit_profile_change()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.audit_public_event()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.badge_counts(uuid[])",
+      "reason": "auth.uid() appears only in a comment; counts for the profile ids it is given (my_badge_count passes the viewer)"
+    },
+    {
+      "fn": "portal.begin_sensitive_unlock_attempt(uuid)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.end_view_as(text)",
+      "reason": "view-as itself: ends the real caller's session row"
+    },
+    {
+      "fn": "portal.finalize_plan(uuid, uuid)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.forget_push_endpoint(text, text, text)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.guard_event()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.guard_forum_attachment()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.guard_forum_reply()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.guard_forum_thread()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.guard_mfa_date()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.guard_ministry_plan()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.guard_plan_comment()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.guard_profile_update()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.has_delete_ticket(text)",
+      "reason": "write-only: used only in the delete policy portal_files_sensitive_delete"
+    },
+    {
+      "fn": "portal.is_viewing()",
+      "reason": "view-as itself: compares viewer_id() with the real caller"
+    },
+    {
+      "fn": "portal.lock_my_sensitive_folders()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.lock_my_session_sensitive_folders()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.log_admin_action(text, uuid, jsonb)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.log_admin_event(text, text, uuid, jsonb)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.log_sensitive_access(public.sensitive_access_kind, uuid, uuid, text)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.mark_seen(public.portal_section[])",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.my_view_state()",
+      "reason": "view-as itself: describes the real caller and their viewing"
+    },
+    {
+      "fn": "portal.offboard_person(uuid, uuid)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.push_on_event_decision()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.push_on_plan_status()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.queue_test_push()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.record_announcement()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.record_auth_attempt(text, text)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.record_contact(uuid)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.record_forum_post()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.record_sensitive_unlock_failure(uuid)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.record_upload()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.reopen_plan(uuid, text)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.resolve_plan_comment(uuid, boolean)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.revoke_calendar_feed(uuid)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.rotate_calendar_feed()",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.save_plan_draft(uuid, jsonb, integer)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.save_push_subscription(text, text, text, text)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.set_folder_sensitive(uuid, boolean)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.set_ministry_writes_plan(uuid, boolean)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.set_my_details(text, integer, integer, integer)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.set_own_avatar(text)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.set_plan_approver(uuid, boolean)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.set_plan_dates(date, date, date)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.set_push_pref(public.push_category, boolean)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.start_view_as(uuid)",
+      "reason": "view-as itself: the real caller must be a super admin"
+    },
+    {
+      "fn": "portal.submit_plan(uuid, integer, jsonb)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.touch_push_subscription(text)",
+      "reason": "write"
+    },
+    {
+      "fn": "portal.under_upload_cap()",
+      "reason": "write-only: used only in insert with check (portal_forum_insert, portal_avatars_insert)"
+    },
+    {
+      "fn": "portal.viewer_id()",
+      "reason": "view-as itself: decides who reads are for from the real caller"
+    },
+    {
+      "fn": "public.publish_word_draft(uuid, text, text)",
+      "reason": "write"
+    },
+    {
+      "fn": "public.skip_word_draft(uuid)",
+      "reason": "write"
+    }
+  ],
+  "policies": [
+    {
+      "schema": "public",
+      "table": "profiles",
+      "policy": "profiles_select",
+      "cmd": "SELECT"
+    },
+    {
+      "schema": "public",
+      "table": "push_prefs",
+      "policy": "push_prefs_select_own",
+      "cmd": "SELECT"
+    },
+    {
+      "schema": "public",
+      "table": "push_subscriptions",
+      "policy": "push_subscriptions_select_own",
+      "cmd": "SELECT"
+    },
+    {
+      "schema": "public",
+      "table": "section_visits",
+      "policy": "section_visits_select_own",
+      "cmd": "SELECT"
+    },
+    {
+      "schema": "storage",
+      "table": "objects",
+      "policy": "portal_avatars_select",
+      "cmd": "SELECT"
+    },
+    {
+      "schema": "storage",
+      "table": "objects",
+      "policy": "portal_forum_select",
+      "cmd": "SELECT"
+    }
+  ],
+  "heldPolicies": [
+    {
+      "schema": "public",
+      "table": "calendar_feeds",
+      "policy": "calendar_feeds_own",
+      "cmd": "ALL",
+      "reason": "the row holds the person's calendar feed token, a secret of theirs (spec anti-goal); while viewing the super admin sees only their own feed row"
+    }
+  ]
+}
