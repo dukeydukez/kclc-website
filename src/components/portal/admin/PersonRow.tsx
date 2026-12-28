@@ -16,8 +16,11 @@ import { ActionButton } from "./ActionButton";
 import { useAdminRun } from "./useAdminRun";
 import { GRANTABLE_ROLES, INPUT, ROLE_LABELS, SECONDARY, STATUS_LABELS, formatDay, ministryList, roleLine } from "./format";
 import { unbreakableName } from "@/lib/portal/names";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 function RoleControl({ person, preview, layout }: { person: PersonEntry; preview: boolean; layout: Layout }) {
+  // Rows carry no note of their own while viewing: the banner says read-only and the buttons go dim.
+  const { readOnly } = useViewAs();
   const [role, setRole] = useState<ChurchRole>(person.churchRole);
   const { result, pending, run } = useAdminRun(preview);
   const id = `role-${layout}-${person.id}`;
@@ -30,7 +33,7 @@ function RoleControl({ person, preview, layout }: { person: PersonEntry; preview
             <option key={r} value={r}>{ROLE_LABELS[r]}</option>
           ))}
         </select>
-        <button type="button" className={SECONDARY} disabled={pending || role === person.churchRole} onClick={() => run(() => setChurchRole(person.id, role))}>
+        <button type="button" className={SECONDARY} disabled={pending || readOnly || role === person.churchRole} onClick={() => run(() => setChurchRole(person.id, role))}>
           Save
         </button>
       </div>
@@ -51,6 +54,7 @@ function requiredLine(from: string | null) {
 }
 
 function MfaControl({ person, preview, layout }: { person: PersonEntry; preview: boolean; layout: Layout }) {
+  const { readOnly } = useViewAs();
   const [date, setDate] = useState(person.mfaRequiredFrom ?? "");
   const { result, pending, run } = useAdminRun(preview);
   const id = `mfa-${layout}-${person.id}`;
@@ -63,11 +67,11 @@ function MfaControl({ person, preview, layout }: { person: PersonEntry; preview:
       {/* Date and Save side by side in both layouts, so a table row stays one control tall. */}
       <div className="flex flex-wrap gap-2 xl:flex-nowrap">
         <input id={id} type="date" className={INPUT} value={date} onChange={(e) => setDate(e.target.value)} />
-        <button type="button" className={SECONDARY} disabled={pending || !date} onClick={() => run(() => setMfaRequiredFrom(person.id, date))}>
+        <button type="button" className={SECONDARY} disabled={pending || readOnly || !date} onClick={() => run(() => setMfaRequiredFrom(person.id, date))}>
           Save
         </button>
         {person.mfaRequiredFrom && !requiredRole ? (
-          <button type="button" className={SECONDARY} disabled={pending} onClick={() => run(() => setMfaRequiredFrom(person.id, null))}>
+          <button type="button" className={SECONDARY} disabled={pending || readOnly} onClick={() => run(() => setMfaRequiredFrom(person.id, null))}>
             Clear
           </button>
         ) : null}

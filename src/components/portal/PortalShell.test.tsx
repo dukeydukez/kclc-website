@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 let pathname = "/portal";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("@/lib/portal/auth/actions", () => ({ signOut: vi.fn() }));
-const NONE = { admin: false, plans: false, unread: { updates: false, calendar: false, forum: false, changes: false }, me: null };
+const NONE = { admin: false, plans: false, unread: { updates: false, calendar: false, forum: false, changes: false }, me: null, viewAs: null, viewEnded: null };
 const shellAccess = vi.fn(async () => NONE);
 vi.mock("@/lib/portal/shell/actions", () => ({ shellAccess: () => shellAccess() }));
 const useOnlinePresence = vi.fn((_opts: unknown): ReadonlySet<string> | null => null);
@@ -590,7 +590,7 @@ describe("PortalFrame", () => {
       pathname = "/portal/forum";
       await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, unread: FORUM_UNREAD }}><p>body</p></PortalFrame>));
       act(() => seen(["forum"]));
-      await act(async () => slow.resolve({ admin: true, plans: false, unread: FORUM_UNREAD, me: null }));
+      await act(async () => slow.resolve({ admin: true, plans: false, unread: FORUM_UNREAD, me: null, viewAs: null, viewEnded: null }));
       expect(screen.getAllByRole("link", { name: "Admin" })).toHaveLength(1);
       expect(dotted()).toBe(0);
     });

@@ -11,6 +11,8 @@ import { Alert, buttonClass } from "../ui";
 import { ClashWarning } from "./ClashWarning";
 import { LEAD_TIME_NOTE } from "./EventBadges";
 import { EventFormFields } from "./EventFormFields";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 const WARNINGS_ID = "event-warnings";
 
@@ -28,6 +30,7 @@ const hasWarnings = (c: EventCheck) => c.groups.length > 0 || c.incomplete || c.
  * "Submit anyway". A blackout date is a field error the save would refuse.
  */
 export function EventForm({ setup, preview }: Props) {
+  const { readOnly, firstName } = useViewAs();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [check, setCheck] = useState<EventCheck | null>(preview?.check ?? null);
@@ -62,7 +65,7 @@ export function EventForm({ setup, preview }: Props) {
       showFieldErrors(fieldErrorsOf(parsed.error), FIX_FIELDS);
       return;
     }
-    if (preview) return;
+    if (preview || readOnly) return;
     const signature = JSON.stringify(fields);
     const input = setup.eventId ? { ...fields, eventId: setup.eventId } : fields;
     startTransition(async () => {
@@ -110,6 +113,7 @@ export function EventForm({ setup, preview }: Props) {
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6" aria-describedby={showWarnings ? WARNINGS_ID : undefined}>
+      <ReadOnlyNote firstName={firstName} className="" />
       {setup.resetsApproval ? (
         <p className="rounded-md border border-line bg-offwhite px-4 py-3 text-sm text-darktext">
           {setup.currentVisibility === "public"
@@ -133,7 +137,7 @@ export function EventForm({ setup, preview }: Props) {
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className={buttonClass("primary", "min-h-11")}>
+        <button type="submit" disabled={pending || readOnly} className={buttonClass("primary", "min-h-11")}>
           {label}
         </button>
         <a href={editing ? `/portal/calendar/${setup.eventId}` : "/portal/calendar"} className={buttonClass("quiet", "min-h-11")}>

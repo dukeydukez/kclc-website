@@ -23,6 +23,8 @@ import { Alert, Button, buttonClass } from "../ui";
 import { InitialsCircle } from "../Avatar";
 import { AvatarCropDialog } from "./AvatarCropDialog";
 import { previewPhoto } from "./preview-photo";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 export type AvatarTarget =
   | { mode: "own" }
@@ -63,6 +65,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
   const hasPicture = props.hasPicture ?? current !== null;
   const admin = props.mode === "admin" ? props : null;
   const router = useRouter();
+  const { readOnly, firstName } = useViewAs();
   const input = useRef<HTMLInputElement>(null);
   const pickButton = useRef<HTMLButtonElement>(null);
   const removeButton = useRef<HTMLButtonElement>(null);
@@ -159,7 +162,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
   }
 
   async function save() {
-    if (!bitmap || busy) return;
+    if (!bitmap || busy || readOnly) return;
     setBusy(true);
     setDialogError(null);
     try {
@@ -179,7 +182,7 @@ export function AvatarEditor(props: AvatarEditorProps) {
   }
 
   async function remove() {
-    if (busy) return;
+    if (busy || readOnly) return;
     setBusy(true);
     setError(null);
     try {
@@ -238,11 +241,12 @@ export function AvatarEditor(props: AvatarEditorProps) {
           className="sr-only"
           onChange={(e) => void onPick(e)}
         />
+        <ReadOnlyNote firstName={firstName} className="mb-3" />
         {confirming ? (
           <div className="mb-3 space-y-3 rounded border border-burgundy/30 bg-burgundy/5 p-3">
             <p className="text-sm font-semibold text-navy">{admin ? `Remove ${admin.name}’s picture?` : "Remove your picture?"}</p>
             <div className="flex flex-wrap gap-3">
-              <Button onClick={() => void remove()} disabled={busy}>
+              <Button onClick={() => void remove()} disabled={busy || readOnly}>
                 Yes, remove
               </Button>
               <Button
@@ -263,14 +267,14 @@ export function AvatarEditor(props: AvatarEditorProps) {
               ref={pickButton}
               type="button"
               className={buttonClass(stored || shown ? "secondary" : "primary")}
-              disabled={busy}
+              disabled={busy || readOnly}
               onClick={() => input.current?.click()}
             >
               {stored || shown ? "Replace picture" : "Add a picture"}
               {forName}
             </button>
             {stored || shown ? (
-              <button ref={removeButton} type="button" className={buttonClass("secondary")} disabled={busy} onClick={() => setConfirming(true)}>
+              <button ref={removeButton} type="button" className={buttonClass("secondary")} disabled={busy || readOnly} onClick={() => setConfirming(true)}>
                 Remove picture{forName}
               </button>
             ) : null}

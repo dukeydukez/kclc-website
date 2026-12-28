@@ -14,7 +14,7 @@ vi.mock("next/link", async () => {
   const { createElement } = await import("react");
   return { default: ({ href, ...rest }: { href: string }) => createElement("a", { href, ...rest }) };
 });
-vi.mock("@/lib/portal/shell/actions", () => ({ shellAccess: vi.fn(async () => ({ admin: false, plans: false, unread: NO_UNREAD, me: null })) }));
+vi.mock("@/lib/portal/shell/actions", () => ({ shellAccess: vi.fn(async () => ({ admin: false, plans: false, unread: NO_UNREAD, me: null, viewAs: null, viewEnded: null })) }));
 vi.mock("./PortalShell", () => ({ PortalShell: ({ children }: { children: ReactNode }) => <div data-shell="">{children}</div> }));
 vi.mock("./online/OnlineContext", () => ({ OnlineProvider: ({ children }: { children: ReactNode }) => <>{children}</> }));
 const actions = vi.hoisted(() => ({
@@ -34,7 +34,7 @@ import { SignInCard } from "./auth/SignInCard";
 import { PortalFrame } from "./PortalFrame";
 import { TEST_ENDPOINT, TEST_KEYS, restorePushBrowser, stubPushBrowser } from "./push/testing";
 
-const VIEWER = { admin: false, plans: false, unread: NO_UNREAD, me: null };
+const VIEWER = { admin: false, plans: false, unread: NO_UNREAD, me: null, viewAs: null, viewEnded: null };
 const settle = () => act(async () => new Promise((r) => setTimeout(r, 20)));
 
 beforeEach(() => {

@@ -3,6 +3,7 @@ import { CHANGES_PATH } from "../changes/path";
 import { ABOUT_YOU, DEV_PREVIEW_PATH, isPublicPortalPath } from "../access";
 import type { OnlineMe } from "../online/presence";
 import { SEEN_SECTIONS, type SeenSection, type UnreadFlags } from "../seen/sections";
+import type { ViewAsBanner } from "../view-as/state";
 
 export type NavKey = "home" | "updates" | "calendar" | "files" | "forum" | "plans" | "directory" | "admin" | "changes";
 export type NavItem = { key: NavKey; href: string; label: string };
@@ -13,8 +14,17 @@ const HOME = "/portal";
  * What the shell may show: Admin when can_administer(), Plans for leadership-or-above
  * or any ministry lead, which sections have something new since the last visit, and who
  * the viewer is for "Online now" (`me`, null when signed out or on failure).
+ * `viewAs` is set while a Super Admin views the portal as someone (read-only);
+ * `viewEnded` is "expired" on the request where the proxy ended a lapsed view.
  */
-export type ShellViewer = { admin: boolean; plans: boolean; unread: UnreadFlags; me: OnlineMe | null };
+export type ShellViewer = {
+  admin: boolean;
+  plans: boolean;
+  unread: UnreadFlags;
+  me: OnlineMe | null;
+  viewAs: ViewAsBanner | null;
+  viewEnded: "expired" | null;
+};
 
 const HEAD_ITEMS: readonly NavItem[] = [
   { key: "home", href: HOME, label: "Home" },

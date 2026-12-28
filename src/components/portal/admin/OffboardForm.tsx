@@ -6,6 +6,8 @@ import { offboardPerson, retryOffboardBan } from "@/lib/portal/admin/offboard";
 import { FormMessage } from "../auth/fields";
 import { buttonClass } from "../ui";
 import { INPUT } from "./format";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 type Props = {
   person: { id: string; fullName: string };
@@ -37,6 +39,7 @@ function outcome(name: string, r: Outcome, retry: boolean): ActionResult {
 
 /** The successor picker and the confirm step for offboarding one person. */
 export function OffboardForm({ person, successors, again = false, preview = false }: Props) {
+  const { readOnly, firstName } = useViewAs();
   const [successor, setSuccessor] = useState("");
   const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -45,7 +48,7 @@ export function OffboardForm({ person, successors, again = false, preview = fals
 
   const go = () => {
     setAsking(false);
-    if (preview) return;
+    if (preview || readOnly) return;
     startTransition(async () => {
       const r = again
         ? await retryOffboardBan(person.id)
@@ -56,6 +59,7 @@ export function OffboardForm({ person, successors, again = false, preview = fals
 
   return (
     <div className="space-y-4">
+      <ReadOnlyNote firstName={firstName} className="" />
       {again ? null : (
         <div className="space-y-1">
           <label htmlFor="successor" className="block text-sm font-semibold text-navy">
@@ -93,7 +97,7 @@ export function OffboardForm({ person, successors, again = false, preview = fals
           </div>
         </div>
       ) : (
-        <button type="button" className={DANGER} disabled={pending} onClick={() => setAsking(true)}>
+        <button type="button" className={DANGER} disabled={pending || readOnly} onClick={() => setAsking(true)}>
           {pending ? "Please wait…" : label}
         </button>
       )}

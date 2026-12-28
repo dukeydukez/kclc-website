@@ -8,6 +8,7 @@ import { deleteFile, downloadUrl, viewUrl } from "@/lib/portal/files/actions";
 import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 import { Button } from "../ui";
 import { useBannerNotice } from "./BannerNotice";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 type Props = {
   fileId: string;
@@ -24,6 +25,8 @@ type Props = {
 };
 
 export function FileActions({ fileId, folderId, name, canDelete, viewable = false, deleteNote, previewError }: Props) {
+  // View and Download switch to the read-only GET route while viewing (Task 8); Delete is a write.
+  const { readOnly } = useViewAs();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [localError, setLocalError] = useState<string | null>(previewError ?? null);
@@ -64,6 +67,7 @@ export function FileActions({ fileId, folderId, name, canDelete, viewable = fals
   }
 
   function remove() {
+    if (readOnly) return;
     if (!window.confirm(`Delete “${name}”? People won’t be able to download it any more.`)) return;
     setError(null);
     startTransition(async () => {
@@ -85,7 +89,7 @@ export function FileActions({ fileId, folderId, name, canDelete, viewable = fals
           Download
         </Button>
         {canDelete ? (
-          <Button variant="quiet" disabled={pending} onClick={remove} aria-label={`Delete ${name}`} className="sm:mr-2">
+          <Button variant="quiet" disabled={pending || readOnly} onClick={remove} aria-label={`Delete ${name}`} className="sm:mr-2">
             Delete
           </Button>
         ) : null}

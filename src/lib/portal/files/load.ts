@@ -10,6 +10,7 @@ import { ASK_ADMIN_NOTE } from "./copy";
 import { logSensitive, unlockUntil } from "./record";
 import { type FilesCaller, filesCaller, logFilesFailure } from "./session";
 import { signThumbs } from "./upload";
+import { getPortalViewer } from "../view-as/viewer";
 import {
   type FileEntry,
   type FileRow,
@@ -136,8 +137,13 @@ export function loadLibrary(query: string): Promise<FilesLoad<LibraryData>> {
   });
 }
 
-/** Whether the caller has a verified TOTP factor, so the unlock screen can ask for a code. */
+/**
+ * Whether the caller has a verified TOTP factor, so the unlock screen can ask for a code.
+ * While viewing as someone, auth's factors are the admin's own: use the person's instead.
+ */
 async function hasTotp(caller: FilesCaller): Promise<boolean> {
+  const viewingAs = (await getPortalViewer())?.viewingAs;
+  if (viewingAs) return viewingAs.mfaEnrolled;
   const listed = await caller.supabase.auth.mfa.listFactors();
   if (listed.error) throw new ReadFailed(listed.error);
   return planTotpSetup(listed.data?.all ?? []).verifiedId !== null;
@@ -159,6 +165,9 @@ async function openSensitive(
     folder: folderCard(folder, names),
     hasFactor: await hasTotp(caller),
   });
+  // While viewing as someone the folder stays closed: an open is recorded (a write),
+  // and the admin's own unlock never applies to the person's view.
+  if ((await getPortalViewer())?.viewingAs) return locked();
   const until = await unlockUntil(caller, folder.id);
   if (!until) return locked();
   if (await logSensitive(caller, "folder_open", folder.id)) return { lockAt: until };

@@ -9,6 +9,8 @@ import type { ActionResult } from "@/lib/portal/auth/schema";
 import { finalizePlan, reopenPlan } from "@/lib/portal/plans/actions";
 import { Control } from "../calendar/FormControls";
 import { Alert, Button } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 export const FINAL_CONFIRM = "The Board and the pastor have agreed this plan. Mark it Final? It will be locked.";
 export const NO_REASON = "Say why it’s being reopened.";
@@ -31,6 +33,7 @@ export function FinalPanel({
   /** Unresolved top-level comments on the plan, said before Mark Final. */
   openComments?: number;
 }) {
+  const { readOnly, firstName } = useViewAs();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -39,13 +42,15 @@ export function FinalPanel({
 
   if (!(canFinalize && snapshotId) && !canReopen) return null;
 
-  const run = (action: () => Promise<ActionResult>) =>
+  const run = (action: () => Promise<ActionResult>) => {
+    if (readOnly) return;
     startTransition(async () => {
       setResult(null);
       const out = await action();
       setResult(out);
       if (out.ok) router.refresh();
     });
+  };
 
   const markFinal = () => {
     if (!snapshotId || !window.confirm(FINAL_CONFIRM)) return;
@@ -68,13 +73,14 @@ export function FinalPanel({
       <h2 id="plan-final" className="font-[family-name:var(--font-display)] text-xl text-navy">
         {FINAL_HEADING}
       </h2>
+      <ReadOnlyNote firstName={firstName} className="" />
       {canFinalize && snapshotId ? (
         <div className="flex flex-col items-start gap-3">
           <p className="max-w-[56ch] text-sm text-pretty text-darktext">
             {FINAL_LOCKS}
             {openComments > 0 ? <span className="font-semibold text-burgundy"> {stillOpen(openComments)}</span> : null}
           </p>
-          <Button disabled={pending} onClick={markFinal}>
+          <Button disabled={pending || readOnly} onClick={markFinal}>
             Mark Final
           </Button>
         </div>
@@ -93,7 +99,7 @@ export function FinalPanel({
             )}
           </Control>
           <div>
-            <Button type="submit" variant="secondary" disabled={pending}>
+            <Button type="submit" variant="secondary" disabled={pending || readOnly}>
               Reopen plan
             </Button>
           </div>

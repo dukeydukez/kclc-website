@@ -9,6 +9,8 @@ import { BODY_MAX, PRIORITIES, TITLE_MAX, postFormValues } from "@/lib/portal/up
 import { Control } from "../calendar/FormControls";
 import { FORMAT_HINT, FormattingHelp } from "../FormattingHelp";
 import { Alert, Button, buttonClass } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 type Props = {
   basePath: string;
@@ -19,6 +21,7 @@ type Props = {
 
 
 export function PostForm({ basePath, data, preview }: Props) {
+  const { readOnly, firstName } = useViewAs();
   const [pending, startTransition] = useTransition();
   const [errors, setErrors] = useState<Record<string, string>>(preview?.errors ?? {});
   const [error, setError] = useState<string | null>(preview?.error ?? null);
@@ -39,7 +42,7 @@ export function PostForm({ basePath, data, preview }: Props) {
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (preview) return;
+    if (preview || readOnly) return;
     const values = postFormValues(new FormData(e.currentTarget));
     startTransition(async () => {
       setError(null);
@@ -71,6 +74,7 @@ export function PostForm({ basePath, data, preview }: Props) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6" aria-describedby={error ? "post-form-error" : undefined}>
+      <ReadOnlyNote firstName={firstName} className="" />
       {error ? (
         <div id="post-form-error">
           <Alert>{error}</Alert>
@@ -118,7 +122,7 @@ export function PostForm({ basePath, data, preview }: Props) {
       </Control>
       <FormattingHelp />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || readOnly}>
           {pending ? "Saving…" : editing ? "Save changes" : "Post update"}
         </Button>
         <Link href={basePath} className={buttonClass("secondary")}>

@@ -10,6 +10,8 @@ import { ActionButton } from "./ActionButton";
 import { Field } from "./Field";
 import { INPUT, SECONDARY } from "./format";
 import { useAdminRun } from "./useAdminRun";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 type Props = {
   ministry: MinistryEntry;
@@ -67,6 +69,7 @@ export function MinistryMembers({ ministry, people, superAdmin = false, preview 
 }
 
 function MemberForm({ ministryId, people, preview }: { ministryId: string; people: MinistryOption[]; preview: boolean }) {
+  const { readOnly, firstName } = useViewAs();
   const [personId, setPersonId] = useState("");
   const [role, setRole] = useState<MinistryRole>("team");
   const { result, pending, run } = useAdminRun(preview);
@@ -75,6 +78,7 @@ function MemberForm({ ministryId, people, preview }: { ministryId: string; peopl
   return (
     <>
       <FormMessage result={result} />
+      <ReadOnlyNote firstName={firstName} className="" />
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Add or change a member" htmlFor={personField}>
           <select id={personField} className={INPUT} value={personId} onChange={(e) => setPersonId(e.target.value)}>
@@ -93,7 +97,7 @@ function MemberForm({ ministryId, people, preview }: { ministryId: string; peopl
         <button
           type="button"
           className={SECONDARY}
-          disabled={pending || !personId}
+          disabled={pending || readOnly || !personId}
           onClick={() => run(() => addMinistryMember({ ministryId, profileId: personId, role }), () => setPersonId(""))}
         >
           Save member

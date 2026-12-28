@@ -18,6 +18,8 @@ vi.mock("@/components/portal/TotpSetup", () => ({
 }));
 vi.mock("@/components/portal/AuthCard", () => ({ AuthCard: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/portal/SignOutButton", () => ({ SignOutButton: () => null }));
+// Not viewing as anyone; the viewing branch is covered in view-as/hidden-pages.test.tsx.
+vi.mock("@/lib/portal/view-as/viewer", () => ({ getPortalViewer: async () => null }));
 
 const { default: SecuritySetupPage } = await import("./page");
 

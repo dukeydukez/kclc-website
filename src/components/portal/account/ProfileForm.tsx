@@ -3,6 +3,8 @@
 import { updateProfile } from "@/lib/portal/account/actions";
 import { Checkbox, FormMessage, SubmitButton, TextField, fieldError } from "../auth/fields";
 import { usePortalAction } from "../auth/usePortalAction";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 export type ProfileDefaults = {
   fullName: string;
@@ -19,13 +21,15 @@ const noSave = () => {};
 
 export function ProfileForm({ initial, preview = false }: { initial: ProfileDefaults; preview?: boolean }) {
   const [{ result, values, attempt }, formAction] = usePortalAction(updateProfile);
+  const { readOnly, firstName } = useViewAs();
   // After a submit, the form resets: show what was just entered, not the old props.
   const text = (name: "fullName" | "phone" | "roleTitle") => (attempt > 0 ? (values[name] ?? "") : initial[name]);
   const flag = (name: "directoryShowEmail" | "directoryShowPhone" | "emailAnnouncements" | "emailDigest") =>
     attempt > 0 ? values[name] === "on" : initial[name];
 
   return (
-    <form action={preview ? noSave : formAction} noValidate key={attempt}>
+    <form action={preview || readOnly ? noSave : formAction} noValidate key={attempt}>
+      <ReadOnlyNote firstName={firstName} />
       <FormMessage result={result} />
       <TextField name="fullName" label="Full name" autoComplete="name" required maxLength={80} defaultValue={text("fullName")} error={fieldError(result, "fullName")} />
       <TextField name="phone" label="Phone" type="tel" autoComplete="tel" maxLength={20} defaultValue={text("phone")} error={fieldError(result, "phone")} />

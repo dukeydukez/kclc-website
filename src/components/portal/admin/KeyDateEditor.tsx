@@ -7,9 +7,12 @@ import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { INPUT, PRIMARY, SECONDARY, formatDay } from "./format";
 import { useAdminRun } from "./useAdminRun";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 /** One key date as an editable table row, or (without `entry`) the add row. */
 export function KeyDateRow({ entry }: { entry?: KeyDateEntry }) {
+  // The editor's table has no room for a note per row: the banner says read-only, the buttons go dim.
+  const { readOnly } = useViewAs();
   const key = entry?.id ?? "new";
   const [date, setDate] = useState(entry?.date ?? "");
   const [label, setLabel] = useState(entry?.label ?? "");
@@ -51,7 +54,7 @@ export function KeyDateRow({ entry }: { entry?: KeyDateEntry }) {
         </label>
       </td>
       <td className="space-x-2 py-2">
-        <button type="button" className={entry ? SECONDARY : PRIMARY} disabled={pending} onClick={save}>
+        <button type="button" className={entry ? SECONDARY : PRIMARY} disabled={pending || readOnly} onClick={save}>
           {entry ? "Save" : "Add"}
         </button>
         {entry ? (

@@ -10,6 +10,7 @@ import { formatWhatsNewStamp } from "@/lib/portal/seen/format";
 import { NO_MORE, SEEN_SECTIONS, SECTIONS, type MoreBySection, type Section, type WhatsNewItem } from "@/lib/portal/seen/sections";
 import { SearchBox } from "../search/SearchBox";
 import { Button, Card, EmptyState } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 const LABELS: Readonly<Record<Section, string>> = { updates: "Update", calendar: "Event", forum: "Thread" };
 const LINK =
@@ -47,6 +48,7 @@ function MoreLine({ more, bySection }: { more: number; bySection: MoreBySection 
 
 /** What was added since the person last opened each section, with one button to clear it all. */
 export function WhatsNew({ items, more, moreBySection = NO_MORE, latestChange = null, now }: Props) {
+  const { readOnly } = useViewAs();
   const [cleared, setCleared] = useState(false);
   const [pending, startTransition] = useTransition();
   const empty = cleared || (items.length === 0 && !latestChange);
@@ -100,11 +102,14 @@ export function WhatsNew({ items, more, moreBySection = NO_MORE, latestChange = 
             ))}
           </ul>
           {more > 0 ? <MoreLine more={more} bySection={moreBySection} /> : null}
-          <div className="mt-1">
-            <Button variant="quiet" onClick={markAll} disabled={pending} className="-ml-1">
-              Mark all as seen
-            </Button>
-          </div>
+          {/* What they've seen is theirs: no clearing it while viewing as them. */}
+          {readOnly ? null : (
+            <div className="mt-1">
+              <Button variant="quiet" onClick={markAll} disabled={pending} className="-ml-1">
+                Mark all as seen
+              </Button>
+            </div>
+          )}
         </>
       )}
       <SearchBox className="mt-4" />

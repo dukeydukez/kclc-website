@@ -11,8 +11,11 @@ import { Field } from "./Field";
 import { INPUT, PRIMARY, SECONDARY, VISIBILITY_LABELS } from "./format";
 import { PlanSwitch } from "./PlanSwitch";
 import { useAdminRun } from "./useAdminRun";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 export function NewFolderForm({ ministries }: { ministries: MinistryOption[] }) {
+  const { readOnly, firstName } = useViewAs();
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<FolderVisibility>("all");
   const [ministryId, setMinistryId] = useState("");
@@ -23,6 +26,7 @@ export function NewFolderForm({ ministries }: { ministries: MinistryOption[] }) 
   return (
     <div className="space-y-3">
       <FormMessage result={result} />
+      <ReadOnlyNote firstName={firstName} className="" />
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Name" htmlFor="f-name">
           <input id="f-name" className={INPUT} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
@@ -49,7 +53,7 @@ export function NewFolderForm({ ministries }: { ministries: MinistryOption[] }) 
           </select>
         </Field>
       </div>
-      <button type="button" className={PRIMARY} disabled={pending} onClick={save}>
+      <button type="button" className={PRIMARY} disabled={pending || readOnly} onClick={save}>
         {pending ? "Please wait…" : "Add folder"}
       </button>
     </div>
@@ -69,6 +73,8 @@ export function FolderRow({
   /** Dev preview only: nothing calls the server. */
   preview?: boolean;
 }) {
+  // A row has no room for its own note: the add form above carries it, and the buttons go dim.
+  const { readOnly } = useViewAs();
   const [name, setName] = useState(folder.name);
   const [sortOrder, setSortOrder] = useState(String(folder.sortOrder));
   const [sensitiveOn, setSensitiveOn] = useState(folder.sensitive);
@@ -118,7 +124,7 @@ export function FolderRow({
         <input id={`fo-${folder.id}`} type="number" min={0} max={9999} className={`${INPUT} w-20`} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
       </td>
       <td role="cell" className="space-x-2 py-2 max-xl:block">
-        <button type="button" className={SECONDARY} disabled={pending} onClick={() => (preview ? undefined : run(() => updateFolder({ id: folder.id, name, sortOrder })))}>
+        <button type="button" className={SECONDARY} disabled={pending || readOnly} onClick={() => (preview ? undefined : run(() => updateFolder({ id: folder.id, name, sortOrder })))}>
           Save
         </button>
         <ActionButton label="Delete" tone="danger" confirm={`Delete the ${folder.name} folder? It must be empty.`} action={() => deleteFolder(folder.id)} preview={preview} />

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { type ForumResult, type ModerationAction, moderateThread, removeReply, restoreReply } from "@/lib/portal/forum/actions";
 import { Button } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 type Flags = { canEdit: boolean; canRemove: boolean; canModerate: boolean; removed: boolean; pinned?: boolean; locked?: boolean };
 
@@ -41,6 +42,8 @@ function run(kind: Props["kind"], id: string, act: ModerationAction): Promise<Fo
 }
 
 export function ModerationBar({ kind, id, label, flags, listHref, onEdit, preview }: Props) {
+  // Per-post buttons carry no note while viewing: the banner says read-only and the buttons go dim.
+  const { readOnly } = useViewAs();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +53,7 @@ export function ModerationBar({ kind, id, label, flags, listHref, onEdit, previe
   if (!showEdit && steps.length === 0) return null;
 
   function act(step: Step) {
-    if (preview) return;
+    if (preview || readOnly) return;
     if (step.act === "remove" && !window.confirm(`Remove this ${kind}? ${flags.canModerate ? "You can restore it later." : "Only an admin can bring it back."}`)) return;
     setError(null);
     setMessage(null);
@@ -68,12 +71,12 @@ export function ModerationBar({ kind, id, label, flags, listHref, onEdit, previe
     <div className="mt-4 border-t border-silver/60 pt-2">
       <div role="group" aria-label={label} className="flex flex-wrap items-center gap-x-4 gap-y-1">
         {showEdit ? (
-          <Button variant="quiet" disabled={pending} onClick={onEdit}>
+          <Button variant="quiet" disabled={pending || readOnly} onClick={onEdit}>
             Edit
           </Button>
         ) : null}
         {steps.map((s) => (
-          <Button key={s.act} variant="quiet" disabled={pending} onClick={() => act(s)}>
+          <Button key={s.act} variant="quiet" disabled={pending || readOnly} onClick={() => act(s)}>
             {s.label}
           </Button>
         ))}

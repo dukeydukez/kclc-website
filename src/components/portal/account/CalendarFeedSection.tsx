@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ComponentProps } from "react";
 import { rotateCalendarFeedToken, setFeedBirthdays, setFeedMinistries } from "@/lib/portal/account/actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { FormMessage } from "../auth/fields";
 import { buttonClass } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 // The portal's navy primary: gold fills are for navy surfaces only.
@@ -26,7 +27,7 @@ const BIRTHDAYS_LABEL_ID = "feed-birthdays-label";
 const BIRTHDAYS_HELP_ID = "feed-birthdays-help";
 
 /** Private calendar link: create, replace and filter by ministry. The link is shown once and never stored here. */
-export function CalendarFeedSection({ hasFeed, ministries, selected, includeBirthdays = false, preview = false }: Props) {
+function CalendarFeedSectionBody({ hasFeed, ministries, selected, includeBirthdays = false, preview = false }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [birthdays, setBirthdays] = useState(includeBirthdays);
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -155,4 +156,12 @@ export function CalendarFeedSection({ hasFeed, ministries, selected, includeBirt
       ) : null}
     </div>
   );
+}
+
+/**
+ * Never shown while viewing as someone: calendar_feeds stays on the signed-in admin, so these would be their own link and choices.
+ */
+export function CalendarFeedSection(props: ComponentProps<typeof CalendarFeedSectionBody>) {
+  const { readOnly } = useViewAs();
+  return readOnly ? null : <CalendarFeedSectionBody {...props} />;
 }

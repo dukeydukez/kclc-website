@@ -8,6 +8,8 @@ import { clearPreferredName } from "@/lib/portal/admin/actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { FormMessage } from "../auth/fields";
 import { Button } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 const GENERIC = "Something went wrong. Please try again.";
 
@@ -21,11 +23,13 @@ export function PreferredNameLine({
   /** Dev preview only: clears locally and never calls the server. */
   preview?: boolean;
 }) {
+  const { readOnly, firstName } = useViewAs();
   const [name, setName] = useState(initial);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
 
   function clear() {
+    if (readOnly) return;
     setResult(null);
     if (preview) {
       setName(null);
@@ -46,12 +50,13 @@ export function PreferredNameLine({
   return (
     <div className="mt-3">
       <FormMessage result={result} />
+      {name ? <ReadOnlyNote firstName={firstName} className="mb-2" /> : null}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="min-w-0 text-sm text-darktext [overflow-wrap:anywhere]">
           Preferred name: <strong className="text-navy">{name ?? "None"}</strong>
         </p>
         {name ? (
-          <Button variant="secondary" disabled={pending} onClick={clear}>
+          <Button variant="secondary" disabled={pending || readOnly} onClick={clear}>
             Clear preferred name
           </Button>
         ) : null}

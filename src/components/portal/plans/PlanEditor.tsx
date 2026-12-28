@@ -21,6 +21,8 @@ import { PlanViewTabs } from "./PlanViewTabs";
 import { SectionForm } from "./SectionForm";
 import { SubmitPanel } from "./SubmitPanel";
 import { type AutosaveState, type DeviceCopy, type SaveDraft, clearDeviceCopy, readDeviceCopy, useAutosave } from "./useAutosave";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 export const RESTORE_OFFER = "Restore what you typed on this device?";
 export const STALE_HEADING = "Someone saved this plan after you.";
@@ -151,6 +153,9 @@ export function PlanEditor({
   /** Re-reads the saved plan after a conflict. */
   reload?: () => void;
 }) {
+  // While viewing as someone the answers never change, so nothing autosaves, nothing is kept on
+  // this device and Submit stays off. The fields still show the person's saved plan.
+  const { readOnly, firstName } = useViewAs();
   const [content, setContent] = useState<PlanContent>(plan.content);
   // Bumped on restore, so list fields start over from the restored answers.
   const [formKey, setFormKey] = useState(0);
@@ -180,6 +185,7 @@ export function PlanEditor({
   // Read this device's copy after mounting (storage isn't there on the server). Offer it
   // only when its answers differ from the saved draft: clocks on two machines can't decide that.
   useEffect(() => {
+    if (readOnly) return;
     const copy = readDeviceCopy(userId, plan.ministryId);
     if (!copy) return;
     if (sameAnswers(copy.content, plan.content)) return clearDeviceCopy(userId, plan.ministryId);
@@ -212,11 +218,13 @@ export function PlanEditor({
   const label = planLabel(plan.round, reviewState, Boolean(plan.draftSavedAt) || savedSinceSubmit);
   // The viewer flags without their "not with reviewers" clause, so a save after a submit re-enables Submit.
   const submitter = entering ? plan.viewer.canEnter : plan.viewer.canEdit && plan.viewer.submitsPlan;
-  const canSubmit = (entering ? plan.viewer.canSubmitAsEntry : plan.viewer.canSubmit) || (submitter && reviewState !== "with_reviewers");
+  const canSubmit =
+    !readOnly && ((entering ? plan.viewer.canSubmitAsEntry : plan.viewer.canSubmit) || (submitter && reviewState !== "with_reviewers"));
 
   // The first edit puts the restore offer away: restoring after it would replace newer typing.
   // The device copy stays, and the next change rewrites it.
   const onAnswer = (questionId: string, value: unknown) => {
+    if (readOnly) return;
     setOffer(null);
     setContent((c) => ({ ...c, [questionId]: value }));
   };
@@ -284,6 +292,8 @@ export function PlanEditor({
           <PlanViewTabs ministryId={plan.ministryId} current="edit" />
         </div>
       ) : null}
+
+      <ReadOnlyNote firstName={firstName} className="mb-6" />
 
       {entering ? (
         <p role="note" className="mb-6 rounded-lg border border-gold/60 bg-gold/10 px-4 py-3 text-sm font-semibold text-pretty text-navy">

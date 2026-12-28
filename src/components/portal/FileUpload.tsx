@@ -11,6 +11,8 @@ import { createPortalBrowserClient } from "@/lib/portal/supabase/browser";
 import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 import { useBannerNotice } from "./files/BannerNotice";
 import { Button } from "./ui";
+import { useViewAs } from "./view-as/ViewAsContext";
+import { ReadOnlyNote } from "./view-as/ReadOnlyNote";
 
 export type UploadStatus = "idle" | "checking" | "uploading" | "saving" | "done" | "error";
 export type UploadState = { status: UploadStatus; fileName?: string; message?: string };
@@ -46,6 +48,7 @@ type Props = {
 };
 
 export function FileUpload({ folderId, folderName, postId, preview }: Props) {
+  const { readOnly, firstName } = useViewAs();
   const post = postId ? { postId } : {};
   const router = useRouter();
   const ids = useId();
@@ -98,7 +101,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || preview) return;
+    if (busy || preview || readOnly) return;
     const file = input.current?.files?.[0];
     if (!file) return setState({ status: "error", message: "Choose a file to upload." });
     upload(file).catch(() => setState({ status: "error", fileName: file.name, message: UPLOAD_FAILED }));
@@ -107,6 +110,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
   const describedBy = [hintId, error ? errorId : null].filter(Boolean).join(" ");
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4" aria-label={`Upload a file to ${folderName}`}>
+      <ReadOnlyNote firstName={firstName} className="" />
       <div className="min-w-0">
         <label htmlFor={inputId} className="mb-1 block text-sm font-semibold text-navy">
           Choose a file
@@ -120,7 +124,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
           name="file"
           type="file"
           accept={ACCEPT}
-          disabled={busy}
+          disabled={busy || readOnly}
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
           onChange={() => (state.status === "error" || state.status === "done" ? setState({ status: "idle" }) : undefined)}
@@ -133,7 +137,7 @@ export function FileUpload({ folderId, folderName, postId, preview }: Props) {
         ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || readOnly}>
           {busy ? "Uploading…" : "Upload file"}
         </Button>
         <UploadProgress state={state} />

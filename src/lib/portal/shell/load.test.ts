@@ -12,6 +12,10 @@ vi.mock("@/lib/portal/calendar/session", () => ({
   calendarCaller: () => calendarCaller(),
 }));
 
+// Never viewing here: the view-as fields are covered in view-as.test.ts.
+vi.mock("@/lib/portal/view-as/viewer", () => ({ getPortalViewer: async () => null }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+
 const loadUnread = vi.fn();
 vi.mock("@/lib/portal/seen/load", () => ({ loadUnread: () => loadUnread() }));
 
@@ -93,7 +97,7 @@ describe("loadShellViewer", () => {
     for (const open of [false, true]) {
       const c = caller({ leadership: true });
       calendarCaller.mockResolvedValue(c);
-      expect(await loadShellViewer(open)).toEqual({ admin: false, plans: true, unread: NO_UNREAD, me: ME });
+      expect(await loadShellViewer(open)).toEqual({ admin: false, plans: true, unread: NO_UNREAD, me: ME, viewAs: null, viewEnded: null });
       expect(c.supabase.from).not.toHaveBeenCalledWith("ministry_members");
     }
   });
@@ -144,13 +148,13 @@ describe("loadShellViewer", () => {
   it("plans is false when signed out or not approved", async () => {
     requireAdmin.mockResolvedValue(null);
     calendarCaller.mockResolvedValue(null);
-    expect(await loadShellViewer(true)).toEqual({ admin: false, plans: false, unread: NO_UNREAD, me: null });
+    expect(await loadShellViewer(true)).toEqual({ admin: false, plans: false, unread: NO_UNREAD, me: null, viewAs: null, viewEnded: null });
   });
 
   it("fails closed and logs when a lookup throws or errors", async () => {
     requireAdmin.mockRejectedValue(new Error("boom"));
     calendarCaller.mockResolvedValue(caller({ members: { data: null, error: { code: "42501" } } }));
-    expect(await loadShellViewer(true)).toEqual({ admin: false, plans: false, unread: NO_UNREAD, me: ME });
+    expect(await loadShellViewer(true)).toEqual({ admin: false, plans: false, unread: NO_UNREAD, me: ME, viewAs: null, viewEnded: null });
     expect(errorSpy).toHaveBeenCalledWith("[portal] shell admin check failed", "Error");
     expect(errorSpy).toHaveBeenCalledWith("[portal] shell plans check failed", "42501");
   });
@@ -192,7 +196,7 @@ describe("loadShellViewer", () => {
   it("me is null and every reader fails closed when the session lookup throws", async () => {
     requireAdmin.mockResolvedValue(null);
     calendarCaller.mockRejectedValue(new Error("boom"));
-    expect(await loadShellViewer()).toEqual({ admin: false, plans: false, unread: NO_UNREAD, me: null });
+    expect(await loadShellViewer()).toEqual({ admin: false, plans: false, unread: NO_UNREAD, me: null, viewAs: null, viewEnded: null });
     expect(errorSpy).toHaveBeenCalledWith("[portal] shell me failed", "Error");
   });
 });

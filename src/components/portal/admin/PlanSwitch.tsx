@@ -10,6 +10,7 @@ import { setFolderSensitive } from "@/lib/portal/admin/content-actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { SENSITIVE_COPY } from "@/lib/portal/files/sensitive";
 import { FormMessage } from "../auth/fields";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 const GENERIC = "Something went wrong. Please try again.";
 
@@ -42,6 +43,7 @@ export function PlanSwitch({
   /** Called with the switch's live state each time it changes, including when a refused save flips it back. */
   onChange?: (on: boolean) => void;
 }) {
+  const { readOnly } = useViewAs();
   const { label, help, save } = SWITCHES[kind];
   const [on, setOn] = useState(initial);
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -50,6 +52,7 @@ export function PlanSwitch({
   const helpId = `${kind}-${targetId}-help`;
 
   function toggle() {
+    if (readOnly) return;
     const next = !on;
     setOn(next);
     onChange?.(next);
@@ -92,7 +95,7 @@ export function PlanSwitch({
           aria-labelledby={bare ? undefined : labelId}
           aria-label={bare?.name}
           aria-describedby={bare ? bare.describedBy : help ? helpId : undefined}
-          disabled={pending}
+          disabled={pending || readOnly}
           onClick={toggle}
           className="relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-60"
         >

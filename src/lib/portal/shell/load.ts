@@ -1,4 +1,6 @@
 import "server-only";
+import { headers } from "next/headers";
+import { torontoDate } from "../access";
 import { requireAdmin } from "../admin/guard";
 import { type CalendarCaller, calendarCaller } from "../calendar/session";
 import { logPortalFailure } from "../log";
@@ -8,7 +10,14 @@ import { canApprovePlans } from "../plans/load";
 import { PLANS_OPEN_TO_STAFF } from "../plans/release";
 import { loadUnread } from "../seen/load";
 import { ReadFailed } from "../updates/entries";
+import { createPortalServerClient } from "../supabase/server";
+import type { ViewAsBanner, ViewingAs } from "../view-as/state";
+import { getPortalViewer } from "../view-as/viewer";
+import { targetBlockWarning } from "../view-as/warning";
 import type { ShellViewer } from "./nav";
+
+/** Set by src/proxy.ts on the request where it ended a lapsed view. */
+const VIEW_ENDED_HEADER = "x-portal-view-ended";
 
 /** portal.can_administer() for this session. Fails closed. */
 async function loadAdmin(): Promise<boolean> {
@@ -70,19 +79,70 @@ async function loadMe(session: Promise<CalendarCaller | null>): Promise<OnlineMe
 }
 
 /**
+ * What would stop the viewed person getting in for real, from portal.my_access()
+ * (which describes them while viewing). Null when nothing would, or when the
+ * row can't be read: the banner still shows, only the warning goes.
+ */
+async function loadWarning(target: ViewingAs): Promise<string | null> {
+  try {
+    const supabase = await createPortalServerClient();
+    const { data, error } = await supabase.schema("portal").rpc("my_access");
+    if (error) throw error;
+    const row = data?.[0];
+    if (!row) return null;
+    return targetBlockWarning(
+      {
+        status: row.status,
+        churchRole: row.church_role,
+        mfaRequiredFrom: row.mfa_required_from,
+        detailsAnswered: Boolean(row.details_answered_at),
+        sensitiveMember: row.sensitive_member,
+        mfaEnrolled: target.mfaEnrolled,
+      },
+      target.firstName,
+      torontoDate(Date.now()),
+    );
+  } catch (err) {
+    logPortalFailure("shell view-as warning", err);
+    return null;
+  }
+}
+
+/** The banner for a live view, or null when the session isn't viewing as anyone. */
+async function loadViewAs(): Promise<ViewAsBanner | null> {
+  const target = (await getPortalViewer())?.viewingAs;
+  if (!target) return null;
+  const { id, name, firstName, role, ministries, expiresAt } = target;
+  return { id, name, firstName, role, ministries: [...ministries], expiresAt, warning: await loadWarning(target) };
+}
+
+/** "expired" when the proxy ended a lapsed view on this request. */
+async function loadViewEnded(): Promise<ShellViewer["viewEnded"]> {
+  try {
+    return (await headers()).get(VIEW_ENDED_HEADER) === "expired" ? "expired" : null;
+  } catch (err) {
+    logPortalFailure("shell view-ended header", err);
+    return null;
+  }
+}
+
+/**
  * Which optional tabs the shell shows (Admin and Plans), which sections have
- * something new, and who the viewer is for "Online now". Navigation only; every admin and plans page and action checks again.
+ * something new, who the viewer is for "Online now", and the view-as banner.
+ * Navigation only; every admin and plans page and action checks again.
  */
 export async function loadShellViewer(openToStaff: boolean = PLANS_OPEN_TO_STAFF): Promise<ShellViewer> {
   // One session lookup for both readers. Each handles a rejection itself; the empty catch
   // only stops it counting as unhandled before they await it.
   const session = Promise.resolve().then(() => calendarCaller());
   session.catch(() => {});
-  const [admin, plans, unread, me] = await Promise.all([
+  const [admin, plans, unread, me, viewAs, viewEnded] = await Promise.all([
     loadAdmin(),
     loadPlans(session, openToStaff),
     loadUnread(),
     loadMe(session),
+    loadViewAs(),
+    loadViewEnded(),
   ]);
-  return { admin, plans, unread, me };
+  return { admin, plans, unread, me, viewAs, viewEnded };
 }

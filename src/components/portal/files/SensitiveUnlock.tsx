@@ -13,6 +13,7 @@ import { SENSITIVE_COPY, UNLOCK_ATTEMPT_WINDOW_MINUTES, keepWhole } from "@/lib/
 import { type UnlockResult, unlockSensitiveFolder } from "@/lib/portal/files/unlock";
 import type { FolderCard } from "@/lib/portal/files/view";
 import { ButtonLink, buttonClass, pageClass } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
 import { LockMark } from "./LockMark";
 
 const BACK =
@@ -41,7 +42,13 @@ function setupHref(folderId: string): string {
   return `/portal/security/setup?next=${encodeURIComponent(safePortalNext(`/portal/files/${folderId}`))}`;
 }
 
+/** While viewing as someone: an unlock is a write, and the admin's own unlocks don't count. */
+export function sensitiveClosedCopy(firstName: string): string {
+  return `This folder is sensitive. Its files stay closed while viewing as ${firstName}.`;
+}
+
 export function SensitiveUnlock({ basePath, folder, hasFactor, preview, embedded = false }: Props) {
+  const { readOnly, firstName } = useViewAs();
   const router = useRouter();
   const isPreview = preview !== undefined;
   const [failure, setFailure] = useState<Failure | null>(preview && !preview.ok ? preview : null);
@@ -50,7 +57,7 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview, embedded
   const paused = failure?.reason === "paused";
   // A too-new factor can't open anything yet: no code field to type into, as with no factor.
   const tooNew = failure?.reason === "factor_too_new";
-  const showForm = !needsSetup && !tooNew;
+  const showForm = !readOnly && !needsSetup && !tooNew;
 
   useEffect(() => {
     if (!paused || isPreview) return;
@@ -101,12 +108,14 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview, embedded
               <p className="mt-2 text-sm text-subtext [overflow-wrap:anywhere]">{SENSITIVE_COPY.lockedBody(keepWhole(folder.name))}</p>
             ) : null}
           </div>
-          {failure && failure.reason !== "no_factor" ? (
+          {!readOnly && failure && failure.reason !== "no_factor" ? (
             <p role="alert" className="mb-4 rounded border border-burgundy/30 bg-burgundy/5 px-3 py-2 text-sm text-burgundy">
               {failure.message}
             </p>
           ) : null}
-          {needsSetup ? (
+          {readOnly ? (
+            <p className="text-center text-sm text-darktext">{sensitiveClosedCopy(firstName ?? "")}</p>
+          ) : needsSetup ? (
             <div className="text-center">
               <p className="mb-2 text-sm font-semibold text-navy">{SENSITIVE_COPY.needsTwoStep}</p>
               <p className="mb-4 text-sm text-subtext">{SENSITIVE_COPY.newFactorWait}</p>
@@ -137,7 +146,9 @@ export function SensitiveUnlock({ basePath, folder, hasFactor, preview, embedded
               </button>
             </form>
           )}
-          <p className="mt-6 border-t border-silver pt-4 text-center text-sm text-subtext">{SENSITIVE_COPY.recordNotice}</p>
+          {readOnly ? null : (
+            <p className="mt-6 border-t border-silver pt-4 text-center text-sm text-subtext">{SENSITIVE_COPY.recordNotice}</p>
+          )}
         </div>
       </section>
     </div>

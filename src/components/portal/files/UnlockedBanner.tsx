@@ -12,6 +12,7 @@ import { lockSensitiveFolders } from "@/lib/portal/files/unlock";
 import { Button } from "../ui";
 import { BannerNoticeContext } from "./BannerNotice";
 import { LockMark } from "./LockMark";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 const GENERIC = "Something went wrong. Please try again.";
 /** Extra refreshes after lockAt, in case the server still saw the unlock as live. */
@@ -30,6 +31,8 @@ type Props = {
 };
 
 export function UnlockedBanner({ lockAt, preview = false, lockedCard, notice: initialNotice, children }: Props) {
+  // Never rendered while viewing (the folder stays locked then); Lock now is a write all the same.
+  const { readOnly } = useViewAs();
   const router = useRouter();
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +57,7 @@ export function UnlockedBanner({ lockAt, preview = false, lockedCard, notice: in
 
   function lockNow() {
     setError(null);
-    if (preview) return;
+    if (preview || readOnly) return;
     startTransition(async () => {
       let out: { ok: boolean; error?: string };
       try {
@@ -80,7 +83,7 @@ export function UnlockedBanner({ lockAt, preview = false, lockedCard, notice: in
             <span className="min-w-0">{locked ? SENSITIVE_COPY.lockedAgain : SENSITIVE_COPY.unlockedBanner(new Date(lockAt))}</span>
           </p>
           {locked ? null : (
-            <Button variant="primaryOnDark" disabled={pending} onClick={lockNow}>
+            <Button variant="primaryOnDark" disabled={pending || readOnly} onClick={lockNow}>
               {SENSITIVE_COPY.lockNow}
             </Button>
           )}

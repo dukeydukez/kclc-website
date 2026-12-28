@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ComponentProps } from "react";
 import { setShowOnline } from "@/lib/portal/account/actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { announcePref } from "@/lib/portal/online/prefSync";
 import { FormMessage } from "../auth/fields";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 const LABEL_ID = "show-online-label";
 const HELP_ID = "show-online-help";
@@ -13,7 +14,7 @@ const GENERIC = "Something went wrong. Please try again.";
 const savedLine = (on: boolean) => (on ? "Saved. Admins can see you’re online." : "Saved. You’re hidden from admins.");
 
 /** "Show me as online": saves the choice, then tells every open tab's presence hook so each tracks or untracks at once. */
-export function ShowOnlineSwitch({
+function ShowOnlineSwitchBody({
   initial,
   preview = false,
   previewState,
@@ -87,4 +88,12 @@ export function ShowOnlineSwitch({
       </p>
     </div>
   );
+}
+
+/**
+ * Never shown while viewing as someone: the switch is the person's private choice, and saving it is a write.
+ */
+export function ShowOnlineSwitch(props: ComponentProps<typeof ShowOnlineSwitchBody>) {
+  const { readOnly } = useViewAs();
+  return readOnly ? null : <ShowOnlineSwitchBody {...props} />;
 }

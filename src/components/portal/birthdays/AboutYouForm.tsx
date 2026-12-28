@@ -8,6 +8,8 @@ import { PREFERRED_NAME_MAX } from "@/lib/portal/birthdays/schema";
 import { FormMessage, SubmitButton, fieldError } from "../auth/fields";
 import { usePortalAction } from "../auth/usePortalAction";
 import { RING } from "../ui";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 const FOCUS = `${RING} focus-visible:outline-navy`;
 const COPY = "Staff see the month and day on the home page, calendar and directory. Only super admins see the year.";
@@ -177,6 +179,7 @@ function DateFields({
 /** The About you answers: a preferred name and a birthday, or a plain "I'd rather not share". */
 export function AboutYouForm({ mode, fullName, initial, next, preview = false }: Props) {
   const [{ result, values, attempt }, formAction] = usePortalAction(saveMyDetails);
+  const { readOnly, firstName } = useViewAs();
   // After a submit the form remounts: show what was just entered, not the old props.
   const defaults: Defaults =
     attempt > 0
@@ -201,6 +204,10 @@ export function AboutYouForm({ mode, fullName, initial, next, preview = false }:
   const shareDescribedBy = shareInvalid ? "about-birthday-copy about-share-error" : "about-birthday-copy";
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
+    if (readOnly) {
+      event.preventDefault();
+      return;
+    }
     // Save is blocked until one of the two answers is picked.
     if (share === null) {
       event.preventDefault();
@@ -217,7 +224,8 @@ export function AboutYouForm({ mode, fullName, initial, next, preview = false }:
   }
 
   return (
-    <form action={preview ? noSave : formAction} onSubmit={onSubmit} noValidate key={attempt}>
+    <form action={preview || readOnly ? noSave : formAction} onSubmit={onSubmit} noValidate key={attempt}>
+      <ReadOnlyNote firstName={firstName} />
       <FormMessage result={shown} />
       {mode === "gate" && next ? <input type="hidden" name="next" value={next} /> : null}
       <div className="mb-6">

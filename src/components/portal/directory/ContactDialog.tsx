@@ -5,6 +5,8 @@ import { contactPerson, type ContactResult } from "@/lib/portal/directory/action
 import { CONTACT_LIMIT_MESSAGE, MESSAGE_MAX, MESSAGE_MIN } from "@/lib/portal/directory/schema";
 import { INPUT } from "../calendar/FormControls";
 import { Alert, Button } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 export type ContactTarget = { id: string; name: string };
 
@@ -27,6 +29,7 @@ const count = new Intl.NumberFormat("en-CA");
  * opened it. The recipient's address never reaches the browser.
  */
 export function ContactDialog({ target, returnFocus, onClose, preview }: Props) {
+  const { readOnly, firstName } = useViewAs();
   const ref = useRef<HTMLDialogElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -73,7 +76,7 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!target) return;
+    if (!target || readOnly) return;
     const message = String(new FormData(e.currentTarget).get("message") ?? "");
     setFieldError(null);
     setError(null);
@@ -118,6 +121,7 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
               We’ll email your message to them with your name. They reply to your email, and their address stays private.
             </p>
             {error ? <Alert>{error}</Alert> : null}
+            <ReadOnlyNote firstName={firstName} className="" />
             <div className="flex flex-col gap-1">
               <label htmlFor={`${ids}-message`} className="text-sm font-semibold text-navy">
                 Your message
@@ -147,7 +151,7 @@ export function ContactDialog({ target, returnFocus, onClose, preview }: Props) 
               <Button variant="secondary" onClick={() => ref.current?.close()}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={pending}>
+              <Button type="submit" disabled={pending || readOnly}>
                 {pending ? "Sending…" : "Send message"}
               </Button>
             </div>

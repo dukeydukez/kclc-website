@@ -10,6 +10,8 @@ import { FormMessage } from "../auth/fields";
 import { Field } from "./Field";
 import { INPUT, PRIMARY } from "./format";
 import { useAdminRun } from "./useAdminRun";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 const FIELDS = [
   { key: "initialDue", label: "Initial plans due" },
@@ -19,6 +21,7 @@ const FIELDS = [
 
 /** Blank inputs save as null, which reads "Dates to come from Operations" once all three are clear. */
 export function PlanDatesForm({ initial, preview = false }: { initial: PlanDatesEntry; preview?: boolean }) {
+  const { readOnly, firstName } = useViewAs();
   const [dates, setDates] = useState({
     initialDue: initial.initialDue ?? "",
     revisedDue: initial.revisedDue ?? "",
@@ -43,6 +46,7 @@ export function PlanDatesForm({ initial, preview = false }: { initial: PlanDates
   return (
     <div className="space-y-3">
       <FormMessage result={result} />
+      <ReadOnlyNote firstName={firstName} className="" />
       <div className="grid gap-3 sm:grid-cols-3">
         {FIELDS.map((f) => (
           <Field key={f.key} label={f.label} htmlFor={`plan-${f.key}`}>
@@ -64,7 +68,7 @@ export function PlanDatesForm({ initial, preview = false }: { initial: PlanDates
           ))}
         </ul>
       </div>
-      <button type="button" className={PRIMARY} disabled={pending} onClick={save}>
+      <button type="button" className={PRIMARY} disabled={pending || readOnly} onClick={save}>
         {pending ? "Please wait…" : "Save plan dates"}
       </button>
     </div>

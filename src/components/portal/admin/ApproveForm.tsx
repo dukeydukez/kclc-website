@@ -8,11 +8,14 @@ import { FormMessage } from "../auth/fields";
 import { ActionButton } from "./ActionButton";
 import { Field } from "./Field";
 import { GRANTABLE_ROLES, INPUT, PRIMARY, ROLE_LABELS, type GrantableRole } from "./format";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 type Ministry = { id: string; name: string };
 
 /** Church role and ministries for one waiting person, then Approve or Decline. */
 export function ApproveForm({ personId, name, ministries }: { personId: string; name: string; ministries: Ministry[] }) {
+  const { readOnly, firstName } = useViewAs();
   const [role, setRole] = useState<GrantableRole>("staff");
   const [picked, setPicked] = useState<Record<string, MinistryRole | undefined>>({});
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -21,18 +24,21 @@ export function ApproveForm({ personId, name, ministries }: { personId: string; 
   const setMinistry = (id: string, value: string) =>
     setPicked((prev) => ({ ...prev, [id]: value === "lead" || value === "team" ? value : undefined }));
 
-  const approve = () =>
+  const approve = () => {
+    if (readOnly) return;
     startTransition(async () => {
       const memberships = Object.entries(picked)
         .filter((e): e is [string, MinistryRole] => e[1] !== undefined)
         .map(([ministryId, r]) => ({ ministryId, role: r }));
       setResult(await approvePerson({ profileId: personId, churchRole: role, memberships }));
     });
+  };
 
   const roleId = `role-${personId}`;
   return (
     <div className="space-y-3">
       <FormMessage result={result} />
+      <ReadOnlyNote firstName={firstName} />
       <Field label="Church role" htmlFor={roleId}>
         <select id={roleId} className={INPUT} value={role} onChange={(e) => setRole(e.target.value as GrantableRole)}>
           {GRANTABLE_ROLES.map((r) => (
@@ -66,7 +72,7 @@ export function ApproveForm({ personId, name, ministries }: { personId: string; 
         </ul>
       </fieldset>
       <div className="flex flex-wrap items-start gap-3">
-        <button type="button" className={PRIMARY} onClick={approve} disabled={pending}>
+        <button type="button" className={PRIMARY} onClick={approve} disabled={pending || readOnly}>
           {pending ? "Please wait…" : `Approve ${name}`}
         </button>
         <ActionButton

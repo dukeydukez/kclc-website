@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ComponentProps } from "react";
 import { removePushDevice, sendTestPush, setPushPref } from "@/lib/portal/push/actions";
 import type { PushContext } from "@/lib/portal/push/context";
 import type { PushDevice as SavedDevice, PushPrefs, PushSettings } from "@/lib/portal/push/load";
@@ -12,6 +12,7 @@ import { AddToHomeScreenGuide } from "./AddToHomeScreenGuide";
 import { GENERIC_ERROR as GENERIC, LOST_BODY, QUIET_LINE, TEST_SENT as PREVIEW_TEST_SENT } from "./copy";
 import { DeniedHelp } from "./DeniedHelp";
 import { usePushDevice } from "./usePushDevice";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 
 const SWITCHES: readonly { category: PushUserCategory; label: string; help?: string; superAdminOnly?: boolean }[] = [
@@ -130,7 +131,7 @@ function DeviceList({
  * My account > Alerts: every state from the spec's table. `preview` freezes a
  * state for the fixture pages: it never reads the browser or calls the server.
  */
-export function PushSettingsSection({ settings, preview }: { settings: PushSettings; preview?: PushContext }) {
+function PushSettingsSectionBody({ settings, preview }: { settings: PushSettings; preview?: PushContext }) {
   const device = usePushDevice(settings.vapidKey, settings.enabled && !preview);
   const [prefs, setPrefs] = useState<PushPrefs>(settings.prefs);
   const router = useRouter();
@@ -266,4 +267,12 @@ export function PushSettingsSection({ settings, preview }: { settings: PushSetti
       ) : null}
     </div>
   );
+}
+
+/**
+ * Never shown while viewing as someone: push_subscriptions and push_prefs stay on the signed-in admin, so these would be their own devices.
+ */
+export function PushSettingsSection(props: ComponentProps<typeof PushSettingsSectionBody>) {
+  const { readOnly } = useViewAs();
+  return readOnly ? null : <PushSettingsSectionBody {...props} />;
 }

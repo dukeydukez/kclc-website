@@ -10,6 +10,8 @@ import { torontoDateString } from "@/lib/portal/calendar/zone";
 import { addPlanComment } from "@/lib/portal/plans/actions";
 import { Control } from "../calendar/FormControls";
 import { Alert, Button } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 export type CommentFormKind = "comment" | "reply" | "offline";
 
@@ -37,6 +39,7 @@ export function CommentForm({
   kind: CommentFormKind;
   onDone: () => void;
 }) {
+  const { readOnly, firstName } = useViewAs();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [body, setBody] = useState("");
@@ -55,6 +58,7 @@ export function CommentForm({
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (readOnly) return;
     const text = body.trim();
     const missingDay = kind === "offline" && day === "";
     setBodyError(text ? undefined : NO_BODY);
@@ -81,6 +85,7 @@ export function CommentForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+      <ReadOnlyNote firstName={firstName} className="" />
       {error ? <Alert>{error}</Alert> : null}
       {kind === "offline" ? (
         <Control id={`${id}-day`} label="Date discussed" error={dayError}>
@@ -91,7 +96,7 @@ export function CommentForm({
         {(p) => <textarea {...p} value={body} maxLength={4000} onChange={(e) => setBody(e.target.value)} className={`${p.className} min-h-24 w-full resize-y field-sizing-content`} />}
       </Control>
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || readOnly}>
           {pending ? "Saving…" : copy.submit}
         </Button>
         <Button variant="secondary" onClick={onDone}>

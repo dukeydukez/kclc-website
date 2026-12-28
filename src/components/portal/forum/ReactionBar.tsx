@@ -6,6 +6,7 @@
 import { useId, useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 import { setReaction } from "@/lib/portal/forum/actions";
 import { HAND_TONES, type ReactionSummary, SKIN_TONES, type SkinTone, withTone } from "@/lib/portal/forum/reactions";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 export const HAND_TONE_KEY = "kclc.portal.handTone";
 const TONE_EVENT = "kclc:hand-tone";
@@ -102,6 +103,8 @@ type Props = {
 };
 
 export function ReactionBar({ threadId, replyId, summary, label, inert = false }: Props) {
+  // The counts stay readable while viewing; the toggles go dim (the banner says read-only).
+  const { readOnly } = useViewAs();
   const tone = useHandTone();
   const [shown, flip] = useOptimistic(summary, (current: ReactionSummary[], emoji: string) =>
     current.map((s) => (s.emoji === emoji ? { ...s, mine: !s.mine, count: Math.max(0, s.count + (s.mine ? -1 : 1)) } : s)),
@@ -110,7 +113,7 @@ export function ReactionBar({ threadId, replyId, summary, label, inert = false }
   const [error, setError] = useState<string | null>(null);
 
   function toggle(s: ReactionSummary) {
-    if (inert) return;
+    if (inert || readOnly) return;
     setError(null);
     const input = { threadId, replyId, emoji: s.emoji, skinTone: s.hand ? tone : null, on: !s.mine };
     startTransition(async () => {
@@ -133,6 +136,7 @@ export function ReactionBar({ threadId, replyId, summary, label, inert = false }
             type="button"
             aria-pressed={s.mine}
             aria-label={`React with ${s.name} (${s.count})`}
+            disabled={readOnly}
             onClick={() => toggle(s)}
             className={`${CHIP} ${s.mine ? "bg-gold/20 font-semibold text-navy ring-navy" : "bg-white text-subtext ring-silver hover:bg-offwhite"}`}
           >

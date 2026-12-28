@@ -232,6 +232,37 @@ describe("sensitive folders", () => {
     expect(tableCalls.some((c) => c.table === "files")).toBe(false);
   });
 
+  // portal.my_view_state() for a Super Admin viewing as Celine, who has no factor.
+  const viewingCeline = (mfaEnrolled: boolean) => [
+    [
+      {
+        status: "approved", church_role: "super_admin", mfa_required_from: null, details_answered_at: "2026-12-01T12:00:00Z",
+        sensitive_member: true, viewing_as_id: "11111111-1111-4111-8111-111111111111", viewing_as_name: "Celine Robinson",
+        viewing_as_role: "staff", viewing_as_ministries: ["Intercession"], viewing_as_mfa_enrolled: mfaEnrolled,
+        view_expires_at: "2026-12-27T18:30:00Z",
+      },
+    ],
+  ];
+
+  it("while viewing, hasFactor is the person's, never the admin's own factors", async () => {
+    results["folders.select"] = [sensitiveRow()];
+    rights.my_view_state = viewingCeline(false);
+    expect(await loadFolder(FOLDER)).toMatchObject({ kind: "locked", hasFactor: false });
+    expect(listFactors).not.toHaveBeenCalled();
+    results["folders.select"] = [sensitiveRow()];
+    rights.my_view_state = viewingCeline(true);
+    expect(await loadFolder(FOLDER)).toMatchObject({ kind: "locked", hasFactor: true });
+  });
+
+  it("while viewing, the folder stays locked even with an unlock, and nothing is recorded", async () => {
+    results["folders.select"] = [sensitiveRow()];
+    rights.my_view_state = viewingCeline(true);
+    rights.current_unlock_until = UNTIL;
+    expect(await loadFolder(FOLDER)).toMatchObject({ kind: "locked" });
+    expect(rpcCalls.some((c) => c.fn === "log_sensitive_access" || c.fn === "current_unlock_until")).toBe(false);
+    expect(tableCalls.some((c) => c.table === "files")).toBe(false);
+  });
+
   it("a normal folder has lockAt null and never logs", async () => {
     results["folders.select"] = [folderRow(null)];
     expect(await loadFolder(FOLDER)).toMatchObject({ kind: "ok", data: { lockAt: null } });

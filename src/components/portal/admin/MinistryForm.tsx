@@ -8,9 +8,12 @@ import { Field } from "./Field";
 import { INPUT, PRIMARY } from "./format";
 import { PlanSwitch } from "./PlanSwitch";
 import { useAdminRun } from "./useAdminRun";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 /** Adds a ministry, or edits one when `ministry` is given. A preview never calls the server. */
 export function MinistryForm({ ministry, preview = false }: { ministry?: MinistryEntry; preview?: boolean }) {
+  const { readOnly, firstName } = useViewAs();
   const key = ministry?.id ?? "new";
   const [name, setName] = useState(ministry?.name ?? "");
   const [slug, setSlug] = useState(ministry?.slug ?? "");
@@ -32,6 +35,7 @@ export function MinistryForm({ ministry, preview = false }: { ministry?: Ministr
   return (
     <div className="space-y-3">
       <FormMessage result={result} />
+      <ReadOnlyNote firstName={firstName} className="" />
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Name" htmlFor={`m-name-${key}`}>
           <input id={`m-name-${key}`} className={INPUT} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
@@ -46,7 +50,7 @@ export function MinistryForm({ ministry, preview = false }: { ministry?: Ministr
       <Field label="Description (optional)" htmlFor={`m-desc-${key}`}>
         <textarea id={`m-desc-${key}`} rows={2} maxLength={2000} className={INPUT} value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
-      <button type="button" className={PRIMARY} disabled={pending} onClick={save}>
+      <button type="button" className={PRIMARY} disabled={pending || readOnly} onClick={save}>
         {pending ? "Please wait…" : ministry ? "Save ministry" : "Add ministry"}
       </button>
       {ministry ? (

@@ -11,6 +11,8 @@ import type { ForumAttachment } from "@/lib/portal/forum/view";
 import { ACCEPT, ALLOWED_SUMMARY, BUCKET, mimeForName, validateUpload } from "@/lib/portal/files/rules";
 import { createPortalBrowserClient } from "@/lib/portal/supabase/browser";
 import { Button } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 const MAX_FILES = 5;
 const UPLOAD_FAILED = "The upload didn’t finish. Check your connection and try again.";
@@ -52,6 +54,8 @@ function DownloadButton({ file, preview }: { file: ForumAttachment; preview?: bo
 }
 
 function AttachForm({ threadId, replyId, preview }: { threadId: string; replyId?: string; preview?: boolean }) {
+  // Downloads switch to the read-only GET route while viewing (Task 8); attaching is a write.
+  const { readOnly, firstName } = useViewAs();
   const router = useRouter();
   const ids = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -86,7 +90,7 @@ function AttachForm({ threadId, replyId, preview }: { threadId: string; replyId?
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || preview) return;
+    if (busy || preview || readOnly) return;
     const file = input.current?.files?.[0];
     if (!file) return setError("Choose a file to upload.");
     setError(null);
@@ -99,6 +103,7 @@ function AttachForm({ threadId, replyId, preview }: { threadId: string; replyId?
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-3">
+      <ReadOnlyNote firstName={firstName} className="" />
       <div className="min-w-0">
         <label htmlFor={inputId} className="mb-1 block text-sm font-semibold text-navy">
           Choose a file
@@ -111,7 +116,7 @@ function AttachForm({ threadId, replyId, preview }: { threadId: string; replyId?
           id={inputId}
           type="file"
           accept={ACCEPT}
-          disabled={busy}
+          disabled={busy || readOnly}
           aria-describedby={[hintId, error ? errorId : null].filter(Boolean).join(" ")}
           aria-invalid={error ? true : undefined}
           onChange={() => setError(null)}
@@ -124,7 +129,7 @@ function AttachForm({ threadId, replyId, preview }: { threadId: string; replyId?
         ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || readOnly}>
           {busy ? "Uploading…" : "Upload file"}
         </Button>
         <p role="status" aria-live="polite" className="text-sm text-navy [overflow-wrap:anywhere]">

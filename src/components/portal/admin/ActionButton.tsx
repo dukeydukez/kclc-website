@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { FormMessage } from "../auth/fields";
+import { useViewAs } from "../view-as/ViewAsContext";
 import { DANGER, SECONDARY } from "./format";
 
 type Props = {
@@ -15,8 +16,9 @@ type Props = {
   preview?: boolean;
 };
 
-/** Runs one admin action and shows its outcome. Destructive actions take a confirm step. */
+/** Runs one admin action and shows its outcome. Destructive actions take a confirm step. Disabled while viewing as someone. */
 export function ActionButton({ label, action, confirm, tone = "plain", preview = false }: Props) {
+  const { readOnly } = useViewAs();
   const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
@@ -24,7 +26,7 @@ export function ActionButton({ label, action, confirm, tone = "plain", preview =
 
   const go = () => {
     setAsking(false);
-    if (preview) return;
+    if (preview || readOnly) return;
     startTransition(async () => setResult(await action()));
   };
 
@@ -45,7 +47,7 @@ export function ActionButton({ label, action, confirm, tone = "plain", preview =
           type="button"
           // One line: "Reset two-step sign-in" broke at its hyphen in the People table.
           className={`${look} whitespace-nowrap`}
-          disabled={pending}
+          disabled={pending || readOnly}
           onClick={() => (confirm ? setAsking(true) : go())}
         >
           {pending ? "Please wait…" : label}

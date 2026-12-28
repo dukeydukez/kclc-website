@@ -6,11 +6,14 @@ import { approveEvent, declineEvent } from "@/lib/portal/calendar/actions";
 import type { ActionResult } from "@/lib/portal/auth/schema";
 import { FormMessage } from "../auth/fields";
 import { Button } from "../ui";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 const REASON_MAX = 500;
 
 /** Approve, or decline with an optional reason. Both email the owner. */
 export function ApprovalActions({ eventId, canApprove, canDecline, title }: { eventId: string; canApprove: boolean; canDecline: boolean; title: string }) {
+  const { readOnly, firstName } = useViewAs();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [declining, setDeclining] = useState(false);
@@ -22,6 +25,7 @@ export function ApprovalActions({ eventId, canApprove, canDecline, title }: { ev
   if (!canApprove && !canDecline) return null;
 
   function run(action: () => Promise<ActionResult>) {
+    if (readOnly) return;
     startTransition(async () => {
       const outcome = await action();
       setResult(outcome);
@@ -35,6 +39,7 @@ export function ApprovalActions({ eventId, canApprove, canDecline, title }: { ev
   return (
     <div className="space-y-3">
       <FormMessage result={result} />
+      <ReadOnlyNote firstName={firstName} className="" />
       {declining ? (
         <div className="space-y-2">
           <label htmlFor={reasonId} className="block text-sm font-semibold text-navy">
@@ -64,12 +69,12 @@ export function ApprovalActions({ eventId, canApprove, canDecline, title }: { ev
       ) : (
         <div className="flex flex-wrap gap-2">
           {canApprove ? (
-            <Button variant="primary" disabled={pending} onClick={() => run(() => approveEvent(eventId))} aria-label={`Approve ${title}`}>
+            <Button variant="primary" disabled={pending || readOnly} onClick={() => run(() => approveEvent(eventId))} aria-label={`Approve ${title}`}>
               {pending ? "Please wait…" : "Approve"}
             </Button>
           ) : null}
           {canDecline ? (
-            <Button variant="secondary" disabled={pending} onClick={() => setDeclining(true)} aria-label={`Decline ${title}`}>
+            <Button variant="secondary" disabled={pending || readOnly} onClick={() => setDeclining(true)} aria-label={`Decline ${title}`}>
               Decline
             </Button>
           ) : null}

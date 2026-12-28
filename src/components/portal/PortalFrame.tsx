@@ -13,8 +13,9 @@ import { PortalShell } from "./PortalShell";
 import { BadgeSync } from "./push/BadgeSync";
 import { PushDeviceCheck } from "./push/PushDeviceCheck";
 import { RegisterWorker } from "./push/RegisterWorker";
+import { ViewAsProvider } from "./view-as/ViewAsContext";
 
-const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD, me: null };
+const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD, me: null, viewAs: null, viewEnded: null };
 
 const sameUnread = (a: UnreadFlags, b: UnreadFlags) => SEEN_SECTIONS.every((s) => a[s] === b[s]);
 const sameMe = (a: ShellViewer["me"], b: ShellViewer["me"]) =>
@@ -27,7 +28,9 @@ function withCleared(flags: UnreadFlags, sections: readonly SeenSection[]): Unre
 /**
  * Keeps the Admin and Plans tabs true to current access, and the unread dots true to what's been seen. The layout's value is
  * fresh on a full load, but layouts don't re-render on client navigation, so
- * each later navigation asks the server again.
+ * each later navigation asks the server again. Never while viewing as someone:
+ * shellAccess() is a POST, which the read-only gate refuses, so the layout's
+ * value stands until the view ends with a full load.
  */
 function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: boolean): ShellViewer {
   const [viewer, setViewer] = useState(initial);
@@ -48,7 +51,11 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
     initial.admin !== seen.admin ||
     initial.plans !== seen.plans ||
     !sameUnread(initial.unread, seen.unread) ||
-    !sameMe(initial.me, seen.me)
+    !sameMe(initial.me, seen.me) ||
+    initial.viewAs?.id !== seen.viewAs?.id ||
+    initial.viewAs?.expiresAt !== seen.viewAs?.expiresAt ||
+    initial.viewAs?.warning !== seen.viewAs?.warning ||
+    initial.viewEnded !== seen.viewEnded
   ) {
     setSeen(initial);
     setViewer(initial);
@@ -75,8 +82,9 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
     [],
   );
 
+  const viewing = Boolean(initial.viewAs);
   useEffect(() => {
-    if (!inShell || pathname === firstPath.current) return;
+    if (viewing || !inShell || pathname === firstPath.current) return;
     firstPath.current = null;
     let live = true;
     const startedAt = clock.current;
@@ -94,14 +102,16 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
     return () => {
       live = false;
     };
-  }, [pathname, inShell]);
+  }, [pathname, inShell, viewing]);
 
   return viewer;
 }
 
 /**
  * Wraps signed-in screens in the shell and "Online now"; sign-in, pending, two-step and
- * preview stay bare and never join presence.
+ * preview stay bare and never join presence. While a Super Admin views as someone,
+ * nothing runs in the background as them: no presence, no badge, no device check,
+ * no shell refresh, and every screen below reads useViewAs() as read-only.
  */
 export function PortalFrame({
   viewer,
@@ -115,6 +125,7 @@ export function PortalFrame({
   const pathname = usePathname();
   const inShell = showsPortalShell(pathname);
   const current = useShellViewer(viewer, pathname, inShell);
+  const viewAs = current.viewAs;
   // The worker belongs to the signed-in shell. The dev preview renders bare but
   // registers it too, so the Playwright check can see it; nothing ever subscribes there.
   // With the switch off, RegisterWorker removes a worker installed earlier.
@@ -122,25 +133,27 @@ export function PortalFrame({
   const worker = pushEnabled ? (inShell || isPreview ? <RegisterWorker enabled /> : null) : <RegisterWorker enabled={false} />;
   if (!inShell) {
     return (
-      <>
+      <ViewAsProvider value={viewAs}>
         {worker}
         {children}
-      </>
+      </ViewAsProvider>
     );
   }
   // Shell only: the badge and the handover check run on every signed-in page, never on the bare routes.
   return (
-    <OnlineProvider me={current.me} canSee={current.admin}>
-      {worker}
-      {pushEnabled ? (
-        <>
-          <BadgeSync enabled />
-          <PushDeviceCheck enabled />
-        </>
-      ) : null}
-      <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
-        {children}
-      </PortalShell>
-    </OnlineProvider>
+    <ViewAsProvider value={viewAs}>
+      <OnlineProvider me={viewAs ? null : current.me} canSee={current.admin}>
+        {worker}
+        {pushEnabled && !viewAs ? (
+          <>
+            <BadgeSync enabled />
+            <PushDeviceCheck enabled />
+          </>
+        ) : null}
+        <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
+          {children}
+        </PortalShell>
+      </OnlineProvider>
+    </ViewAsProvider>
   );
 }

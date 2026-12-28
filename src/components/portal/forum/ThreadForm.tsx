@@ -13,6 +13,8 @@ import { Control } from "../calendar/FormControls";
 import { Alert, Button, buttonClass, pageClass } from "../ui";
 import { FORMAT_HINT, FormattingHelp } from "../FormattingHelp";
 import { CategoryGuidance } from "./CategoryTabs";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 export type FormPreview = { error?: string; errors?: Record<string, string> };
 
@@ -30,6 +32,7 @@ type Props = {
 const isCategory = (v: string): v is ForumCategory => (FORUM_CATEGORY_KEYS as readonly string[]).includes(v);
 
 export function ThreadForm({ basePath, initial, threadId, onDone, preview }: Props) {
+  const { readOnly, firstName } = useViewAs();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [category, setCategory] = useState<ForumCategory>(initial.category);
@@ -57,7 +60,7 @@ export function ThreadForm({ basePath, initial, threadId, onDone, preview }: Pro
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (preview) return;
+    if (preview || readOnly) return;
     const form = new FormData(e.currentTarget);
     const values = { category: String(form.get("category") ?? ""), title: String(form.get("title") ?? ""), body: String(form.get("body") ?? "") };
     startTransition(async () => {
@@ -69,6 +72,7 @@ export function ThreadForm({ basePath, initial, threadId, onDone, preview }: Pro
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6" aria-describedby={error ? errorId : undefined}>
+      <ReadOnlyNote firstName={firstName} className="" />
       {error ? (
         <div id={errorId}>
           <Alert>{error}</Alert>
@@ -94,7 +98,7 @@ export function ThreadForm({ basePath, initial, threadId, onDone, preview }: Pro
       </Control>
       <FormattingHelp autolinks />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || readOnly}>
           {pending ? "Saving…" : editing ? "Save changes" : "Post thread"}
         </Button>
         {onDone ? (

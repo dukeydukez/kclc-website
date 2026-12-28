@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore, type ComponentProps } from "react";
 import type { PushContext } from "@/lib/portal/push/context";
 import { Button, Card } from "../ui";
 import { AddToHomeScreenGuide } from "./AddToHomeScreenGuide";
@@ -8,6 +8,7 @@ import { CARD_DISMISSED_KEY, CARD_DISMISS_MS, readStored, writeStored } from "./
 import { DeniedHelp } from "./DeniedHelp";
 import { LOST_BODY, QUIET_LINE } from "./copy";
 import { usePushDevice } from "./usePushDevice";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 const DISMISS_EVENT = "kclc-push-card-dismissed";
 const READY_BODY = "Know when your event is approved or someone replies to you.";
@@ -32,7 +33,7 @@ function dismissedNow(): boolean {
  * "Not now" for 30 days, and with the feature off. `preview` freezes a state
  * and never touches the browser or the server.
  */
-export function PushOptInCard({
+function PushOptInCardBody({
   enabled,
   vapidKey,
   preview,
@@ -90,4 +91,12 @@ export function PushOptInCard({
       </div>
     </Card>
   );
+}
+
+/**
+ * Never shown while viewing as someone: push_subscriptions stays on the signed-in admin, and turning alerts on is a write.
+ */
+export function PushOptInCard(props: ComponentProps<typeof PushOptInCardBody>) {
+  const { readOnly } = useViewAs();
+  return readOnly ? null : <PushOptInCardBody {...props} />;
 }

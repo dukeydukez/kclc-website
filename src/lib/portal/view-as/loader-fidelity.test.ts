@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { argumentsContain, recordingClient, type RecordedCall, type RecordedResult } from "@/test/recordingClient";
 import type { PortalViewer } from "./viewer";
 
@@ -97,6 +97,20 @@ async function run(load: () => Promise<unknown>, as: PortalViewer): Promise<{ da
 }
 
 const NOW = new Date("2027-01-04T15:00:00Z");
+
+/**
+ * The view-as banner is the one thing a view adds on purpose: the shell's
+ * `viewAs` and the single portal.my_access() read behind its warning line. Set
+ * aside so the rest still has to match exactly.
+ */
+function viewOnlyParts(name: string, run: { data: unknown; calls: RecordedCall[] }) {
+  if (name !== "loadShellViewer") return run;
+  const { viewAs, ...data } = run.data as { viewAs: unknown };
+  expect(viewAs).toMatchObject({ id: T, firstName: "Celine" });
+  const extra = run.calls.findLastIndex((c) => c.target === "rpc:my_access" && c.op === "rpc");
+  expect(extra).toBeGreaterThanOrEqual(0);
+  return { data: { ...data, viewAs: null }, calls: run.calls.filter((_, i) => i !== extra) };
+}
 const { loadShellViewer } = await import("../shell/load");
 const { loadHome } = await import("../home/load");
 const { loadWhatsNew, loadUnread } = await import("../seen/load");
@@ -124,8 +138,14 @@ const LOADERS: [string, () => Promise<unknown>, Check[]][] = [
 ];
 const label = (guards: Check[], check: Check, name: string) => (guards.includes(check) ? `guard: ${name}` : name);
 
+// Loaders that take no clock (loadShellViewer's unread read) still see one instant in both runs.
 beforeEach(() => {
   viewer = null;
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe.each(LOADERS)("%s", (_name, load, guards) => {
@@ -138,7 +158,7 @@ describe.each(LOADERS)("%s", (_name, load, guards) => {
 
   it(label(guards, "equal", "both runs return equal data"), async () => {
     const themselves = await run(load, AS_THEMSELVES);
-    const viewing = await run(load, AS_ADMIN_VIEWING);
+    const viewing = viewOnlyParts(_name, await run(load, AS_ADMIN_VIEWING));
     expect(viewing.data).toEqual(themselves.data);
     expect(viewing.calls).toEqual(themselves.calls);
   });

@@ -112,3 +112,17 @@ export function viewStateFrom(row: Record<string, unknown> | null | undefined): 
     lapsed: lapsed.success ? lapsed.data : null,
   };
 }
+
+/**
+ * What the shell knows about a live view: who is being viewed, and the banner's
+ * warning line (what would stop them getting in for real), or null.
+ */
+export type ViewAsBanner = {
+  id: string;
+  name: string;
+  firstName: string;
+  role: ChurchRole;
+  ministries: string[];
+  expiresAt: string;
+  warning: string | null;
+};

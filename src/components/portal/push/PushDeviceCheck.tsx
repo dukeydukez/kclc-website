@@ -12,6 +12,7 @@ import {
   subscriptionJson,
   unsubscribeQuietly,
 } from "./browser";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 /**
  * The handover check, on every signed-in portal page while alerts are on. With a
@@ -25,12 +26,14 @@ export function PushDeviceCheck({ enabled }: { enabled: boolean }) {
   // Once per shell mount. The shell stays mounted across client navigation, so this
   // doesn't repeat on every page; the bare sign-in route unmounts it, so a fresh
   // sign-in (the handover case) mounts it again and re-runs the check.
+  // The frame doesn't mount this while viewing as someone; off here too, as a second line.
+  const { readOnly } = useViewAs();
   const ran = useRef(false);
   useEffect(() => {
-    if (!enabled || ran.current) return;
+    if (!enabled || readOnly || ran.current) return;
     ran.current = true;
     void check();
-  }, [enabled]);
+  }, [enabled, readOnly]);
   return null;
 }
 

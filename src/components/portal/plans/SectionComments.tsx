@@ -13,6 +13,7 @@ import { openCommentCount, openCommentsLabel } from "@/lib/portal/plans/view";
 import { formatDay, formatStamp } from "../admin/format";
 import { Alert, Button } from "../ui";
 import { CommentForm, type CommentFormKind } from "./CommentForm";
+import { useViewAs } from "../view-as/ViewAsContext";
 
 export const OFFLINE_NOTE = "Add an offline note";
 export const offlineMarker = (day: string) => `Discussed offline · ${formatDay(day)}`;
@@ -51,6 +52,8 @@ function CommentBody({ comment }: { comment: PlanCommentView }) {
 
 export function SectionComments(props: Props) {
   const { ministryId, section, label, comments, snapshotId, viewerId, isLead, canComment, canNote, locked } = props;
+  // The comment form carries the read-only note; Resolve goes dim beside each comment.
+  const { readOnly } = useViewAs();
   const router = useRouter();
   const [open, setOpen] = useState<{ kind: CommentFormKind; parentId: string | null } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -81,13 +84,15 @@ export function SectionComments(props: Props) {
     <CommentForm ministryId={ministryId} section={section} parentId={parentId} snapshotId={snapshotId} kind={kind} onDone={close} />
   );
 
-  const resolve = (c: PlanCommentView) =>
+  const resolve = (c: PlanCommentView) => {
+    if (readOnly) return;
     startTransition(async () => {
       setError(undefined);
       const out = await resolvePlanComment({ commentId: c.id, resolved: c.resolvedAt === null });
       if (!out.ok) return setError(out.error);
       router.refresh();
     });
+  };
 
   const thread = (c: PlanCommentView) => (
     <li key={c.id} className="flex flex-col gap-2 border-t border-silver/70 pt-3 first:border-t-0 first:pt-0">
@@ -109,7 +114,7 @@ export function SectionComments(props: Props) {
             </Button>
           ) : null}
           {canResolve(c) ? (
-            <Button variant="quiet" disabled={pending} onClick={() => resolve(c)}>
+            <Button variant="quiet" disabled={pending || readOnly} onClick={() => resolve(c)}>
               {c.resolvedAt === null ? "Mark resolved" : "Mark open"}
             </Button>
           ) : null}

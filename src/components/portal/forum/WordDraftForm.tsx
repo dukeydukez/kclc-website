@@ -21,6 +21,8 @@ import { Control } from "../calendar/FormControls";
 import { FORMAT_HINT, FormattingHelp } from "../FormattingHelp";
 import { Alert, Button } from "../ui";
 import { PostBody } from "./PostBody";
+import { useViewAs } from "../view-as/ViewAsContext";
+import { ReadOnlyNote } from "../view-as/ReadOnlyNote";
 
 const TITLE_ID = "word-draft-title";
 const BODY_ID = "word-draft-body";
@@ -210,6 +212,7 @@ function SkipConfirm({ pending, onYes, onNo }: { pending: boolean; onYes: () => 
 }
 
 export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSkipped: () => void }) {
+  const { readOnly, firstName } = useViewAs();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [title, setTitle] = useState(draft.title);
@@ -289,6 +292,7 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
   }
 
   function post() {
+    if (readOnly) return;
     startTransition(async () => {
       setError(null);
       setErrors({});
@@ -300,6 +304,7 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
   }
 
   function skip() {
+    if (readOnly) return;
     startTransition(async () => {
       setError(null);
       const out = await skipWordDraft(draft.id);
@@ -312,6 +317,7 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
 
   return (
     <div className="space-y-6">
+      <ReadOnlyNote firstName={firstName} className="" />
       <Flags flags={draft.flags} html={html} />
       {error ? (
         <div ref={alertRef} tabIndex={-1} className="focus-visible:outline-none">
@@ -387,13 +393,13 @@ export function WordDraftForm({ draft, onSkipped }: { draft: WordDraftView; onSk
             />
           ) : (
             <div className="flex flex-wrap items-center gap-3">
-              <Button disabled={pending} onClick={post}>
+              <Button disabled={pending || readOnly} onClick={post}>
                 {pending ? "Posting…" : "Post to the forum"}
               </Button>
               <Button
                 id={SKIP_ID}
                 variant="secondary"
-                disabled={pending}
+                disabled={pending || readOnly}
                 onClick={() => {
                   // A fresh question: only a later "Keep the draft" should bring focus back here.
                   setBackOut(false);
