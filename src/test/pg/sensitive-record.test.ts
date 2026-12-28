@@ -604,9 +604,12 @@ describe("guards", () => {
         where not tgisinternal and tgrelid in ('public.files'::regclass, 'public.folders'::regclass)
         order by 1, 2`,
     );
+    // refuse_while_viewing (20261227000300) is on every table and only refuses writes.
     expect(rows).toEqual([
       { tbl: "files", tgname: "audit_file_delete" },
+      { tbl: "files", tgname: "refuse_while_viewing" },
       { tbl: "folders", tgname: "guard_folder_sensitive" },
+      { tbl: "folders", tgname: "refuse_while_viewing" },
     ]);
   });
 
