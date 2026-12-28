@@ -102,4 +102,18 @@ describe("PortalFrame alert mounts", () => {
     expect(live?.unsubscribe).not.toHaveBeenCalled();
     expect(actions.forgetPushDevice).not.toHaveBeenCalled();
   });
+
+  it("wraps the page in the view-as frame only while viewing", async () => {
+    pathname = "/portal";
+    const { CELINE_BANNER } = await import("./view-as/fixtures");
+    const plain = render(<PortalFrame viewer={VIEWER}>page</PortalFrame>);
+    expect(plain.container.querySelector("[data-view-as-frame]")).toBeNull();
+    plain.unmount();
+    const viewing = render(
+      <PortalFrame viewer={{ ...VIEWER, viewAs: { ...CELINE_BANNER, expiresAt: new Date(Date.now() + 600_000).toISOString() } }}>page</PortalFrame>,
+    );
+    const frame = viewing.container.querySelector("[data-view-as-frame]");
+    expect(frame?.querySelector("[data-view-as-banner]")).toBeTruthy();
+    expect(frame?.textContent).toContain("page");
+  });
 });

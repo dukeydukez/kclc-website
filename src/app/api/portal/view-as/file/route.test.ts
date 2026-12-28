@@ -52,7 +52,7 @@ describe("GET /api/portal/view-as/file", () => {
     expect(fileLink).not.toHaveBeenCalled();
   });
 
-  it("400 on a bad id or kind", async () => {
+  it("sends a bad id or kind to the not-opened page while viewing", async () => {
     for (const q of [
       "source=library&id=../etc&kind=view",
       `source=library&id=${FILE}&kind=delete`,
@@ -60,7 +60,8 @@ describe("GET /api/portal/view-as/file", () => {
       `id=${FILE}&kind=view`,
     ]) {
       const res = await call(q);
-      expect(res.status, q).toBe(400);
+      expect(res.status, q).toBe(303);
+      expect(res.headers.get("location"), q).toBe("http://localhost/portal/files/not-opened?why=link");
     }
     expect(fileLink).not.toHaveBeenCalled();
   });
@@ -73,19 +74,27 @@ describe("GET /api/portal/view-as/file", () => {
     expect(fileLink).toHaveBeenCalledWith(caller, { source: "forum", id: FILE, kind: "download" }, { viewing: true });
   });
 
-  it("404 with the copy when fileLink refuses", async () => {
+  it("sends a refused file to the not-opened page with the reason, never the copy, in the URL", async () => {
+    const page = (why: string) => `http://localhost/portal/files/not-opened?why=${why}`;
     fileLink.mockResolvedValue({ ok: false, error: "This folder is sensitive. Its files stay closed while viewing." });
-    const res = await call(`source=library&id=${FILE}&kind=view`);
-    expect(res.status).toBe(404);
+    let res = await call(`source=library&id=${FILE}&kind=view`);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(page("sensitive"));
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ error: "This folder is sensitive. Its files stay closed while viewing." });
+
+    fileLink.mockResolvedValue({ ok: false, error: "This file can’t be previewed. Download it instead." });
+    res = await call(`source=library&id=${FILE}&kind=view`);
+    expect(res.headers.get("location")).toBe(page("preview"));
 
     filesCaller.mockResolvedValue(null);
-    expect((await call(`source=library&id=${FILE}&kind=view`)).status).toBe(404);
+    res = await call(`source=library&id=${FILE}&kind=view`);
+    expect(res.headers.get("location")).toBe(page("missing"));
 
     fileLink.mockRejectedValue(new Error("boom"));
     filesCaller.mockResolvedValue(caller);
-    expect((await call(`source=library&id=${FILE}&kind=view`)).status).toBe(404);
+    res = await call(`source=library&id=${FILE}&kind=view`);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(page("unavailable"));
   });
 
   it("never calls a server action or the admin client", async () => {

@@ -115,4 +115,14 @@ describe("view-as broadcast", () => {
     const stop = listenForViewChanges(vi.fn());
     expect(() => stop()).not.toThrow();
   });
+
+  it("shows the hint above the button and hides it while the confirm row is open", () => {
+    const hint = "See the portal as they do, read-only, for up to 30 minutes.";
+    render(<ViewAsButton personId={CELINE_ID} name="Celine Robinson" hint={hint} />);
+    expect(screen.getByText(hint)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "View as Celine Robinson" }));
+    expect(screen.queryByText(hint)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(hint)).toBeTruthy();
+  });
 });

@@ -69,17 +69,101 @@ describe("ViewAsBanner", () => {
     expect(screen.getByText("23 min left")).toBeTruthy();
   });
 
-  it("shows the warning line with the ⚠ icon when set", () => {
+  it("shows the warning line with an SVG icon and the lead in bold", () => {
     const warning = "Celine can’t get in yet: two-step setup not done (required since January 5, 2027).";
-    render(<ViewAsBanner value={banner({ warning })} />);
-    const line = screen.getByText(warning);
-    expect(line.closest("[data-view-as-warning]")?.textContent).toContain("⚠");
+    const { container } = render(<ViewAsBanner value={banner({ warning })} />);
+    const line = container.querySelector("[data-view-as-warning]");
+    expect(line?.textContent).toBe(warning);
+    expect(line?.textContent).not.toContain("⚠");
+    expect(line?.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+    const lead = screen.getByText("Celine can’t get in yet:");
+    expect(lead.tagName).toBe("STRONG");
+  });
+
+  it("shows a warning with no colon as one plain line", () => {
+    render(<ViewAsBanner value={banner({ warning: "Celine can’t get in yet." })} />);
+    expect(screen.getByText("Celine can’t get in yet.").tagName).not.toBe("STRONG");
   });
 
   it("has no warning line when there is none", () => {
     const { container } = render(<ViewAsBanner value={banner()} />);
     expect(container.querySelector("[data-view-as-warning]")).toBeNull();
-    expect(container.textContent).not.toContain("⚠");
+    expect(container.querySelector("[data-view-as-warning] svg")).toBeNull();
+  });
+
+  it("glues each separator dot to the word after it, so a line never ends in one", () => {
+    const { container } = render(<ViewAsBanner value={banner()} />);
+    const dots = [...container.querySelectorAll("[data-sep]")];
+    expect(dots.length).toBe(3);
+    for (const dot of dots) expect(dot.nextSibling?.textContent).toBe("\u00A0");
+  });
+
+  it("puts the ministries on their own line on a phone, with no dot in front", () => {
+    const { container } = render(<ViewAsBanner value={banner()} />);
+    const lines = container.querySelectorAll("[data-view-as-who] > p");
+    expect(lines).toHaveLength(2);
+    for (const line of lines) expect(line.className).toMatch(/\btruncate\b.*\blg:contents\b/);
+    const ministryDot = lines[1].querySelector("[data-sep]")!.parentElement!;
+    expect(ministryDot.className).toBe("hidden lg:inline");
+  });
+
+  it("has one line when there are no ministries", () => {
+    const { container } = render(<ViewAsBanner value={banner({ ministries: [] })} />);
+    expect(container.querySelectorAll("[data-view-as-who] > p")).toHaveLength(1);
+  });
+
+  it("shortens more than two ministries to two and a count on a phone, keeping the full list for screen readers and desktop", () => {
+    const ministries = ["Children’s Ministry", "Hospitality", "Media", "Prayer", "Worship"];
+    const { container } = render(<ViewAsBanner value={banner({ ministries })} />);
+    const short = container.querySelector("[data-ministries-short]")!;
+    expect(short.getAttribute("aria-hidden")).toBe("true");
+    expect(short.className).toMatch(/\blg:hidden\b/);
+    expect(short.textContent?.replace(/\u00A0/g, " ")).toBe("Children’s Ministry, Hospitality +3");
+    const full = container.querySelector("[data-ministries-full]")!;
+    expect(full.textContent?.replace(/\u00A0/g, " ")).toBe("Children’s Ministry, Hospitality, Media, Prayer, Worship");
+    expect(full.className).toMatch(/\bsr-only\b/);
+    expect(full.className).toMatch(/\blg:not-sr-only\b/);
+  });
+
+  it("shows two ministries once, unshortened", () => {
+    const { container } = render(<ViewAsBanner value={banner()} />);
+    expect(container.querySelector("[data-ministries-short]")).toBeNull();
+    expect(screen.getAllByText("Graphics, Media")).toHaveLength(1);
+  });
+
+  it("keeps the details' box at two text lines on a phone so the bar keeps one height", () => {
+    const { container } = render(<ViewAsBanner value={banner()} />);
+    expect(container.querySelector("[data-view-as-who]")!.parentElement!.className).toMatch(/\bmin-h-10\b/);
+  });
+
+  it("makes the minutes bold and says so once in the last five minutes", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "setInterval", "clearTimeout", "clearInterval"] });
+    vi.setSystemTime(NOW);
+    const { container } = render(<ViewAsBanner value={banner({ expiresAt: at(6) })} />);
+    const live = container.querySelector("[data-view-as-live]")!;
+    expect(live.getAttribute("aria-live")).toBe("polite");
+    expect(live.textContent).toBe("");
+    expect(screen.getByText("6 min left").className).not.toMatch(/\bfont-semibold\b/);
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByText("5 min left").className).toMatch(/\bfont-semibold\b/);
+    expect(live.textContent).toBe("Viewing as Celine R. ends in 5 minutes.");
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByText("4 min left")).toBeTruthy();
+    expect(live.textContent).toBe("Viewing as Celine R. ends in 5 minutes.");
+  });
+
+  it("says one minute in the singular", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "setInterval", "clearTimeout", "clearInterval"] });
+    vi.setSystemTime(NOW);
+    const { container } = render(<ViewAsBanner value={banner({ expiresAt: at(1) })} />);
+    act(() => {
+      vi.advanceTimersByTime(15_000);
+    });
+    expect(container.querySelector("[data-view-as-live]")!.textContent).toBe("Viewing as Celine R. ends in 1 minute.");
   });
 
   it("Exit posts reason exit and loads next", async () => {
@@ -138,6 +222,17 @@ describe("ViewAsBanner", () => {
       vi.advanceTimersByTime(2_000);
     });
     expect(reloadPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("remembers who was viewed just before the expiry reload, for the ended notice", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "setInterval", "clearTimeout", "clearInterval"] });
+    vi.setSystemTime(NOW);
+    sessionStorage.clear();
+    render(<ViewAsBanner value={banner()} />);
+    act(() => {
+      vi.advanceTimersByTime(24 * 60_000 + 1_000);
+    });
+    expect(JSON.parse(sessionStorage.getItem("portal:view-as-ended")!)).toMatchObject({ name: "Celine R." });
   });
 
   it("banner is burgundy with white text", () => {

@@ -49,6 +49,8 @@ describe("ForumAttachments while viewing as someone", () => {
     );
     const link = screen.getByRole("link", { name: "Download rota.pdf" });
     expect(link.getAttribute("href")).toBe("/api/portal/view-as/file?source=forum&id=a1&kind=download");
-    expect(link.hasAttribute("download")).toBe(true);
+    // No download attribute: the signed link carries the download disposition, and a
+    // refused file must open the not-opened page rather than save it as a file.
+    expect(link.hasAttribute("download")).toBe(false);
   });
 });

@@ -39,7 +39,9 @@ describe("FileActions while viewing as someone", () => {
     expect(view.getAttribute("target")).toBe("_blank");
     expect(view.getAttribute("rel")).toContain("noopener");
     expect(download.getAttribute("href")).toBe(`/api/portal/view-as/file?source=library&id=${FILE}&kind=download`);
-    expect(download.hasAttribute("download")).toBe(true);
+    // No download attribute: the signed link carries the download disposition, and a
+    // refused file must open the not-opened page rather than save it as a file.
+    expect(download.hasAttribute("download")).toBe(false);
     expect(viewUrl).not.toHaveBeenCalled();
     expect(downloadUrl).not.toHaveBeenCalled();
   });

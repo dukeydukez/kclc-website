@@ -95,7 +95,7 @@ export function FileActions({ fileId, folderId, name, canDelete, viewable = fals
                 View
               </a>
             ) : null}
-            <a href={viewAsFileHref("library", fileId, "download")} download className={buttonClass("secondary")} aria-label={`Download ${name}`}>
+            <a href={viewAsFileHref("library", fileId, "download")} className={buttonClass("secondary")} aria-label={`Download ${name}`}>
               Download
             </a>
           </>

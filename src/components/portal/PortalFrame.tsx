@@ -17,6 +17,7 @@ import { listenForViewChanges } from "./view-as/broadcast";
 import { reloadPage } from "./view-as/reload";
 import { ViewAsBanner } from "./view-as/ViewAsBanner";
 import { ViewAsProvider } from "./view-as/ViewAsContext";
+import { ViewAsFrame } from "./view-as/ViewAsFrame";
 import { ViewEndedNotice } from "./view-as/ViewEndedNotice";
 
 const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD, me: null, viewAs: null, viewEnded: null };
@@ -154,33 +155,44 @@ export function PortalFrame({
   // With the switch off, RegisterWorker removes a worker installed earlier.
   const isPreview = pathname === DEV_PREVIEW_PATH || !!pathname?.startsWith(`${DEV_PREVIEW_PATH}/`);
   const worker = pushEnabled ? (inShell || isPreview ? <RegisterWorker enabled /> : null) : <RegisterWorker enabled={false} />;
+  // While viewing, the bar's expected height and the notch padding reach the shell before it measures.
+  const framed = (content: ReactNode) =>
+    viewAs ? <ViewAsFrame warning={viewAs.warning !== null}>{content}</ViewAsFrame> : content;
   if (!inShell) {
     return (
       <ViewAsProvider value={viewAs}>
-        {banner}
-        {notice}
-        {worker}
-        {children}
+        {framed(
+          <>
+            {banner}
+            {notice}
+            {worker}
+            {children}
+          </>,
+        )}
       </ViewAsProvider>
     );
   }
   // Shell only: the badge and the handover check run on every signed-in page, never on the bare routes.
   return (
     <ViewAsProvider value={viewAs}>
-      {banner}
-      <OnlineProvider me={viewAs ? null : current.me} canSee={current.admin}>
-        {worker}
-        {pushEnabled && !viewAs ? (
-          <>
-            <BadgeSync enabled />
-            <PushDeviceCheck enabled />
-          </>
-        ) : null}
-        <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
-          {notice}
-          {children}
-        </PortalShell>
-      </OnlineProvider>
+      {framed(
+        <>
+          {banner}
+          <OnlineProvider me={viewAs ? null : current.me} canSee={current.admin}>
+            {worker}
+            {pushEnabled && !viewAs ? (
+              <>
+                <BadgeSync enabled />
+                <PushDeviceCheck enabled />
+              </>
+            ) : null}
+            <PortalShell isAdmin={current.admin} plans={current.plans} unread={current.unread}>
+              {notice}
+              {children}
+            </PortalShell>
+          </OnlineProvider>
+        </>,
+      )}
     </ViewAsProvider>
   );
 }

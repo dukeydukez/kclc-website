@@ -15,9 +15,10 @@ const START_FAILED = "We couldn’t start viewing as them. Please try again.";
 /**
  * "View as" on an approved person's row and page, for a Super Admin. Asks first,
  * then starts the view and loads /portal in full as them. Not offered while
- * already viewing: switching goes through Exit.
+ * already viewing: switching goes through Exit. `hint`, a line above the button,
+ * steps aside while the confirm row is open, which says the same thing.
  */
-export function ViewAsButton({ personId, name }: { personId: string; name: string }) {
+export function ViewAsButton({ personId, name, hint }: { personId: string; name: string; hint?: string }) {
   const { readOnly } = useViewAs();
   const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -45,6 +46,7 @@ export function ViewAsButton({ personId, name }: { personId: string; name: strin
 
   return (
     <div className="inline-block align-top">
+      {hint && !asking ? <p className="mb-2 text-sm text-darktext">{hint}</p> : null}
       {asking ? (
         <span role="group" aria-label={`View as ${label}`} className="inline-flex flex-wrap items-center gap-2">
           <span className="text-sm text-darktext">{`See the portal as ${shortName(name)}, read-only, for 30 minutes? It’s recorded in the audit log.`}</span>

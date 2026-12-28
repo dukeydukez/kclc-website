@@ -69,8 +69,7 @@ export function PersonScreen({
           </h2>
           {canViewAs && person.status === "approved" && !preview ? (
             <div className="mb-4">
-              <p className="mb-2 text-sm text-darktext">See the portal as they do, read-only, for up to 30 minutes.</p>
-              <ViewAsButton personId={person.id} name={person.fullName} />
+              <ViewAsButton personId={person.id} name={person.fullName} hint="See the portal as they do, read-only, for up to 30 minutes." />
             </div>
           ) : null}
           <PersonAccountActions person={person} preview={preview} />

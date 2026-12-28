@@ -45,7 +45,7 @@ function DownloadButton({ file, preview }: { file: ForumAttachment; preview?: bo
   return (
     <div className="flex flex-col items-start gap-1 sm:items-end">
       {readOnly && !preview ? (
-        <a href={viewAsFileHref("forum", file.id, "download")} download className={buttonClass("secondary")} aria-label={`Download ${file.name}`}>
+        <a href={viewAsFileHref("forum", file.id, "download")} className={buttonClass("secondary")} aria-label={`Download ${file.name}`}>
           Download
         </a>
       ) : (
