@@ -4,6 +4,8 @@ import {
   type AccessDecision,
   PORTAL_MODE_COOKIE,
   PORTAL_SEEN_COOKIE,
+  READ_ONLY_DENIAL,
+  VIEW_ENDED_HEADER,
   apiDenial,
   decidePortalAccess,
   isCalendarFeedPath,
@@ -15,12 +17,14 @@ import {
   parseLastActivity,
   parseSessionMode,
   torontoDate,
+  viewAsGate,
 } from "@/lib/portal/access";
 import type { Database } from "@/lib/portal/database.types";
-import { logPortalNoticeOnce } from "@/lib/portal/log";
+import { logPortalFailure, logPortalNoticeOnce } from "@/lib/portal/log";
 import { portalPublicEnv, portalSupabaseUrlOrUndefined } from "@/lib/portal/env";
 import { portalContentSecurityPolicy } from "@/lib/portal/security-headers";
 import { portalCookieOptions } from "@/lib/portal/session-cookies";
+import { viewRowIsBroken, viewStateFrom } from "@/lib/portal/view-as/state";
 
 type Session = { response: NextResponse; cacheHeaders: Record<string, string>; csp: string | null };
 
@@ -74,21 +78,28 @@ export function sensitiveMemberFrom(row: Record<string, unknown> | null | undefi
 /** Redirects, denials and anything carrying a cookie must never sit in a shared cache. */
 const NO_STORE = "private, no-store";
 
+/** An access decision, or the read-only gate's refusal while viewing as someone. */
+type Outcome = AccessDecision | { kind: "refuse" };
+
 /** Turns a decision into the outgoing response, carrying any refreshed session cookies. */
 function finish(
   request: NextRequest,
-  decision: AccessDecision,
+  decision: Outcome,
   session: Session,
   signedIn: boolean,
   nowMs: number,
 ): NextResponse {
   const path = request.nextUrl.pathname;
   let out = session.response;
-  if (decision.kind !== "allow") {
+  if (decision.kind === "refuse") {
+    out = NextResponse.json(READ_ONLY_DENIAL.body, { status: READ_ONLY_DENIAL.status });
+  } else if (decision.kind !== "allow") {
     const denial = isPortalApiPath(path) ? apiDenial(decision) : null;
     out = denial
       ? NextResponse.json(denial.body, { status: denial.status })
       : NextResponse.redirect(new URL(decision.to, request.url));
+  }
+  if (decision.kind !== "allow") {
     for (const cookie of session.response.cookies.getAll()) out.cookies.set(cookie);
     for (const [key, value] of Object.entries(session.cacheHeaders)) out.headers.set(key, value);
   }
@@ -129,6 +140,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const nowMs = Date.now();
   const base = { path: pathname, search, today: torontoDate(nowMs), nowMs, nodeEnv: process.env.NODE_ENV };
   // Before the first NextResponse.next(): it copies the request headers.
+  // Only the proxy may say a view ended; never pass on a copy the browser sent.
+  request.headers.delete(VIEW_ENDED_HEADER);
   const csp = pageCsp(request);
   const session: Session = { response: NextResponse.next({ request }), cacheHeaders: {}, csp };
 
@@ -166,26 +179,37 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return finish(request, decidePortalAccess({ ...base, signedIn: false }), session, false, nowMs);
   }
 
-  // my_access(), not a profiles select: profiles RLS is gated by mfa_satisfied().
-  const [access, aal] = await Promise.all([
-    supabase.schema("portal").rpc("my_access"),
+  // my_view_state(), not my_access(): while viewing, my_access() describes the
+  // person being viewed, and the gates below judge the signed-in session only.
+  const [viewRead, aal] = await Promise.all([
+    supabase.schema("portal").rpc("my_view_state"),
     supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
   ]);
-  if (access.error || aal.error) {
+  if (viewRead.error || aal.error) {
     console.error("[portal proxy] access lookup failed", {
-      access: access.error?.code ?? null,
+      access: viewRead.error?.code ?? null,
       aal: aal.error?.name ?? null,
     });
   }
-  const row = access.data?.[0];
+  const row = viewRead.data?.[0];
+  // Viewing someone the app can't describe: fail closed, never the admin's own view.
+  const broken = viewRowIsBroken(row);
+  if (broken) logPortalFailure("proxy view state", { code: "view_state_malformed" });
+  const state = viewStateFrom(row);
+
+  if (state.lapsed) {
+    await endViewAs(supabase, state.lapsed);
+    if (state.lapsed === "expired") flagViewEnded(request, session);
+  }
+  const viewing = state.viewingAs !== null;
 
   const decision = decidePortalAccess({
     ...base,
     signedIn: true,
-    accessError: Boolean(access.error || aal.error),
-    status: row?.status,
-    churchRole: row?.church_role,
-    mfaRequiredFrom: row?.mfa_required_from ?? null,
+    accessError: Boolean(viewRead.error || aal.error || broken),
+    status: state.real.status,
+    churchRole: state.real.churchRole,
+    mfaRequiredFrom: state.real.mfaRequiredFrom,
     detailsAnswered: detailsAnsweredFrom(row),
     sensitiveMember: sensitiveMemberFrom(row),
     aal: aal.data ? { current: aal.data.currentLevel, next: aal.data.nextLevel } : undefined,
@@ -194,15 +218,52 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   });
 
   if (decision.kind === "signout") {
+    // End the view first: once signed out, end_view_as() can't name the session.
+    if (viewing) await endViewAs(supabase, "idle");
     try {
       // Local scope clears this device's session before any network call.
       await supabase.auth.signOut({ scope: "local" });
     } catch (error) {
       console.error("[portal proxy] sign-out failed", error instanceof Error ? error.name : "unknown");
     }
+    return finish(request, decision, session, true, nowMs);
   }
 
+  if (decision.kind !== "allow" || !viewing) return finish(request, decision, session, true, nowMs);
+
+  const gate = viewAsGate({ viewing, method: request.method, path: pathname });
+  if (gate.kind === "refuse") return finish(request, gate, session, true, nowMs);
+  if (gate.kind === "redirect") {
+    return finish(request, { kind: "redirect", to: gate.to, reason: "details_done" }, session, true, nowMs);
+  }
   return finish(request, decision, session, true, nowMs);
+}
+
+type PortalClient = ReturnType<typeof createServerClient<Database>>;
+
+/** Ends this session's view-as row. A failure is logged, never fatal: the database stops honouring the row anyway. */
+async function endViewAs(supabase: PortalClient, reason: "expired" | "access" | "idle"): Promise<void> {
+  try {
+    const { error } = await supabase.schema("portal").rpc("end_view_as", { p_reason: reason });
+    if (error) logPortalFailure("proxy end view as", error);
+  } catch (error) {
+    logPortalFailure("proxy end view as", error);
+  }
+}
+
+/**
+ * Tells the page the view ran out, so it shows "View as ended after 30 minutes."
+ * once. Rebuilds the pass-through response the way setAll() does, so the header
+ * reaches the page, keeping any cookies and cache headers already set.
+ * Only the proxy sees the lapse: once the daily prune has swept the row,
+ * view_lapsed is null and no notice shows (accepted).
+ */
+function flagViewEnded(request: NextRequest, session: Session): void {
+  request.headers.set(VIEW_ENDED_HEADER, "expired");
+  const previous = session.response;
+  session.response = NextResponse.next({ request });
+  for (const cookie of previous.cookies.getAll()) session.response.cookies.set(cookie);
+  for (const [key, value] of Object.entries(session.cacheHeaders)) session.response.headers.set(key, value);
 }
 
 export const config = {

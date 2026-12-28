@@ -20,6 +20,8 @@ import {
   parseSessionMode,
   safePortalNext,
   torontoDate,
+  VIEW_AS_EXIT_ROUTE,
+  viewAsGate,
 } from "./access";
 
 const NOW = Date.parse("2027-03-01T15:00:00Z");
@@ -700,5 +702,46 @@ describe("sensitive ministry members", () => {
   it("sensitiveMember false or missing keeps today's staff behaviour", () => {
     expect(decidePortalAccess(staff("/portal/files", { sensitiveMember: false }))).toEqual({ kind: "allow" });
     expect(decidePortalAccess(staff("/portal/files"))).toEqual({ kind: "allow" });
+  });
+});
+
+describe("viewAsGate", () => {
+  const WRITES = ["POST", "PUT", "PATCH", "DELETE"];
+
+  it("allows everything when not viewing", () => {
+    for (const method of ["GET", "HEAD", ...WRITES]) {
+      expect(viewAsGate({ viewing: false, method, path: "/portal/files" })).toEqual({ kind: "allow" });
+      expect(viewAsGate({ viewing: false, method, path: "/portal/about-you" })).toEqual({ kind: "allow" });
+    }
+  });
+
+  it("allows GET and HEAD while viewing", () => {
+    for (const method of ["GET", "HEAD"]) {
+      expect(viewAsGate({ viewing: true, method, path: "/portal/files" })).toEqual({ kind: "allow" });
+      expect(viewAsGate({ viewing: true, method, path: "/api/portal/files" })).toEqual({ kind: "allow" });
+    }
+  });
+
+  it("refuses POST, PUT, PATCH and DELETE under /portal and /api/portal while viewing", () => {
+    for (const method of WRITES) {
+      for (const path of ["/portal", "/portal/files", "/api/portal/files", "/portal/security/setup"]) {
+        expect(viewAsGate({ viewing: true, method, path })).toEqual({ kind: "refuse" });
+      }
+    }
+  });
+
+  it("allows POST to the exit route only", () => {
+    expect(VIEW_AS_EXIT_ROUTE).toBe("/api/portal/view-as/exit");
+    expect(viewAsGate({ viewing: true, method: "POST", path: VIEW_AS_EXIT_ROUTE })).toEqual({ kind: "allow" });
+    expect(viewAsGate({ viewing: true, method: "POST", path: "/api/portal/view-as/exit2" })).toEqual({ kind: "refuse" });
+    expect(viewAsGate({ viewing: true, method: "POST", path: "/api/portal/view-as/exit/x" })).toEqual({ kind: "refuse" });
+    expect(viewAsGate({ viewing: true, method: "POST", path: "/api/portal/view-as/start" })).toEqual({ kind: "refuse" });
+  });
+
+  it("sends About you to /portal while viewing", () => {
+    expect(viewAsGate({ viewing: true, method: "GET", path: "/portal/about-you" })).toEqual({ kind: "redirect", to: "/portal" });
+    expect(viewAsGate({ viewing: true, method: "HEAD", path: "/portal/about-you/x" })).toEqual({ kind: "redirect", to: "/portal" });
+    expect(viewAsGate({ viewing: true, method: "GET", path: "/portal/about-yourself" })).toEqual({ kind: "allow" });
+    expect(viewAsGate({ viewing: true, method: "POST", path: "/portal/about-you" })).toEqual({ kind: "refuse" });
   });
 });

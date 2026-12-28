@@ -11,6 +11,19 @@ let access: Record<string, unknown> | null = null;
 let aal = { currentLevel: "aal1", nextLevel: "aal1" };
 let refresh: { cookies: CookieSet[]; headers: Record<string, string> } | null = null;
 
+const calls: string[] = [];
+let viewStateError: { code: string } | null = null;
+const rpc = vi.fn(async (name: string, args?: Record<string, unknown>) => {
+  calls.push(args ? `${name}:${String(args.p_reason)}` : name);
+  if (name === "my_view_state") return { data: access ? [access] : [], error: viewStateError };
+  if (name === "end_view_as") return { data: true, error: null };
+  return { data: null, error: { code: "PGRST202" } };
+});
+const signOut = vi.fn(async () => {
+  calls.push("signOut");
+  return { error: null };
+});
+
 vi.mock("@supabase/ssr", () => ({
   createServerClient: (
     _url: string,
@@ -23,9 +36,9 @@ vi.mock("@supabase/ssr", () => ({
         return claims ? { data: claims, error: null } : { data: null, error: { name: "AuthSessionMissingError" } };
       },
       mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: aal, error: null }) },
-      signOut: async () => ({ error: null }),
+      signOut,
     },
-    schema: () => ({ rpc: async () => ({ data: access ? [access] : [], error: null }) }),
+    schema: () => ({ rpc }),
   }),
 }));
 
@@ -33,8 +46,12 @@ const { proxy, detailsAnsweredFrom, sensitiveMemberFrom } = await import("./prox
 const { resetPortalNoticesForTests } = await import("@/lib/portal/log");
 
 const NO_STORE = "private, no-store";
-const request = (path: string, cookies: Record<string, string> = {}) => {
-  const req = new NextRequest(new URL(path, "https://kclcministries.org"));
+const request = (
+  path: string,
+  cookies: Record<string, string> = {},
+  init: { method?: string; headers?: Record<string, string> } = {},
+) => {
+  const req = new NextRequest(new URL(path, "https://kclcministries.org"), init);
   for (const [name, value] of Object.entries(cookies)) req.cookies.set(name, value);
   return req;
 };
@@ -46,6 +63,10 @@ beforeEach(() => {
   access = null;
   aal = { currentLevel: "aal1", nextLevel: "aal1" };
   refresh = null;
+  viewStateError = null;
+  calls.length = 0;
+  rpc.mockClear();
+  signOut.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -293,5 +314,166 @@ describe("sensitive ministry members in the proxy", () => {
     expect(warn).toHaveBeenCalledWith("[portal] my_access has no sensitive_member; migration not applied");
     expect(sensitiveMemberFrom(null)).toBe(false);
     expect(sensitiveMemberFrom({ sensitive_member: true })).toBe(true);
+  });
+});
+
+describe("proxy while a Super Admin views as someone", () => {
+  const TARGET = "3f1c2a7e-8d4b-4c6a-9e2f-1a2b3c4d5e6f";
+  const READ_ONLY = { error: "read_only", reason: "view_as" };
+
+  /** The real caller is an approved super admin at aal2, viewing as `target`. */
+  const viewing = (target: Record<string, unknown> = {}) => {
+    claims = { claims: { sub: "admin" } };
+    aal = { currentLevel: "aal2", nextLevel: "aal2" };
+    access = {
+      status: "approved",
+      church_role: "super_admin",
+      mfa_required_from: "2026-01-01",
+      details_answered_at: "2026-12-20T00:00:00Z",
+      sensitive_member: false,
+      viewing_as_id: TARGET,
+      viewing_as_name: "Celine Robinson",
+      viewing_as_role: "staff",
+      viewing_as_ministries: ["Graphics", "Media"],
+      viewing_as_mfa_enrolled: false,
+      view_expires_at: "2027-01-06T15:30:00Z",
+      view_lapsed: null,
+      ...target,
+    };
+  };
+
+  it("gates on the real caller, not the target", async () => {
+    // The row's own columns are the real caller's; the target being pending lives only in my_access().
+    viewing();
+    const res = await proxy(request("/portal/files"));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("never sends the admin to the target’s two-step setup", async () => {
+    viewing({ viewing_as_role: "leadership", viewing_as_mfa_enrolled: false });
+    const res = await proxy(request("/portal/calendar"));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("a suspended target never signs the admin out", async () => {
+    viewing();
+    const res = await proxy(request("/portal"));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(signOut).not.toHaveBeenCalled();
+    expect(calls).not.toContain("end_view_as:idle");
+  });
+
+  it("refuses a POST from a page that never saw the banner", async () => {
+    viewing();
+    const res = await proxy(
+      request("/portal/files", {}, { method: "POST", headers: { "Next-Action": "abc123" } }),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual(READ_ONLY);
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+    expect(res.cookies.get("portal_seen")).toBeDefined();
+  });
+
+  it("refuses an API write with the same body and keeps refreshed cookies", async () => {
+    refresh = { cookies: [{ name: "sb-x-auth-token", value: "v", options: {} }], headers: { "Cache-Control": "no-cache" } };
+    viewing();
+    const res = await proxy(request("/api/portal/files", {}, { method: "DELETE" }));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual(READ_ONLY);
+    expect(res.cookies.get("sb-x-auth-token")?.value).toBe("v");
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+
+  it("allows POST to the exit route while viewing", async () => {
+    viewing();
+    const res = await proxy(request("/api/portal/view-as/exit", {}, { method: "POST" }));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("sends About you to /portal while viewing", async () => {
+    viewing();
+    const res = await proxy(request("/portal/about-you"));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/portal");
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+
+  it("guard: lets the same POST through when not viewing", async () => {
+    signedIn();
+    const res = await proxy(request("/portal/files", {}, { method: "POST", headers: { "Next-Action": "abc123" } }));
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("an expired view ends with reason expired and flags the request", async () => {
+    signedIn("super_admin", "2026-01-01");
+    aal = { currentLevel: "aal2", nextLevel: "aal2" };
+    access = { ...access, view_lapsed: "expired" };
+    const res = await proxy(request("/portal/files"));
+    expect(calls).toContain("end_view_as:expired");
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.headers.get("x-middleware-request-x-portal-view-ended")).toBe("expired");
+    expect(res.cookies.get("portal_seen")).toBeDefined();
+  });
+
+  it("an expired view keeps the nonce and refreshed cookies on the rebuilt response", async () => {
+    refresh = { cookies: [{ name: "sb-x-auth-token", value: "v", options: {} }], headers: { "Cache-Control": "no-cache" } };
+    signedIn("super_admin", "2026-01-01");
+    aal = { currentLevel: "aal2", nextLevel: "aal2" };
+    access = { ...access, view_lapsed: "expired" };
+    const res = await proxy(request("/portal/files"));
+    expect(res.cookies.get("sb-x-auth-token")?.value).toBe("v");
+    expect(res.headers.get("x-middleware-request-x-nonce")).toBeTruthy();
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+  });
+
+  it("demotion lapse ends with reason access and no notice header", async () => {
+    signedIn("admin", "2026-01-01");
+    aal = { currentLevel: "aal2", nextLevel: "aal2" };
+    access = { ...access, view_lapsed: "access" };
+    const res = await proxy(request("/portal/files"));
+    expect(calls).toContain("end_view_as:access");
+    expect(res.headers.get("x-middleware-request-x-portal-view-ended")).toBeNull();
+  });
+
+  it("never trusts a notice header the browser sent", async () => {
+    signedIn();
+    const res = await proxy(request("/portal/files", {}, { headers: { "x-portal-view-ended": "expired" } }));
+    expect(res.headers.get("x-middleware-request-x-portal-view-ended")).toBeNull();
+    expect(res.headers.get("x-middleware-override-headers")).not.toContain("x-portal-view-ended");
+  });
+
+  it("idle sign-out while viewing ends view-as first", async () => {
+    viewing();
+    const res = await proxy(request("/portal/files", { portal_seen: String(Date.now() - 13 * 60 * 60 * 1000) }));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location") ?? "").searchParams.get("idle")).toBe("1");
+    expect(calls.indexOf("end_view_as:idle")).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf("end_view_as:idle")).toBeLessThan(calls.indexOf("signOut"));
+  });
+
+  it("does not call my_access", async () => {
+    viewing();
+    await proxy(request("/portal/files"));
+    signedIn();
+    await proxy(request("/portal/files"));
+    const names = rpc.mock.calls.map(([name]) => name);
+    expect(names).toContain("my_view_state");
+    expect(names).not.toContain("my_access");
+  });
+
+  it("fails closed when my_view_state errors", async () => {
+    viewing();
+    viewStateError = { code: "XX000" };
+    const res = await proxy(request("/portal/files"));
+    expect(new URL(res.headers.get("location") ?? "").searchParams.get("error")).toBe("1");
+  });
+
+  it("fails closed on a broken view row, never falling back to the admin’s own view", async () => {
+    viewing({ viewing_as_role: "pope" });
+    const page = await proxy(request("/portal/files"));
+    expect(new URL(page.headers.get("location") ?? "").searchParams.get("error")).toBe("1");
+    const api = await proxy(request("/api/portal/files"));
+    expect(api.status).toBe(503);
   });
 });

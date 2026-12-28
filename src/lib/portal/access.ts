@@ -269,3 +269,30 @@ export function apiDenial(decision: AccessDecision): ApiDenial | null {
   }
   return { status: 403, body: { error: "forbidden", reason } };
 }
+
+/** The one write a viewing session may make: ending the view. Exact path only. */
+export const VIEW_AS_EXIT_ROUTE = "/api/portal/view-as/exit";
+/**
+ * Set on the request by the proxy only, when it ends a view that ran out, so the
+ * page can say so once. The proxy strips any copy the browser sends.
+ */
+export const VIEW_ENDED_HEADER = "x-portal-view-ended";
+
+export type ViewAsGate = { kind: "allow" } | { kind: "refuse" } | { kind: "redirect"; to: string };
+
+/**
+ * The read-only gate while a Super Admin views as someone. Reads pass, except
+ * About you, which is the person's own one-time form. Every write is refused,
+ * pages and API alike, except the exit route itself.
+ */
+export function viewAsGate(i: { viewing: boolean; method: string; path: string }): ViewAsGate {
+  if (!i.viewing) return { kind: "allow" };
+  const method = i.method.toUpperCase();
+  if (method === "GET" || method === "HEAD") {
+    return under(i.path, ABOUT_YOU) ? { kind: "redirect", to: PORTAL_HOME } : { kind: "allow" };
+  }
+  return i.path === VIEW_AS_EXIT_ROUTE ? { kind: "allow" } : { kind: "refuse" };
+}
+
+/** The proxy's answer to a write while viewing, for pages and API alike. */
+export const READ_ONLY_DENIAL = { status: 403, body: { error: "read_only", reason: "view_as" } } as const;
