@@ -1,5 +1,6 @@
 import "server-only";
 import { createPortalAdminClient } from "../supabase/admin";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import { type CalendarCaller, logCalendarFailure } from "./session";
 
 // The one service-role read in the calendar actions. It runs only after the
@@ -20,6 +21,8 @@ export async function decidedEventOwner(
   status: "confirmed" | "declined",
 ): Promise<OwnerContact | null> {
   try {
+    // No owner address is read on behalf of a viewed person.
+    if (readOnlyRefusal(await getPortalViewer())) return null;
     const reread = await caller.supabase.from("events").select("status, approved_by, owner_id").eq("id", eventId).maybeSingle();
     if (reread.error) {
       logCalendarFailure("decision re-read", reread.error);

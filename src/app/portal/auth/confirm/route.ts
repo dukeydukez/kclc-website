@@ -6,6 +6,7 @@ import { logPortalFailure } from "@/lib/portal/log";
 import { nudgePushDrain } from "@/lib/portal/push/nudge";
 import { portalCookieOptions } from "@/lib/portal/session-cookies";
 import { createPortalServerClient } from "@/lib/portal/supabase/server";
+import { getPortalViewer, readOnlyRefusal } from "@/lib/portal/view-as/viewer";
 
 const ALLOWED_TYPES = ["signup", "email", "recovery", "magiclink", "invite"] as const;
 type ConfirmType = (typeof ALLOWED_TYPES)[number];
@@ -33,6 +34,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return to(request, "/portal/sign-in?error=1");
   }
 
+  // Read before verifyOtp swaps the session: an admin viewing as someone who opens a
+  // sign-up link still gets signed in, but nobody is emailed from their session.
+  const viewingAs = readOnlyRefusal(await getPortalViewer()) !== null;
+
   let userId: string | undefined;
   try {
     const supabase = await createPortalServerClient();
@@ -49,7 +54,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   if (type === "signup") {
     try {
-      await notifyAdminsOfSignup(userId);
+      if (!viewingAs) await notifyAdminsOfSignup(userId);
     } catch (err) {
       // notifyAdminsOfSignup never throws by contract; this guards the redirect regardless.
       console.error("[portal confirm] admin email failed", err instanceof Error ? err.name : "unknown");

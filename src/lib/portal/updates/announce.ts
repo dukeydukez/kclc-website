@@ -3,6 +3,7 @@ import { sendPortalBatch } from "../email/batch";
 import { announcementEmail } from "../email/templates";
 import { portalEnv } from "../env";
 import { createPortalAdminClient } from "../supabase/admin";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import { renderPostMarkdown } from "./markdown";
 
 // The only service-role read in updates: the recipient list for a church-wide
@@ -48,6 +49,8 @@ async function recipients(): Promise<string[] | null> {
  */
 export async function announceChurchWide(post: AnnouncedPost): Promise<AnnounceOutcome> {
   try {
+    // Nobody is emailed on behalf of a viewed person. The post insert is refused first; this is the backstop.
+    if (readOnlyRefusal(await getPortalViewer())) return { kind: "failed" };
     const env = portalEnv();
     if (!env.secretKey) {
       log("skipped", "SUPABASE_SECRET_KEY is not set");

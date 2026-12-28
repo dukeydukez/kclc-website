@@ -6,6 +6,7 @@
 // with the service role and send.
 import { fieldErrorsOf } from "../auth/schema";
 import { calendarCaller } from "../calendar/session";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import { relayContact } from "./relay";
 import { CONTACT_LIMIT_MESSAGE, type ContactFields, contactSchema } from "./schema";
 
@@ -31,6 +32,10 @@ export async function contactPerson(input: ContactFields): Promise<ContactResult
   const parsed = contactSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: FIX_FIELDS, fieldErrors: fieldErrorsOf(parsed.error) };
   const { toProfileId, message } = parsed.data;
+
+  // relayContact reads both addresses with the service role: never as a viewed person.
+  const readOnly = readOnlyRefusal(await getPortalViewer());
+  if (readOnly) return readOnly;
 
   let senderId: string;
   try {

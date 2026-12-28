@@ -1,6 +1,12 @@
 import "server-only";
 import { createPortalAdminClient } from "../supabase/admin";
+import { getPortalViewer, readOnlyRefusal } from "../view-as/viewer";
 import { logFailure } from "./guard";
+
+/** True while a Super Admin is viewing as someone: the Auth admin API bypasses every database rule, so refuse first. */
+async function viewing(): Promise<boolean> {
+  return readOnlyRefusal(await getPortalViewer()) !== null;
+}
 
 // The only service-role (Auth admin) calls in the admin area. Callers must have
 // passed requireAdmin() and, for bans and resets, requireAal2().
@@ -11,6 +17,7 @@ export const BAN_FOREVER = "876000h";
 /** Sets or lifts ("none") a sign-in ban. Never throws; false means it failed. */
 export async function setBan(userId: string, banDuration: string): Promise<boolean> {
   try {
+    if (await viewing()) return false;
     const { error } = await createPortalAdminClient().auth.admin.updateUserById(userId, { ban_duration: banDuration });
     if (error) logFailure("auth ban", error);
     return !error;
@@ -23,6 +30,7 @@ export async function setBan(userId: string, banDuration: string): Promise<boole
 /** True when Auth reports a ban that hasn't run out. Null when Auth can't be read (callers refuse). */
 export async function isBanned(userId: string, nowMs: number): Promise<boolean | null> {
   try {
+    if (await viewing()) return null;
     const { data, error } = await createPortalAdminClient().auth.admin.getUserById(userId);
     if (error || !data?.user) {
       logFailure("auth user read", error);
@@ -39,6 +47,7 @@ export async function isBanned(userId: string, nowMs: number): Promise<boolean |
 /** Deletes every two-step factor on the account. Null when the factors can't be listed. */
 export async function deleteAllFactors(userId: string): Promise<{ deleted: number; failed: number } | null> {
   try {
+    if (await viewing()) return null;
     const admin = createPortalAdminClient();
     const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
     if (error) {

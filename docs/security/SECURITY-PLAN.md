@@ -128,6 +128,25 @@ Rows tagged "(portal alerts, this branch)" belong to `feat/portal-notifications`
 | Supabase Data API directly (anon or another user's key) | H | RLS on every table, RESTRICTIVE two-step policy, helper functions `security definer` with an empty `search_path`, rate-limit logs with no grants to `anon` or `authenticated`. The `portal` schema is exposed on purpose (`docs/portal/LAUNCH-CHECKLIST.md`, section 1). Realtime "Allow public access" must be off (same file, Online now release). |
 | Sensitive folders (Altar Call, Intercession) | M | A laptop left signed in: the folder relocks 15 minutes after the code, or at once with "Lock now". A forwarded download link: it expires after 60 seconds and is already in the record. A stolen session token: opens nothing unless that session entered a code in the last 15 minutes, and every use is recorded. A content admin adding themselves to the ministry: refused by the membership guard. A content admin deleting the ministry or folder to destroy its files: refused (no delete grant on ministries; `on delete restrict` on folders and files; `guard_folder_sensitive` refuses API deletes of a sensitive folder by anyone but a super admin). A super admin browsing out of curiosity: their opens are in the same record, which no one can edit. Accepted insider risk: an upload token that outlives the lock (up to 2 hours), and members keeping copies of files they download. Staff can also learn whether a ministry has a sensitive folder (never its name or files). |
 
+## View as and the service role
+
+While a Super Admin views the portal as someone, the database refuses every write and the proxy refuses every non-GET (see the view-as design). The service role bypasses both, so each path that uses it and starts from a signed-in request refuses first, before `createPortalAdminClient()` runs. Audit of every `createPortalAdminClient` user (`grep -rln createPortalAdminClient src`), with the test that pins each row in `src/lib/portal/view-as/service-role.test.ts` (this branch, `feat/portal-view-as`):
+
+| Path | Triggered by | While viewing |
+|---|---|---|
+| `api/portal/calendar/[token]`, `push/drain`, `security-alerts/drain`, `storage-sweep`, `word-drafts`, `word-drafts/remind`, `api/portal/digest` | A token or `CRON_SECRET`; the proxy skips them; no session | Not reachable as a viewer. No change. |
+| `src/lib/events/public.ts`, `api/contact`, `api/subscribe` (throttle) | The public site; no portal session | No change. |
+| `admin/digest-load.ts` (`weekRun`) | An admin page GET; reads only, no per-person data | Allowed. |
+| `files/unlock.ts` grant | A session request (unlock screen) | Refused after input validation, before the code check and the grant. |
+| `files/sensitive-sign.ts` | A session request (download or view in a sensitive folder) | Refused before the ticket check and the signing. |
+| `auth/notify-admins.ts` | The email-confirmation route | The sign-in confirmation still completes; the notify step is skipped when the request arrived while viewing. |
+| `updates/announce.ts` | A session request (church-wide post) | Refused (reported as not sent). The post insert is already refused by the database. |
+| `auth/throttle.ts` `allowPushSave` | A session request (`savePushSubscription`) | Refused by the action's read-only check before the throttle. |
+| `admin/auth-admin.ts` (`setBan`, `isBanned`, `deleteAllFactors`) | Admin actions and offboarding | Refused inside each function, behind the callers' own read-only check. |
+| `calendar/owner-contact.ts` | A session request (approve or decline an event) | Refused before the owner's address is read. |
+| `directory/relay.ts` | A session request (Contact me) | Refused in `contactPerson`, before the rate-limit record and the address read. |
+| `digest/live.ts` manual send | A session request (`sendDigestNow`) | Refused by the action's read-only check before the digest dependencies are built. |
+
 ## 5. Launch criteria
 
 - Gate 2 checks that apply: all of them.
