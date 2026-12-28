@@ -334,7 +334,10 @@ export function PlanEditor({
         <SectionNav active={active} openBySection={openBySection} content={content} onPick={pick} />
         <div className="flex min-w-0 flex-col gap-6">
           <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-navy/5 sm:p-7">
-            <SectionForm key={`${formKey}-${section.key}`} section={section} content={content} onAnswer={onAnswer} />
+            {/* While viewing as someone, every field and list button is disabled: nothing typed would be kept. */}
+            <fieldset disabled={readOnly} className="contents">
+              <SectionForm key={`${formKey}-${section.key}`} section={section} content={content} onAnswer={onAnswer} />
+            </fieldset>
             {nextSection ? (
               <div className="mt-6 border-t border-silver/70 pt-4">
                 <button type="button" className={SECONDARY} onClick={() => pick(nextSection.key)}>

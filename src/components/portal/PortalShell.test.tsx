@@ -8,6 +8,8 @@ vi.mock("@/lib/portal/auth/actions", () => ({ signOut: vi.fn() }));
 const NONE = { admin: false, plans: false, unread: { updates: false, calendar: false, forum: false, changes: false }, me: null, viewAs: null, viewEnded: null };
 const shellAccess = vi.fn(async () => NONE);
 vi.mock("@/lib/portal/shell/actions", () => ({ shellAccess: () => shellAccess() }));
+const reloadPage = vi.fn();
+vi.mock("./view-as/reload", () => ({ reloadPage: () => reloadPage() }));
 const useOnlinePresence = vi.fn((_opts: unknown): ReadonlySet<string> | null => null);
 vi.mock("@/lib/portal/online/useOnlinePresence", () => ({
   useOnlinePresence: (opts: unknown) => useOnlinePresence(opts),
@@ -483,7 +485,7 @@ describe("PortalFrame", () => {
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Plans" })).toHaveLength(1));
   });
 
-  it("fails closed: a failed access check hides the Admin tab", async () => {
+  it("fails closed: a failed access check hides the Admin tab and reloads the page", async () => {
     pathname = "/portal";
     shellAccess.mockReset();
     shellAccess.mockRejectedValue(new Error("network"));
@@ -492,6 +494,8 @@ describe("PortalFrame", () => {
     pathname = "/portal/updates";
     await act(async () => view.rerender(<PortalFrame viewer={{ ...NONE, admin: true }}><p>body</p></PortalFrame>));
     await waitFor(() => expect(screen.queryAllByRole("link", { name: "Admin" })).toHaveLength(0));
+    // Refused because a view may have started in another tab: only a full load picks that up.
+    expect(reloadPage).toHaveBeenCalled();
   });
 
   describe("the Show me as online switch", () => {

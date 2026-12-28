@@ -30,6 +30,8 @@ vi.mock("../PortalShell", () => ({ PortalShell: ({ children }: { children: React
 vi.mock("../push/BadgeSync", () => ({ BadgeSync: () => <i data-testid="badge-sync" /> }));
 vi.mock("../push/PushDeviceCheck", () => ({ PushDeviceCheck: () => <i data-testid="push-device-check" /> }));
 vi.mock("../push/RegisterWorker", () => ({ RegisterWorker: () => null }));
+const reloadPage = vi.hoisted(() => vi.fn());
+vi.mock("./reload", () => ({ reloadPage }));
 
 const { PortalFrame } = await import("../PortalFrame");
 const { MarkSeen } = await import("../seen/MarkSeen");
@@ -57,6 +59,7 @@ beforeEach(() => {
   markSeen.mockReset();
   markSeen.mockResolvedValue({ ok: true, badge: null });
   onlineMe.mockReset();
+  reloadPage.mockReset();
 });
 afterEach(cleanup);
 
@@ -102,5 +105,39 @@ describe("not viewing", () => {
     expect(view.getByTestId("badge-sync")).toBeTruthy();
     expect(view.getByTestId("push-device-check")).toBeTruthy();
     expect(markSeen).toHaveBeenCalledWith("forum");
+  });
+});
+
+describe("a tab that missed the start or end of a view", () => {
+  it("reloads when the server refuses the shell refresh (a view started in another tab)", async () => {
+    shellAccess.mockRejectedValue(new Error("403"));
+    navigateTwice(BASE);
+    await settle();
+    expect(shellAccess).toHaveBeenCalled();
+    expect(reloadPage).toHaveBeenCalled();
+  });
+
+  it("reloads when the shell refresh says a view is now running", async () => {
+    shellAccess.mockResolvedValue(VIEWING);
+    navigateTwice(BASE);
+    await settle();
+    expect(reloadPage).toHaveBeenCalled();
+  });
+
+  it("a viewing tab reloads on navigation once the view has expired", async () => {
+    const expired: ShellViewer = { ...VIEWING, viewAs: { ...CELINE_BANNER, expiresAt: new Date(Date.now() - 1000).toISOString() } };
+    navigateTwice(expired);
+    await settle();
+    expect(shellAccess).not.toHaveBeenCalled();
+    expect(reloadPage).toHaveBeenCalled();
+  });
+
+  it("guard: a live view and an ordinary refresh never reload", async () => {
+    const live: ShellViewer = { ...VIEWING, viewAs: { ...CELINE_BANNER, expiresAt: new Date(Date.now() + 600_000).toISOString() } };
+    navigateTwice(live);
+    cleanup();
+    navigateTwice(BASE);
+    await settle();
+    expect(reloadPage).not.toHaveBeenCalled();
   });
 });

@@ -11,6 +11,8 @@ vi.mock("@/lib/portal/plans/actions", () => ({ savePlanDraft, submitPlan }));
 const { PlanEditor } = await import("./PlanEditor");
 const { draftKey } = await import("./useAutosave");
 const { fullPlan } = await import("@/lib/portal/plans/fixtures/fullPlan");
+const { ViewAsProvider } = await import("../view-as/ViewAsContext");
+const { CELINE_BANNER } = await import("../view-as/fixtures");
 
 const M = "22222222-2222-4222-8222-222222222222";
 const RESTORE = "Restore what you typed on this device?";
@@ -403,5 +405,30 @@ describe("PlanEditor", () => {
   it("shows a saved, unsubmitted draft with the gold Draft in progress pill", () => {
     render(<PlanEditor plan={plan()} />);
     expect(screen.getByText("Draft in progress").className).toMatch(/bg-gold/);
+  });
+
+  describe("while viewing as someone", () => {
+    it("offers no edits: every field and list button in the section is disabled", () => {
+      render(
+        <ViewAsProvider value={CELINE_BANNER}>
+          <PlanEditor plan={plan({ content: { spending: "Yes", budgetLines: [{ item: "Snacks", costCents: 500 }] } })} />
+        </ViewAsProvider>,
+      );
+      fireEvent.click(sectionButton("Budget & Stewardship"));
+      const item = screen.getByLabelText("Item/initiative") as HTMLInputElement;
+      expect(item.matches(":disabled")).toBe(true);
+      expect(screen.getByLabelText("Yes").matches(":disabled")).toBe(true);
+      const form = item.closest("fieldset");
+      expect(form).not.toBeNull();
+      const controls = Array.from(form!.querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select, button"));
+      expect(controls.length).toBeGreaterThan(2);
+      for (const control of controls) expect(control.matches(":disabled")).toBe(true);
+    });
+
+    it("guard: not viewing, the same fields stay editable", () => {
+      render(<PlanEditor plan={plan({ content: { spending: "Yes", budgetLines: [{ item: "Snacks", costCents: 500 }] } })} />);
+      fireEvent.click(sectionButton("Budget & Stewardship"));
+      expect((screen.getByLabelText("Item/initiative") as HTMLInputElement).matches(":disabled")).toBe(false);
+    });
   });
 });

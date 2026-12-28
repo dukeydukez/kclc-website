@@ -13,6 +13,7 @@ import { PortalShell } from "./PortalShell";
 import { BadgeSync } from "./push/BadgeSync";
 import { PushDeviceCheck } from "./push/PushDeviceCheck";
 import { RegisterWorker } from "./push/RegisterWorker";
+import { reloadPage } from "./view-as/reload";
 import { ViewAsProvider } from "./view-as/ViewAsContext";
 
 const NONE: ShellViewer = { admin: false, plans: false, unread: NO_UNREAD, me: null, viewAs: null, viewEnded: null };
@@ -83,26 +84,39 @@ function useShellViewer(initial: ShellViewer, pathname: string | null, inShell: 
   );
 
   const viewing = Boolean(initial.viewAs);
+  const viewExpiresAt = initial.viewAs?.expiresAt ?? null;
   useEffect(() => {
-    if (viewing || !inShell || pathname === firstPath.current) return;
+    if (!inShell || pathname === firstPath.current) return;
     firstPath.current = null;
+    if (viewing) {
+      // A viewing tab never calls the server from here. Its one signal is the clock: once the
+      // view has run out, a full load lets the layout show the expiry notice and the admin's own portal.
+      if (viewExpiresAt !== null && Date.parse(viewExpiresAt) <= Date.now()) reloadPage();
+      return;
+    }
     let live = true;
     const startedAt = clock.current;
     shellAccess()
       .then((next) => {
         if (!live) return;
+        // A view started in another tab: this tab's controls are live, so start again from the layout.
+        if (next.viewAs) return reloadPage();
         const clearedSince = SEEN_SECTIONS.filter((s) => (clearedAt.current[s] ?? 0) > startedAt);
         const latest = pref.current;
         const me = next.me && latest && latest.at > startedAt ? { ...next.me, showOnline: latest.showOnline } : next.me;
         setViewer({ ...next, unread: withCleared(next.unread, clearedSince), me });
       })
       .catch(() => {
-        if (live) setViewer(NONE);
+        if (!live) return;
+        // Fail closed (no Admin tab) while the page reloads. The proxy refuses this POST when a
+        // view started in another tab, and only a full load picks that up.
+        setViewer(NONE);
+        reloadPage();
       });
     return () => {
       live = false;
     };
-  }, [pathname, inShell, viewing]);
+  }, [pathname, inShell, viewing, viewExpiresAt]);
 
   return viewer;
 }

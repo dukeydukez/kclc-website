@@ -29,6 +29,16 @@ const { ProfileForm } = await import("../account/ProfileForm");
 
 afterEach(cleanup);
 
+const PROFILE = {
+  fullName: "Celine Grant",
+  phone: "",
+  roleTitle: "",
+  directoryShowEmail: false,
+  directoryShowPhone: false,
+  emailAnnouncements: true,
+  emailDigest: true,
+} as ComponentProps<typeof ProfileForm>["initial"];
+
 // While viewing, these return before reading their props, so none are needed.
 function viewing(Component: ComponentType<Record<string, never>>) {
   return render(
@@ -58,15 +68,7 @@ describe("private sections while viewing as", () => {
   });
 
   it("guard: a form says it is read-only and its save button does nothing", () => {
-    const initial = {
-      fullName: "Celine Grant",
-      phone: "",
-      roleTitle: "",
-      directoryShowEmail: false,
-      directoryShowPhone: false,
-      emailAnnouncements: true,
-      emailDigest: true,
-    } as ComponentProps<typeof ProfileForm>["initial"];
+    const initial = PROFILE;
     render(
       <ViewAsProvider value={CELINE_BANNER}>
         <ProfileForm initial={initial} />
@@ -76,5 +78,15 @@ describe("private sections while viewing as", () => {
     const form = document.querySelector("form");
     form?.requestSubmit();
     expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("ProfileForm's fields and Save are disabled while viewing", () => {
+    render(
+      <ViewAsProvider value={CELINE_BANNER}>
+        <ProfileForm initial={PROFILE} />
+      </ViewAsProvider>,
+    );
+    expect(screen.getByLabelText(/Full name/).matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: /save/i }).matches(":disabled")).toBe(true);
   });
 });
