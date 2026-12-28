@@ -211,5 +211,4 @@ Builder's calls, for Dwayne to check:
 - Screens must match, not only the database (section 3a).
 - Staff aren't notified per view; starts and ends go in the admin audit log.
 
-Still open, not blocking the build:
-- Whether to add a line to the pastor-approved access policy before release. Suggested wording: "Super admins can view the portal as you, read-only, to check access. Every view is recorded." Dwayne's call.
+Access policy (Dwayne, December 27): the line "Super admins can view the portal as you, read-only, to check access. Every view is recorded." is added to `docs/portal/ACCESS-POLICY.md` under "Checking what you can see", marked awaiting the pastors' approval. View-as doesn't go live in production until the pastors approve it.

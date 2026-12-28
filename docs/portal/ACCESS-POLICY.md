@@ -65,6 +65,12 @@ Sensitive folders (for example Altar Call and Intercession) open only for that m
 
 Admins and leadership see the most, so they sign in with two steps: their password plus a code from an authenticator app on their phone. The portal asks them to set it up, and after a short set-up window it won't let them carry on without it.
 
+## Checking what you can see
+
+*Awaiting the pastors’ approval; not in force until approved.*
+
+Super admins can view the portal as you, read-only, to check access. Every view is recorded.
+
 ## A yearly check every January
 
 Every January we go through the full list of accounts together. For each person we ask: do they still serve with us, and is their role still right? Anyone who's moved on gets suspended. Anyone whose role has changed gets updated.
