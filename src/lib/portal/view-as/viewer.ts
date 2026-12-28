@@ -1,4 +1,5 @@
 import "server-only";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { cache } from "react";
 import type { ActionResult } from "../auth/schema";
 import { logPortalFailure } from "../log";
@@ -27,9 +28,15 @@ export type PortalViewStatus =
 export const getPortalViewStatus = cache(async (): Promise<PortalViewStatus> => {
   try {
     const supabase = await createPortalServerClient();
-    const { data } = await supabase.auth.getUser();
+    const { data, error: userError } = await supabase.auth.getUser();
     const realUid = data?.user?.id;
-    if (!realUid) return { kind: "signed_out" };
+    if (!realUid) {
+      // Signed out is no error, or a missing session. Any other error (network, an
+      // invalid or expired JWT) could be a signed-in viewer: fail closed.
+      if (!userError || isAuthSessionMissingError(userError)) return { kind: "signed_out" };
+      logPortalFailure("view state read", userError);
+      return { kind: "unreadable" };
+    }
     const { data: rows, error } = await supabase.schema("portal").rpc("my_view_state");
     if (error) {
       logPortalFailure("view state read", error);

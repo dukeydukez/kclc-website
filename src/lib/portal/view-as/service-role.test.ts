@@ -16,6 +16,8 @@ const READ_ONLY = "Read-only while viewing as Celine.";
 
 type Mode = "viewing" | "not_viewing" | "unreadable";
 let mode: Mode = "viewing";
+let userError: unknown = null;
+let signedOut = false;
 const BASE_ROW = {
   status: "approved",
   church_role: "super_admin",
@@ -38,7 +40,7 @@ const createPortalAdminClient = vi.fn(() => adminClient.client);
 vi.mock("@/lib/portal/supabase/admin", () => ({ createPortalAdminClient }));
 const createPortalServerClient = vi.fn(async () => ({
   auth: {
-    getUser: async () => ({ data: { user: { id: A } }, error: null }),
+    getUser: async () => ({ data: { user: signedOut ? null : { id: A } }, error: userError }),
     verifyOtp: async () => ({ data: { user: { id: T } }, error: null }),
   },
   schema: () => ({ rpc: async () => viewState() }),
@@ -68,7 +70,8 @@ vi.mock("@/lib/portal/files/checks", async () => ({
   allowed: async () => true,
 }));
 vi.mock("@/lib/portal/files/record", () => ({ isSensitiveFolder: async () => true }));
-vi.mock("@/lib/portal/push/nudge", () => ({ nudgePushDrain: vi.fn() }));
+const nudgePushDrain = vi.fn();
+vi.mock("@/lib/portal/push/nudge", () => ({ nudgePushDrain }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ getAll: () => [] }) }));
 vi.mock("@/lib/portal/env", async () => ({
@@ -95,6 +98,8 @@ const confirmRequest = () => new NextRequest("https://portal.test/portal/auth/co
 afterEach(() => {
   vi.clearAllMocks();
   mode = "viewing";
+  userError = null;
+  signedOut = false;
 });
 
 describe("each session-triggered service-role path refuses while viewing", () => {
@@ -188,5 +193,28 @@ describe("a signed-in person whose view state can't be read is refused like a vi
     const res = await confirm.GET(confirmRequest());
     expect(res.status).toBe(307);
     expect(createPortalAdminClient).not.toHaveBeenCalled();
+  });
+});
+
+describe("an auth error is not a signed-out visitor", () => {
+  it("getUser failing with a retryable fetch error is refused, not allowed", async () => {
+    signedOut = true;
+    userError = { __isAuthError: true, name: "AuthRetryableFetchError", message: "fetch failed" };
+    const out = await directory.contactPerson({ toProfileId: F, message: "Hello, can we talk this week?" });
+    expect(out).toEqual({ ok: false, error: "We couldn’t confirm whose portal this is. Please try again." });
+    const res = await confirm.GET(confirmRequest());
+    expect(res.status).toBe(307);
+    expect(createPortalAdminClient).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no error", null],
+    ["a missing session", { __isAuthError: true, name: "AuthSessionMissingError", message: "Auth session missing!" }],
+  ])("guard: a genuinely signed-out visitor (%s) still gets the confirm notify and drain", async (_label, err) => {
+    signedOut = true;
+    userError = err;
+    await confirm.GET(confirmRequest());
+    expect(createPortalAdminClient).toHaveBeenCalled();
+    expect(nudgePushDrain).toHaveBeenCalledTimes(1);
   });
 });
