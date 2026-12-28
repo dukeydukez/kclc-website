@@ -161,6 +161,36 @@ describe("tables", () => {
     // Nothing exempt carries it, and nothing outside the covered set does either.
     const covered = new Set(tables.map((t) => t.rel));
     expect(rows.map((r) => r.rel).filter((rel) => !covered.has(rel))).toEqual([]);
+
+    // audit_log carries the audit variant instead; view_as_sessions carries no refusal at all.
+    const { rows: variants } = await db.query<{ rel: string; tgname: string; ok: boolean }>(
+      `select t.tgrelid::regclass::text as rel, t.tgname,
+              t.tgenabled = 'O' and (t.tgtype & 31) = 31
+              and t.tgfoid = 'portal.refuse_while_viewing_audit()'::regprocedure as ok
+         from pg_trigger t
+        where not t.tgisinternal
+          and t.tgfoid in ('portal.refuse_while_viewing()'::regprocedure,
+                           'portal.refuse_while_viewing_audit()'::regprocedure)
+          and t.tgrelid in ('public.audit_log'::regclass, 'portal.view_as_sessions'::regclass)`,
+    );
+    expect(variants).toEqual([{ rel: "audit_log", tgname: "refuse_while_viewing_audit", ok: true }]);
+  });
+
+  it("audit_log refuses every write while viewing except the view_as start and end rows", async () => {
+    await startViewing(f.admin);
+    const insert = (action: string) =>
+      `insert into public.audit_log (actor_id, action, target_type, target_id)
+       values ('${f.superAdmin}', '${action}', 'profile', '${f.staff}')`;
+    const row = "ctid = (select ctid from public.audit_log limit 1)";
+    expectReadOnly(await attempt(viewingClaims(), null, insert("ministry.rename")), "audit insert");
+    expectReadOnly(await attempt(viewingClaims(), null, `update public.audit_log set action = action where ${row}`), "audit update");
+    expectReadOnly(await attempt(viewingClaims(), null, `delete from public.audit_log where ${row}`), "audit delete");
+    expect((await attempt(viewingClaims(), null, insert("view_as.start"))).rows).toBe(1);
+    expect((await attempt(viewingClaims(), null, insert("view_as.end"))).rows).toBe(1);
+    // The API role has no write on audit_log at all, so it can't forge those two either.
+    expect((await attempt(viewingClaims(), "authenticated", insert("view_as.start"))).code).toBe("42501");
+    // Not viewing, trusted writers log as before.
+    expect((await attempt(userClaims(f.superAdmin), null, insert("ministry.rename"))).rows).toBe(1);
   });
 
   it("every table refuses insert, update and delete while viewing", async () => {
@@ -255,65 +285,170 @@ describe("tables", () => {
 });
 
 describe("write RPCs", () => {
-  async function stage(): Promise<{ comment: string; revision: number }> {
-    // An unlock and a fresh unlock attempt for the super admin, so lock and
-    // unlock-failure have something to write.
-    await db.query(
-      "insert into public.sensitive_unlocks (profile_id, session_id, folder_id) values ($1, $2, $3)",
-      [f.superAdmin, SESSION, f.folders.prayer],
-    );
+  type Staged = { comment: string; revision: number; snapshot: string; draft: string; file: string };
+
+  async function stage(): Promise<Staged> {
+    // Unlocks for the super admin and the person viewed, in the viewing
+    // session, and a fresh unlock attempt, so the sensitive functions have
+    // something to write.
+    for (const who of [f.superAdmin, f.sensitiveMember]) {
+      await db.query("insert into public.sensitive_unlocks (profile_id, session_id, folder_id) values ($1, $2, $3)", [
+        who,
+        SESSION,
+        f.folders.prayer,
+      ]);
+    }
     await db.query(
       `insert into public.sensitive_access_log (actor_id, actor_name, kind, folder_id, folder_name)
        values ($1, 'dwayne', 'unlock_attempt', $2, 'Prayer requests')`,
       [f.superAdmin, f.folders.prayer],
     );
-    const { rows: c } = await db.query<{ id: string }>(
-      "select id from public.plan_comments where author_id = $1",
-      [f.lead],
-    );
-    const { rows: p } = await db.query<{ revision: number }>(
-      "select revision from public.ministry_plans where ministry_id = $1",
-      [f.ministries.media],
-    );
-    return { comment: c[0].id, revision: p[0].revision };
+    await db.query("update public.profiles set preferred_name = 'Cece' where id = $1", [f.staff]);
+    // The admin approves plans; Prayer's plan is final, for reopen_plan.
+    await db.query("update public.profiles set approves_plans = true where id = $1", [f.admin]);
+    await db.query("update public.ministry_plans set status = 'final', finalized_at = now() where ministry_id = $1", [
+      f.ministries.prayer,
+    ]);
+    const one = async (sql: string, params: unknown[]) => Object.values((await db.query<Record<string, unknown>>(sql, params)).rows[0])[0];
+    return {
+      comment: (await one("select id from public.plan_comments where author_id = $1", [f.lead])) as string,
+      revision: (await one("select revision from public.ministry_plans where ministry_id = $1", [f.ministries.media])) as number,
+      snapshot: (await one("select id from public.plan_snapshots where ministry_id = $1", [f.ministries.media])) as string,
+      draft: (await one("select id from public.word_drafts where status = $1", ["draft"])) as string,
+      file: (await one("select id from public.files where folder_id = $1", [f.folders.prayer])) as string,
+    };
   }
 
-  it("write RPCs are refused while viewing", async () => {
-    const { comment, revision } = await stage();
+  /**
+   * Every volatile function in portal or public that authenticated can
+   * execute and whose source writes a table (schema-qualified, optionally
+   * quoted: search_path is '' everywhere, which the test also asserts).
+   */
+  async function writingFunctions(): Promise<{ fn: string; path: boolean }[]> {
+    const { rows } = await db.query<{ fn: string; path: boolean }>(
+      `select n.nspname || '.' || p.proname as fn,
+              coalesce('search_path=""' = any(p.proconfig), false) as path
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ('portal', 'public') and p.prokind = 'f' and p.provolatile = 'v'
+          and p.prorettype <> 'trigger'::regtype
+          and has_function_privilege('authenticated', p.oid, 'execute')
+          and p.prosrc ~* '(insert\\s+into|update|delete\\s+from)\\s+"?[a-z_]+"?\\.'
+        order by 1`,
+    );
+    return rows;
+  }
+
+  /** The view-as functions themselves: they write only the two tables that stay open. */
+  const VIEW_AS = ["portal.end_view_as", "portal.start_view_as"];
+  /** Writing functions that may run while viewing, with the reason. Expected empty. */
+  const ALLOWED: Record<string, string> = {};
+
+  function calls(s: Staged): Record<string, { as: string; sql: string; params?: unknown[] }> {
     const key = "k".repeat(87);
     const auth = "a".repeat(22);
-    const calls: { as: string; sql: string; params?: unknown[] }[] = [
-      { as: f.staff, sql: "select portal.mark_seen('{updates}')" },
-      { as: f.admin, sql: "select portal.record_contact($1)", params: [f.staff] },
-      { as: f.staff, sql: "select portal.set_push_pref('updates', true)" },
-      {
+    const mine = `https://fcm.googleapis.com/fcm/send/superAdmin`;
+    return {
+      "portal.admin_clear_preferred_name": { as: f.otherSuperAdmin, sql: "select portal.admin_clear_preferred_name($1)", params: [f.staff] },
+      "portal.begin_sensitive_unlock_attempt": {
+        as: f.sensitiveMember,
+        sql: "select portal.begin_sensitive_unlock_attempt($1)",
+        params: [f.folders.prayer],
+      },
+      "portal.finalize_plan": { as: f.admin, sql: "select portal.finalize_plan($1, $2)", params: [f.ministries.media, s.snapshot] },
+      "portal.forget_push_endpoint": { as: f.staff, sql: "select portal.forget_push_endpoint($1, $2, $3)", params: [mine, key, auth] },
+      "portal.lock_my_sensitive_folders": { as: f.sensitiveMember, sql: "select portal.lock_my_sensitive_folders()" },
+      "portal.lock_my_session_sensitive_folders": { as: f.sensitiveMember, sql: "select portal.lock_my_session_sensitive_folders()" },
+      "portal.log_admin_action": {
+        as: f.otherSuperAdmin,
+        sql: "select portal.log_admin_action('auth.ban', $1, '{}'::jsonb)",
+        params: [f.staff],
+      },
+      "portal.log_admin_event": {
+        as: f.admin,
+        sql: "select portal.log_admin_event('ministry.rename', 'ministry', $1, '{}'::jsonb)",
+        params: [f.ministries.media],
+      },
+      "portal.log_sensitive_access": {
+        as: f.sensitiveMember,
+        sql: "select portal.log_sensitive_access('view', $1, $2)",
+        params: [f.folders.prayer, s.file],
+      },
+      "portal.mark_seen": { as: f.staff, sql: "select portal.mark_seen('{updates}')" },
+      "portal.offboard_person": { as: f.otherSuperAdmin, sql: "select portal.offboard_person($1)", params: [f.staff] },
+      "portal.queue_test_push": { as: f.staff, sql: "select portal.queue_test_push()" },
+      "portal.record_announcement": { as: f.leadership, sql: "select portal.record_announcement()" },
+      "portal.record_contact": { as: f.admin, sql: "select portal.record_contact($1)", params: [f.staff] },
+      "portal.record_forum_post": { as: f.staff, sql: "select portal.record_forum_post()" },
+      "portal.record_sensitive_unlock_failure": {
+        as: f.sensitiveMember,
+        sql: "select portal.record_sensitive_unlock_failure($1)",
+        params: [f.folders.prayer],
+      },
+      "portal.record_upload": { as: f.staff, sql: "select portal.record_upload()" },
+      "portal.reopen_plan": { as: f.admin, sql: "select portal.reopen_plan($1, 'Board asked for changes')", params: [f.ministries.prayer] },
+      "portal.resolve_plan_comment": { as: f.lead, sql: "select portal.resolve_plan_comment($1, true)", params: [s.comment] },
+      "portal.revoke_calendar_feed": { as: f.otherSuperAdmin, sql: "select portal.revoke_calendar_feed($1)", params: [f.staff] },
+      "portal.rotate_calendar_feed": { as: f.staff, sql: "select portal.rotate_calendar_feed()" },
+      "portal.save_plan_draft": {
+        as: f.lead,
+        sql: "select portal.save_plan_draft($1, '{\"a\":1}'::jsonb, $2)",
+        params: [f.ministries.media, s.revision],
+      },
+      "portal.save_push_subscription": {
         as: f.staff,
         sql: "select portal.save_push_subscription($1, $2, $3, 'Mac')",
         params: ["https://fcm.googleapis.com/fcm/send/new-device", key, auth],
       },
-      { as: f.lead, sql: "select portal.resolve_plan_comment($1, true)", params: [comment] },
-      { as: f.otherSuperAdmin, sql: "select portal.offboard_person($1)", params: [f.staff] },
-      { as: f.sensitiveMember, sql: "select portal.lock_my_sensitive_folders()" },
-      { as: f.staff, sql: "select portal.record_forum_post()" },
-      { as: f.staff, sql: "select portal.record_upload()" },
-      { as: f.leadership, sql: "select portal.record_announcement()" },
-      { as: f.sensitiveMember, sql: "select portal.record_sensitive_unlock_failure($1)", params: [f.folders.prayer] },
-      {
-        as: f.lead,
-        sql: "select portal.save_plan_draft($1, '{\"a\":1}'::jsonb, $2)",
-        params: [f.ministries.media, revision],
+      "portal.set_folder_sensitive": {
+        as: f.otherSuperAdmin,
+        sql: "select portal.set_folder_sensitive($1, true)",
+        params: [f.folders.media],
       },
-      {
+      "portal.set_ministry_writes_plan": {
+        as: f.admin,
+        sql: "select portal.set_ministry_writes_plan($1, false)",
+        params: [f.ministries.media],
+      },
+      "portal.set_my_details": { as: f.staff, sql: "select portal.set_my_details('Celine', 3, 4, null)" },
+      "portal.set_plan_approver": { as: f.otherSuperAdmin, sql: "select portal.set_plan_approver($1, true)", params: [f.leadership] },
+      "portal.set_plan_dates": {
+        as: f.admin,
+        sql: "select portal.set_plan_dates('2027-02-01', '2027-03-01', '2027-04-01')",
+      },
+      "portal.set_push_pref": { as: f.staff, sql: "select portal.set_push_pref('updates', true)" },
+      "portal.submit_plan": {
         as: f.lead,
         sql: "select portal.submit_plan($1, $2, '{\"a\":1}'::jsonb)",
-        params: [f.ministries.media, revision],
+        params: [f.ministries.media, s.revision],
       },
-    ];
-    for (const call of calls) {
+      "portal.touch_push_subscription": { as: f.staff, sql: "select portal.touch_push_subscription($1)", params: [mine] },
+      "public.publish_word_draft": {
+        as: f.admin,
+        sql: "select public.publish_word_draft($1, 'Watch and pray', 'Body')",
+        params: [s.draft],
+      },
+      "public.skip_word_draft": { as: f.admin, sql: "select public.skip_word_draft($1)", params: [s.draft] },
+    };
+  }
+
+  it("every writing function authenticated can call is refused while viewing", async () => {
+    const staged = await stage();
+    const table = calls(staged);
+    const catalogue = await writingFunctions();
+    expect(catalogue.filter((r) => !r.path).map((r) => r.fn)).toEqual([]);
+    const names = catalogue.map((r) => r.fn).filter((fn) => !VIEW_AS.includes(fn));
+    // The catalogue and the test's list agree both ways, so a new writer fails here.
+    expect(names.filter((fn) => !(fn in table) && !(fn in ALLOWED))).toEqual([]);
+    expect(Object.keys(table).filter((fn) => !names.includes(fn))).toEqual([]);
+
+    const notRefused: string[] = [];
+    for (const fn of names.filter((n) => n in table)) {
+      const call = table[fn];
       await startViewing(call.as);
       const outcome = await attempt(viewingClaims(), "authenticated", call.sql, call.params);
-      expect({ sql: call.sql, message: outcome.message }).toEqual({ sql: call.sql, message: expect.stringMatching(READ_ONLY) });
+      if (!READ_ONLY.test(outcome.message ?? "")) notRefused.push(`${fn}: ${outcome.code ?? "ok"} ${outcome.message ?? ""}`);
     }
+    expect(notRefused).toEqual([]);
   });
 
   it("guard: no definer function authenticated can call writes outside public and portal unchecked", async () => {

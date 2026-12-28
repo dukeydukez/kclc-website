@@ -15,14 +15,24 @@
 --    no session row, so is_viewing() is false for them.
 -- 2. Trigger refuse_while_viewing, before insert or update or delete, for each
 --    row, on every base table in public and portal, attached by a loop over
---    information_schema.tables. Exactly two exceptions, so start_view_as and
---    end_view_as keep working while viewing:
---      portal.view_as_sessions   the viewing state itself
---      public.audit_log          'view_as.start' / 'view_as.end'
+--    information_schema.tables. Two tables are left out of the loop:
+--      portal.view_as_sessions   the viewing state itself; the only table
+--                                with no refusal at all
+--      public.audit_log          gets its own variant (2a) instead
 --    Any table created after this migration needs its own
 --      create trigger refuse_while_viewing before insert or update or delete
 --        on <table> for each row execute function portal.refuse_while_viewing();
 --    src/test/pg/view-as-read-only.test.ts fails until it has one.
+-- 2a. portal.refuse_while_viewing_audit() and trigger
+--    refuse_while_viewing_audit on public.audit_log, same shape: while
+--    viewing, refuses every insert, update and delete except an insert whose
+--    action is 'view_as.start' or 'view_as.end', so start_view_as and
+--    end_view_as can still log. Every other audit writer that authenticated
+--    can reach (log_admin_event, log_admin_action, the audit_* triggers) is
+--    refused, because Task 2 made their gates judge the viewed person. Those
+--    two actions can't be forged another way: log_admin_event and
+--    log_admin_action accept only their own fixed action lists, and
+--    authenticated has no direct write on audit_log.
 -- 3. storage.objects: restrictive policies portal_view_as_no_insert,
 --    portal_view_as_no_update and portal_view_as_no_delete, each
 --    not (select portal.is_viewing()). Restrictive rather than an edit to
@@ -72,6 +82,30 @@ begin
   end loop;
 end
 $$;
+
+-- 2a --------------------------------------------------------------------------
+create function portal.refuse_while_viewing_audit()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if portal.is_viewing()
+     and not (tg_op = 'INSERT' and new.action in ('view_as.start', 'view_as.end')) then
+    raise exception 'view_as_read_only' using errcode = 'P0001';
+  end if;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end
+$$;
+
+revoke all on function portal.refuse_while_viewing_audit() from public, anon, authenticated, service_role;
+
+create trigger refuse_while_viewing_audit
+  before insert or update or delete on public.audit_log
+  for each row execute function portal.refuse_while_viewing_audit();
 
 -- 3 ---------------------------------------------------------------------------
 create policy portal_view_as_no_insert on storage.objects as restrictive
