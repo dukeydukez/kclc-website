@@ -25,7 +25,13 @@
 --    person viewed. If the session's row already existed, its viewing is
 --    closed first: 'view_as.end' {"reason":"expired"} when it had lapsed by
 --    time, {"reason":"switch"} when it named a different target (a same-target
---    restart just extends). So every start has exactly one end in the log.
+--    restart just extends). That close is decided under the row lock, so a
+--    switch or lapse is logged as an end before the new start. It is not a
+--    strict one-end-per-start pairing: two concurrent first starts in one
+--    session find no row to lock, and the later upsert replaces the earlier
+--    target with no end logged for it; a same-target restart logs a second
+--    start for the same viewing. Read the log as starts and ends per session,
+--    not as matched pairs.
 --    portal.end_view_as(reason default 'exit') deletes this session's row for
 --    admin_id = auth.uid() whatever its expiry, logs 'view_as.end' with the
 --    reason only when a row was deleted, and returns whether one was. It does

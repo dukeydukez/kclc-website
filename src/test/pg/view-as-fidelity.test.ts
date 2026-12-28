@@ -105,7 +105,11 @@ describe("inventory", () => {
     expect(policies.map((p) => p.name)).toEqual(held);
 
     const functions = await functionNames("p.prosrc like '%auth.uid()%'");
-    const kept = new Set(INVENTORY.keep.map((k) => k.fn));
+    // Part 3's write guards (20261227000300) come after the generated
+    // inventory, so it can't list them. They read auth.uid() only to return
+    // early when there is no caller, and never serve a read.
+    const writeGuards = ["portal.refuse_while_viewing()", "portal.refuse_while_viewing_audit()"];
+    const kept = new Set([...INVENTORY.keep.map((k) => k.fn), ...writeGuards]);
     expect(functions.map((r) => r.fn).filter((fn) => !kept.has(fn))).toEqual([]);
     for (const fn of INVENTORY.swap) expect(kept.has(fn)).toBe(false);
   });
@@ -261,7 +265,9 @@ describe("fidelity", () => {
   });
 
   it("fidelity: storage objects a viewer can sign match the person's", async () => {
-    // The person holds a live unlock of the sensitive folder: still nothing in it signs while viewing.
+    // The person holds a live unlock of the sensitive folder and a fresh read
+    // ticket (an upload in flight: an object with no files row yet), so they
+    // can read that object; still nothing in a sensitive folder signs while viewing.
     const folder = f.folders.prayer;
     const memberSession = defaultSessionId(f.sensitiveMember);
     const { rows } = await db.query<{ id: string }>(
@@ -275,6 +281,17 @@ describe("fidelity", () => {
     );
     const sensitive = (await db.query<{ id: string }>("select id from public.folders where sensitive")).rows.map((r) => `${r.id}/`);
     const inSensitive = (name: string) => sensitive.some((prefix) => name.startsWith(prefix));
+    const inFlight = `${folder}/in-flight-upload.pdf`;
+    await db.query("insert into storage.objects (bucket_id, name, owner) values ('portal-files', $1, $2)", [
+      inFlight,
+      f.sensitiveMember,
+    ]);
+    await db.query(
+      `insert into public.sensitive_access_log
+         (actor_id, actor_name, kind, unlock_id, folder_id, folder_name, storage_path, session_id)
+       values ($1, 'intercessor', 'upload', $2, $3, 'Prayer requests', $4, $5)`,
+      [f.sensitiveMember, rows[0].id, folder, inFlight, memberSession],
+    );
     // Signing a link (createSignedUrl) needs the object readable as the caller in this bucket.
     const objects = "select name from storage.objects where bucket_id = 'portal-files' order by 1";
 
@@ -282,6 +299,8 @@ describe("fidelity", () => {
       const person = (await (await asPerson(who))<{ name: string }>(objects)).map((r) => r.name);
       const viewing = (await (await viewerFor(who))<{ name: string }>(objects)).map((r) => r.name);
       expect(person.length).toBeGreaterThan(0);
+      // Without this the sensitive branch is vacuous: the person must really read one.
+      if (who === f.sensitiveMember) expect(person.some(inSensitive)).toBe(true);
       expect(viewing.filter(inSensitive)).toEqual([]);
       expect(viewing.sort()).toEqual(person.filter((n) => !inSensitive(n)).sort());
     }

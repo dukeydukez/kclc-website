@@ -12,7 +12,9 @@
 --    through unchanged. Security definer so every writer can reach
 --    is_viewing() (anon and the auth admin role have no execute grant on it,
 --    and trigger functions get none either). Service role, cron and anon have
---    no session row, so is_viewing() is false for them.
+--    no session row, so is_viewing() is false for them; a write with no
+--    auth.uid() returns before calling is_viewing() at all, so bulk trusted
+--    writes skip the per-row lookup.
 -- 2. Trigger refuse_while_viewing, before insert or update or delete, for each
 --    row, on every base table in public and portal, attached by a loop over
 --    information_schema.tables. Two tables are left out of the loop:
@@ -49,6 +51,14 @@ language plpgsql security definer
 set search_path = ''
 as $$
 begin
+  -- With no caller (service role, cron, the auth admin) nobody can be viewing:
+  -- return before the per-row viewer_id() lookup, so bulk trusted writes stay cheap.
+  if (select auth.uid()) is null then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+    return new;
+  end if;
   if portal.is_viewing() then
     raise exception 'view_as_read_only' using errcode = 'P0001';
   end if;
@@ -90,6 +100,13 @@ language plpgsql security definer
 set search_path = ''
 as $$
 begin
+  -- Same early return as refuse_while_viewing(): no caller, no view check.
+  if (select auth.uid()) is null then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+    return new;
+  end if;
   if portal.is_viewing()
      and not (tg_op = 'INSERT' and new.action in ('view_as.start', 'view_as.end')) then
     raise exception 'view_as_read_only' using errcode = 'P0001';

@@ -13,6 +13,11 @@
 // whenever the exit failed. It signs out even when end_view_as fails; the
 // orphan view row lapses within 30 minutes and prune_logs sweeps it. The
 // cleared session cookies ride on this response.
+//
+// In that same failure case the device's alert subscription stays: the view
+// row is still live, so the read-only trigger refuses forget_push_endpoint
+// and the refusal is only logged. Harmless: the subscription is the admin's
+// own, held on auth.uid(), never the viewed person's.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { endPortalSession } from "@/lib/portal/auth/end-session";

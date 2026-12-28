@@ -282,6 +282,48 @@ describe("tables", () => {
     expect(outcome.code).toBeUndefined();
     expect(outcome.rows).toBeGreaterThan(0);
   });
+
+  it("a write with no auth.uid() never asks whether anyone is viewing", async () => {
+    // is_viewing() swapped for one that throws: a trigger that consulted it
+    // would fail the write. Service role, cron and the auth admin carry no sub.
+    const run = async (claims: Claims) => {
+      let out: Outcome[] = [];
+      await db.transaction(async (tx) => {
+        await tx.query(
+          `create or replace function portal.is_viewing() returns boolean
+           language plpgsql security definer set search_path = '' as $$
+           begin raise exception 'is_viewing_called'; end $$`,
+        );
+        await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+        const results: Outcome[] = [];
+        for (const sql of [
+          "update public.posts set title = title",
+          "delete from public.audit_log",
+          `insert into public.audit_log (actor_id, action, target_type, target_id)
+           values ('${f.superAdmin}', 'ministry.rename', 'profile', '${f.staff}')`,
+        ]) {
+          await tx.query("savepoint probe");
+          try {
+            const r = await tx.query(sql);
+            results.push({ rows: r.affectedRows ?? 0 });
+          } catch (error) {
+            const e = error as { code?: string; message?: string };
+            results.push({ code: e.code, message: e.message, rows: 0 });
+          }
+          await tx.query("rollback to savepoint probe");
+        }
+        out = results;
+        await tx.rollback();
+      });
+      return out;
+    };
+    for (const o of await run({ role: "service_role" })) {
+      expect(o.message).toBeUndefined();
+      expect(o.rows).toBeGreaterThan(0);
+    }
+    // Guard: with a signed-in caller the check runs, so the swap is live.
+    for (const o of await run(userClaims(f.staff))) expect(o.message).toBe("is_viewing_called");
+  });
 });
 
 describe("write RPCs", () => {

@@ -469,6 +469,33 @@ describe("proxy while a Super Admin views as someone", () => {
     expect(new URL(res.headers.get("location") ?? "").searchParams.get("error")).toBe("1");
   });
 
+  it("refuses a write to a public page when my_view_state errors", async () => {
+    viewing();
+    viewStateError = { code: "XX000" };
+    const res = await proxy(
+      request("/portal/sign-in", {}, { method: "POST", headers: { "Next-Action": "abc123" } }),
+    );
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "unavailable", reason: "access_error" });
+    expect(res.headers.get("cache-control")).toBe(NO_STORE);
+    const read = await proxy(request("/portal/sign-in"));
+    expect(read.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("refuses a write to a public page on a broken view row", async () => {
+    viewing({ viewing_as_role: "pope" });
+    const res = await proxy(request("/portal/reset", {}, { method: "POST" }));
+    expect(res.status).toBe(503);
+  });
+
+  it("guard: a signed-out visitor can still POST to sign-in", async () => {
+    viewStateError = { code: "XX000" };
+    const res = await proxy(
+      request("/portal/sign-in", {}, { method: "POST", headers: { "Next-Action": "abc123" } }),
+    );
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
   it("fails closed on a broken view row, never falling back to the admin’s own view", async () => {
     viewing({ viewing_as_role: "pope" });
     const page = await proxy(request("/portal/files"));

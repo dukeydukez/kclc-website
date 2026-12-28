@@ -78,8 +78,19 @@ export function sensitiveMemberFrom(row: Record<string, unknown> | null | undefi
 /** Redirects, denials and anything carrying a cookie must never sit in a shared cache. */
 const NO_STORE = "private, no-store";
 
-/** An access decision, or the read-only gate's refusal while viewing as someone. */
-type Outcome = AccessDecision | { kind: "refuse" };
+/**
+ * An access decision, the read-only gate's refusal while viewing as someone, or
+ * "unavailable": a write refused because the view state couldn't be read.
+ */
+type Outcome = AccessDecision | { kind: "refuse" } | { kind: "unavailable" };
+
+/** Same shape as apiDenial() gives an access_error, the proxy's existing fail-closed answer. */
+const UNAVAILABLE = { status: 503, body: { error: "unavailable", reason: "access_error" } } as const;
+
+function isReadMethod(method: string): boolean {
+  const m = method.toUpperCase();
+  return m === "GET" || m === "HEAD";
+}
 
 /** Turns a decision into the outgoing response, carrying any refreshed session cookies. */
 function finish(
@@ -93,6 +104,8 @@ function finish(
   let out = session.response;
   if (decision.kind === "refuse") {
     out = NextResponse.json(READ_ONLY_DENIAL.body, { status: READ_ONLY_DENIAL.status });
+  } else if (decision.kind === "unavailable") {
+    out = NextResponse.json(UNAVAILABLE.body, { status: UNAVAILABLE.status });
   } else if (decision.kind !== "allow") {
     const denial = isPortalApiPath(path) ? apiDenial(decision) : null;
     out = denial
@@ -227,6 +240,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       console.error("[portal proxy] sign-out failed", error instanceof Error ? error.name : "unknown");
     }
     return finish(request, decision, session, true, nowMs);
+  }
+
+  // A signed-in session whose view state can't be read might be viewing as
+  // someone. decidePortalAccess still allows public pages (sign-in, reset) on
+  // an access error, so refuse writes there: 503, the same answer an API gets
+  // for access_error, since nothing says this session is viewing. Signed-out
+  // visitors never reach this line.
+  if (decision.kind === "allow" && (viewRead.error || broken) && !isReadMethod(request.method)) {
+    return finish(request, { kind: "unavailable" }, session, true, nowMs);
   }
 
   if (decision.kind !== "allow" || !viewing) return finish(request, decision, session, true, nowMs);

@@ -143,13 +143,15 @@ While a Super Admin views the portal as someone, the database refuses every writ
 | `files/sensitive-sign.ts` | A session request (download or view in a sensitive folder) | Refused before the ticket check and the signing. |
 | `auth/notify-admins.ts` | The email-confirmation route | The sign-in confirmation still completes; the notify step is skipped when the request arrived while viewing or with an unreadable view state. |
 | In-process push drain (`nudgePushDrain()` in the confirm route, `drainPushOutbox` with the service role) | The email-confirmation GET (the proxy's non-GET gate doesn't apply) | Skipped when the request arrived while viewing or with an unreadable view state. The minute cron sweep still delivers the alert. |
-| `auth/throttle.ts` `allowAuthAttempt` (`auth/actions.ts`) | Sign-in and sign-up POST server actions | Not reachable while viewing: the proxy refuses non-GET while viewing. No change. |
+| `auth/throttle.ts` `allowAuthAttempt` (`auth/actions.ts`) | Sign-in and sign-up POST server actions | Not reachable while viewing: the proxy refuses non-GET while viewing, and refuses a signed-in session's non-GET to these public pages with 503 when its view state can't be read. No change. |
 | `updates/announce.ts` | A session request (church-wide post) | Refused (reported as not sent). The post insert is already refused by the database. |
 | `auth/throttle.ts` `allowPushSave` | A session request (`savePushSubscription`) | Refused by the action's read-only check before the throttle. |
 | `admin/auth-admin.ts` (`setBan`, `isBanned`, `deleteAllFactors`) | Admin actions and offboarding | Refused inside each function, behind the callers' own read-only check. |
 | `calendar/owner-contact.ts` | A session request (approve or decline an event) | Refused before the owner's address is read. |
 | `directory/relay.ts` | A session request (Contact me) | Refused in `contactPerson`, before the rate-limit record and the address read. |
 | `digest/live.ts` manual send | A session request (`sendDigestNow`) | Refused by the action's read-only check before the digest dependencies are built. |
+
+Rollback (from the view-as plan, Task 10): dropping the `refuse_while_viewing` triggers is not a rollback, it removes the write guard. Roll back by deleting every `portal.view_as_sessions` row and revoking `execute` on `portal.start_view_as` from `authenticated`. `viewer_id()` then always equals `auth.uid()`, so no session can view as anyone and every read and write judges the real caller.
 
 ## 5. Launch criteria
 
