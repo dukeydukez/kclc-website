@@ -19,7 +19,7 @@ import { SeedEnded } from "./SeedEnded";
 // warning adds the line for someone who'd be blocked; long a long name and five
 // ministries; member a member in no ministry; ending the last moment of a view;
 // confirm the Account card with View as (click it for the confirm step);
-// ended the notice after a view ran out (named; ended-plain without a name);
+// urgent 3 minutes left (bold minutes); ended the notice after a view ran out (named; ended-plain without a name);
 // notopened the page a closed file lands on. Buttons here call nothing real.
 export const dynamic = "force-dynamic";
 
@@ -47,6 +47,7 @@ function bannerFor(state: string): BannerValue {
     };
   }
   if (state === "member") return { ...base, name: "Marcus Bell", firstName: "Marcus", role: "member", ministries: [] };
+  if (state === "urgent") return { ...base, expiresAt: new Date(Date.now() + 3 * MINUTE).toISOString() };
   if (state === "ending") return { ...base, expiresAt: new Date(Date.now() - 1_000).toISOString() };
   return base;
 }

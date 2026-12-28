@@ -41,4 +41,17 @@ describe("/portal/files/not-opened", () => {
     getPortalViewer.mockResolvedValue(null);
     await expect(open("sensitive")).rejects.toThrow("NEXT_NOT_FOUND");
   });
+
+  it("uses the portal's serif page title and no eyebrow", async () => {
+    const { container } = await open("sensitive");
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.className).toContain("font-[family-name:var(--font-display)]");
+    expect(h1.className).not.toMatch(/\bfont-bold\b/);
+    expect(container.textContent).not.toMatch(/read-only/i);
+  });
+
+  it("doesn't tell the admin to download from a page with no download", async () => {
+    await open("preview");
+    expect(screen.getByText("This file can’t be previewed.")).toBeTruthy();
+  });
 });

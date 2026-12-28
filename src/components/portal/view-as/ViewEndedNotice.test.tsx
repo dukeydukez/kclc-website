@@ -11,10 +11,19 @@ beforeEach(() => sessionStorage.clear());
 afterEach(cleanup);
 
 describe("ViewEndedNotice", () => {
-  it("names the person when the banner remembered them, then forgets", () => {
+  it("names the person when the banner remembered them, and again on a second mount", () => {
     sessionStorage.setItem(ENDED_KEY, JSON.stringify({ name: "Celine R.", at: Date.now() }));
+    const first = render(<ViewEndedNotice />);
+    expect(screen.getAllByText(NAMED)).toHaveLength(1);
+    first.unmount();
     render(<ViewEndedNotice />);
     expect(screen.getAllByText(NAMED)).toHaveLength(1);
+  });
+
+  it("forgets the name on Dismiss", () => {
+    sessionStorage.setItem(ENDED_KEY, JSON.stringify({ name: "Celine R.", at: Date.now() }));
+    render(<ViewEndedNotice />);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(sessionStorage.getItem(ENDED_KEY)).toBeNull();
   });
 

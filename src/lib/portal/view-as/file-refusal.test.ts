@@ -5,17 +5,9 @@ import {
   NOT_OPENED_COPY,
   notOpenedHref,
   parseNotOpenedReason,
-  reasonForRefusal,
 } from "./file-refusal";
 
 describe("file refusal while viewing", () => {
-  it("maps fileLink's refusals to a reason", () => {
-    expect(reasonForRefusal(SENSITIVE_CLOSED)).toBe("sensitive");
-    expect(reasonForRefusal("This file can’t be previewed. Download it instead.")).toBe("preview");
-    expect(reasonForRefusal("We couldn’t find that file.")).toBe("missing");
-    expect(reasonForRefusal("anything else")).toBe("missing");
-  });
-
   it("builds the page link from the reason only", () => {
     expect(notOpenedHref("sensitive")).toBe(`${FILE_NOT_OPENED_PATH}?why=sensitive`);
   });

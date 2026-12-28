@@ -12,7 +12,7 @@ const filesCaller = vi.fn();
 vi.mock("@/lib/portal/files/session", () => ({ filesCaller, logFilesFailure: vi.fn() }));
 
 const fileLink = vi.fn();
-vi.mock("@/lib/portal/files/link", () => ({ fileLink }));
+vi.mock("@/lib/portal/files/link", async (importOriginal) => ({ ...(await importOriginal<object>()), fileLink }));
 
 // Neither the service role nor a server action may be reached from this route.
 const createPortalAdminClient = vi.fn(() => {
@@ -24,6 +24,10 @@ vi.mock("@/lib/portal/files/actions", () => ({ viewUrl: actionCalled, downloadUr
 vi.mock("@/lib/portal/forum/attachments", () => ({ forumAttachmentUrl: actionCalled }));
 
 const { GET } = await import("./route");
+const { NOT_FOUND, NO_PREVIEW } = await import("@/lib/portal/files/link");
+const { GENERIC } = await import("@/lib/portal/files/checks");
+const { SENSITIVE_CLOSED } = await import("@/lib/portal/files/copy");
+const { NOT_OPENED_COPY } = await import("@/lib/portal/view-as/file-refusal");
 
 const SIGNED = "https://x.supabase.co/storage/v1/object/sign/portal-files/a.pdf?token=t";
 const FILE = "22222222-2222-4222-8222-222222222222";
@@ -76,15 +80,24 @@ describe("GET /api/portal/view-as/file", () => {
 
   it("sends a refused file to the not-opened page with the reason, never the copy, in the URL", async () => {
     const page = (why: string) => `http://localhost/portal/files/not-opened?why=${why}`;
-    fileLink.mockResolvedValue({ ok: false, error: "This folder is sensitive. Its files stay closed while viewing." });
+    fileLink.mockResolvedValue({ ok: false, error: SENSITIVE_CLOSED });
     let res = await call(`source=library&id=${FILE}&kind=view`);
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(page("sensitive"));
     expect(res.headers.get("cache-control")).toBe("no-store");
 
-    fileLink.mockResolvedValue({ ok: false, error: "This file can’t be previewed. Download it instead." });
+    fileLink.mockResolvedValue({ ok: false, error: NO_PREVIEW });
     res = await call(`source=library&id=${FILE}&kind=view`);
     expect(res.headers.get("location")).toBe(page("preview"));
+
+    fileLink.mockResolvedValue({ ok: false, error: NOT_FOUND });
+    res = await call(`source=library&id=${FILE}&kind=view`);
+    expect(res.headers.get("location")).toBe(page("missing"));
+
+    // A storage failure says "try again", never that the file is missing.
+    fileLink.mockResolvedValue({ ok: false, error: GENERIC });
+    res = await call(`source=library&id=${FILE}&kind=download`);
+    expect(res.headers.get("location")).toBe(page("unavailable"));
 
     filesCaller.mockResolvedValue(null);
     res = await call(`source=library&id=${FILE}&kind=view`);
@@ -104,5 +117,11 @@ describe("GET /api/portal/view-as/file", () => {
     expect(createPortalAdminClient).not.toHaveBeenCalled();
     const src = readFileSync(path.join(__dirname, "route.ts"), "utf8");
     expect(src).not.toMatch(/supabase\/admin|files\/actions|forum\/attachments|createPortalAdminClient/);
+  });
+
+  it("keeps the page copy in step with fileLink's", () => {
+    expect(NOT_OPENED_COPY.missing).toBe(NOT_FOUND);
+    expect(NOT_OPENED_COPY.sensitive).toBe(SENSITIVE_CLOSED);
+    expect(NO_PREVIEW.startsWith(NOT_OPENED_COPY.preview)).toBe(true);
   });
 });

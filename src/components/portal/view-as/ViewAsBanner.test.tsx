@@ -224,6 +224,12 @@ describe("ViewAsBanner", () => {
     expect(reloadPage).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves the live region out of the server HTML, even with under five minutes left", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(<ViewAsBanner value={banner({ expiresAt: at(3) })} />);
+    expect(html).not.toContain("ends in");
+  });
+
   it("remembers who was viewed just before the expiry reload, for the ended notice", () => {
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "setInterval", "clearTimeout", "clearInterval"] });
     vi.setSystemTime(NOW);
@@ -233,6 +239,7 @@ describe("ViewAsBanner", () => {
       vi.advanceTimersByTime(24 * 60_000 + 1_000);
     });
     expect(JSON.parse(sessionStorage.getItem("portal:view-as-ended")!)).toMatchObject({ name: "Celine R." });
+    expect(reloadPage).toHaveBeenCalledTimes(1);
   });
 
   it("banner is burgundy with white text", () => {
@@ -248,5 +255,15 @@ describe("ViewAsBanner", () => {
     for (const name of ["Exit", "Switch person"]) {
       expect(screen.getByRole("button", { name }).className).toMatch(/\bmin-h-11\b/);
     }
+  });
+
+  it("shows Ending now in bold, the most urgent moment", () => {
+    render(<ViewAsBanner value={banner({ expiresAt: at(-0.01) })} />);
+    expect(screen.getByText("Ending now").className).toMatch(/\bfont-semibold\b/);
+  });
+
+  it("has no decorative dot before the name", () => {
+    const { container } = render(<ViewAsBanner value={banner()} />);
+    expect(container.querySelector("[data-view-as-who] .rounded-full")).toBeNull();
   });
 });

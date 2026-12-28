@@ -1,7 +1,7 @@
 // Who a view was as, kept in this tab for the one reload after it runs out.
 // The database stops naming the person once a view lapses, so the banner notes
 // the short name just before its expiry reload and the ended notice reads it
-// once. Only this tab: another tab that loads after the lapse shows the plain line.
+// (see peekEndedView). Only this tab: another tab that loads after the lapse shows the plain line.
 import { z } from "zod";
 
 export const ENDED_KEY = "portal:view-as-ended";
@@ -20,11 +20,15 @@ export function rememberEndedView(name: string, now: number = Date.now()): void 
   }
 }
 
-/** The short name noted for the view that just ended, once; null when there isn't a fresh one. */
-export function takeEndedView(now: number = Date.now()): string | null {
+/**
+ * The short name noted for the view that just ended; null when there isn't a
+ * fresh one. Reading leaves it in place, so a second mount (Strict Mode, or the
+ * frame switching between shell and bare routes) reads the same name; the
+ * notice forgets it on Dismiss, and the freshness window retires it otherwise.
+ */
+export function peekEndedView(now: number = Date.now()): string | null {
   try {
     const raw = sessionStorage.getItem(ENDED_KEY);
-    sessionStorage.removeItem(ENDED_KEY);
     if (raw === null) return null;
     const entry = entrySchema.safeParse(JSON.parse(raw));
     if (!entry.success) return null;
@@ -32,5 +36,14 @@ export function takeEndedView(now: number = Date.now()): string | null {
     return age >= 0 && age <= FRESH_MS ? entry.data.name : null;
   } catch {
     return null;
+  }
+}
+
+/** Drops the noted name. */
+export function forgetEndedView(): void {
+  try {
+    sessionStorage.removeItem(ENDED_KEY);
+  } catch {
+    // Storage off: nothing was kept.
   }
 }

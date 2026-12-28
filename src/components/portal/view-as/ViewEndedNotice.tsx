@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { takeEndedView } from "./ended";
+import { forgetEndedView, peekEndedView } from "./ended";
 
 const FALLBACK = "View as ended after 30 minutes.";
 const named = (name: string) => `Viewing as ${name} ended after 30 minutes.`;
@@ -16,8 +16,8 @@ export function ViewEndedNotice() {
   const [open, setOpen] = useState(true);
   const [line, setLine] = useState<string | null>(null);
   useEffect(() => {
-    const name = takeEndedView();
-    // Storage exists only in the browser, after hydration; read it once and forget it.
+    const name = peekEndedView();
+    // Storage exists only in the browser, after hydration.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLine(name ? named(name) : FALLBACK);
   }, []);
@@ -32,7 +32,10 @@ export function ViewEndedNotice() {
         <button
           type="button"
           className="inline-flex min-h-11 items-center rounded px-2 font-semibold text-navy underline underline-offset-4 hover:text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            forgetEndedView();
+            setOpen(false);
+          }}
         >
           Dismiss
         </button>

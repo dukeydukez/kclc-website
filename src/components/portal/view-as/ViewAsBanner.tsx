@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ROLE_LABELS, ministryList } from "@/components/portal/admin/format";
 import type { ChurchRole } from "@/lib/portal/database.aliases";
 import { shortName } from "@/lib/portal/names";
@@ -74,11 +74,21 @@ function useMinutesLeft(expiresAt: string, onExpire: () => void): number {
 /** The last stretch: the minutes go bold and screen readers hear it once. */
 const URGENT_MINUTES = 5;
 
-/** Fixed at the first minute count inside the last stretch, so the live region speaks once. */
+const noSubscribe = () => () => {};
+
+/** False on the server and during hydration, true once mounted in the browser. */
+const useMounted = () => useSyncExternalStore(noSubscribe, () => true, () => false);
+
+/**
+ * Fixed at the first minute count inside the last stretch, so the live region
+ * speaks once. Only after mount: text already in the server HTML isn't
+ * announced, and the server's clock could disagree with the browser's.
+ */
 function useLastStretch(minutes: number): number | null {
+  const mounted = useMounted();
   const [announced, setAnnounced] = useState<number | null>(null);
   // Set while rendering, once (React's "adjust state when a value changes" pattern).
-  if (minutes > 0 && minutes <= URGENT_MINUTES && announced === null) setAnnounced(minutes);
+  if (mounted && minutes > 0 && minutes <= URGENT_MINUTES && announced === null) setAnnounced(minutes);
   return announced;
 }
 
@@ -170,7 +180,8 @@ export function ViewAsBanner({ value }: { value: BannerValue }) {
   const name = shortName(value.name);
   const minutes = useMinutesLeft(value.expiresAt, () => rememberEndedView(name));
   const announced = useLastStretch(minutes);
-  const urgent = minutes > 0 && minutes <= URGENT_MINUTES;
+  // "Ending now" (0) is the most urgent moment, so it is bold too.
+  const urgent = minutes <= URGENT_MINUTES;
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -203,7 +214,6 @@ export function ViewAsBanner({ value }: { value: BannerValue }) {
           <div className="flex min-h-10 items-center lg:min-h-11">
             <div data-view-as-who="" className="min-w-0 text-sm lg:flex lg:flex-wrap lg:items-center lg:gap-x-2">
               <p className="truncate lg:contents">
-                <span aria-hidden="true" className="mr-2 inline-block size-2 rounded-full bg-white align-middle lg:mr-0" />
                 <span className="font-semibold lg:whitespace-nowrap">{`Viewing as ${name}`}</span>{" "}
                 <Detail className="lg:whitespace-nowrap">{roleLabel(value.role)}</Detail>
               </p>

@@ -6,8 +6,7 @@ export function FileNotOpened({ message }: { message: string }) {
   // A div, not a main landmark: the signed-in shell already provides one.
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
-      <p className="text-xs font-semibold uppercase tracking-widest text-burgundy">Read-only</p>
-      <h1 className="mt-2 text-balance text-2xl font-bold text-navy">This file didn’t open</h1>
+      <h1 className="text-balance font-[family-name:var(--font-display)] text-3xl text-navy sm:text-4xl">This file didn’t open</h1>
       <p className="mt-3 text-pretty text-darktext">{message}</p>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load, as the banner's own links do */}
       <a
