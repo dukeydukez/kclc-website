@@ -175,6 +175,23 @@ Each item needs Dwayne's OK before anything hosted changes.
 - [ ] Dwayne checks Admin > Audit for "Authenticator alert not delivered" (`mfa.alert_undelivered`) and "Authenticator alert failed" (`mfa.alert_failed`) at least weekly (owner decided December 19, 2026); nothing pushes those rows to anyone.
 - [ ] Staging proofs, in order (see the factor-alerts report for detail): the trigger can be created on `auth.audit_log_entries`; a real enrol, verify and unenrol write `factor_in_progress`, `verification_attempted` and `factor_unenrolled` rows with `payload->'traits'->>'factor_id'`, and the ledger and outbox fill; a thrown error inside the trigger doesn't block the MFA call; the drain emails arrive; a new factor is refused for 24 hours and then unlocks; an admin "Reset two-step sign-in" sends removal alerts; a wrong TOTP code writes no `verification_attempted` row and leaves `first_verified_at` null; `postgres` can read `auth.mfa_factors` inside the trigger (or the whole layer fails closed); with `PORTAL_RESEND_API_KEY` unset for a few minutes, the alert stays queued and goes out once the key is back.
 
+## One-time: View as release (`feat/portal-view-as`)
+
+Super Admin "View as" (read-only, 30 minutes). Plan: `docs/superpowers/plans/2026-12-27-portal-view-as.md`, Task 10. Dwayne gave the go-ahead on December 28, 2026.
+
+- [x] **Hard gate:** the pastors approved the line in `docs/portal/ACCESS-POLICY.md` ("Checking what you can see"), December 28, 2026; the "awaiting approval" note is removed.
+- [x] Before the push (security review R1): on hosted, `has_table_privilege('postgres','auth.sessions','select')` true; `auth.sessions` has `id`, `user_id`, `aal`, `not_after` (December 28, 2026).
+- [x] `npm run gen:view-as` rerun: production had no migration past `20261226000200`; only the header date changed, reverted.
+- [x] `supabase db push` the four migrations in order: `20261227000100` sessions, `0200` reads, `0300` read-only, `0400` hardening (December 28, 2026). Main went out after.
+- [x] After the push: `refuse_while_viewing` on 33 tables = base tables in `public` and `portal` minus two; no table owned by a role other than `postgres`; `authenticated` can execute `portal.start_view_as`.
+- [ ] `npm run gen:types`, diff against the hand-edited types, commit `chore(portal): regenerate types after view-as push`.
+- [ ] Production smoke check (Dwayne, signed in with two-step): view as one staff member, one lead and one leadership person; on each, try one write (post an update or upload a file) and see it refused; check the banner name, role, ministries and minutes; Exit; confirm Admin → Audit shows a start and an end for each.
+- [ ] Two-step reset mid-view (security re-review R2): view as a staff member, have a second Super Admin reset your two-step, reload, and confirm the view has ended. If it hasn't, note it in the LEDGER (the token check still ends it within the hour). Passed on the local stack December 28, 2026.
+- [ ] Portal CSP in a real browser on production: start and exit a view with no Content Security Policy errors in the console (the local smoke bypassed CSP; local Supabase is http).
+- [ ] Design Office condition: real notched-iPhone check of the banner's top padding (`../LEDGER.md`, SHIP conditional December 28, 2026).
+- No `src/lib/portal/changes/entries.ts` entry: Super Admin only, nothing staff see changes.
+- Rollback: `drop trigger refuse_while_viewing` is not a rollback (it removes the write guard). Roll back by deleting every `portal.view_as_sessions` row and revoking `execute` on `portal.start_view_as` from `authenticated`; `viewer_id()` then always equals `auth.uid()`.
+
 ## Every release
 
 - [ ] Staff-visible change? Add an entry to `src/lib/portal/changes/entries.ts` in the same commit, `at` set to the push time, no credit line.
