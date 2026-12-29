@@ -138,9 +138,23 @@ describe("fileLink", () => {
     expect((out as { error: string }).error).not.toBe("We couldn’t find that file.");
   });
 
-  it("guard: not viewing, a missing stored copy keeps the existing wording", async () => {
+  it("not viewing: a file whose stored copy is gone also reads as not found", async () => {
+    const missing = { data: null, error: { status: 400, message: "Object not found" } };
+    for (const kind of ["view", "download"] as const) {
+      rows.files = [fileRow()];
+      createSignedUrl.mockResolvedValueOnce(missing);
+      const out = await fileLink(caller, { source: "library", id: FILE, kind }, { viewing: false });
+      expect(out).toEqual({ ok: false, error: "We couldn’t find that file." });
+    }
+    rows.forum_attachments = [{ data: { id: FILE, storage_path: FORUM_PATH, name: "a.pdf", mime: "application/pdf" }, error: null }];
+    createSignedUrl.mockResolvedValueOnce(missing);
+    const forum = await fileLink(caller, { source: "forum", id: FILE, kind: "download" }, { viewing: false });
+    expect(forum).toEqual({ ok: false, error: "We couldn’t find that file." });
+  });
+
+  it("guard: not viewing, a storage outage still reads as try again", async () => {
     rows.files = [fileRow()];
-    createSignedUrl.mockResolvedValueOnce({ data: null, error: { status: 400, message: "Object not found" } });
+    createSignedUrl.mockResolvedValueOnce({ data: null, error: { status: 503, message: "unavailable" } });
     const out = await fileLink(caller, { source: "library", id: FILE, kind: "view" }, { viewing: false });
     expect(out.ok).toBe(false);
     expect((out as { error: string }).error).not.toBe("We couldn’t find that file.");
