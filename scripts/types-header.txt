@@ -17,7 +17,12 @@
 //   Also restored by hand: admin_profile_facts, the my_details and my_access
 //   return fields, set_my_details args, claim_push_batch args and returns,
 //   claim_security_alerts returns, current_session_id, current_unlock,
-//   current_unlock_until, and the optional args of log_sensitive_access.
+//   current_unlock_until, the optional args of log_sensitive_access, the
+//   nullable args of enqueue_push, grant_sensitive_unlock's return, and
+//   viewer_id and my_view_state (null when not viewing).
+// - View as (20261227000100 to 0400): checked against a live regenerate on
+//   December 28, 2026. portal.view_as_sessions appears below but has no grant
+//   for any API role: only the view-as definer functions read or write it.
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.

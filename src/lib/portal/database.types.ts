@@ -17,7 +17,12 @@
 //   Also restored by hand: admin_profile_facts, the my_details and my_access
 //   return fields, set_my_details args, claim_push_batch args and returns,
 //   claim_security_alerts returns, current_session_id, current_unlock,
-//   current_unlock_until, and the optional args of log_sensitive_access.
+//   current_unlock_until, the optional args of log_sensitive_access, the
+//   nullable args of enqueue_push, grant_sensitive_unlock's return, and
+//   viewer_id and my_view_state (null when not viewing).
+// - View as (20261227000100 to 0400): checked against a live regenerate on
+//   December 28, 2026. portal.view_as_sessions appears below but has no grant
+//   for any API role: only the view-as definer functions read or write it.
 // - profiles.email and profiles.phone have no column SELECT grant for
 //   `authenticated`: never select("*") on profiles. Select explicit columns and
 //   read contact details through portal.profile_contact.
@@ -174,6 +179,89 @@ export type Database = {
         }
         Relationships: []
       }
+      mfa_factor_ledger: {
+        Row: {
+          created_at: string
+          enrolled_at: string | null
+          factor_id: string
+          factor_type: string | null
+          first_verified_at: string | null
+          source: string
+          unenrolled_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enrolled_at?: string | null
+          factor_id: string
+          factor_type?: string | null
+          first_verified_at?: string | null
+          source: string
+          unenrolled_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          enrolled_at?: string | null
+          factor_id?: string
+          factor_type?: string | null
+          first_verified_at?: string | null
+          source?: string
+          unenrolled_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      security_alert_outbox: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          dedupe_key: string
+          event: string
+          factor_type: string | null
+          id: string
+          occurred_at: string
+          person_name: string | null
+          person_opens_sensitive: boolean
+          profile_id: string
+          send_after: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          dedupe_key: string
+          event: string
+          factor_type?: string | null
+          id?: string
+          occurred_at?: string
+          person_name?: string | null
+          person_opens_sensitive?: boolean
+          profile_id: string
+          send_after?: string
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          dedupe_key?: string
+          event?: string
+          factor_type?: string | null
+          id?: string
+          occurred_at?: string
+          person_name?: string | null
+          person_opens_sensitive?: boolean
+          profile_id?: string
+          send_after?: string
+          status?: string
+        }
+        Relationships: []
+      }
       upload_log: {
         Row: {
           id: number
@@ -190,6 +278,31 @@ export type Database = {
           id?: never
           uploaded_at?: string
           uploader_id?: string
+        }
+        Relationships: []
+      }
+      view_as_sessions: {
+        Row: {
+          admin_id: string
+          expires_at: string
+          session_id: string
+          started_at: string
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id: string
+          expires_at: string
+          session_id: string
+          started_at?: string
+          target_id: string
+        }
+        Update: {
+          admin_id?: string
+          expires_at?: string
+          session_id?: string
+          started_at?: string
+          target_id?: string
         }
         Relationships: []
       }
@@ -231,6 +344,10 @@ export type Database = {
         Args: { p_profiles: string[] }
         Returns: { badge: number; profile_id: string }[]
       }
+      begin_sensitive_unlock_attempt: {
+        Args: { p_folder: string }
+        Returns: boolean
+      }
       birth_years: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -247,15 +364,11 @@ export type Database = {
       can_manage_folder: { Args: { folder: string }; Returns: boolean }
       can_manage_people: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_manage_sensitive: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_open_sensitive: { Args: { folder: string }; Returns: boolean }
       can_pin: { Args: { ministry: string }; Returns: boolean }
       can_post_to: { Args: { ministry: string }; Returns: boolean }
       can_reply: { Args: { thread: string }; Returns: boolean }
       can_review_plan: { Args: { ministry: string }; Returns: boolean }
-      begin_sensitive_unlock_attempt: {
-        Args: { p_folder: string }
-        Returns: boolean
-      }
-      can_open_sensitive: { Args: { folder: string }; Returns: boolean }
       can_see_folder: { Args: { folder: string }; Returns: boolean }
       can_see_reply: { Args: { reply: string }; Returns: boolean }
       can_see_thread: { Args: { thread: string }; Returns: boolean }
@@ -272,19 +385,6 @@ export type Database = {
       }
       can_upload_to: { Args: { folder: string }; Returns: boolean }
       claim_digest_week: { Args: { p_week: string }; Returns: boolean }
-      claim_security_alerts: {
-        Args: { p_limit: number }
-        Returns: {
-          admin_emails: string[]
-          event: string
-          factor_type: string | null
-          id: string
-          occurred_at: string
-          person_email: string | null
-          person_name: string | null
-          person_opens_sensitive: boolean
-        }[]
-      }
       claim_push_batch: {
         Args: { p_limit: number; p_quiet_until: string | null }
         Returns: {
@@ -297,6 +397,19 @@ export type Database = {
           ref_id: string | null
           subscriptions: Json
           variant: string
+        }[]
+      }
+      claim_security_alerts: {
+        Args: { p_limit: number }
+        Returns: {
+          admin_emails: string[]
+          event: string
+          factor_type: string | null
+          id: string
+          occurred_at: string
+          person_email: string | null
+          person_name: string | null
+          person_opens_sensitive: boolean
         }[]
       }
       current_session_id: { Args: Record<PropertyKey, never>; Returns: string | null }
@@ -345,18 +458,18 @@ export type Database = {
         Args: { p_id: string; p_no_recipient?: boolean; p_sent: boolean }
         Returns: undefined
       }
+      folder_is_sensitive: { Args: { folder: string }; Returns: boolean }
+      folder_orphan_paths: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       forget_push_endpoint: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
         Returns: undefined
       }
-      folder_is_sensitive: { Args: { folder: string }; Returns: boolean }
       forum_file_refused: {
         Args: { file_mime: string; file_name: string }
         Returns: boolean
-      }
-      folder_orphan_paths: {
-        Args: Record<PropertyKey, never>
-        Returns: string[]
       }
       forum_orphan_paths: {
         Args: Record<PropertyKey, never>
@@ -474,6 +587,10 @@ export type Database = {
       prune_logs: { Args: Record<PropertyKey, never>; Returns: undefined }
       prune_push: { Args: Record<PropertyKey, never>; Returns: Json }
       prune_security_alerts: { Args: Record<PropertyKey, never>; Returns: number }
+      prune_sensitive_access_log: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       prune_stale_records: { Args: Record<PropertyKey, never>; Returns: Json }
       public_calendar: {
         Args: { p_from: string; p_to: string }
@@ -491,11 +608,6 @@ export type Database = {
         }[]
       }
       push_due: { Args: Record<PropertyKey, never>; Returns: boolean }
-      reconcile_mfa_factor_ledger: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
-      security_alerts_due: { Args: Record<PropertyKey, never>; Returns: boolean }
       push_pref_on: {
         Args: {
           p_category: Database["public"]["Enums"]["push_category"]
@@ -504,8 +616,17 @@ export type Database = {
         Returns: boolean
       }
       queue_birthday_pushes: { Args: { p_now?: string }; Returns: number }
+      queue_security_alert: {
+        Args: {
+          p_dedupe: string
+          p_event: string
+          p_factor_type: string
+          p_profile: string
+        }
+        Returns: undefined
+      }
       queue_test_push: { Args: Record<PropertyKey, never>; Returns: undefined }
-      prune_sensitive_access_log: {
+      reconcile_mfa_factor_ledger: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
@@ -519,6 +640,10 @@ export type Database = {
       }
       record_contact: { Args: { p_to: string }; Returns: boolean }
       record_forum_post: { Args: Record<PropertyKey, never>; Returns: boolean }
+      record_sensitive_unlock_failure: {
+        Args: { p_folder: string }
+        Returns: undefined
+      }
       record_upload: { Args: Record<PropertyKey, never>; Returns: boolean }
       reopen_plan: {
         Args: { p_ministry: string; p_reason: string }
@@ -529,10 +654,6 @@ export type Database = {
         Returns: undefined
       }
       revoke_calendar_feed: { Args: { p_profile: string }; Returns: boolean }
-      record_sensitive_unlock_failure: {
-        Args: { p_folder: string }
-        Returns: undefined
-      }
       rotate_calendar_feed: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -560,6 +681,19 @@ export type Database = {
           section: Database["public"]["Enums"]["portal_section"]
           title: string
         }[]
+      }
+      security_alerts_due: { Args: Record<PropertyKey, never>; Returns: boolean }
+      sensitive_actor_emails: {
+        Args: { p_actors: string[] }
+        Returns: { email: string; id: string }[]
+      }
+      sensitive_factor_ready: {
+        Args: { p_factor: string; p_profile: string }
+        Returns: boolean
+      }
+      sensitive_unlock_window: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       series_blackout_label: {
         Args: {
@@ -609,20 +743,11 @@ export type Database = {
         Returns: undefined
       }
       skip_due_push: { Args: Record<PropertyKey, never>; Returns: number }
-      sensitive_actor_emails: {
-        Args: { p_actors: string[] }
-        Returns: { email: string; id: string }[]
-      }
-      sensitive_unlock_window: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
+      start_view_as: { Args: { p_target: string }; Returns: string }
       store_avatar_path: {
         Args: { p_path: string; p_profile: string }
         Returns: string
       }
-      upload_too_old: { Args: { path: string }; Returns: boolean }
-      start_view_as: { Args: { p_target: string }; Returns: string }
       submit_plan: {
         Args: { p_content: Json; p_ministry: string; p_revision: number }
         Returns: string
@@ -630,6 +755,7 @@ export type Database = {
       touch_push_subscription: { Args: { p_endpoint: string }; Returns: boolean }
       under_upload_cap: { Args: Record<PropertyKey, never>; Returns: boolean }
       upload_hourly_cap: { Args: Record<PropertyKey, never>; Returns: number }
+      upload_too_old: { Args: { path: string }; Returns: boolean }
       viewer_id: { Args: Record<PropertyKey, never>; Returns: string | null }
     }
     Enums: {
