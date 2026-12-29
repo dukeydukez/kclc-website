@@ -57,8 +57,6 @@ Phone alerts are optional and only for approved staff. They never show content o
 
 ## Sensitive folders
 
-*Awaiting the pastors’ approval; not in force until approved.*
-
 Sensitive folders (for example Altar Call and Intercession) open only for that ministry's members and super admins, each time with their own two-step code. Only super admins can change who's on those ministries. Every open and download is recorded.
 
 ## Two-step sign-in
@@ -66,8 +64,6 @@ Sensitive folders (for example Altar Call and Intercession) open only for that m
 Admins and leadership see the most, so they sign in with two steps: their password plus a code from an authenticator app on their phone. The portal asks them to set it up, and after a short set-up window it won't let them carry on without it.
 
 ## Checking what you can see
-
-*Awaiting the pastors’ approval; not in force until approved.*
 
 Super admins can view the portal as you, read-only, to check access. Every view is recorded.
 
