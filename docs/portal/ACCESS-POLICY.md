@@ -25,8 +25,6 @@ Some information is too sensitive for a shared staff tool, however careful we ar
 - pastoral or counselling notes, except altar call and intercession lists, which go only in a sensitive folder;
 - banking or payment details, including card numbers, account numbers and donation records.
 
-*The altar call and intercession exception is awaiting the pastors’ approval; until then, the rule above reads “pastoral or counselling notes of any kind”.*
-
 A prayer request about someone else needs their permission first. Share only what they've agreed to.
 
 If you're not sure whether something belongs, ask before you post it. If you see something that shouldn't be there, tell an admin and they'll take it down.
