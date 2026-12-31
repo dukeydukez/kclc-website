@@ -528,20 +528,25 @@ describe("set_plan_dates", () => {
     expect(await (await asUser(db, pending))("select 1 from public.plan_dates")).toHaveLength(0);
   });
 
-  it("leadership or admin sets them; staff gets 42501; audited", async () => {
+  it("only an admin at aal2 sets them (20261231000100); staff and leadership get 42501; audited", async () => {
     const staff = await person("staff@kclc.test");
     const leader = await person("leader@kclc.test", { role: "leadership" });
+    const admin = await person("admin@kclc.test", { role: "admin" });
     expect((await caught((await asUser(db, staff))(SET, ["2027-01-18", null, null]))).code).toBe("42501");
     expect((await caught((await asUser(db, staff))("update public.plan_dates set initial_due = '2027-02-01'"))).code).toBe("42501");
+    expect((await caught((await asUser(db, leader, { aal: "aal2" }))(SET, ["2027-01-18", null, null]))).code).toBe("42501");
+    // An admin inside their two-step notice period passes can_administer() at aal1, but not this.
+    expect((await caught((await asUser(db, admin))(SET, ["2027-01-18", null, null]))).code).toBe("42501");
+    expect(await audits("plan.dates")).toEqual([]);
 
-    await (await asUser(db, leader))(SET, ["2027-01-18", "2027-02-15", "2027-03-01"]);
+    await (await asUser(db, admin, { aal: "aal2" }))(SET, ["2027-01-18", "2027-02-15", "2027-03-01"]);
     const { rows } = await db.query<{ initial_due: string; revised_due: string; board_signoff: string; updated_by: string }>(
       "select initial_due::text, revised_due::text, board_signoff::text, updated_by from public.plan_dates",
     );
-    expect(rows).toEqual([{ initial_due: "2027-01-18", revised_due: "2027-02-15", board_signoff: "2027-03-01", updated_by: leader }]);
+    expect(rows).toEqual([{ initial_due: "2027-01-18", revised_due: "2027-02-15", board_signoff: "2027-03-01", updated_by: admin }]);
     expect(await audits("plan.dates")).toEqual([
       {
-        actor_id: leader,
+        actor_id: admin,
         action: "plan.dates",
         target_type: "plan_dates",
         target_id: null,
@@ -551,8 +556,8 @@ describe("set_plan_dates", () => {
         },
       },
     ]);
-    const admin = await person("admin@kclc.test", { role: "admin" });
-    await (await asUser(db, admin))(SET, [null, null, null]);
+    const sa = await person("sa@kclc.test", { role: "super_admin" });
+    await (await asUser(db, sa, { aal: "aal2" }))(SET, [null, null, null]);
     expect((await db.query("select initial_due from public.plan_dates")).rows).toEqual([{ initial_due: null }]);
   });
 });

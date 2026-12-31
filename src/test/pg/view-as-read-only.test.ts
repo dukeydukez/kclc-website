@@ -405,11 +405,6 @@ describe("write RPCs", () => {
         sql: "select portal.log_admin_action('auth.ban', $1, '{}'::jsonb)",
         params: [f.staff],
       },
-      "portal.log_admin_event": {
-        as: f.admin,
-        sql: "select portal.log_admin_event('ministry.rename', 'ministry', $1, '{}'::jsonb)",
-        params: [f.ministries.media],
-      },
       "portal.log_sensitive_access": {
         as: f.sensitiveMember,
         sql: "select portal.log_sensitive_access('view', $1, $2)",

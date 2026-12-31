@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "../auth/schema";
-import type { Json } from "../database.types";
 import { SENSITIVE_COPY } from "../files/sensitive";
 import {
   type AdminSession,
@@ -11,7 +10,6 @@ import {
   NEEDS_AAL2,
   NOT_ADMIN,
   NOT_SUPER_ADMIN,
-  logAdminEvent,
   logFailure,
   requireAal2,
   requireAdmin,
@@ -31,10 +29,7 @@ import {
 
 type DbError = { code?: string } | null;
 
-/** An audit row for a change to text the public /events page shows. */
-type PublicCopyAudit = { action: "ministry.rename" | "ministry.archive"; targetId: string; detail: Record<string, Json> };
-
-type Outcome = { error: DbError; count?: number | null; audit?: PublicCopyAudit | null };
+type Outcome = { error: DbError; count?: number | null };
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
 
@@ -44,7 +39,7 @@ type PreCheck<T> = (session: AdminSession, data: T) => Promise<string | null>;
 /**
  * Validate, gate, run, then map the database outcome to plain copy.
  * `publicCopy` marks a change to names the public /events page shows: it also
- * needs aal2, writes the work's audit row and refreshes /events. `pre` runs
+ * needs aal2 and refreshes /events (the database writes its audit row). `pre` runs
  * after the gate and can refuse before any table call.
  */
 async function run<S extends z.ZodType>(
@@ -66,7 +61,7 @@ async function run<S extends z.ZodType>(
   const refused = pre ? await pre(session, parsed.data) : null;
   if (refused) return fail(refused);
   try {
-    const { error, count, audit } = await work(session, parsed.data);
+    const { error, count } = await work(session, parsed.data);
     if (error?.code === "23505" && copy.duplicate) return fail(copy.duplicate);
     if (error?.code === "23503" && copy.inUse) return fail(copy.inUse);
     if (error?.code === "42501" && copy.refused) return fail(copy.refused);
@@ -75,8 +70,6 @@ async function run<S extends z.ZodType>(
       return fail(GENERIC);
     }
     if (count === 0) return fail("That item no longer exists. Refresh the page.");
-    // Through portal.log_admin_event: the database stamps the actor. A failure is logged and doesn't undo the change.
-    if (audit) await logAdminEvent(session, audit.action, "ministry", audit.targetId, audit.detail);
   } catch (err) {
     logFailure(where, err);
     return fail(GENERIC);
@@ -94,43 +87,28 @@ export async function createMinistry(input: z.input<typeof ministrySchema>): Pro
   { ok: "Ministry added.", duplicate: DUP_MINISTRY });
 }
 
-/** The ministry's current name, read before a change that replaces or hides it. */
-async function ministryName(session: AdminSession, id: string): Promise<{ error: DbError; name: string | null }> {
-  const { data, error } = await session.supabase.from("ministries").select("name").eq("id", id).maybeSingle();
-  return { error, name: data?.name ?? null };
-}
-
-/** A ministry's name is public copy on /events: aal2, and a rename leaves a ministry.rename row. */
+/**
+ * A ministry's name is public copy on /events: aal2. A rename leaves a
+ * ministry.rename row, written by the database (portal.audit_ministry_change)
+ * as the admin, so it can't be logged without the change.
+ */
 export async function updateMinistry(input: z.input<typeof ministryUpdateSchema>): Promise<ActionResult> {
-  return run(ministryUpdateSchema, input, "ministry update", async (s, d) => {
-    const before = await ministryName(s, d.id);
-    if (before.error) return { error: before.error };
-    const saved = await s.supabase
+  return run(ministryUpdateSchema, input, "ministry update", (s, d) =>
+    s.supabase
       .from("ministries")
       .update({ name: d.name, slug: d.slug, description: d.description, sort_order: d.sortOrder }, { count: "exact" })
-      .eq("id", d.id);
-    const renamed = before.name !== null && before.name !== d.name;
-    const audit: PublicCopyAudit | null = renamed
-      ? { action: "ministry.rename", targetId: d.id, detail: { old_name: before.name, name: d.name } }
-      : null;
-    return { error: saved.error, count: saved.count, audit };
-  },
+      .eq("id", d.id),
   { ok: "Ministry saved.", duplicate: DUP_MINISTRY }, true);
 }
 
 /**
  * Ministries are archived, never deleted: deleting would cascade to posts,
- * events and members. Archiving hides the name on /events, so it's aal2 and
- * audited (ministry.archive, with archived false for a restore).
+ * events and members. Archiving hides the name on /events, so it's aal2; the
+ * database writes the ministry.archive row (archived false for a restore).
  */
 export async function setMinistryArchived(id: string, archived: boolean): Promise<ActionResult> {
-  return run(profileIdSchema, id, "ministry archive", async (s, d) => {
-    const before = await ministryName(s, d);
-    if (before.error) return { error: before.error };
-    const saved = await s.supabase.from("ministries").update({ archived: archived === true }, { count: "exact" }).eq("id", d);
-    const audit: PublicCopyAudit = { action: "ministry.archive", targetId: d, detail: { name: before.name, archived: archived === true } };
-    return { error: saved.error, count: saved.count, audit };
-  },
+  return run(profileIdSchema, id, "ministry archive", (s, d) =>
+    s.supabase.from("ministries").update({ archived: archived === true }, { count: "exact" }).eq("id", d),
   { ok: archived ? "Ministry archived." : "Ministry restored." }, true);
 }
 

@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { asAnon, asService, asUser, createTestDb } from "./db";
+import { asAnon, asService, asUser, createTestDb, type Query } from "./db";
 
 // Migration 20261215000900: portal.log_admin_event, the audit writer for admin
-// work that isn't about a profile (the digest's manual send, ministry renames
-// and archives). Admin past the gate and at aal2 only; the database stamps the actor.
+// work that isn't about a profile. Admin past the gate and at aal2 only; the
+// database stamps the actor. Since 20261231000100 no API role may execute it:
+// admin_set_avatar (definer) is its one caller, ministry renames and archives
+// are audited by a trigger, and the digest's manual send by the server. The
+// body is still exercised here as the function owner with a caller's claims,
+// the way a definer caller reaches it.
 
 let db: PGlite;
 
@@ -29,6 +33,17 @@ async function person(email: string, role: string): Promise<string> {
 }
 
 const LOG = "select portal.log_admin_event($1, $2, $3::uuid, $4::jsonb)";
+
+/** As the owner (a definer caller) with this user's JWT claims, so auth.uid() and aal are theirs. */
+function viaDefiner(userId: string, aal: "aal1" | "aal2"): Query {
+  return async <T>(sql: string, params: unknown[] = []) =>
+    db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({ sub: userId, role: "authenticated", aal }),
+      ]);
+      return (await tx.query<T>(sql, params)).rows;
+    });
+}
 async function aMinistry(slug = "youth"): Promise<string> {
   const { rows } = await db.query<{ id: string }>("insert into public.ministries (slug, name) values ($1, $1) returning id", [slug]);
   return rows[0].id;
@@ -45,7 +60,7 @@ describe("portal.log_admin_event", () => {
   it("stamps the calling admin as actor, whatever the caller would like to claim", async () => {
     const admin = await person("admin@kclc.test", "super_admin");
     const MINISTRY = await aMinistry();
-    const q = await asUser(db, admin, { aal: "aal2" });
+    const q = viaDefiner(admin, "aal2");
     await q(LOG, ["digest.manual_send", "digest", null, JSON.stringify({ week: "2027-03-15", sent: 12, actor_id: "someone-else" })]);
     await q(LOG, ["ministry.rename", "ministry", MINISTRY, JSON.stringify({ old_name: "Youth", name: "Youth Ministry" })]);
     expect(await rows()).toEqual([
@@ -58,7 +73,7 @@ describe("portal.log_admin_event", () => {
     const admin = await person("admin@kclc.test", "super_admin");
     const staff = await person("staff@kclc.test", "staff");
     const ministry = await aMinistry();
-    const q = await asUser(db, admin, { aal: "aal2" });
+    const q = viaDefiner(admin, "aal2");
     await q(LOG, ["digest.manual_send", "digest", null, "{}"]);
     await q(LOG, ["ministry.rename", "ministry", ministry, "{}"]);
     await q(LOG, ["ministry.archive", "ministry", ministry, "{}"]);
@@ -88,7 +103,7 @@ describe("portal.log_admin_event", () => {
     const staff = await person("staff@kclc.test", "staff");
     const ministry = await aMinistry();
     const ids: Record<string, string> = { staff, ministry };
-    const q = await asUser(db, admin, { aal: "aal2" });
+    const q = viaDefiner(admin, "aal2");
     await expect(q(LOG, [action, targetType, target ? ids[target] : null, "{}"])).rejects.toMatchObject({ code: "22023" });
     expect(await rows()).toEqual([]);
   });
@@ -96,23 +111,28 @@ describe("portal.log_admin_event", () => {
   it("refuses an admin without aal2 with 42501, and anyone who isn't an admin", async () => {
     const admin = await person("admin@kclc.test", "super_admin");
     const staff = await person("staff@kclc.test", "staff");
-    await expect((await asUser(db, admin, { aal: "aal1" }))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toMatchObject({ code: "42501" });
-    await expect((await asUser(db, staff, { aal: "aal2" }))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toMatchObject({ code: "42501" });
+    await expect(viaDefiner(admin, "aal1")(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toMatchObject({ code: "42501" });
+    await expect(viaDefiner(staff, "aal2")(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toMatchObject({ code: "42501" });
     expect(await rows()).toEqual([]);
   });
 
-  it("only authenticated may execute it: not anon, not public", async () => {
+  it("no API role may execute it: not anon, not authenticated, not the service role", async () => {
+    const admin = await person("admin@kclc.test", "super_admin");
     await expect((await asAnon(db))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toThrow(/permission denied/);
+    await expect((await asUser(db, admin, { aal: "aal2" }))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toThrow(
+      /permission denied/,
+    );
+    await expect((await asService(db))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toThrow(/permission denied/);
     const { rows: grants } = await db.query<{ role: string; can: boolean }>(
       `select r as role, has_function_privilege(r, 'portal.log_admin_event(text, text, uuid, jsonb)', 'execute') as can
-       from unnest(array['anon', 'authenticated']) r`,
+       from unnest(array['anon', 'authenticated', 'service_role']) r`,
     );
     expect(grants).toEqual([
       { role: "anon", can: false },
-      { role: "authenticated", can: true },
+      { role: "authenticated", can: false },
+      { role: "service_role", can: false },
     ]);
-    // The service role has no session, so the admin check refuses it too.
-    await expect((await asService(db))(LOG, ["digest.manual_send", "digest", null, "{}"])).rejects.toThrow();
+    expect(await rows()).toEqual([]);
   });
 });
 

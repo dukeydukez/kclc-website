@@ -34,7 +34,7 @@ vi.mock("@/lib/portal/supabase/server", () => ({
     schema: () => ({ rpc: (fn: string, args?: unknown) => rpc(fn, args) }),
   }),
 }));
-// The service role must never write audit rows: the database stamps the actor.
+// The service role must never write these audit rows: the ministries trigger does (20261231000100).
 vi.mock("@/lib/portal/supabase/admin", () => ({
   createPortalAdminClient: () => ({ from: (table: string) => ({ insert: (row: unknown) => auditInsert(table, row) }) }),
 }));
@@ -107,61 +107,46 @@ describe("ministry rename and archive (public copy)", () => {
     expect(auditInsert).not.toHaveBeenCalled();
   });
 
-  it("archiving writes one ministry.archive row through portal.log_admin_event and refreshes /events", async () => {
+  it("archiving is one ministries update; the database writes the ministry.archive row; /events refreshes", async () => {
     aal(true);
-    read = { data: { name: "Youth" }, error: null };
     next = { error: null, count: 1 };
     expect(await setMinistryArchived(ID, true)).toMatchObject({ ok: true });
+    expect(calls.filter((c) => c.table === "ministries").map((c) => c.op)).toEqual(["update", "eq"]);
+    expect(calls.find((c) => c.op === "update")?.args[0]).toEqual({ archived: true });
     expect(auditInsert).not.toHaveBeenCalled();
-    expect(auditEvents()).toEqual([
-      { p_action: "ministry.archive", p_target_type: "ministry", p_target_id: ID, p_detail: { name: "Youth", archived: true } },
-    ]);
+    expect(auditEvents()).toEqual([]);
     expect(revalidatePath).toHaveBeenCalledWith("/events");
   });
 
-  it("restoring is audited the same way, with archived false", async () => {
+  it("restoring is the same update with archived false", async () => {
     aal(true);
-    read = { data: { name: "Youth" }, error: null };
     next = { error: null, count: 1 };
-    await setMinistryArchived(ID, false);
-    expect(auditEvents()[0]).toMatchObject({ p_action: "ministry.archive", p_detail: { archived: false } });
-  });
-
-  it("a rename writes ministry.rename with the old and new name and refreshes /events", async () => {
-    aal(true);
-    read = { data: { name: "Youth" }, error: null };
-    next = { error: null, count: 1 };
-    expect(await updateMinistry(RENAME)).toMatchObject({ ok: true });
-    expect(auditEvents()).toEqual([
-      { p_action: "ministry.rename", p_target_type: "ministry", p_target_id: ID, p_detail: { old_name: "Youth", name: "Youth Ministry" } },
-    ]);
-    expect(revalidatePath).toHaveBeenCalledWith("/events");
-  });
-
-  it("an edit that keeps the name writes no rename row", async () => {
-    aal(true);
-    read = { data: { name: "Youth Ministry" }, error: null };
-    next = { error: null, count: 1 };
-    expect(await updateMinistry(RENAME)).toMatchObject({ ok: true });
+    expect(await setMinistryArchived(ID, false)).toMatchObject({ ok: true, message: "Ministry restored." });
+    expect(calls.find((c) => c.op === "update")?.args[0]).toEqual({ archived: false });
     expect(auditEvents()).toEqual([]);
   });
 
-  it("a failed save writes no audit row and leaves /events alone", async () => {
+  it("a rename is one ministries update with no audit call from the app, and refreshes /events", async () => {
     aal(true);
-    read = { data: { name: "Youth" }, error: null };
+    next = { error: null, count: 1 };
+    expect(await updateMinistry(RENAME)).toMatchObject({ ok: true });
+    expect(calls.filter((c) => c.table === "ministries").map((c) => c.op)).toEqual(["update", "eq"]);
+    expect(auditEvents()).toEqual([]);
+    expect(auditInsert).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/events");
+  });
+
+  it("a failed save leaves /events alone", async () => {
+    aal(true);
     next = { error: { code: "23505" } };
     expect(await updateMinistry(RENAME)).toEqual({ ok: false, error: "A ministry with that short name already exists." });
-    expect(auditEvents()).toEqual([]);
     expect(revalidatePath).not.toHaveBeenCalledWith("/events");
   });
 
-  it("a failed audit write is logged by code and the save still reports success", async () => {
+  it("a ministry that no longer exists is reported, not saved", async () => {
     aal(true);
-    read = { data: { name: "Youth" }, error: null };
-    next = { error: null, count: 1 };
-    rpc.mockImplementation(async (fn: string) => (fn === "log_admin_event" ? { data: null, error: { code: "42501" } } : { data: true, error: null }));
-    expect(await setMinistryArchived(ID, true)).toMatchObject({ ok: true });
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("ministry.archive"), "42501");
+    next = { error: null, count: 0 };
+    expect(await setMinistryArchived(ID, true)).toEqual({ ok: false, error: "That item no longer exists. Refresh the page." });
   });
 });
 

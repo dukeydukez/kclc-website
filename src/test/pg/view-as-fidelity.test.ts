@@ -109,8 +109,14 @@ describe("inventory", () => {
     const functions = await functionNames("p.prosrc like '%auth.uid()%'");
     // Part 3's write guards (20261227000300) come after the generated
     // inventory, so it can't list them. They read auth.uid() only to return
-    // early when there is no caller, and never serve a read.
-    const writeGuards = ["portal.refuse_while_viewing()", "portal.refuse_while_viewing_audit()"];
+    // early when there is no caller, and never serve a read. The ministry audit
+    // trigger (20261231000100) is a write, like audit_ministry_plan: it stamps the
+    // real caller as actor.
+    const writeGuards = [
+      "portal.refuse_while_viewing()",
+      "portal.refuse_while_viewing_audit()",
+      "portal.audit_ministry_change()",
+    ];
     const kept = new Set([...INVENTORY.keep.map((k) => k.fn), ...writeGuards]);
     expect(functions.map((r) => r.fn).filter((fn) => !kept.has(fn))).toEqual([]);
     for (const fn of INVENTORY.swap) expect(kept.has(fn)).toBe(false);

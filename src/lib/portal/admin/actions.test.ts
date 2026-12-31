@@ -614,6 +614,14 @@ describe("plan switches", () => {
     asAdmin({ refusal: { code: "42501", message: "you cannot change this plan" } });
     expect(await setMinistryWritesPlan(MIN, true)).toEqual({ ok: false, error: "Something went wrong. Please try again." });
   });
+
+  it("explains that an admin can't change their own approval (42501 from set_plan_approver)", async () => {
+    asAdmin({ refusal: { code: "42501", message: "only a super admin can change their own plan approval" } });
+    expect(await setPlanApprover(OTHER, true)).toEqual({
+      ok: false,
+      error: "Only a super admin can change their own plan approval. Ask a super admin.",
+    });
+  });
 });
 
 describe("clearPreferredName", () => {

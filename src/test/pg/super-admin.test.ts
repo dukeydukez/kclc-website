@@ -190,18 +190,19 @@ describe("people management is super admin only", () => {
     expect(await s<{ r: boolean }>("select portal.revoke_calendar_feed($1) as r", [target])).toEqual([{ r: false }]);
   });
 
-  it("keeps the digest send audit to super admins, while an admin still logs ministry work", async () => {
+  it("nobody signed in writes admin events through RPC (20261231000100); an admin's rename is audited by the trigger", async () => {
     const youth = await ministry("youth");
     const a = await asUser(db, admin, { aal: "aal2" });
-    await expect(
-      a("select portal.log_admin_event('digest.manual_send', 'digest', null, '{}'::jsonb)"),
-    ).rejects.toThrow();
-    await a("select portal.log_admin_event('ministry.rename', 'ministry', $1, '{}'::jsonb)", [youth]);
-
+    await expect(a("select portal.log_admin_event('ministry.rename', 'ministry', $1, '{}'::jsonb)", [youth])).rejects.toThrow(
+      /permission denied/,
+    );
     const s = await asUser(db, sup, { aal: "aal2" });
-    await s("select portal.log_admin_event('digest.manual_send', 'digest', null, '{}'::jsonb)");
-    const { rows } = await db.query<{ action: string }>("select action from public.audit_log order by id");
-    expect(rows.map((r) => r.action)).toEqual(["ministry.rename", "digest.manual_send"]);
+    await expect(s("select portal.log_admin_event('digest.manual_send', 'digest', null, '{}'::jsonb)")).rejects.toThrow(
+      /permission denied/,
+    );
+    await a("update public.ministries set name = 'Youth Ministry' where id = $1", [youth]);
+    const { rows } = await db.query<{ action: string; actor_id: string }>("select action, actor_id from public.audit_log order by id");
+    expect(rows).toEqual([{ action: "ministry.rename", actor_id: admin }]);
   });
 });
 

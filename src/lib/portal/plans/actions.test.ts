@@ -15,6 +15,7 @@ let calls: Call[] = [];
 let results: Record<string, Result[]> = {};
 let rpcResults: Record<string, Result[]> = {};
 let signedIn = true;
+let role = "staff";
 const OPS = ["select", "insert", "eq"];
 
 function builder(table: string) {
@@ -32,7 +33,7 @@ function builder(table: string) {
 }
 
 const rpc = vi.fn(async (fn: string, _args?: unknown): Promise<Result> => {
-  if (fn === "my_access") return { data: [{ status: "approved", church_role: "staff" }], error: null };
+  if (fn === "my_access") return { data: [{ status: "approved", church_role: role }], error: null };
   return rpcResults[fn]?.shift() ?? { data: null, error: null };
 });
 const createClient = vi.fn(async () => ({
@@ -70,6 +71,7 @@ const revalidatedBoth = () => {
 beforeEach(() => {
   calls = [];
   results = {};
+  role = "staff";
   rpcResults = {};
   signedIn = true;
   revalidatePath.mockReset();
@@ -346,13 +348,44 @@ describe("resolvePlanComment", () => {
 });
 
 describe("setPlanDates", () => {
-  it("sets the three dates, null clearing one", async () => {
+  const NEEDS_AAL2 = "Turn on two-step sign-in for your account before using this action.";
+
+  it("sets the three dates as an admin at aal2, null clearing one", async () => {
+    role = "admin";
+    rpcResults.session_aal2 = [{ data: true, error: null }];
     expect(await setPlanDates({ initialDue: "2027-01-11", revisedDue: "2027-02-08", boardSignoff: null })).toMatchObject({ ok: true });
     expect(rpcCalls("set_plan_dates")[0][1]).toEqual({ p_initial: "2027-01-11", p_revised: "2027-02-08", p_board: null });
     expect(revalidatePath).toHaveBeenCalledWith("/portal/plans", "layout");
   });
 
+  it("a super admin at aal2 sets them too", async () => {
+    role = "super_admin";
+    rpcResults.session_aal2 = [{ data: true, error: null }];
+    expect(await setPlanDates({ initialDue: null, revisedDue: null, boardSignoff: null })).toMatchObject({ ok: true });
+    expect(rpcCalls("set_plan_dates")).toHaveLength(1);
+  });
+
+  it("refuses leadership and staff before any RPC", async () => {
+    for (const r of ["leadership", "staff"]) {
+      role = r;
+      expect(await setPlanDates({ initialDue: null, revisedDue: null, boardSignoff: null })).toEqual({
+        ok: false,
+        error: "Only an admin can change the plan dates.",
+      });
+    }
+    expect(rpcCalls("set_plan_dates")).toEqual([]);
+  });
+
+  it("refuses an admin without aal2 before the RPC", async () => {
+    role = "admin";
+    rpcResults.session_aal2 = [{ data: false, error: null }];
+    expect(await setPlanDates({ initialDue: null, revisedDue: null, boardSignoff: null })).toEqual({ ok: false, error: NEEDS_AAL2 });
+    expect(rpcCalls("set_plan_dates")).toEqual([]);
+  });
+
   it("maps a refusal and validates first", async () => {
+    role = "admin";
+    rpcResults.session_aal2 = [{ data: true, error: null }];
     rpcResults.set_plan_dates = [{ data: null, error: { code: "42501", message: "you cannot change this plan" } }];
     expect(await setPlanDates({ initialDue: null, revisedDue: null, boardSignoff: null })).toEqual({ ok: false, error: NOT_YOURS });
     createClient.mockClear();

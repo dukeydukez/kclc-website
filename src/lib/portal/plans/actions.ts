@@ -7,6 +7,7 @@
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import type { ActionResult } from "../auth/schema";
+import { NEEDS_AAL2 } from "../admin/guard";
 import { GENERIC } from "../calendar/errors";
 import { type CalendarCaller, calendarCaller } from "../calendar/session";
 import { logPortalFailure } from "../log";
@@ -26,6 +27,7 @@ import {
 import { nudgePushDrain } from "../push/nudge";
 
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
+const DATES_ADMIN_ONLY = "Only an admin can change the plan dates.";
 const STILL_TO_ANSWER = "Still to answer before you submit";
 const BOARD = "/portal/plans";
 
@@ -234,7 +236,10 @@ export async function resolvePlanComment(input: { commentId: string; resolved: b
   );
 }
 
-/** The three plan dates, shown on every plan page, so the whole plans layout refreshes. */
+/**
+ * The three plan dates, shown on every plan page, so the whole plans layout
+ * refreshes. Admins at aal2 only (20261231000100); set_plan_dates checks again.
+ */
 export async function setPlanDates(input: { initialDue: string | null; revisedDue: string | null; boardSignoff: string | null }): Promise<ActionResult> {
   const parsed = planDatesSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -242,6 +247,10 @@ export async function setPlanDates(input: { initialDue: string | null; revisedDu
   return asCaller(
     "plan dates",
     async (caller) => {
+      if (!caller.admin) return fail(DATES_ADMIN_ONLY);
+      const aal2 = await caller.supabase.schema("portal").rpc("session_aal2");
+      if (aal2.error) return { error: aal2.error };
+      if (aal2.data !== true) return fail(NEEDS_AAL2);
       const { error } = await caller.supabase
         .schema("portal")
         .rpc("set_plan_dates", { p_initial: initialDue, p_revised: revisedDue, p_board: boardSignoff });

@@ -1,9 +1,10 @@
 import "server-only";
 import type { Json } from "../database.types";
 import type { ChurchRole, AccountStatus } from "../database.aliases";
+import { createPortalAdminClient } from "../supabase/admin";
 import { createPortalServerClient } from "../supabase/server";
 import { errorCode } from "../log";
-import { getPortalViewer } from "../view-as/viewer";
+import { getPortalViewer, serviceRoleRefusal } from "../view-as/viewer";
 
 export type PortalClient = Awaited<ReturnType<typeof createPortalServerClient>>;
 /**
@@ -139,13 +140,19 @@ export async function logAdminAction(
   return true;
 }
 
-/** Admin work that isn't about one profile, audited through portal.log_admin_event. */
-export type AdminEventAction = "digest.manual_send" | "ministry.rename" | "ministry.archive";
+/**
+ * Admin work that has no database row of its own to audit from. Ministry renames
+ * and archives are audited by the database (portal.audit_ministry_change).
+ */
+export type AdminEventAction = "digest.manual_send";
 
 /**
- * Writes an audit row through portal.log_admin_event as the admin's own
- * session: the database checks admin and aal2 and stamps the actor. Never
- * throws; returns false on failure (logged), so the audit can't undo the work.
+ * Writes an audit row through the service role, with the signed-in person
+ * (session.realUid, from the verified session) as actor. Signed-in callers can't
+ * execute portal.log_admin_event (20261231000100), so an admin can't log events
+ * that never happened. Refused while viewing as someone, before the admin client
+ * is built. Callers must have passed their own gate first. Never throws; returns
+ * false on failure (logged), so the audit can't undo the work.
  */
 export async function logAdminEvent(
   session: AdminSession,
@@ -155,9 +162,13 @@ export async function logAdminEvent(
   detail: Record<string, Json>,
 ): Promise<boolean> {
   try {
-    const { error } = await session.supabase
-      .schema("portal")
-      .rpc("log_admin_event", { p_action: action, p_target_type: targetType, p_target_id: targetId, p_detail: detail });
+    if (await serviceRoleRefusal()) {
+      logFailure(`audit ${action}`, new Error("refused while viewing"));
+      return false;
+    }
+    const { error } = await createPortalAdminClient()
+      .from("audit_log")
+      .insert({ actor_id: session.realUid, action, target_type: targetType, target_id: targetId, detail });
     if (error) {
       logFailure(`audit ${action}`, error);
       return false;

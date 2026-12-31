@@ -33,7 +33,7 @@ function result(outcome: DigestRunOutcome, onlyTo: string | null): ActionResult 
   return { ok: true, message: `This week’s digest went to ${peopleCount(outcome.sent)}.${failed}` };
 }
 
-/** One digest.manual_send row with the outcome's counts, through portal.log_admin_event. */
+/** One digest.manual_send row with the outcome's counts, written through the service role (logAdminEvent). */
 async function audit(session: AdminSession, week: string, outcome: DigestRunOutcome): Promise<void> {
   const counts = outcome.status === "sent" ? outcome : { sent: 0, failed: 0, skipped: 0 };
   await logAdminEvent(session, "digest.manual_send", "digest", null, {
