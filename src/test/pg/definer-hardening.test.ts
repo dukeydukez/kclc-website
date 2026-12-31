@@ -295,10 +295,14 @@ describe("ministry_members writes stay admin-only (guard_sensitive_membership re
         where schemaname = 'public' and tablename = 'ministry_members' and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')`,
     );
     expect(rows.length).toBeGreaterThan(0);
+    // Each expression must be the admin check and nothing else: an `is_admin() OR ...`
+    // policy would let someone else write and skip the sensitive-membership guard.
+    const adminOnly = (expr: string | null) =>
+      expr === null || /^\(*\s*SELECT portal\.is_admin\(\) AS is_admin\s*\)*$/i.test(expr.trim());
     const notAdmin = rows.filter(
-      (r) => r.permissive === "PERMISSIVE" && !`${r.qual ?? ""} ${r.with_check ?? ""}`.includes("portal.is_admin()"),
+      (r) => r.permissive === "PERMISSIVE" && (!adminOnly(r.qual) || !adminOnly(r.with_check) || (r.qual === null && r.with_check === null)),
     );
-    expect(notAdmin.map((r) => r.policyname)).toEqual([]);
+    expect(notAdmin.map((r) => `${r.policyname}: ${r.qual} / ${r.with_check}`)).toEqual([]);
   });
 });
 
