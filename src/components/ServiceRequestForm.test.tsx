@@ -118,3 +118,36 @@ describe("ServiceRequestForm screen-reader feedback", () => {
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 });
+
+describe("ServiceRequestForm repeat announcements and grouping", () => {
+  it("puts the service cards in a named group", () => {
+    render(<ServiceRequestForm />);
+    const group = screen.getByRole("group", { name: "Choose the services you need" });
+    expect(group.querySelectorAll("button[aria-pressed]").length).toBeGreaterThan(0);
+  });
+
+  it("re-announces the missing-upload error on a second submit", () => {
+    render(<ServiceRequestForm />);
+    fireEvent.click(screen.getByRole("button", { name: /Wedding Ceremony/ }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Odette Fraser" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "odette@example.com" } });
+    const submit = screen.getByRole("button", { name: "Submit Request" });
+    fireEvent.click(submit);
+    const first = screen.getByRole("alert");
+    fireEvent.click(submit);
+    const second = screen.getByRole("alert");
+    expect(second.textContent).toBe(first.textContent);
+    expect(second).not.toBe(first);
+  });
+
+  it("re-announces a rejected upload when the same bad file is picked again", () => {
+    render(<ServiceRequestForm />);
+    fireEvent.click(screen.getByRole("button", { name: /Wedding Ceremony/ }));
+    const input = screen.getByLabelText(/Upload completed form/);
+    const bad = () => fireEvent.change(input, { target: { files: [new File(["x"], "form.exe")] } });
+    bad();
+    const first = screen.getByRole("alert");
+    bad();
+    expect(screen.getByRole("alert")).not.toBe(first);
+  });
+});

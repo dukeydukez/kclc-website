@@ -62,6 +62,10 @@ export default function ServiceRequestForm() {
   }, [submitted]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  // Bumped on every attempt and used as the alert's key, so a repeated, identical
+  // error mounts a fresh alert and screen readers announce it again.
+  const [errorAttempt, setErrorAttempt] = useState(0);
+  const [fileAttempt, setFileAttempt] = useState(0);
   const [honeypot, setHoneypot] = useState("");
   const [newsletter, setNewsletter] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -94,6 +98,7 @@ export default function ServiceRequestForm() {
   function handleFileChange(e: FormEvent<HTMLInputElement>) {
     const picked = e.currentTarget.files?.[0] ?? null;
     setFileError("");
+    setFileAttempt((n) => n + 1);
     if (!picked) {
       setFile(null);
       return;
@@ -120,6 +125,7 @@ export default function ServiceRequestForm() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    setErrorAttempt((n) => n + 1);
 
     if (downloadForms.length > 0 && !file) {
       setError("Please upload your completed application form before submitting.");
@@ -187,7 +193,7 @@ export default function ServiceRequestForm() {
 
   return (
     <form onSubmit={handleSubmit} className="mt-10">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div role="group" aria-label="Choose the services you need" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {services.map((service) => (
           <button
             key={service.id}
@@ -346,7 +352,7 @@ export default function ServiceRequestForm() {
                     Attached: <span className="font-medium">{file.name}</span>
                   </p>
                 )}
-                {fileError && <p role="alert" className="mt-2 text-xs text-red-600">{fileError}</p>}
+                {fileError && <p key={fileAttempt} role="alert" className="mt-2 text-xs text-red-600">{fileError}</p>}
                 <p className="mt-2 text-xs text-subtext">
                   PDF, Word (.docx), JPG or PNG, up to 4MB. Download the form above, fill it out, and upload it to submit your request.
                 </p>
@@ -387,7 +393,7 @@ export default function ServiceRequestForm() {
             />
           </div>
           {error && (
-            <p role="alert" className="text-sm text-red-600">{error}</p>
+            <p key={errorAttempt} role="alert" className="text-sm text-red-600">{error}</p>
           )}
           <button
             type="submit"
