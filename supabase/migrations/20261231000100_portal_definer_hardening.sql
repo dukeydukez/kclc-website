@@ -22,7 +22,8 @@
 --       thread they can see, a folder of a ministry they lead (as
 --       portal_files_delete allows), or as an admin. Null otherwise: both storage
 --       delete policies use `not file_row_exists(name)`, so null keeps the
---       object.
+--       object. An uploader who loses sight of a folder can't delete their own
+--       orphan there any more: it fails closed and the storage sweep removes it.
 --     * portal.upload_too_old(path): approved callers who can see the path's
 --       folder, and trusted callers. Null otherwise; the one policy that uses
 --       it reads `not upload_too_old(...)`, so null refuses.
@@ -50,7 +51,9 @@
 
 -- L1 --------------------------------------------------------------------------
 -- auth.role() reads both claim settings through nullif, so an empty setting is
--- the same as none.
+-- the same as none. The no-JWT branch also requires that the session hasn't
+-- SET ROLE to an API role, so empty claims under authenticated or anon don't
+-- count as trusted.
 create or replace function portal.trusted_caller()
 returns boolean
 language sql stable
@@ -58,7 +61,9 @@ set search_path = ''
 as $$
   select coalesce((select auth.role()), '') = 'service_role'
       or (coalesce(current_setting('request.jwt.claims', true), '') = ''
-          and coalesce(current_setting('request.jwt.claim.role', true), '') = '')
+          and coalesce(current_setting('request.jwt.claim.role', true), '') = ''
+          -- The SET ROLE value, which a definer function doesn't change (current_user does).
+          and coalesce(nullif(current_setting('role', true), ''), 'none') not in ('authenticated', 'anon'))
 $$;
 
 revoke all on function portal.trusted_caller() from public, anon, authenticated, service_role;
@@ -131,7 +136,10 @@ set search_path = ''
 as $$
 begin
   -- Admins only: RLS refuses everyone else after this trigger, with the same
-  -- error for every ministry.
+  -- error for every ministry. This relies on ministry_members writes staying
+  -- admin-only (ministry_members_admin_write); if a non-admin write policy is
+  -- ever added, widen this check or the guard is skipped for them.
+  -- src/test/pg/definer-hardening.test.ts fails if that happens.
   if current_user in ('authenticated', 'anon')
      and portal.is_admin()
      and (

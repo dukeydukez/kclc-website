@@ -152,6 +152,16 @@ async function outcome(promise: Promise<unknown[]>): Promise<string> {
   }
 }
 
+/** As an API role with request.jwt.claims empty, as a probe would set it. */
+function emptyClaimsAs(role: "authenticated" | "anon"): Query {
+  return async <T>(sql: string, params: unknown[] = []) =>
+    db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', '', true)");
+      await tx.query(`set local role ${role}`);
+      return (await tx.query<T>(sql, params)).rows;
+    });
+}
+
 /** As authenticated with JWT claims that carry no role claim. */
 function withoutRoleClaim(userId: string): Query {
   return async <T>(sql: string, params: unknown[] = []) =>
@@ -229,6 +239,45 @@ describe("L1 trusted callers", () => {
     expect(await one(q, "portal.upload_too_old($1)", [old])).toBeNull();
   });
 
+  it("an API role with empty claims is not trusted: authenticated gets null, anon can't call", async () => {
+    const authed = emptyClaimsAs("authenticated");
+    expect(await one(authed, "portal.folder_is_sensitive($1::uuid)", [f.folder])).toBeNull();
+    expect(await one(authed, "portal.ministry_has_sensitive_folder($1::uuid)", [f.altar])).toBeNull();
+    const old = `${f.folder}/${crypto.randomUUID()}-old.pdf`;
+    await storeObject(old, f.lead, "3 hours");
+    expect(await one(authed, "portal.upload_too_old($1)", [old])).toBeNull();
+    // anon has no EXECUTE on the helpers; through a definer wrapper it isn't trusted either.
+    await expect(one(emptyClaimsAs("anon"), "portal.folder_is_sensitive($1::uuid)", [f.folder])).rejects.toThrow(/permission denied/);
+    await db.exec(`create function public.zz_trusted() returns boolean language sql stable security definer set search_path = ''
+                   as $$ select portal.trusted_caller() $$;
+                   grant execute on function public.zz_trusted() to anon, authenticated`);
+    expect(await one(emptyClaimsAs("anon"), "public.zz_trusted()")).toBe(false);
+    expect(await one(emptyClaimsAs("authenticated"), "public.zz_trusted()")).toBe(false);
+  });
+
+  it("inside a definer helper the role setting still shows the SET ROLE value", async () => {
+    await db.exec(`create function portal.zz_probe_role() returns text language sql stable security definer set search_path = ''
+                   as $$ select current_setting('role', true) || '/' || current_user $$;
+                   grant execute on function portal.zz_probe_role() to authenticated, service_role`);
+    const rows = await emptyClaimsAs("authenticated")<{ v: string }>("select portal.zz_probe_role() as v");
+    expect(rows[0].v).toMatch(/^authenticated\//);
+    expect(rows[0].v).not.toBe("authenticated/authenticated");
+    const svc = await (await asService(db))<{ v: string }>("select portal.zz_probe_role() as v");
+    expect(svc[0].v).toMatch(/^service_role\//);
+  });
+
+  it("the service role with empty claims still gets the real answer", async () => {
+    const q: Query = async <T>(sql: string, params: unknown[] = []) =>
+      db.transaction(async (tx) => {
+        await tx.query("select set_config('request.jwt.claims', '', true)");
+        await tx.query("set local role service_role");
+        return (await tx.query<T>(sql, params)).rows;
+      });
+    const orphan = `${f.folder}/${crypto.randomUUID()}-orphan.pdf`;
+    await storeObject(orphan, f.lead, "4 hours");
+    expect((await q<{ p: string }>("select p from portal.folder_orphan_paths() p")).map((r) => r.p)).toContain(orphan);
+  });
+
   it("a session with no JWT at all (cron, migrations) gets the real answer", async () => {
     const q: Query = async <T>(sql: string, params: unknown[] = []) => (await db.query<T>(sql, params)).rows;
     expect(await one(q, "portal.folder_is_sensitive($1::uuid)", [f.folder])).toBe(true);
@@ -236,6 +285,20 @@ describe("L1 trusted callers", () => {
     const orphan = `${f.folder}/${crypto.randomUUID()}-orphan.pdf`;
     await storeObject(orphan, f.lead, "4 hours");
     expect((await q<{ p: string }>("select p from portal.folder_orphan_paths() p")).map((r) => r.p)).toContain(orphan);
+  });
+});
+
+describe("ministry_members writes stay admin-only (guard_sensitive_membership relies on it)", () => {
+  it("every insert, update, delete or all policy on ministry_members is admin-gated", async () => {
+    const { rows } = await db.query<{ policyname: string; permissive: string; qual: string | null; with_check: string | null }>(
+      `select policyname, permissive, qual, with_check from pg_policies
+        where schemaname = 'public' and tablename = 'ministry_members' and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')`,
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    const notAdmin = rows.filter(
+      (r) => r.permissive === "PERMISSIVE" && !`${r.qual ?? ""} ${r.with_check ?? ""}`.includes("portal.is_admin()"),
+    );
+    expect(notAdmin.map((r) => r.policyname)).toEqual([]);
   });
 });
 
