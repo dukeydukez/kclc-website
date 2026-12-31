@@ -2,23 +2,80 @@
 
 Gate 2 (corex-secure-build). Evidence pasted under each line. Unsigned = not launched.
 
-First checked on the morning of December 16, 2026 against `main` at `2395d5a`. **Re-checked the same afternoon against `main` at `73967b5`** (what's live: phone alerts turned on at 3:39 p.m., staff birthdays, the directory change and five dependency updates) and the hosted Supabase project `kclc-portal` (`wmfgvkwknhxrjuyzohfh`). Every result below is from the re-check unless it says otherwise. Read with `docs/security/SECURITY-PLAN.md`. Every database check below was read-only. No live data was changed, no form that sends email was submitted, and no secret value appears in this file.
+First checked on the morning of December 16, 2026 against `main` at `2395d5a`. **Re-checked the same afternoon against `main` at `73967b5`** (what's live: phone alerts turned on at 3:39 p.m., staff birthdays, the directory change and five dependency updates) and the hosted Supabase project `kclc-portal` (`wmfgvkwknhxrjuyzohfh`). Every result below is from the re-check unless it says otherwise. **Re-checked again on December 30, 2026 against `main` at `f8fa89f`** (adds sensitive folders, two-step alerts and super admin view-as); that re-check is in E0 and overrides older figures where they differ. Read with `docs/security/SECURITY-PLAN.md`. Every database check below was read-only. No live data was changed, no form that sends email was submitted, and no secret value appears in this file.
 
-Result: 7 PASS, 3 MANUAL, 1 NOT DONE (pen test, your call).
+Result (December 30): 7 PASS, 3 MANUAL, 1 NOT DONE (pen test, your call). No automated check has regressed since December 16.
 
-- [x] `launch-check.sh` re-run on December 16, 2026 at `73967b5`: 0 FAIL (output below; each accepted WARN has a reason). **PASS**, 1 accepted WARN.
-- [x] Supabase Security Advisor: 0 errors. **PASS** (64 warnings and 6 notes, explained in E2).
+- [x] `launch-check.sh` re-run on December 30, 2026 at `f8fa89f`: 0 FAIL. **PASS**, 2 accepted WARNs (E0, E1).
+- [x] Supabase Security Advisor: 0 errors. **PASS** (December 30: 86 warnings and 10 notes, explained in E0 and E2).
 - [ ] RLS: anon key and a second user cannot read or write another user's rows. **PASS for the anon key. MANUAL for the second user** (steps in E3).
-- [x] Admin and export URLs logged out return 401 or redirect. **PASS** (31 URLs, plus the phone-alert and new portal routes, E4).
+- [x] Admin and export URLs logged out return 401 or redirect. **PASS** (31 URLs, plus the phone-alert and new portal routes, E4; sensitive-access, security-alert and view-as routes added December 30, E0).
 - [x] Junk input handled; duplicate signup doesn't reveal existing accounts. **PASS** (E5).
 - [ ] Each role tested against the role table. **MANUAL**, Dwayne or a super admin (steps in E6).
-- [x] Retention job exists and is scheduled. **PASS** (E7; four jobs now, including two for phone alerts; `portal-prune-stale-records` first runs December 17 at 08:45 UTC).
+- [x] Retention job exists and is scheduled. **PASS** (E0 and E7; seven jobs as of December 30, every one has run, 0 failures in 14 days).
 - [ ] Keyboard and screen-reader pass (WCAG 2.2 AA); exports escape formula cells. **Automated check PASS (0 axe violations on 5 pages). Keyboard and screen reader: MANUAL.** Formula cells: not applicable, there is no export (E8).
 - [x] Privacy page live; privacy contact named. **PASS** (E9; the pastors haven't reviewed the wording yet).
 - [ ] Pen test (if Gate 1 said yes): done, 0 open issues. **NOT DONE.** Gate 1 says yes. Whether launch goes ahead before it is your decision (E10).
 - [x] INCIDENTS.md created. **PASS** (`docs/security/INCIDENTS.md`, no incidents as of December 16, 2026).
 
 ## Evidence
+
+### E0. Re-check, December 30, 2026
+
+Against `main` at `f8fa89f` (CI on that commit: success) and the hosted project `kclc-portal`. Every database query ran with `npx supabase db query --read-only`; nothing was changed and no form was submitted.
+
+**What's new since December 16:** sensitive folders (Altar Call and Intercession locked December 19), two-step change alerts, and super admin view-as (December 28). Production migrations run to `20261227000400`, which matches the repo.
+
+**launch-check.sh: 0 FAIL, 2 WARN.**
+
+- `'unsafe-inline'` on the public site: same accepted WARN as E1.
+- New: "service-role used in files without server-only" for `confirm/route.ts`, `directory/actions.ts`, `files/unlock.ts` and two test files. **This is a false positive.** The script searches for the text `serviceRole`, and these files call the view-as guard `serviceRoleRefusal()`. The admin client itself, `src/lib/portal/supabase/admin.ts`, starts with `import "server-only"`. Every non-test file on the list is a route handler or a `"use server"` action, so none of them can reach the browser.
+
+**Security Advisor: 0 errors.**
+
+| Level | Finding | Count | Since December 16 |
+|---|---|---|---|
+| WARN | `authenticated_security_definer_function_executable` | 85 | Up from 62. The added functions belong to sensitive folders, two-step alerts and view-as, and each one checks its caller. |
+| WARN | `anon_security_definer_function_executable` | 1 | Still `public.rls_auto_enable()` (held-back item 9). |
+| WARN | `auth_leaked_password_protection` | 0 | Gone: protection has been on since December 16. |
+| INFO | `rls_enabled_no_policy` | 10 | Up from 6. The new ones are `portal.mfa_factor_ledger`, `portal.security_alert_outbox`, `portal.view_as_sessions` and `public.sensitive_unlocks`, which are server-only by design (SECURITY-PLAN section 3). |
+
+**Database side (read-only SQL):**
+
+- Tables in `public` or `portal` without RLS: 0 rows.
+- Table grants to `anon`: 0 rows. Policies for `anon` or `public`: 0 rows. `anon` has no USAGE on `portal`.
+- Storage buckets `portal-files` and `portal-avatars`: both `public = false`.
+- Sensitive folders: 2 of 12 folders are marked sensitive.
+
+**Logged out (live, December 30):**
+
+| URL | Status |
+|---|---|
+| `/portal`, `/portal/admin`, `/portal/admin/people`, `/portal/files`, `/portal/admin/sensitive-access` | 307 to sign-in |
+| `GET` and `POST` `/api/portal/view-as`, `/view-as/start`, `/view-as/end` | 401 |
+| `/api/portal/security-alerts/drain`, `push/drain`, `storage-sweep`, `digest`, `/api/portal/anything` | 401 |
+| `/privacy`, `/portal/sign-in` | 200 |
+
+HSTS is still live (`max-age=63072000`).
+
+**Scheduled jobs (`cron.job`): seven, all active.** Each one's last run succeeded, and no run failed in the last 14 days.
+
+```
+jobname                       schedule     last run (UTC)          status
+portal-mfa-reconcile          40 8 * * *   2026-12-30 08:40        succeeded
+portal-prune-logs             15 8 * * *   2026-12-30 08:15        succeeded
+portal-prune-security-alerts  45 8 * * *   2026-12-30 08:45        succeeded
+portal-prune-sensitive        35 8 * * *   2026-12-30 08:35        succeeded
+portal-prune-stale-records    45 8 * * *   2026-12-30 08:45        succeeded
+portal-push-birthdays         0 * * * *    2026-12-31 03:00        succeeded
+portal-push-prune             30 8 * * *   2026-12-30 08:30        succeeded
+```
+
+`retention.prune` appears 14 times in `audit_log`, last on December 30 at 08:45 UTC. That closes the first-run paste requested in E7.
+
+**Two-step for the sensitive folders:** of the 7 members of the ministries that own the locked folders, 1 has a verified authenticator. The other 6 can't open Altar Call or Intercession until they set one up (Account > Set up). This doesn't block launch: the folders fail closed. It does block the Presbytery from using them.
+
+**Documentation drift, flagged and not changed:** `docs/portal/ACCESS-POLICY.md` line 28 still says the altar call and intercession exception is "awaiting the pastors' approval". The pastors approved the locked-folders wording on December 19, and the folders were locked that day. Update the line once Dwayne confirms that approval covered it.
 
 ### E1. launch-check.sh
 
@@ -333,7 +390,7 @@ Open items. None are FAILs in the checks above, but each one should be closed or
 3. **Access policy: closed.** The pastors approved it on December 16, 2026, including its phone-alerts lines (`docs/portal/ACCESS-POLICY.md`, on `main`). It's the only control keeping children's details and pastoral notes out of free text and uploads, so share it with staff at launch.
 4. **Pastors' review of the `/privacy` wording.**
 5. **beehiiv confirmation email branding.** New subscribers get beehiiv's double opt-in email; check it carries KCLC's name and branding, not a generic beehiiv template.
-6. **First runs of `portal-prune-stale-records` and `portal-push-prune`.** December 17 at 08:45 and 08:30 UTC; paste the results into E7.
+6. **First runs of `portal-prune-stale-records` and `portal-push-prune`: closed December 30, 2026.** Both have run daily since December 17; `retention.prune` is in the audit log 14 times, last on December 30 at 08:45 UTC (E0).
 7. **Scheduled storage sweep: confirmed December 16, 2026.** Vercel production request logs (`vercel logs --environment production --since 7d`, filtered to `/api/portal/storage-sweep`): **47 of 47 scheduled runs returned 200**, every hour at :17 from December 14 at 7:17 p.m. to December 16 at 5:17 p.m. Toronto, with no missing hour. The only 401s (3) were off-schedule logged-out probes from the security checks (6:09 and 7:11 a.m. and 4:59 p.m. on December 16), not scheduled calls, so the secret is valid. The route logs nothing on success, so these logs show each run finished, not how many orphans it removed.
 8. **Manual checks in E3 (second user), E6 (roles) and E8 (keyboard and screen reader).**
 9. **Clean-up, low risk:** revoke EXECUTE on `public.rls_auto_enable()` from `anon` and `authenticated` so the advisor warning goes away (E2). Not urgent: Postgres won't run it when called directly.
