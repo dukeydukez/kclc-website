@@ -65,3 +65,20 @@ describe("Connect page newsletter consent notice (CASL)", () => {
     expect(notice?.textContent).not.toContain("—");
   });
 });
+
+describe("Connect page message form screen-reader feedback", () => {
+  it("announces a server error as an alert", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: "Too many messages. Try again later." }), { status: 429 }));
+    fillMessage();
+    fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Too many messages. Try again later.");
+  });
+
+  it("moves focus to the confirmation once the message is sent", async () => {
+    fillMessage();
+    fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
+    const heading = await screen.findByRole("heading", { name: "Message Sent" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+});

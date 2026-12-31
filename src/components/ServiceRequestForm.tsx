@@ -54,6 +54,12 @@ export default function ServiceRequestForm() {
   const [email, setEmail] = useState("");
   const [details, setDetails] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  // When the form is replaced by the confirmation, the focused button disappears:
+  // move focus to the confirmation heading so keyboard and screen-reader users hear it.
+  const confirmationRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (submitted) confirmationRef.current?.focus();
+  }, [submitted]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [honeypot, setHoneypot] = useState("");
@@ -169,7 +175,7 @@ export default function ServiceRequestForm() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
           </svg>
         </div>
-        <h3 className="mt-4 font-display text-xl font-bold text-navy">
+        <h3 ref={confirmationRef} tabIndex={-1} className="mt-4 font-display text-xl font-bold text-navy focus:outline-none">
           Request Received
         </h3>
         <p className="mt-2 text-sm text-subtext">
@@ -186,6 +192,7 @@ export default function ServiceRequestForm() {
           <button
             key={service.id}
             type="button"
+            aria-pressed={selected.includes(service.id)}
             onClick={() => toggle(service.id)}
             className={`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy flex items-start gap-3 rounded-xl border p-4 text-left transition-[background-color,border-color,box-shadow] ${
               selected.includes(service.id)
@@ -339,7 +346,7 @@ export default function ServiceRequestForm() {
                     Attached: <span className="font-medium">{file.name}</span>
                   </p>
                 )}
-                {fileError && <p className="mt-2 text-xs text-red-600">{fileError}</p>}
+                {fileError && <p role="alert" className="mt-2 text-xs text-red-600">{fileError}</p>}
                 <p className="mt-2 text-xs text-subtext">
                   PDF, Word (.docx), JPG or PNG, up to 4MB. Download the form above, fill it out, and upload it to submit your request.
                 </p>
@@ -380,7 +387,7 @@ export default function ServiceRequestForm() {
             />
           </div>
           {error && (
-            <p className="text-sm text-red-600">{error}</p>
+            <p role="alert" className="text-sm text-red-600">{error}</p>
           )}
           <button
             type="submit"

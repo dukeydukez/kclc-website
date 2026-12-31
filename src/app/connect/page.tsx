@@ -83,6 +83,12 @@ export default function ConnectPage() {
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  // When the form is replaced by the confirmation, the focused button disappears:
+  // move focus to the confirmation heading so keyboard and screen-reader users hear it.
+  const confirmationRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (submitted) confirmationRef.current?.focus();
+  }, [submitted]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [honeypot, setHoneypot] = useState("");
@@ -271,7 +277,7 @@ export default function ConnectPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                       </svg>
                     </div>
-                    <h3 className="mt-4 font-display text-xl font-bold text-navy">
+                    <h3 ref={confirmationRef} tabIndex={-1} className="mt-4 font-display text-xl font-bold text-navy focus:outline-none">
                       Message Sent
                     </h3>
                     <p className="mt-2 text-sm text-subtext">
@@ -372,7 +378,7 @@ export default function ConnectPage() {
                       />
                     </div>
                     {error && (
-                      <p className="text-sm text-red-600">{error}</p>
+                      <p role="alert" className="text-sm text-red-600">{error}</p>
                     )}
                     <button
                       type="submit"

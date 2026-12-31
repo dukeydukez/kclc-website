@@ -83,3 +83,38 @@ describe("ServiceRequestForm upload picker", () => {
     expect(screen.queryByText("wedding.doc")).toBeNull();
   });
 });
+
+describe("ServiceRequestForm screen-reader feedback", () => {
+  it("tells screen readers whether each service card is selected", () => {
+    render(<ServiceRequestForm />);
+    const card = screen.getByRole("button", { name: /Personal Prayer/ });
+    expect(card.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(card);
+    expect(card.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(card);
+    expect(card.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("announces a server error as an alert", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: "Too many requests. Try again later." }), { status: 429 }));
+    fillAndPick();
+    fireEvent.click(screen.getByRole("button", { name: "Submit Request" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Too many requests. Try again later.");
+  });
+
+  it("announces a rejected upload as an alert", () => {
+    render(<ServiceRequestForm />);
+    fireEvent.click(screen.getByRole("button", { name: /Wedding Ceremony/ }));
+    const input = screen.getByLabelText(/Upload completed form/);
+    fireEvent.change(input, { target: { files: [new File(["x"], "form.exe", { type: "application/octet-stream" })] } });
+    expect(screen.getByRole("alert").textContent).not.toBe("");
+  });
+
+  it("moves focus to the confirmation once the request is sent", async () => {
+    fillAndPick();
+    fireEvent.click(screen.getByRole("button", { name: "Submit Request" }));
+    const heading = await screen.findByRole("heading", { name: "Request Received" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+});
