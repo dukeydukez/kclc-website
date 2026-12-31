@@ -141,6 +141,27 @@ async function storeObject(path: string, owner: string | null, ago = "0 minutes"
   );
 }
 
+/** The error a statement raises, as code and message, or "ok". */
+async function outcome(promise: Promise<unknown[]>): Promise<string> {
+  try {
+    const rows = await promise;
+    return `ok ${rows.length}`;
+  } catch (error) {
+    const e = error as { code?: string; message?: string };
+    return `${e.code} ${e.message}`;
+  }
+}
+
+/** As authenticated with JWT claims that carry no role claim. */
+function withoutRoleClaim(userId: string): Query {
+  return async <T>(sql: string, params: unknown[] = []) =>
+    db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, aal: "aal2" })]);
+      await tx.query("set local role authenticated");
+      return (await tx.query<T>(sql, params)).rows;
+    });
+}
+
 async function objectExists(path: string): Promise<boolean> {
   const { rows } = await db.query("select 1 from storage.objects where bucket_id = $1 and name = $2", [BUCKET, path]);
   return rows.length === 1;
@@ -195,6 +216,64 @@ describe("L1 folder_is_sensitive", () => {
     await storeObject(orphan, f.lead, "4 hours");
     const rows = await (await asService(db))<{ p: string }>("select p from portal.folder_orphan_paths() p");
     expect(rows.map((r) => r.p)).toContain(orphan);
+  });
+});
+
+describe("L1 trusted callers", () => {
+  it("a token with no role claim is not trusted", async () => {
+    const q = withoutRoleClaim(f.staffOutsider);
+    expect(await one(q, "portal.folder_is_sensitive($1::uuid)", [f.folder])).toBeNull();
+    expect(await one(q, "portal.ministry_has_sensitive_folder($1::uuid)", [f.altar])).toBeNull();
+    const old = `${f.folder}/${crypto.randomUUID()}-old.pdf`;
+    await storeObject(old, f.lead, "3 hours");
+    expect(await one(q, "portal.upload_too_old($1)", [old])).toBeNull();
+  });
+
+  it("a session with no JWT at all (cron, migrations) gets the real answer", async () => {
+    const q: Query = async <T>(sql: string, params: unknown[] = []) => (await db.query<T>(sql, params)).rows;
+    expect(await one(q, "portal.folder_is_sensitive($1::uuid)", [f.folder])).toBe(true);
+    expect(await one(q, "portal.ministry_has_sensitive_folder($1::uuid)", [f.altar])).toBe(true);
+    const orphan = `${f.folder}/${crypto.randomUUID()}-orphan.pdf`;
+    await storeObject(orphan, f.lead, "4 hours");
+    expect((await q<{ p: string }>("select p from portal.folder_orphan_paths() p")).map((r) => r.p)).toContain(orphan);
+  });
+});
+
+describe("L1 trigger paths give the same answer for sensitive and ordinary ministries", () => {
+  it("plain staff get the same refusal inserting, updating or deleting ministry_members", async () => {
+    const q = await aal2(f.staffOutsider);
+    const insert = "insert into public.ministry_members (ministry_id, profile_id, role) values ($1, $2, 'team') returning 1";
+    const altarInsert = await outcome(q(insert, [f.altar, f.staffOutsider]));
+    expect(altarInsert).toMatch(/row-level security/);
+    expect(await outcome(q(insert, [f.hospitality, f.staffOutsider]))).toBe(altarInsert);
+
+    const update = "update public.ministry_members set role = 'lead' where ministry_id = $1 returning 1";
+    expect(await outcome(q(update, [f.altar]))).toBe(await outcome(q(update, [f.hospitality])));
+    const del = "delete from public.ministry_members where ministry_id = $1 returning 1";
+    expect(await outcome(q(del, [f.altar]))).toBe(await outcome(q(del, [f.hospitality])));
+    expect(await outcome(q(del, [f.altar]))).toBe("ok 0");
+  });
+
+  it("the membership guard still stops an aal1 admin, and lets a super admin at aal2 through", async () => {
+    const aal1 = await asUser(db, f.contentAdmin, { aal: "aal1" });
+    expect(
+      await outcome(aal1("insert into public.ministry_members (ministry_id, profile_id, role) values ($1, $2, 'team') returning 1", [f.altar, f.staffOutsider])),
+    ).toMatch(/^42501 Only a super admin/);
+    // The same admin on an ordinary ministry is fine.
+    expect(
+      await outcome(aal1("insert into public.ministry_members (ministry_id, profile_id, role) values ($1, $2, 'team') returning 1", [f.hospitality, f.staffOutsider])),
+    ).toBe("ok 1");
+    const sa = await aal2(f.superAdmin);
+    expect(
+      await outcome(sa("insert into public.ministry_members (ministry_id, profile_id, role) values ($1, $2, 'team') returning 1", [f.altar, f.staffOutsider])),
+    ).toBe("ok 1");
+  });
+
+  it("guard_ministry_plan still refuses a sensitive file for a trusted writer", async () => {
+    const { rows } = await db.query<{ id: string }>("select id from public.files where storage_path = $1", [f.filePath]);
+    expect(
+      await outcome(db.query("update public.ministry_plans set file_id = $1 where ministry_id = $2", [rows[0].id, f.altar]).then((r) => r.rows)),
+    ).toMatch(/^22023/);
   });
 });
 
@@ -281,6 +360,25 @@ describe("L1 file_row_exists", () => {
 
     const kept = `${f.hospitalityFolder}/${crypto.randomUUID()}-kept.pdf`;
     await storeObject(kept, f.hospitalityMember);
+    await db.query(
+      "insert into public.files (folder_id, storage_path, name, size_bytes, mime) values ($1, $2, 'kept.pdf', 10, 'application/pdf')",
+      [f.hospitalityFolder, kept],
+    );
+    await q("delete from storage.objects where bucket_id = $1 and name = $2", [BUCKET, kept]);
+    expect(await objectExists(kept)).toBe(true);
+  });
+
+  // folders_check keeps leadership-only folders church-wide, so a lead can always see
+  // their ministry's folders today; the lead branch mirrors portal_files_delete.
+  it("a lead deletes someone else's orphan in their ministry's folder, but not an object a row points at", async () => {
+    const q = await asUser(db, f.hospitalityMember);
+    const orphan = `${f.hospitalityFolder}/${crypto.randomUUID()}-orphan.pdf`;
+    await storeObject(orphan, f.staffOutsider);
+    await q("delete from storage.objects where bucket_id = $1 and name = $2", [BUCKET, orphan]);
+    expect(await objectExists(orphan)).toBe(false);
+
+    const kept = `${f.hospitalityFolder}/${crypto.randomUUID()}-kept.pdf`;
+    await storeObject(kept, f.staffOutsider);
     await db.query(
       "insert into public.files (folder_id, storage_path, name, size_bytes, mime) values ($1, $2, 'kept.pdf', 10, 'application/pdf')",
       [f.hospitalityFolder, kept],

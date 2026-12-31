@@ -284,14 +284,15 @@ const OWN_APPROVAL = "Only a super admin can change their own plan approval. Ask
  * A plan switch, as the admin's own session at aal2: the RPC checks
  * can_administer() and session_aal2() again and writes the audit row.
  * 22023 means the target can't take the switch (unknown, or not leadership);
- * 42501 after the gates passed means the RPC refused it (refusedCopy, when given).
+ * 42501 after the gates passed means the RPC refused it: refusedCopy names why
+ * when it can, else the generic line.
  */
 async function planSwitch(
   where: string,
   call: (session: AdminSession) => PromiseLike<{ error: { code?: string } | null }>,
   invalidCopy: string,
   message: string,
-  refusedCopy?: string,
+  refusedCopy?: (session: AdminSession) => string | null,
 ): Promise<ActionResult> {
   const readOnly = readOnlyRefusal(await getPortalViewer());
   if (readOnly) return readOnly;
@@ -302,7 +303,8 @@ async function planSwitch(
     const { error } = await call(session);
     if (error) {
       logFailure(where, error);
-      if (error.code === "42501" && refusedCopy) return fail(refusedCopy);
+      const refused = error.code === "42501" && refusedCopy ? refusedCopy(session) : null;
+      if (refused) return fail(refused);
       return fail(error.code === "22023" ? invalidCopy : GENERIC);
     }
   } catch (err) {
@@ -322,7 +324,7 @@ export async function setPlanApprover(profileId: string, on: boolean): Promise<A
     (s) => s.supabase.schema("portal").rpc("set_plan_approver", { p_profile: id.data, p_on: on }),
     NOT_APPROVER_ROLE,
     on ? "They can now approve plans." : "They can no longer approve plans.",
-    OWN_APPROVAL,
+    (s) => (id.data === s.realUid ? OWN_APPROVAL : null),
   );
 }
 
