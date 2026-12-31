@@ -4,7 +4,7 @@ Gate 2 (corex-secure-build). Evidence pasted under each line. Unsigned = not lau
 
 First checked on the morning of December 16, 2026 against `main` at `2395d5a`. **Re-checked the same afternoon against `main` at `73967b5`** (what's live: phone alerts turned on at 3:39 p.m., staff birthdays, the directory change and five dependency updates) and the hosted Supabase project `kclc-portal` (`wmfgvkwknhxrjuyzohfh`). Every result below is from the re-check unless it says otherwise. **Re-checked again on December 30, 2026 against `main` at `f8fa89f`** (adds sensitive folders, two-step alerts and super admin view-as); that re-check is in E0 and overrides older figures where they differ. Read with `docs/security/SECURITY-PLAN.md`. Every database check below was read-only. No live data was changed, no form that sends email was submitted, and no secret value appears in this file.
 
-Result (December 30): 7 PASS, 3 MANUAL, 1 NOT DONE (pen test, your call). No automated check has regressed since December 16.
+Result (December 30): 7 PASS, 3 MANUAL, 1 NOT DONE (pen test, your call). No automated check has regressed since December 16. **Launch date moved on December 30:** the staff launch is now after the Consecration Fast (January 4 to 10, 2027); exact date to be set. An internal review of the signed-in database functions ran the same night (E10): 0 critical, high or medium findings, 4 low.
 
 - [x] `launch-check.sh` re-run on December 30, 2026 at `f8fa89f`: 0 FAIL. **PASS**, 2 accepted WARNs (E0, E1).
 - [x] Supabase Security Advisor: 0 errors. **PASS** (December 30: 86 warnings and 10 notes, explained in E0 and E2).
@@ -304,7 +304,7 @@ The role table is SECURITY-PLAN section 2. The database enforces it (RLS, `can_a
 | Ministry lead | As staff, plus pin posts and delete files in their ministry, upload to church-wide folders | Other ministries' admin actions |
 | Leadership (two-step on) | Board & Finance folder, every ministry's plan, church-wide announcement, confirm events | People management, audit log |
 | Admin (two-step on) | Folders, ministries, key dates, any file, Word This Week drafts | Pending profiles, unshared contact details, audit log, role changes |
-| Super admin (two-step on) | Everything, including People, Audit, role changes | Removing the last super admin (must be refused) |
+| Super admin (two-step on) | Everything, including People, Audit, role changes | Removing the last super admin (must be refused; enforced in the database by the `guard_last_admin` trigger as well as the app, so don't test it live while there's only one super admin) |
 
 Also: for leadership, admin and super admin, sign in without completing two-step and confirm the portal sends you to set it up or verify it and shows no data until you do.
 
@@ -376,16 +376,36 @@ Result: ________ (initials, date)
 
 **NOT DONE.** SECURITY-PLAN section 5 says a paid pen test is needed, because the portal meets three of the five triggers: several admin roles (super admin, admin, leadership, ministry leads), finances (budget lines in the 2027 ministry plans and the Board & Finance folder) and pastoral content (the Prayer forum category; counselling and grief requests through the contact form). Nothing above replaces it. The automated and outside tests show the doors are shut to strangers; a pen tester checks whether a signed-in staff member can reach what they shouldn't, which is where the 62 signed-in-callable functions in E2 matter most.
 
-Decision pending: budget. Whether the December 31 launch goes ahead before the pen test is your call, and your signature below records it. Tick one:
+**Internal review of the signed-in functions, December 30, 2026 (not a pen test).** An independent reviewer (a separate Claude agent, read-only) went through all 84 `security definer` functions that signed-in users can call, reading each definition from the live project, plus the related triggers, the row rules on files, folders, profiles, ministry members and phone-alert tables, and the storage policies on both buckets. Nothing was written.
 
-- [ ] Launch December 31 and book the pen test for ________ (date), accepting the risk until then.
+- Every function checks who's calling; pending, suspended and declined accounts fail `is_approved`.
+- All 84 pin `search_path` to `''`; none builds SQL from text (no `EXECUTE format`); `anon` can run none of them.
+- Sensitive folders: no way round the fresh two-step code. Only the service role can create an unlock, the app does so only after the code is verified, file rows and downloads need a live unlock, and search and badge counts don't reveal locked files.
+- View-as: stays read-only; the `refuse_while_viewing` trigger is on every table in `public` and `portal` (checked live).
+- Role and status: no function changes `church_role`; only `offboard_person` changes status, and it needs a super admin at two-step. Correction to earlier notes: the last-super-admin rule is also enforced in the database (`guard_last_admin`, `supabase/migrations/20261215001500_portal_super_admin.sql`, enabled in production, checked December 30), not only in the app.
+- Phone alerts: no one can touch another person's devices; test alerts are capped at 3 an hour.
+
+Findings (all LOW; fixes approved by Dwayne December 30, being built on branch `fix/definer-hardening`, **not yet live**):
+
+| # | Finding | Who | Fix |
+|---|---|---|---|
+| L1 | `file_row_exists`, `upload_too_old`, `folder_is_sensitive` and `ministry_has_sensitive_folder` answer "does this exist?" without checking the caller can see it (`upload_too_old` needs no approval at all). Yes/no only, and the caller must guess a hidden folder's id and file name. | Any signed-in account | Answer only callers who could see the item anyway |
+| L2 | `set_plan_approver`: an admin can make themselves a plan approver, then finalize other ministries' plans (audited). | Admin at two-step | Refuse self-assignment unless super admin |
+| L3 | `log_admin_event`: an admin can write audit entries for events that didn't happen (under their own name). | Admin at two-step | Write the entry with the action; remove direct access |
+| L4 | `set_plan_dates`: any leadership-role person can change church-wide plan deadlines (audited). Dwayne decided deadlines are admin only. | Leadership at two-step | Admin at two-step only |
+
+This narrows the gap a pen test covers but doesn't replace it.
+
+Decision pending: budget. Whether the launch goes ahead before the pen test is your call, and your signature below records it. Tick one:
+
+- [ ] Launch after the Consecration Fast on ________ (date) and book the pen test for ________ (date), accepting the risk until then.
 - [ ] Hold the launch until the pen test is done with 0 open issues.
 
 ## Held back from this launch (and why)
 
-Open items. None are FAILs in the checks above, but each one should be closed or consciously accepted before December 31, 2026:
+Open items. None are FAILs in the checks above, but each one should be closed or consciously accepted before launch (moved December 30 from December 31 to after the Consecration Fast, January 4 to 10, 2027; date to be set):
 
-1. **Pen test.** Not booked; budget decision pending (E10).
+1. **Pen test.** Not booked; budget decision pending (E10). Internal review of the signed-in functions done December 30 (E10): 4 LOW findings, see item 12.
 2. **Supabase Pro upgrade: done December 16, 2026.** The Kingsway Community Life Centre organization is on Pro ($25 a month plus 13% tax; first invoice $28.25, paid; renews January 16). Spend cap is on, so usage above the plan's quota is never billed. The Pro compute credit covers `kclc-portal`; the empty test project `kclc-portal-staging` was moved to a separate free organization, "KCLC Testing", so it costs nothing. Daily backups (7 days) come with Pro. Leaked-password protection (E2) switched on December 16, 2026 (Auth, Sign In / Providers, Email; checked after a reload). Supabase-side inactivity timeout and time-box both set to 720 hours (30 days) the same day (Auth, Sessions; checked after a reload), not the 12 hours in `docs/portal/LAUNCH-CHECKLIST.md`: 12 hours would sign out staff who ticked "Keep me signed in", which the app allows for 30 days idle. The app still signs shared-device sessions out after 12 hours idle; a stolen session token now dies within 30 days at most. `kclc-portal` moved from Nano to Micro compute the same evening (about 7:18 p.m.; price unchanged at $9.68 a month before tax, covered by the Pro compute credit). After the restart the dashboard shows Micro, RAM at 49% of 1 GB (Nano was at 60 to 65% of 0.5 GB) and 9 live database connections; `/portal/sign-in` returned 200 throughout.
 3. **Access policy: closed.** The pastors approved it on December 16, 2026, including its phone-alerts lines (`docs/portal/ACCESS-POLICY.md`, on `main`). It's the only control keeping children's details and pastoral notes out of free text and uploads, so share it with staff at launch.
 4. **Pastors' review of the `/privacy` wording.**
@@ -396,5 +416,6 @@ Open items. None are FAILs in the checks above, but each one should be closed or
 9. **Clean-up: done December 30, 2026.** EXECUTE on `public.rls_auto_enable()` revoked from `public`, `anon` and `authenticated` (`supabase/migrations/20261230000100_revoke_rls_auto_enable.sql`, approved by Dwayne). Its event trigger still fires, because Postgres doesn't check EXECUTE when it fires an event trigger. Verified after the push: the function's ACL is `{postgres=X/postgres}`, so `anon` and `authenticated` can no longer execute it; event trigger `ensure_rls` is still enabled; the advisor now shows 0 `anon_*` warnings and 84 `authenticated_*` (down from 85); `/` and `/portal/sign-in` return 200.
 10. **Phone alerts real-device checks** (live since December 16, 3:39 p.m.): iPhone on iOS 18 and iOS 26 as a Home Screen app, an Android phone, the desktop Chrome app; the badge number, Sign out removing the device, handover to a second account, and an alert raised after 21:00 arriving after 07:00 with no nudge (`docs/portal/LAUNCH-CHECKLIST.md`). Don't rotate the VAPID keys casually: every saved device is bound to the public key.
 11. Carried from SECURITY-PLAN: 28 pre-existing lint errors (lint doesn't block CI), and the Android real-device check (`docs/portal/LAUNCH-CHECKLIST.md`, section 7).
+12. **Internal review findings L1 to L4** (E10): fixes approved December 30 and being built on `fix/definer-hardening` with tests. Not live until reviewed, approved and pushed.
 
 Signed: ____________ Dwayne Holness, date ________
