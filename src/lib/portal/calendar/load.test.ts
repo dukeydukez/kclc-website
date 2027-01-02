@@ -23,7 +23,7 @@ const readBirthdayPeople = vi.fn();
 vi.mock("../birthdays/people", () => ({ readBirthdayPeople: (...args: unknown[]) => readBirthdayPeople(...args) }));
 const realPeople = await vi.importActual<typeof import("../birthdays/people")>("../birthdays/people");
 
-const { loadMonth } = await import("./load");
+const { loadMonth, loadMonthExport } = await import("./load");
 const NOW = new Date("2027-03-01T15:00:00Z");
 
 beforeEach(() => {
@@ -53,5 +53,21 @@ describe("loadMonth birthdays", () => {
     const out = await loadMonth("2027-03", NOW);
     expect(out).toMatchObject({ kind: "ok", data: { month: "2027-03", birthdays: [] } });
     expect(log).toHaveBeenCalledWith("[portal] birthday read failed", "42703");
+  });
+});
+
+describe("loadMonthExport", () => {
+  it("reads the month as the caller and keeps only the month's birthdays", async () => {
+    readBirthdayPeople.mockResolvedValue([
+      { id: "p1", fullName: "Monique Barrett", preferredName: null, month: 3, day: 15 },
+      // In the grid (April 1 to 3), but not the month.
+      { id: "p2", fullName: "April Person", preferredName: null, month: 4, day: 2 },
+    ]);
+    const out = await loadMonthExport("2027-03", {}, NOW);
+    expect(out.kind).toBe("ok");
+    if (out.kind !== "ok") return;
+    expect(readBirthdayPeople).toHaveBeenCalledWith(supabase);
+    expect(out.data).toMatchObject({ month: "2027-03", label: "March 2027", events: [], filterLabels: [] });
+    expect(out.data.birthdays.map((b) => b.title)).toEqual(["Monique Barrett"]);
   });
 });

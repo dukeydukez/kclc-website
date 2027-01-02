@@ -1,9 +1,11 @@
 import { countPriorities } from "@/lib/portal/calendar/priorities";
 import type { MonthScreen, QueueEntry } from "@/lib/portal/calendar/screen";
+import type { CalendarFilters } from "@/lib/portal/calendar/view";
 import { themeForMonth } from "@/lib/portal/calendar/themes";
 import { monthLabel, shiftMonth } from "@/lib/portal/calendar/view";
 import type { NewEvents } from "@/lib/portal/seen/sections";
 import { Alert, pageClass } from "../ui";
+import { CalendarFiltersProvider } from "./CalendarFiltersContext";
 import { CalendarHeader, type CalendarTab } from "./CalendarHeader";
 import { CalendarView } from "./CalendarView";
 import { NewSinceVisit } from "./NewSinceVisit";
@@ -23,6 +25,8 @@ type Props = {
   error?: string;
   /** Events added since the last visit, read before the visit is stamped. */
   newEvents?: NewEvents;
+  /** Filters named in the link, such as the way back from an export. */
+  initialFilters?: CalendarFilters;
 };
 
 const neighbour = (month: string, by: number) => {
@@ -31,8 +35,10 @@ const neighbour = (month: string, by: number) => {
 };
 
 /** The calendar page body, shared by the live page and the dev preview. */
-export function CalendarScreen({ basePath, proposeHref, tab, month, leadership, queueCount, screen, queue, error, newEvents }: Props) {
+export function CalendarScreen({ basePath, proposeHref, tab, month, leadership, queueCount, screen, queue, error, newEvents, initialFilters }: Props) {
   return (
+    // Keyed like the view: a new month or tab starts with no filters, as before.
+    <CalendarFiltersProvider key={`${tab}-${month}`} initial={initialFilters}>
     <div className={pageClass()}>
       <CalendarHeader
         basePath={basePath}
@@ -52,6 +58,7 @@ export function CalendarScreen({ basePath, proposeHref, tab, month, leadership, 
       {tab === "queue" && queue ? <QueueList entries={queue} /> : null}
       {tab !== "queue" && screen ? <CalendarView key={`${tab}-${month}`} screen={screen} view={tab} /> : null}
     </div>
+    </CalendarFiltersProvider>
   );
 }
 

@@ -10,6 +10,12 @@ export type FeedOccurrence = Occurrence & {
   description?: string | null;
   location?: string | null;
   url?: string | null;
+  /**
+   * A leadership-only event in a file that may be forwarded (the month export):
+   * "[Leadership only] " leads the title and CLASS:CONFIDENTIAL is set. The
+   * feed never passes it, so the feed is unchanged.
+   */
+  confidential?: boolean;
 };
 
 /**
@@ -22,6 +28,7 @@ const CRLF = "\r\n";
 const MAX_OCTETS = 75;
 const UID_DOMAIN = "kclcministries.org";
 const PROPOSED_PREFIX = "(Proposed) ";
+const CONFIDENTIAL_PREFIX = "[Leadership only] ";
 
 // America/Toronto rules since 2007: second Sunday of March, first Sunday of November.
 const VTIMEZONE = [
@@ -98,8 +105,9 @@ function eventLines(o: FeedOccurrence, stamp: string, opts: EventOptions = {}): 
     `DTSTAMP:${stamp}`,
     ...when,
     ...(opts.rrule ? [`RRULE:${opts.rrule}`] : []),
-    `SUMMARY:${escapeIcsText(`${proposed ? PROPOSED_PREFIX : ""}${o.title}`)}`,
+    `SUMMARY:${escapeIcsText(`${o.confidential ? CONFIDENTIAL_PREFIX : ""}${proposed ? PROPOSED_PREFIX : ""}${o.title}`)}`,
     `STATUS:${proposed ? "TENTATIVE" : "CONFIRMED"}`,
+    ...(o.confidential ? ["CLASS:CONFIDENTIAL"] : []),
     "TRANSP:OPAQUE",
     ...(o.location ? [`LOCATION:${escapeIcsText(o.location)}`] : []),
     ...(o.description ? [`DESCRIPTION:${escapeIcsText(o.description)}`] : []),
@@ -127,12 +135,20 @@ function allDayLines(e: AllDayEntry, stamp: string): string[] {
   ];
 }
 
+/**
+ * `subscription: false` is a file to import once (the month export): no calendar
+ * name, refresh interval or TTL, which would make some apps treat it as a
+ * subscribed calendar of its own.
+ */
+export type IcsOptions = { subscription?: boolean };
+
 /** A complete VCALENDAR with CRLF endings and folded lines. All-day entries follow the events. */
 export function buildIcs(
   events: readonly FeedOccurrence[],
   calName: string,
   now: Date = new Date(),
   allDay: readonly AllDayEntry[] = [],
+  { subscription = true }: IcsOptions = {},
 ): string {
   const stamp = utcStamp(now);
   const lines = [
@@ -141,10 +157,9 @@ export function buildIcs(
     "PRODID:-//Kingsway Community Life Centre//Staff Portal//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeIcsText(calName)}`,
-    `X-WR-TIMEZONE:${TORONTO}`,
-    "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
-    "X-PUBLISHED-TTL:PT1H",
+    ...(subscription
+      ? [`X-WR-CALNAME:${escapeIcsText(calName)}`, `X-WR-TIMEZONE:${TORONTO}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"]
+      : [`X-WR-TIMEZONE:${TORONTO}`]),
     ...VTIMEZONE,
     ...events.flatMap((o) => eventLines(o, stamp)),
     ...allDay.flatMap((e) => allDayLines(e, stamp)),
