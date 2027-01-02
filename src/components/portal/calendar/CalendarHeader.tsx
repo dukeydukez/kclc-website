@@ -4,13 +4,14 @@ import type { PriorityCount } from "@/lib/portal/calendar/priorities";
 import { themeForMonth } from "@/lib/portal/calendar/themes";
 import { themeLabel, YearPriorities } from "../ThemeLine";
 import { ButtonLink } from "../ui";
+import { ExportMonthMenu } from "./ExportMonthMenu";
 
 export type CalendarTab = "month" | "agenda" | "queue";
 
 const TAB =
   "inline-flex min-h-11 items-center whitespace-nowrap rounded px-3 text-sm sm:px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 const NAV =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-navy/20 bg-white px-3 text-sm font-semibold text-navy hover:bg-offwhite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-line bg-white px-3 text-sm font-semibold text-navy hover:bg-offwhite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
 
 type Props = {
   basePath: string;
@@ -26,7 +27,7 @@ type Props = {
   priorityCounts?: readonly PriorityCount[];
 };
 
-/** Title, the propose action, view tabs and, for month views, month navigation. */
+/** Title, the propose action, view tabs and, for month views, the export menu and month navigation. */
 export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, leadership, queueCount, proposeHref, priorityCounts }: Props) {
   const href = (view: CalendarTab, m = month) => `${basePath}?view=${view}&month=${m}`;
   const count = queueCount ? ` (${queueCount})` : "";
@@ -86,14 +87,17 @@ export function CalendarHeader({ basePath, tab, month, monthLabel, prev, next, l
           </ul>
         </nav>
         {tab === "queue" ? null : (
-          <nav aria-label="Months" className="flex items-center gap-2">
-            <Link href={href(tab, prev.month)} className={NAV} aria-label={`Previous month, ${prev.label}`}>
-              <span aria-hidden="true">←</span>
-            </Link>
-            <Link href={href(tab, next.month)} className={NAV} aria-label={`Next month, ${next.label}`}>
-              <span aria-hidden="true">→</span>
-            </Link>
-          </nav>
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportMonthMenu month={month} view={tab} />
+            <nav aria-label="Months" className="flex items-center gap-2">
+              <Link href={href(tab, prev.month)} className={NAV} aria-label={`Previous month, ${prev.label}`}>
+                <span aria-hidden="true">←</span>
+              </Link>
+              <Link href={href(tab, next.month)} className={NAV} aria-label={`Next month, ${next.label}`}>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </nav>
+          </div>
         )}
       </div>
     </header>

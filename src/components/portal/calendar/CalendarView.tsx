@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import type { CalendarBirthday, MonthScreen } from "@/lib/portal/calendar/screen";
-import { type CalendarFilters as Filters, type CalendarItem, dayLabel, filterItems } from "@/lib/portal/calendar/view";
+import { type CalendarItem, dayLabel, filterItems } from "@/lib/portal/calendar/view";
 import { EmptyState } from "../ui";
 import { BirthdayList } from "./BirthdayChip";
 import { CalendarFilters, activeFilterCount } from "./CalendarFilters";
+import { useCalendarFilters } from "./CalendarFiltersContext";
 import { EventRows } from "./EventList";
 import { MonthGrid, birthdayCount } from "./MonthGrid";
 
@@ -120,7 +121,7 @@ function Agenda({
 
 /** Month grid or agenda with live filters. The server passes every item for the month. */
 export function CalendarView({ screen, view }: { screen: MonthScreen; view: "month" | "agenda" }) {
-  const [filters, setFilters] = useState<Filters>({});
+  const [filters, setFilters] = useCalendarFilters();
   const [selected, setSelected] = useState(() => firstSelected(screen));
   const items = useMemo(() => filterItems(screen.items, filters), [screen.items, filters]);
   const grouped = useMemo(() => byDay(items), [items]);

@@ -1,5 +1,7 @@
 # dependencies
 /node_modules
+# Vitest's cache when it runs from src/
+src/node_modules/.vite
 /.pnp
 .pnp.js
 

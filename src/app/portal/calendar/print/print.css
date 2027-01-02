@@ -1,0 +1,63 @@
+/* The printable month (/portal/calendar/print). Only [data-calendar-print]
+   uses the named page "calendar-month", so every other portal page keeps the
+   browser's default page when printed. PrintCalendar adds this page's running
+   header and footer (margin boxes) inline, since they carry the month. */
+@page calendar-month {
+  size: letter landscape;
+  margin: 0.4in;
+}
+
+@media print {
+  /* The portal's sidebar, top bar, tab bar, skip link and view-as banner. */
+  body:has([data-calendar-print]) [data-portal-shell] > :not(main),
+  body:has([data-calendar-print]) [data-view-as-banner] {
+    display: none !important;
+  }
+
+  body:has([data-calendar-print]),
+  body:has([data-calendar-print]) [data-portal],
+  body:has([data-calendar-print]) [data-portal-shell] {
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  body:has([data-calendar-print]) #portal-content {
+    padding: 0 !important;
+  }
+
+  [data-calendar-print] {
+    page: calendar-month;
+    max-width: none !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Rows size to their busiest day (print-layout's line budget caps it), with
+     room for the day numeral in an empty week. */
+  [data-calendar-print] .print-cell-body {
+    min-height: 0.5in;
+  }
+
+  /* Page 1 is one block: header, band, grid and key never split
+     (print-layout's pageOneCapacity sizes the grid to fit). */
+  [data-calendar-print] .print-grid-page {
+    break-inside: avoid;
+    break-after: page;
+  }
+
+  [data-calendar-print] .print-agenda {
+    margin-top: 0;
+  }
+
+  [data-calendar-print] .print-agenda-columns {
+    column-fill: balance;
+  }
+
+  /* A day stays whole in its column; if it's taller than a column, each
+     event still stays whole and the heading keeps its first event. */
+  [data-calendar-print] .print-day,
+  [data-calendar-print] .print-keep {
+    break-inside: avoid;
+  }
+}

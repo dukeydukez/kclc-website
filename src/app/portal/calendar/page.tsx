@@ -4,6 +4,7 @@ import { MarkSeen } from "@/components/portal/seen/MarkSeen";
 import { CalendarScreen } from "@/components/portal/calendar/CalendarScreen";
 import { RememberView } from "@/components/portal/calendar/RememberView";
 import { loadMonth, loadQueue } from "@/lib/portal/calendar/load";
+import { parseExportFilters } from "@/lib/portal/calendar/month-export";
 import { parseMonth } from "@/lib/portal/calendar/view";
 import { CALENDAR_VIEW_COOKIE, chooseCalendarTab, isPhone, rememberableView } from "@/lib/portal/calendar/view-pref";
 import { loadNewEvents } from "@/lib/portal/seen/load";
@@ -26,7 +27,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
     saved: cookieStore.get(CALENDAR_VIEW_COOKIE)?.value,
     phone: isPhone(headerList.get("user-agent"), headerList.get("sec-ch-ua-mobile")),
   });
-  const common = { basePath: BASE, proposeHref: `${BASE}/new`, month };
+  // Filters in the link (the way back from an export) start the screen filtered.
+  const common = { basePath: BASE, proposeHref: `${BASE}/new`, month, initialFilters: parseExportFilters(params) };
 
   const queue = await loadQueue(now);
   if (queue.kind === "signed_out") redirect(`/portal/sign-in?next=${encodeURIComponent(BASE)}`);

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // D7: the view tabs stay on one row at 390 px without losing the queue count.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { CalendarFiltersProvider } from "./CalendarFiltersContext";
 import { CalendarHeader } from "./CalendarHeader";
 
 afterEach(cleanup);
@@ -86,5 +87,109 @@ describe("CalendarHeader theme", () => {
     render(<CalendarHeader {...props} tab="queue" />);
     expect(screen.queryByText(/theme:/)).toBeNull();
     expect(screen.queryByRole("list", { name: "2027 priorities" })).toBeNull();
+  });
+});
+
+describe("CalendarHeader export", () => {
+  const ICS = /^Add to my calendar \(\.ics\)/;
+  const PRINT = /^Print or save as PDF/;
+  const YOUTH = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d";
+  const open = () => {
+    const toggle = screen.getByRole("button", { name: "Export month" });
+    fireEvent.click(toggle);
+    return toggle;
+  };
+
+  it("offers the month as a .ics file and as a printable page, with the tab, and says what each does", () => {
+    render(<CalendarHeader {...props} tab="agenda" />);
+    open();
+    expect(screen.getByRole("list", { name: "Export this month" })).toBeTruthy();
+    const ics = screen.getByRole("link", { name: ICS });
+    const print = screen.getByRole("link", { name: PRINT });
+    expect(ics.getAttribute("href")).toBe("/portal/calendar/export/ics?view=agenda&month=2027-03");
+    // The route sends it as an attachment; no download attribute.
+    expect(ics.hasAttribute("download")).toBe(false);
+    expect(ics.textContent).toContain("Google, Apple or Outlook");
+    expect(print.getAttribute("href")).toBe("/portal/calendar/print?view=agenda&month=2027-03");
+    expect(print.textContent).toContain("Opens a printable page");
+  });
+
+  it("heads the panel with the month it exports, on a gold rule", () => {
+    render(<CalendarHeader {...props} />);
+    open();
+    const panel = screen.getByRole("list", { name: "Export this month" }).parentElement as HTMLElement;
+    expect(panel.className).toMatch(/\bborder-t-2\b/);
+    expect(panel.className).toMatch(/\bborder-gold\b/);
+    expect(panel.textContent).toMatch(/^ExportMarch 2027/);
+  });
+
+  it("carries the filters chosen on the screen", () => {
+    render(
+      <CalendarFiltersProvider initial={{ ministryId: YOUTH, supportTeam: "media" }}>
+        <CalendarHeader {...props} />
+      </CalendarFiltersProvider>,
+    );
+    open();
+    expect(screen.getByRole("link", { name: ICS }).getAttribute("href")).toBe(`/portal/calendar/export/ics?view=month&month=2027-03&ministry=${YOUTH}&team=media`);
+    expect(screen.getByRole("link", { name: PRINT }).getAttribute("href")).toBe(`/portal/calendar/print?view=month&month=2027-03&ministry=${YOUTH}&team=media`);
+  });
+
+  it("turns both off when the screen shows declined events, and says why", () => {
+    render(
+      <CalendarFiltersProvider initial={{ status: "declined" }}>
+        <CalendarHeader {...props} />
+      </CalendarFiltersProvider>,
+    );
+    open();
+    expect(screen.queryByRole("link", { name: ICS })).toBeNull();
+    expect(screen.queryByRole("link", { name: PRINT })).toBeNull();
+    expect(screen.getByText("Exports never include declined events.")).toBeTruthy();
+    const off = screen.getByText("Print or save as PDF").closest("[aria-disabled='true']");
+    expect(off).toBeTruthy();
+  });
+
+  it("closes on Escape and hands focus back to its button", () => {
+    render(<CalendarHeader {...props} />);
+    const toggle = open();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("link", { name: PRINT }), { key: "Escape" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("link", { name: PRINT })).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("closes and returns focus to its button once the .ics file is chosen", () => {
+    render(<CalendarHeader {...props} />);
+    const toggle = open();
+    const ics = screen.getByRole("link", { name: ICS });
+    // jsdom can't follow links; the test only needs the handler.
+    ics.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(ics);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("closes when focus leaves it", () => {
+    render(
+      <>
+        <CalendarHeader {...props} />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    const toggle = open();
+    fireEvent.blur(screen.getByRole("link", { name: PRINT }), { relatedTarget: screen.getByRole("button", { name: "Elsewhere" }) });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("uses a 3:1 edge on the button and the panel", () => {
+    render(<CalendarHeader {...props} />);
+    const toggle = open();
+    expect(toggle.className).toMatch(/\bborder-line\b/);
+    expect((document.getElementById(toggle.getAttribute("aria-controls") as string) as HTMLElement).className).toMatch(/\bring-line\b/);
+  });
+
+  it("isn't on the approval queue", () => {
+    render(<CalendarHeader {...props} tab="queue" />);
+    expect(screen.queryByRole("button", { name: "Export month" })).toBeNull();
   });
 });

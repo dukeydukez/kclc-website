@@ -18,9 +18,10 @@ import {
 import { type CalendarCaller, calendarCaller, logCalendarFailure } from "./session";
 import { buildEventIcs, calendarCopyFromRow, icsFilename } from "./add-to-calendar";
 import { portalEnv } from "../env";
-import { CALENDAR_EVENT_COLUMNS, type CalendarEventRow, gridWindow, seriesWindow } from "./view";
+import { CALENDAR_EVENT_COLUMNS, type CalendarEventRow, type CalendarFilters, gridWindow, seriesWindow } from "./view";
 import { seriesReachingFilter } from "./series-filter";
 import { readBirthdayPeople } from "../birthdays/people";
+import { type MonthExport, buildMonthExport, monthWindow } from "./month-export";
 
 export type CalendarLoad<T> =
   | { kind: "ok"; data: T }
@@ -96,6 +97,38 @@ export function loadMonth(month: string, now: Date): Promise<CalendarLoad<MonthS
             leadership: c.leadership,
           },
           month,
+          now,
+        ),
+      }),
+    };
+  });
+}
+
+/** One calendar month (not the grid) for the .ics download and the printable month, read as the caller. */
+export function loadMonthExport(month: string, filters: CalendarFilters, now: Date): Promise<CalendarLoad<MonthExport>> {
+  return calendarLoad("month export", async (c) => {
+    const { from, to } = monthWindow(month);
+    const [events, ministries, locations, birthdays] = await Promise.all([
+      seriesIn(c, from, to).neq("status", "declined"),
+      ministriesOf(c),
+      locationsOf(c),
+      // Cosmetic: readBirthdayPeople logs its own failures and returns nobody.
+      readBirthdayPeople(c.supabase),
+    ]);
+    return {
+      results: [events, ministries, locations],
+      build: () => ({
+        kind: "ok",
+        data: buildMonthExport(
+          {
+            events: (events.data ?? []) as CalendarEventRow[],
+            ministries: ministries.data ?? [],
+            locations: (locations.data ?? []) as LocationOption[],
+            birthdays,
+            siteUrl: siteUrlOrBlank(),
+          },
+          month,
+          filters,
           now,
         ),
       }),
